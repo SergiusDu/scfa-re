@@ -1,0 +1,60 @@
+# Homebrew's LLVM 23.1.7_1 bottles for macOS 15 and 26, installed from archives pinned by SHA-256,
+# against the macOS 27 bottle the reference objects came from: ten sim sources, preprocessed once,
+# compiled with the build's codegen flags. Equal object hashes show the bottles generate the same code.
+# A mismatch is a finding, not a failed run, so the compare step continues on error.
+name: llvm pin probe
+on:
+  push:
+    branches: [probe/macos-llvm-pin]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, tag: arm64_sequoia, llvm: c93fada41d7af629c53e6db771d2f64e77ff1a8c9b1b19fdb59bab5003c329a8, z3: 9d81b4530fdd9a5c98cd0874f992f960fecc1408c2f367784b6ac513706d2326 }
+          - { runner: macos-26, tag: arm64_tahoe, llvm: a78f2056866adf23d643c8656da97c19d52dc22732fd480491b945c95e5166e7, z3: 09411c294eee312bdb0344e2cfce2496f3e7033755811edde68ddd6295672662 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+      OUT: out-${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: mkdir -p "$OUT" && { sw_vers; brew --version; brew list --versions llvm z3 zstd || true; } > "$OUT/host.txt" 2>&1
+      - name: download the pinned bottles
+        run: |
+          for spec in "z3 5.5.0 ${{ matrix.z3 }}" "llvm 23.1.7_1 ${{ matrix.llvm }}"; do
+            read -r name version digest <<< "$spec"
+            f="$name--$version.${{ matrix.tag }}.bottle.tar.gz"
+            curl -fsSL -H "Authorization: Bearer QQ==" -o "$f" "https://ghcr.io/v2/homebrew/core/$name/blobs/sha256:$digest"
+            echo "$digest  $f" | shasum -a 256 -c -
+          done
+      - name: install the pinned bottles
+        run: |
+          brew uninstall --ignore-dependencies --force llvm z3 2>/dev/null || true
+          brew install ./z3--5.5.0.${{ matrix.tag }}.bottle.tar.gz
+          brew install ./llvm--23.1.7_1.${{ matrix.tag }}.bottle.tar.gz
+          L=$(brew --prefix llvm)
+          { "$L/bin/clang" --version; brew list --versions llvm z3 zstd
+            shasum -a 256 "$L/bin/clang-23" "$L/lib/libclang-cpp.23.1.dylib" "$L/lib/libLLVM.23.1.dylib"; } > "$OUT/installed.txt"
+      - name: compile and compare
+        continue-on-error: true
+        run: |
+          cd tools/llvm-pin-probe
+          tar -xJf ii.tar.xz
+          mkdir -p obj
+          read -ra flags < codegen-flags.txt
+          for f in ii/*.ii; do "$(brew --prefix llvm)/bin/clang++" "${flags[@]}" -Wno-everything -c "$f" -o "obj/$(basename "$f" .ii).o"; done
+          shasum -a 256 obj/*.o > "$GITHUB_WORKSPACE/$OUT/objects.txt"
+          shasum -a 256 -c expected-golden_gate.txt > "$GITHUB_WORKSPACE/$OUT/compare.txt" 2>&1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ env.OUT }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
