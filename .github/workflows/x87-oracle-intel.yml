@@ -1,0 +1,61 @@
+# The software x87 (src/legacy/math/X87Soft.cpp) against an Intel x87 unit (X87Math64.S): every
+# float input of each one-argument routine and 100,000,000 seeded cases of each other routine.
+# Every difference is listed (up to a million per routine). The oracle exits 1 when any input
+# differs; that is a finding, not a failed run, so the run step continues on error.
+name: x87 oracle on Intel
+on:
+  push:
+    branches: [probe/x87-oracle-intel]
+permissions:
+  contents: read
+jobs:
+  oracle:
+    strategy:
+      fail-fast: false
+      matrix:
+        case:
+          - { name: sinf, args: exhaustive sinf }
+          - { name: cosf, args: exhaustive cosf }
+          - { name: tanf, args: exhaustive tanf }
+          - { name: round_to_int, args: exhaustive round_to_int }
+          - { name: exp, args: exhaustive exp }
+          - { name: ln, args: exhaustive ln }
+          - { name: log10, args: exhaustive log10 }
+          - { name: asin, args: exhaustive asin }
+          - { name: acos, args: exhaustive acos }
+          - { name: atan2f, args: random atan2f 100000000 1 }
+          - { name: pow, args: random pow 100000000 1 }
+          - { name: atan2_difference, args: random atan2_difference 100000000 1 }
+          - { name: atan2_plus, args: random atan2_plus 100000000 1 }
+          - { name: sin_times_cos, args: random sin_times_cos 100000000 1 }
+          - { name: sin_of_product_times, args: random sin_of_product_times 100000000 1 }
+          - { name: twister_word_in_range, args: random twister_word_in_range 100000000 1 }
+          - { name: slerp_spherical_blend, args: random slerp_spherical_blend 100000000 1 }
+          - { name: ln_quotient, args: random ln_quotient 100000000 1 }
+          - { name: scaled_ln_quotient, args: random scaled_ln_quotient 100000000 1 }
+          - { name: cos_times_cos, args: random cos_times_cos 100000000 1 }
+          - { name: bilinear_height, args: random bilinear_height 100000000 1 }
+          - { name: subtract_bilinear_height, args: random subtract_bilinear_height 100000000 1 }
+          - { name: scale_vector_max_length, args: random scale_vector_max_length 100000000 1 }
+          - { name: scale_vector_to_length, args: random scale_vector_to_length 100000000 1 }
+          - { name: scale_vector, args: random scale_vector 100000000 1 }
+          - { name: scale_vector_to_length_of, args: random scale_vector_to_length_of 100000000 1 }
+          - { name: box_radius_on_axis, args: random box_radius_on_axis 100000000 1 }
+          - { name: vector_length_zyx, args: random vector_length_zyx 100000000 1 }
+    name: ${{ matrix.case.name }}
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - run: sysctl -n machdep.cpu.brand_string hw.logicalcpu > "cpu-${{ matrix.case.name }}.txt"
+      - run: clang -arch x86_64 -c -o X87Math64.o src/legacy/math/X87Math64.S
+      - run: clang++ -arch x86_64 -std=c++20 -O2 -ffp-model=precise -ffp-contract=off -fmath-errno -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks -fno-strict-float-cast-overflow -fno-finite-loops -fsigned-char -Isrc -include platform/PlatformDefines.h -pthread -o oracle tools/x87-oracle/X87Oracle.cpp src/legacy/math/X87Soft.cpp X87Math64.o
+      - run: ./oracle ${{ matrix.case.args }} > "oracle-${{ matrix.case.name }}.txt"
+        continue-on-error: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oracle-${{ matrix.case.name }}
+          path: |
+            cpu-${{ matrix.case.name }}.txt
+            oracle-${{ matrix.case.name }}.txt
+          if-no-files-found: error
