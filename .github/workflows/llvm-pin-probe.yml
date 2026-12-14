@@ -1,6 +1,6 @@
 # Homebrew's LLVM 23.1.7_1 bottles for macOS 15 and 26, installed from archives pinned by SHA-256,
 # against the macOS 27 bottle the reference objects came from: ten sim sources, preprocessed once,
-# compiled with the build's codegen flags. Equal object hashes show the bottles generate the same code.
+# compiled with the build's codegen flags and one fixed SDK version (the object records it). Equal object hashes show the bottles generate the same code.
 # A mismatch is a finding, not a failed run, so the compare step continues on error.
 name: llvm pin probe
 on:
@@ -49,8 +49,9 @@ jobs:
           tar -xJf ii.tar.xz
           mkdir -p obj
           read -ra flags < codegen-flags.txt
-          for f in ii/*.ii; do "$(brew --prefix llvm)/bin/clang++" "${flags[@]}" -Wno-everything -c "$f" -o "obj/$(basename "$f" .ii).o"; done
+          for f in ii/*.ii; do "$(brew --prefix llvm)/bin/clang++" "${flags[@]}" -Wno-everything -Xclang -target-sdk-version=14.0 -c "$f" -o "obj/$(basename "$f" .ii).o"; done
           shasum -a 256 obj/*.o > "$GITHUB_WORKSPACE/$OUT/objects.txt"
+          cp -R obj "$GITHUB_WORKSPACE/$OUT/obj"
           shasum -a 256 -c expected-golden_gate.txt > "$GITHUB_WORKSPACE/$OUT/compare.txt" 2>&1
       - uses: actions/upload-artifact@v7
         if: always()
