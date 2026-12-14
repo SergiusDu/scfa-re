@@ -2,6 +2,9 @@
 # float input of each one-argument routine and 100,000,000 seeded cases of each other routine.
 # Every difference is listed (up to a million per routine). The oracle exits 1 when any input
 # differs; that is a finding, not a failed run, so the run step continues on error.
+# This push reruns the two cases GitHub cancelled (no Intel runner acquired) and probes asin's fpatan
+# at 80 bits where the software's asin differs from Intel. Intel runners are scarce: at most two jobs
+# at a time.
 name: x87 oracle on Intel
 on:
   push:
@@ -12,36 +15,11 @@ jobs:
   oracle:
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         case:
-          - { name: sinf, args: exhaustive sinf }
           - { name: cosf, args: exhaustive cosf }
-          - { name: tanf, args: exhaustive tanf }
-          - { name: round_to_int, args: exhaustive round_to_int }
-          - { name: exp, args: exhaustive exp }
-          - { name: ln, args: exhaustive ln }
-          - { name: log10, args: exhaustive log10 }
-          - { name: asin, args: exhaustive asin }
-          - { name: acos, args: exhaustive acos }
-          - { name: atan2f, args: random atan2f 100000000 1 }
-          - { name: pow, args: random pow 100000000 1 }
-          - { name: atan2_difference, args: random atan2_difference 100000000 1 }
-          - { name: atan2_plus, args: random atan2_plus 100000000 1 }
-          - { name: sin_times_cos, args: random sin_times_cos 100000000 1 }
-          - { name: sin_of_product_times, args: random sin_of_product_times 100000000 1 }
-          - { name: twister_word_in_range, args: random twister_word_in_range 100000000 1 }
-          - { name: slerp_spherical_blend, args: random slerp_spherical_blend 100000000 1 }
           - { name: ln_quotient, args: random ln_quotient 100000000 1 }
-          - { name: scaled_ln_quotient, args: random scaled_ln_quotient 100000000 1 }
-          - { name: cos_times_cos, args: random cos_times_cos 100000000 1 }
-          - { name: bilinear_height, args: random bilinear_height 100000000 1 }
-          - { name: subtract_bilinear_height, args: random subtract_bilinear_height 100000000 1 }
-          - { name: scale_vector_max_length, args: random scale_vector_max_length 100000000 1 }
-          - { name: scale_vector_to_length, args: random scale_vector_to_length 100000000 1 }
-          - { name: scale_vector, args: random scale_vector 100000000 1 }
-          - { name: scale_vector_to_length_of, args: random scale_vector_to_length_of 100000000 1 }
-          - { name: box_radius_on_axis, args: random box_radius_on_axis 100000000 1 }
-          - { name: vector_length_zyx, args: random vector_length_zyx 100000000 1 }
     name: ${{ matrix.case.name }}
     runs-on: macos-15-intel
     timeout-minutes: 150
@@ -58,4 +36,19 @@ jobs:
           path: |
             cpu-${{ matrix.case.name }}.txt
             oracle-${{ matrix.case.name }}.txt
+          if-no-files-found: error
+  asin-fpatan:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: clang++ -arch x86_64 -std=c++20 -O1 -o fpatan_asin_probe tools/x87-oracle/fpatan_asin_probe.cpp
+      - run: ./fpatan_asin_probe list tools/x87-oracle/asin-differ.txt > fpatan-asin-list.txt
+      - run: ./fpatan_asin_probe sweep 0x00800000 0x3f800000 4096 | gzip -9 > fpatan-asin-sweep.txt.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fpatan-asin
+          path: |
+            fpatan-asin-list.txt
+            fpatan-asin-sweep.txt.gz
           if-no-files-found: error
