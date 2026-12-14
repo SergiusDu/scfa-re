@@ -1,0 +1,26 @@
+# The x87 acos sequence of the game's simulation on Intel CPUs, for the inputs of the math dump's
+# 1,000,000-iteration acos set whose result lies near a binary64 rounding midpoint.
+name: x87 fpatan on Intel
+on:
+  push:
+    branches: [probe/x87-intel-fpatan]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: sysctl -n machdep.cpu.brand_string
+      - run: clang++ -arch x86_64 -std=c++20 -O1 -o fpatan_probe fpatan_probe.cpp
+      - run: ./fpatan_probe candidates.txt > "fpatan-${{ matrix.runner }}.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fpatan-${{ matrix.runner }}
+          path: fpatan-${{ matrix.runner }}.txt
+          if-no-files-found: error
