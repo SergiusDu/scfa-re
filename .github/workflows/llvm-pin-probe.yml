@@ -41,7 +41,7 @@ jobs:
           brew install ./llvm--23.1.7_1.${{ matrix.tag }}.bottle.tar.gz
           L=$(brew --prefix llvm)
           { "$L/bin/clang" --version; brew list --versions llvm z3 zstd
-            shasum -a 256 "$L/bin/clang-23" "$L/lib/libclang-cpp.23.1.dylib" "$L/lib/libLLVM.23.1.dylib"; } > "$OUT/installed.txt"
+            shasum -a 256 "$L/bin/clang-23" "$L/lib/libclang-cpp.23.1.dylib" "$L/lib/libLLVM.23.1.dylib" "$L/lib/libLTO.dylib"; } > "$OUT/installed.txt"
       - name: compile and compare
         continue-on-error: true
         run: |
