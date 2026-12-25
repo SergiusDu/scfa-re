@@ -67,7 +67,7 @@ function(scfa_add_engine_tools)
   set_target_properties(scfa_terrain_check PROPERTIES FOLDER "Tests/Terrain")
 
   # The targets of tools/difffuzz on the engine's objects.
-  set(SCFA_MATH_DUMP_ENGINE scfa_engine)
+  set(SCFA_MATH_DUMP_ENGINE scfa_engine_whole)
   include("${PROJECT_SOURCE_DIR}/tools/difffuzz/dump.cmake")
 
   # Added in our engine implementation: fuzzes what a mod's font goes through (issue #305).
