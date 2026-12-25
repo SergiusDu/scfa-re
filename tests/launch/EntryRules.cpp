@@ -215,18 +215,6 @@ namespace
    * gets shorter.
    */
   const std::map<std::string, std::string> kBuildThemselves{
-    {".github/workflows/android-client.yml", "builds for a phone, which no command does"},
-    {".github/workflows/android-sim.yml", "builds for a phone, which no command does"},
-    {".github/workflows/asan.yml", "master's own"},
-    {".github/workflows/check-files.yml", "builds only the rules"},
-    {".github/workflows/linux-client.yml",
-     "one step for each line of its check, cmake/launch/checks/linux-client.cmake"},
-    {".github/workflows/macos-vulkan.yml", "builds only one test"},
-    {".github/workflows/net-compat.yml", "one step for each line of its check"},
-    {".github/workflows/release-checks.yml", "one step for each line of its check"},
-    {".github/workflows/replay-check.yml", "builds the commit that somebody chose"},
-    {".github/workflows/replay-parity.yml", "builds the commit that somebody chose"},
-    {".github/workflows/windows-commands.yml", "builds only the rules"},
     {"tools/coverage/report.sh", "`scfa coverage` starts it"},
     {"tools/test-lua-arena.sh", "a program of a few files, without the engine"},
   };
@@ -254,6 +242,11 @@ namespace
   {
     static const std::regex script(R"(.*\.(bat|cmd|command|js|ps1|py|sh|ya?ml))");
     static const std::regex builds(R"((^|[^-\w])(cmake +--build|ctest +-|ninja +-C|msbuild\b))");
+    // A workflow says when, where and with which rights, never how: docs/development/WORKFLOWS.md.
+    static const std::regex in_workflow(
+      R"re((^|[\s"'(&|;`$])(cmake|ctest|ninja|clang(\+\+|-cl)?|cargo|go|msbuild|(\./)?gradlew)(\.exe)?"? +[-"$\w])re"
+    );
+    static const std::regex words(R"(\s*(- )?(name|description):.*|.*\b(install|grep) .*)");
     static const std::regex comment(R"(\s*(#|//|rem\b|::).*)", std::regex::icase);
     Breaches breaches;
     std::set<std::string> still;
@@ -265,6 +258,19 @@ namespace
       int number = 0;
       for (std::string line; std::getline(lines, line);) {
         ++number;
+        if (
+          file.starts_with(".github/workflows/") && !std::regex_match(line, comment) &&
+          !std::regex_match(line, words) && std::regex_search(line, in_workflow)
+        ) {
+          breaches.push_back(
+            {file,
+             number,
+             "a workflow builds or tests by itself",
+             "nobody can repeat it here, and its options, targets and order are a second copy",
+             "Put the command into cmake/launch/checks/<workflow>.cmake and run `./scfa check <workflow> --job <job>`"}
+          );
+          break;
+        }
         if (
           !line.contains("cmake") && !line.contains("ctest") && !line.contains("ninja") && !line.contains("msbuild")
         ) {
@@ -301,7 +307,7 @@ namespace
     NothingBuildsBesideTheCommand
   )
   {
-    EXPECT_LE(kBuildThemselves.size(), 13U) << "the list only gets shorter: " << kRule;
+    EXPECT_LE(kBuildThemselves.size(), 2U) << "the list only gets shorter: " << kRule;
     ExpectKept([](const Texts&) {
       return SecondWays(Everything());
     });
@@ -317,6 +323,13 @@ namespace
            {"tools/run/quick.ps1", "ctest --test-dir build/x\n"},
            {"scripts/go.py", "os.system('ninja -C build')\n"},
            {".github/workflows/more.yml", "      - run: cmake --build --preset linux-x64-play\n"},
+           {".github/workflows/a.yml", "      - run: cmake --preset linux-x64-play\n"},
+           {".github/workflows/b.yml", "        run: |\n          cmake \"-DX=$Y\" -P cmake/x.cmake\n"},
+           {".github/workflows/c.yml", "          x=$(ninja -t deps)\n"},
+           {".github/workflows/d.yml", "        run: clang++ -O2 a.cpp\n"},
+           {".github/workflows/e.yml", "        run: cargo test --locked\n"},
+           {".github/workflows/f.yml", "        run: ./gradlew assembleRelease\n"},
+           {".github/workflows/g.yml", "        run: cd tools && go test ./...\n"},
          }) {
       Texts texts = Everything();
       texts[file] = text;
@@ -485,6 +498,9 @@ namespace
         const std::string second = (*it)[2];
         const std::string third = (*it)[3];
         std::string wrong;
+        if (command == "help") { // cmake/launch/help.cmake, which has no file among the commands
+          continue;
+        }
         if (!texts.contains(commands + command + ".cmake")) {
           wrong = "there is no command " + command;
         } else if (verbs.contains(command)) {
@@ -588,7 +604,7 @@ namespace
     const auto typed = texts.find(kTyped);
     const std::string text = typed == texts.end() ? "" : typed->second;
     for (const char* const part :
-         {"\n  pull_request:\n", "ubuntu-", "macos-", "windows-", "tests/launch/on-each-system.cmake"}) {
+         {"\n  pull_request:\n", "ubuntu-", "macos-", "windows-", "scfa check command --job typed"}) {
       if (!text.contains(part)) {
         breaches.push_back(
           {kTyped,

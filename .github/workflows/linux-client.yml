@@ -79,19 +79,16 @@ jobs:
       - uses: $/.github/actions/compiled
         with:
           part: linux-x64-test
-      - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON -C tmp/compiled.cmake
-      - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_tests
+      - run: ./scfa check linux-client --job build-and-test
+        env:
+          SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
       - id: compiled
         uses: $/.github/actions/compiled
         with:
           part: linux-x64-test
           done: "true"
-      - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600
-        env:
-          SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
-      # What this build knows about which file reaches which program and which test. A build of master keeps it for
+      # What the build knows about which file reaches which program and which test. A build of master keeps it for
       # the plans of later changes (change-plan.yml), which is shadow mode: nothing is chosen by it yet.
-      - run: ./scfa check --plan --graph linux-x64=build/linux-clang-x64-release-plain
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
@@ -122,15 +119,12 @@ jobs:
       - uses: $/.github/actions/compiled
         with:
           part: linux-x64-release
-      - run: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON -C tmp/compiled.cmake
-      - run: cmake --build --preset linux-clang-x64-release --target scfa_client
+      - run: ./scfa check linux-client --job released-client
       - id: compiled
         uses: $/.github/actions/compiled
         with:
           part: linux-x64-release
           done: "true"
-      # The oldest glibc that players have, the row LINUX oldest-glibc of cmake/settings/tools.cmake.
-      - run: python3 tools/release/linux/elf_glibc_versions.py --report build/linux-clang-x64-release/scfa_client
       - if: steps.compiled.outputs.save == 'true'
         uses: $/.github/actions/save-cache
         with:

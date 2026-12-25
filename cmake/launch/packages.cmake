@@ -14,7 +14,7 @@ function(scfa_made_folder out lacks place name maker)
     return()
   endif()
   # Whole at once: what a stopped run left has another name.
-  scfa_delete(kept "${SCFA_ROOT}/tmp/${place}" "${folder}.new")
+  scfa_delete_made(kept "${SCFA_ROOT}/tmp/${place}" "${folder}.new")
   if(kept)
     set(${lacks} "${kept}" PARENT_SCOPE)
     return()
@@ -35,7 +35,7 @@ endfunction()
 # pip keep what they fetched for the next checkout. With one more argument they are those for that version of Python:
 # programs of their own, which any Python can install.
 function(scfa_install_packages status folder python pins)
-  find_program(uv uv NO_CACHE)
+  find_program(uv uv NO_CACHE OPTIONAL)
   if(uv)
     set(installer "${uv}" pip install --quiet --python "${python}")
   else()

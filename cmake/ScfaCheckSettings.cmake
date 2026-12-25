@@ -19,7 +19,7 @@
 #   Guard: this file. It plants each fault in a command of its own at every run and fails when one is not found.
 #   To change it: a setting changes in cmake/settings alone; docs/development/BUILDING.md, "Settings", says how.
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaSettings.cmake")
 
 # ---- The reader, first: a wrong row in cmake/settings is found, in each dimension ----

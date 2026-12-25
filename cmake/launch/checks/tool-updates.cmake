@@ -1,0 +1,9 @@
+# Which tools have a newer release or a known hole. The answers lie in tmp/tool-updates.
+scfa_check_job(advisories)
+scfa_check_only_asked("it looks every day by itself")
+scfa_check_run(cmake -DREPORT=tmp/tool-updates/advisories.md -DNOTES=tmp/tool-updates/notes.md
+  -P cmake/ScfaToolAdvisories.cmake)
+scfa_check_job(releases)
+scfa_check_only_asked("it looks every day by itself")
+scfa_check_run(cmake -DREPORT=tmp/tool-updates/releases.md -DRAISES=tmp/tool-updates/raises.txt
+  -P cmake/ScfaToolUpdates.cmake)

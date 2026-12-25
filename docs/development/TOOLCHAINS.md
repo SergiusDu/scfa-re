@@ -31,7 +31,7 @@ Every version stands once, in [`cmake/settings/tools.cmake`](../../cmake/setting
 | [the Android app](../../android/app/build.gradle.kts), [`map_java.py`](../../android/map_java.py), [`website.py`](../../tools/docs/website.py) | read the row as text | the SDK, Java, and the library that draws diagrams |
 | [`tools/linux/toolchain.sh`](../../tools/linux/toolchain.sh) | read the row as text | installs what is missing or too old |
 | the workflows | the actions in [`.github/actions`](../../.github/actions) | install what a build needs and name the caches |
-| a script | `cmake "-DTOOL=LINUX llvm RELEASE" -P cmake/ScfaTools.cmake` | prints one value |
+| a script | `cmake "-DTOOL=LINUX llvm RELEASE" -P cmake/base/tools/tool-of.cmake` | prints one value |
 
 ### The tools of a workflow
 
@@ -67,7 +67,7 @@ flowchart LR
   F -- "no network, other bytes" --> S[Stop, and say what is needed]
 ```
 
-[`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa upgrade` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
+[`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa check <part> --job <job>` brings only those that the commands of this job need. `scfa upgrade` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
 
 | State or event | What happens | What proves it |
 |---|---|---|
@@ -76,7 +76,7 @@ flowchart LR
 | two commands at once, also in two checkouts | one fetches, the other waits for it | `bring_tools` |
 | a checkout of an older commit | it gets its own older versions beside the newer ones | `bring_tools` |
 | old tools | the last but one of a tool goes with the next raise, unless a checkout still names it; the rest with `scfa clean unused` | `bring_tools` |
-| the CMake that runs `scfa` is itself too old | it only fetches the right one, which then runs the command. That works from the CMake on that [`ScfaPolicy.cmake`](../../cmake/ScfaPolicy.cmake) names first | a step of [`build-settings.yml`](../../.github/workflows/build-settings.yml) |
+| the CMake that runs `scfa` is itself too old | it only fetches the right one, which then runs the command. That works from the CMake on that [`base/any-cmake.cmake`](../../cmake/base/any-cmake.cmake) names first | a step of [`build-settings.yml`](../../.github/workflows/build-settings.yml) |
 | a build folder of another LLVM | it is configured anew, with `--fresh`, and compiled anew | `scfa_other_compiler` in [`steps.cmake`](../../cmake/launch/steps.cmake) |
 | LLVM's archives for Windows and Linux | the small one is packed with a window of 1 GB, which CMake does not open. A computer with the program `zstd` takes that one, every other the larger `.tar.xz` | `bring_tools` |
 | Xcode is too old | nobody but Apple's installer brings one: the configure stops and says where the newest is, or for a package with the version of a release, which SDK its Xcode has to have | [`macos-clang-arm64.cmake`](../../cmake/toolchains/macos-clang-arm64.cmake) |

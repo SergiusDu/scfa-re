@@ -7,13 +7,13 @@
 # the environment that the recipe names, and what all of them print goes to one place.
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/641
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCache.cmake")
 
 set(STEP "${CMAKE_CURRENT_LIST_FILE}")
-get_filename_component(CHECKOUT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-get_filename_component(FOLDER "${RECIPE}" DIRECTORY)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH CHECKOUT)
+cmake_path(GET RECIPE PARENT_PATH FOLDER)
 file(REAL_PATH "${FOLDER}" WORK) # without links, as the programs that run there see it
 string(APPEND WORK "/work")
 set(RESULT "${FOLDER}/result")

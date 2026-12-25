@@ -1,14 +1,17 @@
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/1090): puts the Tracy profiler into
 # tools/tracy, in the release that the game is built with (LIBRARY tracy of cmake/settings/tools.cmake). Another release
 # there is replaced, as the profiler understands a game of its own release only.
 #
 #   cmake -P cmake/ScfaTracyProfiler.cmake    run_tracy.bat does it before each start; the second time it only looks
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 
-get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}" DIRECTORY)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
 if(NOT SCFA_DEPENDENCIES_DIR)
   set(SCFA_DEPENDENCIES_DIR "${root}/dependencies")
 endif()

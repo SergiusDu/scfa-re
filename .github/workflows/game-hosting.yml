@@ -17,6 +17,9 @@ on:
       - "tools/go.mod"
       - "tools/go.sum"
       - ".github/workflows/game-hosting.yml"
+      - "cmake/launch/checks/game-hosting.cmake"
+      - "cmake/launch/check-part.cmake"
+      - "cmake/launch/commands/check.cmake"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -45,13 +48,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: $/.github/actions/tools
+      - id: setup
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: tools/go.mod
           cache: false # it would save by itself, past save-cache
       # Go checks what it finds there itself. The names are for its size: another image or version uses nothing of the old.
       - id: go
-        run: echo "key=$ImageOS-$RUNNER_ARCH-$(go env GOVERSION)" >> "$GITHUB_OUTPUT"
+        env:
+          GO: ${{ steps.setup.outputs.go-version }}
+        run: echo "key=$ImageOS-$RUNNER_ARCH-go$GO" >> "$GITHUB_OUTPUT"
       - id: go-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -59,17 +66,7 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: go-${{ steps.go.outputs.key }}-${{ hashFiles('tools/go.mod', 'tools/go.sum') }}
-      - name: Vet
-        working-directory: tools
-        run: go vet ./cmd/control-service/ ./cmd/server-host/ ./opsig/
-      - name: Tests
-        working-directory: tools
-        run: go test -count=1 ./cmd/control-service/ ./cmd/server-host/ ./opsig/
-      - name: Control service tests on Redis
-        working-directory: tools
-        env:
-          CONTROL_TEST_REDIS: 127.0.0.1:6379
-        run: go test -count=1 ./cmd/control-service/
+      - run: ./scfa check game-hosting --job test
       - if: steps.go-cache.outputs.cache-hit != 'true'
         uses: $/.github/actions/save-cache
         with:

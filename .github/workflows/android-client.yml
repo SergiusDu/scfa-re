@@ -58,19 +58,6 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - uses: $/.github/actions/compiled
-        with:
-          part: android-arm64-client
-      # The app's interface (the remastered look, the Modern launcher's faces) is in scfa-ui.nx2: without its tools the
-      # configure stops instead of making an APK without it.
-      - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_UI_TEXTURES=ON -C tmp/compiled.cmake
-      # libscfa_client.so, libdxcompiler.so, the scfa folder, scfa-lua.nx2 and scfa-ui.nx2: what the app packages.
-      - run: cmake --build --preset android-arm64-release --target scfa_client
-      - id: compiled
-        uses: $/.github/actions/compiled
-        with:
-          part: android-arm64-client
-          done: "true"
       # Gradle's downloads (the wrapper's Gradle, the plugins and libraries): without them every run asks Maven Central
       # for all of them, which answers 429 Too Many Requests often enough to fail the job. Master pushes save them.
       # Gradle itself has an entry of its own, and never one of another gradle-wrapper.properties: the wrapper compares the
@@ -86,34 +73,16 @@ jobs:
           path: ~/.gradle/caches
           key: gradle-caches-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
           restore-keys: gradle-caches-
-      # The runner's JDK and Android SDK; Gradle itself comes through the wrapper. A refused download (429) is tried
-      # again once after a minute.
-      - name: APK and the app's JVM tests
-        working-directory: android
-        run: ./gradlew --no-daemon assembleRelease testReleaseUnitTest || { sleep 60; ./gradlew --no-daemon assembleRelease testReleaseUnitTest; }
-      # The engine's own files are in the APK (gradle copies whatever the build folder has, so a missing one is silent).
-      - name: The APK's engine files
-        run: |
-          listing=$(unzip -l android/app/build/outputs/apk/release/app-release.apk)
-          for f in assets/engine/scfa-lua.nx2 assets/engine/scfa-ui.nx2; do
-            grep -q " $f\$" <<< "$listing" || { echo "::error::the APK has no $f"; exit 1; }
-          done
-      # Phones with memory pages of 16 KB start no library whose parts are aligned for 4 KB, and Google Play takes none.
-      # SDL's activity looks up SDL_main by its name, which hidden visibility (cmake/settings/fast.cmake) must not hide.
-      - name: The APK's libraries
-        env:
-          NDK_VERSION: ${{ steps.needs.outputs.android-ndk }}
-        run: |
-          unzip -q -o android/app/build/outputs/apk/release/app-release.apk 'lib/*' -d build/apk
-          tools="$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          for library in build/apk/lib/arm64-v8a/*.so; do
-            # The map generator's Java, which others build for 4 KB: https://github.com/Draiget/scfa-re/issues/875
-            if [ "${library##*/}" = libscfa_java.so ]; then continue; fi
-            "$tools/llvm-readelf" -lW "$library" | awk '$1 == "LOAD" { n++; if ($NF ~ /^0x[0-3]?[0-9a-f][0-9a-f]?[0-9a-f]?$/) bad = 1 } END { exit bad || !n }' \
-              || { echo "::error::$library is not aligned for pages of 16 KB"; exit 1; }
-          done
-          "$tools/llvm-nm" -D --defined-only build/apk/lib/arm64-v8a/libscfa_client.so | grep ' SDL_main$' > /dev/null \
-            || { echo "::error::libscfa_client.so does not export SDL_main"; exit 1; }
+      - uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-client
+      # The runner's JDK and Android SDK; Gradle itself comes through the wrapper.
+      - run: ./scfa check android-client --job build
+      - id: compiled
+        uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-client
+          done: "true"
       - if: steps.gradle-itself.outputs.cache-hit != 'true'
         uses: $/.github/actions/save-cache
         with:

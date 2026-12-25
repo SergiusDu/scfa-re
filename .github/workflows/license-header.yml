@@ -22,6 +22,7 @@ on:
       - ".github/scripts/test_license_header.py"
       - ".github/actions/**"
       - "cmake/ScfaTools.cmake"
+      - "cmake/base/tools/tool-of.cmake"
       - "cmake/settings/tools.cmake" # the Python of our action comes from it, through cmake/ScfaTools.cmake
   pull_request:
     paths: *paths

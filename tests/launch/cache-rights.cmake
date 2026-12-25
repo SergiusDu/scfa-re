@@ -5,7 +5,7 @@
 #   cmake -DWORK=<a folder of its own> -P cache-rights.cmake
 #
 # It writes a few empty folders and files, into WORK.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaCache.cmake")
 
 # CMake keeps its own command as _execute_process. A macro, so that the variables of the call are the caller's.
@@ -43,7 +43,7 @@ endfunction()
 
 file(MAKE_DIRECTORY "${WORK}")
 file(REAL_PATH "${WORK}" WORK)
-get_filename_component(SYSTEM "${WORK}" DIRECTORY)
+cmake_path(GET WORK PARENT_PATH SYSTEM)
 set(GROUP "staff")
 try("closed" 755 755 755)
 try("open to staff" 775 755 755)

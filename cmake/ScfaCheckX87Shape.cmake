@@ -11,7 +11,7 @@
 # of each object alone, as the linker does: the options travel in the bitcode, and each function gets its own
 # section.
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 set(_doc "docs/development/X87_MATH.md, Compiler settings")
 

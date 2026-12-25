@@ -1,4 +1,5 @@
 # The engine and SDL load the same Vulkan library on a Mac.
+scfa_check_job(library)
 scfa_check_needs(SYSTEM macos TOOLCHAIN)
 scfa_check_configure(macos-arm64-test)
 scfa_check_build(macos-arm64-test --target scfa_vulkan_library_tests)

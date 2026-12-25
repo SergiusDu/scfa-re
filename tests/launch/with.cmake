@@ -7,7 +7,7 @@
 # what it is given: it stands for the one that a trial folder has. About 2 MB are written. It says for each line whether
 # it holds and fails after the last one when any does not. The test
 # with_pull_requests runs it.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 set(ENV{SCFA_TOOLS_READY} given) # its commands are to fetch nothing
 cmake_path(SET SOURCE NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 if("${WORK}" STREQUAL "" OR (EXISTS "${WORK}" AND NOT EXISTS "${WORK}/made-by-with.cmake"))
@@ -104,9 +104,6 @@ if(words MATCHES \"nested\") # another line while this one works in the folder
   message(\"NESTED \${status}\")
 endif()
 if(words MATCHES \"fail\")
-  if(CMAKE_VERSION VERSION_LESS 3.29)
-    message(FATAL_ERROR 7)
-  endif()
   cmake_language(EXIT 7)
 endif()
 ")
@@ -136,7 +133,8 @@ git(_ "${UPSTREAM}" commit --quiet --message "the second commit of master")
 
 git(_ "${CHECKOUT}" init --quiet --initial-branch=mine)
 file(GLOB files "${SOURCE}/cmake/*.cmake")
-file(COPY ${files} "${SOURCE}/cmake/launch" "${SOURCE}/cmake/settings" DESTINATION "${CHECKOUT}/cmake")
+file(COPY ${files} "${SOURCE}/cmake/base" "${SOURCE}/cmake/launch" "${SOURCE}/cmake/settings"
+  DESTINATION "${CHECKOUT}/cmake")
 file(COPY "${SOURCE}/CMakePresets.json" DESTINATION "${CHECKOUT}")
 # The settings name files as their evidence, which have to be there.
 file(GLOB files "${SOURCE}/cmake/settings/*.cmake")
@@ -173,9 +171,6 @@ endfunction()
 # before it.
 function(expect what status)
   set(why "")
-  if(CMAKE_VERSION VERSION_LESS 3.29 AND NOT status EQUAL 0) # it cannot choose the status of a script
-    set(status 1)
-  endif()
   if(NOT STATUS EQUAL status)
     string(APPEND why " status ${STATUS} instead of ${status};")
   endif()

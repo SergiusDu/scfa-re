@@ -21,7 +21,7 @@ scfa_lint_nothing(WHY "texts for people, which the review reads"
 scfa_lint_nothing(WHY "data and settings, which the program that reads them refuses when they are wrong"
   FILES "*.json" "*.yaml" "*.yml" "*.toml" "*.xml" "*.tsv" "*.sets" "*.matches" "*.service" "*.example" "*.in"
     "*.dockerignore" Dockerfile .editorconfig .shellcheckrc .git-blame-ignore-revs .gitattributes .gitignore .gitmodules
-    CODEOWNERS)
+    CODEOWNERS plan-wanted)
 scfa_lint_nothing(WHY "changes to the code of others, exactly as git applies them"
   FILES "*.patch")
 scfa_lint_nothing(WHY "pictures and packed data, which have no text"

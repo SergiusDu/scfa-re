@@ -50,6 +50,4 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake --preset macos-arm64-test
-      - run: cmake --build --preset macos-arm64-test --target scfa_vulkan_library_tests
-      - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R "^vulkan_library"
+      - run: ./scfa check macos-vulkan --job library

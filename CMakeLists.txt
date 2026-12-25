@@ -11,18 +11,20 @@
 # builds and copies the result into the FAF run folders. Visual Studio 2022
 # (Open Folder) and VS Code (CMake Tools) use the same presets.
 
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-if(CMAKE_VERSION VERSION_LESS _scfa_release)
-  message(FATAL_ERROR "The build needs CMake ${_scfa_release} or newer, and this one is ${CMAKE_VERSION}.\n"
-    "`scfa build` brings the right one by itself. For a build of your own: scfa upgrade, which says where it is")
-endif()
-cmake_minimum_required(VERSION ${_scfa_release})
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/least.cmake" NO_POLICY_SCOPE)
+cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 # CMake 4.5 advises against commands for a whole folder, such as add_compile_options, and our presets take a warning for
 # an error. The options of a build are for every target on purpose (cmake/settings), and the dependencies use them too.
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
-  cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
-endif()
+cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaStrict.cmake")
+scfa_strict()
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/plan/plan.cmake")
+scfa_open_plan()
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/launch/rules.cmake")
+scfa_judge_files()
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/record/record.cmake")
+scfa_record()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyNames.cmake")
 
 # Temporary: branches written before the gpg -> scfa namespace rename still compile. Remove once they have moved over.
@@ -54,6 +56,7 @@ if(CMAKE_TOOLCHAIN_FILE MATCHES "/((linux|macos)-clang|android)-[^/]*\\.cmake$")
   include(cmake/ScfaPosix.cmake)
   include(cmake/ScfaLegacyTargets.cmake)
   scfa_check_settings()
+  scfa_close_plan()
   return()
 endif()
 
@@ -169,13 +172,15 @@ if(SCFA_ENABLE_TRACY)
   include(FetchContent)
   include(ScfaTools)
   scfa_library_of(_scfa_tracy tracy)
-  FetchContent_Declare(tracy URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256})
+  # A folder that is not there: FetchContent only brings the files, and they are added as those of each library are.
+  FetchContent_Declare(tracy URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256} SOURCE_SUBDIR only-fetched)
   # Tracy's own CMake builds the TracyClient target. A static client that only
   # collects while a profiler is connected.
   set(TRACY_ENABLE ON)
   set(TRACY_ON_DEMAND ON)
   set(TRACY_STATIC ON)
   FetchContent_MakeAvailable(tracy)
+  scfa_add_library_folder("${tracy_SOURCE_DIR}" "${tracy_BINARY_DIR}")
   # scfa_codegen's options, not a link to it: Tracy exports TracyClient, and an
   # export cannot reference scfa_codegen.
   target_compile_options(TracyClient PRIVATE $<TARGET_PROPERTY:scfa_codegen,INTERFACE_COMPILE_OPTIONS>)
@@ -204,3 +209,4 @@ add_subdirectory(tests)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyTargets.cmake")
 
 scfa_check_settings()
+scfa_close_plan()

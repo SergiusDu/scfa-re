@@ -6,6 +6,7 @@
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/base/marks/target.cmake")
 # The release workflow packs files it refreshed that night, kept outside data/fa-lua: replacing the
 # tracked files would make the build "-dirty" (cmake/ScfaBuildInfo.cmake, issue #525).
 set(SCFA_FA_LUA_DIR "${PROJECT_SOURCE_DIR}/data/fa-lua" CACHE PATH "The manifest.txt and files/ that scfa-lua.nx2 is packed from")
@@ -16,7 +17,7 @@ if(NOT EXISTS "${_scfa_fa_lua_dir}/manifest.txt")
 endif()
 # A cache entry, not a plain variable: include_guard keeps a second include() (tests/) from
 # running this file again, and a plain variable would exist only in the first one's directory.
-set(SCFA_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
+set(SCFA_FA_LUA_ARCHIVE "${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
 scfa_glob_pattern(_scfa_pattern "${_scfa_fa_lua_dir}")
 file(GLOB_RECURSE _scfa_fa_lua_files CONFIGURE_DEPENDS "${_scfa_pattern}/files/*")
 
@@ -35,7 +36,7 @@ if(SCFA_PLATFORM_ANDROID)
   # compiler, from the same source (tools/fa-lua/CMakeLists.txt). Not CMAKE_CROSSCOMPILING: every
   # toolchain file sets that, the Windows and macOS ones too, whose builds run the packer they build.
   include(ExternalProject)
-  set(_scfa_pack_zip_host "${CMAKE_BINARY_DIR}/host/fa-lua")
+  set(_scfa_pack_zip_host "${PROJECT_BINARY_DIR}/host/fa-lua")
   set(_scfa_pack_zip "${_scfa_pack_zip_host}/scfa_pack_zip${CMAKE_HOST_EXECUTABLE_SUFFIX}")
   ExternalProject_Add(scfa_pack_zip
     SOURCE_DIR "${PROJECT_SOURCE_DIR}/tools/fa-lua"
@@ -58,7 +59,7 @@ endif()
 
 add_custom_command(
   OUTPUT "${SCFA_FA_LUA_ARCHIVE}"
-  COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/fa-lua"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${PROJECT_BINARY_DIR}/fa-lua"
   COMMAND "${_scfa_pack_zip}" "${SCFA_FA_LUA_ARCHIVE}" "${_scfa_fa_lua_dir}" ${_scfa_fa_lua_entries}
   # The packer's file too: an ExternalProject is a target with no file of its own to depend on.
   DEPENDS scfa_pack_zip "${_scfa_pack_zip}" "${_scfa_fa_lua_dir}/manifest.txt" ${_scfa_fa_lua_files}
@@ -69,11 +70,8 @@ add_custom_target(scfa_fa_lua_archive DEPENDS "${SCFA_FA_LUA_ARCHIVE}")
 # also when only the Lua changed and the executable isn't linked again.
 function(scfa_stage_fa_lua_archive target directory)
   set(_staged "${directory}/scfa-lua.nx2")
-  add_custom_command(
-    OUTPUT "${_staged}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${SCFA_FA_LUA_ARCHIVE}" "${_staged}"
-    DEPENDS "${SCFA_FA_LUA_ARCHIVE}"
-    VERBATIM)
-  add_custom_target(${target}_fa_lua DEPENDS "${_staged}")
+  scfa_step(${target}_fa_lua DOES "Putting scfa-lua.nx2 beside ${target}"
+    BECAUSE "the program reads the fixed Lua from its own folder" IN "${SCFA_FA_LUA_ARCHIVE}" OUT "${_staged}"
+    COMMAND "${CMAKE_COMMAND}" -E copy "${SCFA_FA_LUA_ARCHIVE}" "${_staged}")
   add_dependencies(${target} ${target}_fa_lua)
 endfunction()

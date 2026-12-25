@@ -1,5 +1,6 @@
 {
   "version": 6,
+  "cmakeMinimumRequired": { "major": 4, "minor": 5, "patch": 2 },
   "configurePresets": [
     {
       "name": "clang-base",

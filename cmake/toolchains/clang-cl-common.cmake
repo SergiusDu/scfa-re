@@ -22,6 +22,7 @@
 # from them.
 
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
 
@@ -56,7 +57,8 @@ if(NOT SCFA_MSVC_TOOLS_DIR)
   if(DEFINED ENV{VCToolsInstallDir})
     set(SCFA_MSVC_TOOLS_DIR "$ENV{VCToolsInstallDir}")
   else()
-    set(_scfa_vswhere "$ENV{ProgramFiles\(x86\)}/Microsoft Visual Studio/Installer/vswhere.exe")
+    scfa_environment(_scfa_programs "ProgramFiles(x86)")
+    set(_scfa_vswhere "${_scfa_programs}/Microsoft Visual Studio/Installer/vswhere.exe")
     if(EXISTS "${_scfa_vswhere}")
       execute_process(
         COMMAND "${_scfa_vswhere}" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64

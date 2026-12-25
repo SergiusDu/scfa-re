@@ -36,30 +36,28 @@ jobs:
       - uses: $/.github/actions/tools
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          cmake "-DREPORT=$RUNNER_TEMP/advisories.md" "-DNOTES=$RUNNER_TEMP/notes.md" -P cmake/ScfaToolAdvisories.cmake
+        run: ./scfa check tool-updates --job advisories
       # Also when a source gave no answer: the others did, and the step before stays red.
       - id: releases
         if: "!cancelled()"
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          cmake "-DREPORT=$RUNNER_TEMP/releases.md" "-DRAISES=$RUNNER_TEMP/raises.txt" -P cmake/ScfaToolUpdates.cmake
+        run: ./scfa check tool-updates --job releases
       - id: tell
         if: "!cancelled()"
         run: |-
           end=$(openssl rand -hex 16)
           {
             echo "raises<<$end"
-            cat "$RUNNER_TEMP/raises.txt"
+            cat tmp/tool-updates/raises.txt
             echo "$end"
             echo "report<<$end"
-            cat "$RUNNER_TEMP/advisories.md" "$RUNNER_TEMP/releases.md"
+            cat tmp/tool-updates/advisories.md tmp/tool-updates/releases.md
             # What is judged or not asked for keeps no issue open: it stands behind what there is to do, and in the log.
-            [ ! -s "$RUNNER_TEMP/advisories.md" ] && [ ! -s "$RUNNER_TEMP/releases.md" ] || cat "$RUNNER_TEMP/notes.md"
+            [ ! -s tmp/tool-updates/advisories.md ] && [ ! -s tmp/tool-updates/releases.md ] || cat tmp/tool-updates/notes.md
             echo "$end"
           } >> "$GITHUB_OUTPUT"
-          cat "$RUNNER_TEMP/notes.md"
+          cat tmp/tool-updates/notes.md
 
   # It runs the code of master alone, and takes from the job before nothing but lines that ScfaToolRaise.cmake checks one
   # by one. GitHub starts the checks of its pull requests when a maintainer approves the workflows to run.

@@ -55,7 +55,7 @@ function(_scfa_add_test_watch)
     scfa_ours(scfa_stackdump)
     list(APPEND programs scfa_stackdump)
   endif()
-  set_target_properties(${programs} PROPERTIES FOLDER "Tests" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/testwatch")
+  set_target_properties(${programs} PROPERTIES FOLDER "Tests" RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/testwatch")
   # It names a test that stands, and leaves one that works alone.
   add_executable(scfa_test_watch_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/TestWatchTests.cpp")
   target_compile_definitions(scfa_test_watch_tests PRIVATE "SCFA_TEST_WATCH=\"$<TARGET_FILE:scfa_test_watch>\"")
@@ -109,7 +109,7 @@ function(_scfa_add_tests_by_part)
       set_target_properties(scfa_tests_${part} PROPERTIES FOLDER "Tests")
     endif()
   endforeach()
-  file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/tests-by-part.txt" CONTENT "${lines}" @ONLY)
+  file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/tests-by-part.txt" CONTENT "${lines}" @ONLY)
 endfunction()
 
 # A test program that has no case, or whose --gtest_filter names none, fails: else a case that got another name, or whose
@@ -118,10 +118,10 @@ endfunction()
 # https://google.github.io/googletest/advanced.html#enforcing-having-at-least-one-test-case
 # Guard: PartRules.ATestProgramThatRunsNothingFails in tests/launch/PartRules.cpp
 function(_scfa_tests_fail_when_empty)
-  set(file "${CMAKE_BINARY_DIR}/tests-fail-when-empty.cmake")
+  set(file "${PROJECT_BINARY_DIR}/tests-fail-when-empty.cmake")
   file(CONFIGURE OUTPUT "${file}" @ONLY CONTENT
     "set(ENV{GTEST_FAIL_IF_NO_TEST_LINKED} 1)\nset(ENV{GTEST_FAIL_IF_NO_TEST_SELECTED} 1)\n")
-  set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
+  set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
 endfunction()
 
 function(scfa_add_tests_target directory)

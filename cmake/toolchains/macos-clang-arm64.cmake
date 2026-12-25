@@ -12,6 +12,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 
 set(CMAKE_SYSTEM_NAME Darwin)
 set(CMAKE_SYSTEM_PROCESSOR arm64)
@@ -60,8 +61,9 @@ scfa_at_least(MACOS sdk "${_scfa_sdk_version}" "a macOS SDK" "${_scfa_xcode}")
 # LLVM_ROOT in the environment. No other of this computer is looked for, and none of Xcode.
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES SCFA_MACOS_LLVM_ROOT)
 if(NOT SCFA_MACOS_LLVM_ROOT)
-  if(EXISTS "$ENV{LLVM_ROOT}/bin/clang++")
-    set(SCFA_MACOS_LLVM_ROOT "$ENV{LLVM_ROOT}")
+  scfa_environment(_scfa_llvm_root LLVM_ROOT)
+  if(EXISTS "${_scfa_llvm_root}/bin/clang++")
+    set(SCFA_MACOS_LLVM_ROOT "${_scfa_llvm_root}")
   else()
     include("${CMAKE_CURRENT_LIST_DIR}/../ScfaBringTools.cmake")
     scfa_fetched_llvm(SCFA_MACOS_LLVM_ROOT MACOS)

@@ -13,7 +13,7 @@ add_executable(scfa_render_math_tests EXCLUDE_FROM_ALL
   CartographicTests.cpp
   TesselatorTests.cpp
 )
-target_link_libraries(scfa_render_math_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_render_math_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_render_math_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME render_math COMMAND scfa_render_math_tests)
 set_tests_properties(render_math PROPERTIES LABELS "Render")

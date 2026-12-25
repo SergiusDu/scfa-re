@@ -1,8 +1,15 @@
 # Each workflow of a pull request has its file here, and the guards of that rule work.
+scfa_check_job(files)
+# The rules of the build, before anything is built: docs/development/build/CHECKS.md. Their program is made here first.
+scfa_check_run(cmake -P cmake/launch/check-rules.cmake)
 scfa_check_run(cmake -P cmake/launch/check-files.cmake)
+# The real files with a mistake for each file, command and need, in memory: every one has to be found.
 scfa_check_run(cmake -DPROVE=ON -P cmake/launch/check-files.cmake)
+# Changes that weaken a check, and ordinary ones: pr-guards.yml has to decide each rightly.
 scfa_check_run(node .github/scripts/pr-guards.js)
+# Comments that spread malware, and ordinary ones: scam-comments.yml has to tell them apart.
 scfa_check_run(node .github/scripts/scam-comments.js)
+scfa_check_job(rules)
 # The rules of tests/launch. On another system they are part of `test`.
 scfa_check_setup("apt-get install" "tools/linux/toolchain.sh")
 scfa_check_needs(SYSTEM linux TOOLCHAIN)

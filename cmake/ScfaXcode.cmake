@@ -1,3 +1,4 @@
+include_guard(GLOBAL)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/827
@@ -13,8 +14,6 @@
 #
 # Which one is active stays as it is: that is a setting of the whole computer, and needs an administrator.
 
-include_guard(GLOBAL)
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 
 function(scfa_sdk_version out sdk)
   set(${out} "" PARENT_SCOPE)

@@ -20,8 +20,8 @@ function(scfa_gate target)
   if(NOT gate_COMMENT OR NOT gate_COMMAND OR NOT gate_DEPENDS OR gate_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "scfa_gate(${target}) needs COMMENT, COMMAND and DEPENDS and nothing else")
   endif()
-  file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/gates")
-  set(stamp "${CMAKE_BINARY_DIR}/gates/${target}-$<CONFIG>.stamp")
+  file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/gates")
+  set(stamp "${PROJECT_BINARY_DIR}/gates/${target}-$<CONFIG>.stamp")
   add_custom_command(OUTPUT "${stamp}"
     # First: an object out of a cache can be older than the last stamp, and beside such a stamp Ninja takes a command
     # that has failed for one that has passed.
@@ -42,7 +42,7 @@ set(_scfa_gates_sources
 if(SCFA_PLATFORM_ANDROID)
   # Built for the machine that builds, with its own compiler, as cmake/ScfaLuaArchive.cmake does with its packer.
   include(ExternalProject)
-  set(_scfa_gates_host "${CMAKE_BINARY_DIR}/host/gates")
+  set(_scfa_gates_host "${PROJECT_BINARY_DIR}/host/gates")
   set(SCFA_GATES_PROGRAM "${_scfa_gates_host}/scfa_gates${CMAKE_HOST_EXECUTABLE_SUFFIX}")
   ExternalProject_Add(scfa_gates
     SOURCE_DIR "${PROJECT_SOURCE_DIR}/cmake/gates"
@@ -73,9 +73,9 @@ set(SCFA_GATES_NEEDS scfa_gates "${SCFA_GATES_PROGRAM}")
 
 # The commands of the compiler, whose file each configure writes anew: this copy is written only when they differ, so a
 # gate that hangs on it does not run for nothing.
-set(SCFA_COMPILE_COMMANDS "${CMAKE_BINARY_DIR}/gates/compile_commands.json")
+set(SCFA_COMPILE_COMMANDS "${PROJECT_BINARY_DIR}/gates/compile_commands.json")
 add_custom_command(OUTPUT "${SCFA_COMPILE_COMMANDS}"
-  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_BINARY_DIR}/compile_commands.json" "${SCFA_COMPILE_COMMANDS}"
-  DEPENDS "${CMAKE_BINARY_DIR}/compile_commands.json"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${PROJECT_BINARY_DIR}/compile_commands.json" "${SCFA_COMPILE_COMMANDS}"
+  DEPENDS "${PROJECT_BINARY_DIR}/compile_commands.json"
   COMMENT "Comparing the compile commands"
   VERBATIM)

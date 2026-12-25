@@ -127,7 +127,7 @@ namespace
      "add_compile_options",
      {"*-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>",
       "*-ffile-prefix-map=${_scfa_checkout}/=>",
-      "*-ffile-prefix-map=${CMAKE_BINARY_DIR}/=>",
+      "*-ffile-prefix-map=${PROJECT_BINARY_DIR}/=>",
       "*-ffile-compilation-dir=.>"},
      "an object would name the folder of the checkout that compiled it first, and the debugger, coverage and __FILE__ "
      "of every other one would show that checkout's files"},
@@ -149,7 +149,7 @@ namespace
      "set",
      {"CMAKE_${_scfa_language}_COMPILER_LAUNCHER",
       "*/ScfaCompile.sh",
-      "${CMAKE_BINARY_DIR}",
+      "${PROJECT_BINARY_DIR}",
       "${_scfa_files}",
       "${SCFA_CCACHE}",
       "${_scfa_ccache_settings}"},
@@ -206,7 +206,7 @@ namespace
     {kCache,
      "",
      "scfa_write_compile_files",
-     {"${SCFA_PGO_PROFILE_USED}", "${CMAKE_BINARY_DIR}/${SCFA_PGO_NAMES_USED}"},
+     {"${SCFA_PGO_PROFILE_USED}", "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}"},
      "the compiler could not open the profile, and every object of the game would be compiled without the cache"},
     {"cmake/ScfaCompileFiles.cmake",
      "scfa_write_compile_files",
@@ -484,14 +484,6 @@ namespace
      "a program between the compiler and the digest can give two texts one digest, or write the text to the drive",
      "Let the compiler write into `ccache --hash-file -` and nothing else",
      "tee text"},
-    {R"(cmake/ScfaPgoNames\.cmake)",
-     ".*",
-     "SCFA_CHECKOUT_AS_COMPILED|SCFA_COMPILER_CACHE|CCACHE",
-     "",
-     "the text of this file counts in the name of each prepared profile, so an edit for the cache alone changes the "
-     "commands of every released game",
-     "Write it in cmake/ScfaCompilerCacheWindows.cmake (scfa_pgo_profile_as_compiled)",
-     "if(SCFA_CHECKOUT_AS_COMPILED)"},
     {R"(cmake/settings/tools\.cmake)",
      "scfa_tool",
      R"(^ALL ccache RELEASE ([0-3]\.|4\.([0-9]|1[0-3])( |$)|ANY))",
@@ -518,8 +510,7 @@ namespace
   {
     ExpectEachIsFound({kNevers[0], kNevers[1]}, kPosix);
     ExpectEachIsFound({kNevers[2]}, kPreprocess);
-    ExpectEachIsFound({kNevers[3]}, "cmake/ScfaPgoNames.cmake");
-    ExpectEachIsFound({kNevers[4]}, "cmake/settings/tools.cmake");
+    ExpectEachIsFound({kNevers[3]}, "cmake/settings/tools.cmake");
   }
 
   /** The cache is on before the first target: a target takes the launchers that are there when it is made. */

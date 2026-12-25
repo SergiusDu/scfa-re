@@ -19,9 +19,9 @@
 # 32 bits of the system's random source, about 4,000,000,000 names, and only two starts that draw the same one within the
 # same moment would meet.
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH ROOT)
 if(NOT WORK)
   message(FATAL_ERROR "-DWORK=<folder> is missing: the build folders go there")
 endif()

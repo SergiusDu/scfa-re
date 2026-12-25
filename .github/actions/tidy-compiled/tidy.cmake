@@ -1,7 +1,10 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Deletes each entry of compiled code on this branch that has a newer one of its kind. What it cannot do it says, and the
 # next run does it: a check's verdict never hangs on it.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
-cmake_minimum_required(VERSION 3.25)
 set(caches "repos/$ENV{GITHUB_REPOSITORY}/actions/caches")
 execute_process(COMMAND gh api --paginate
   "${caches}?ref=$ENV{GITHUB_REF}&key=compiled-&sort=created_at&direction=desc&per_page=100"

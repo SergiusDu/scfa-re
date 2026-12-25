@@ -15,6 +15,7 @@ namespace
   constexpr const char* kEntry = "cmake/launch/scfa.cmake";
   constexpr const char* kSteps = "cmake/launch/steps.cmake";
   constexpr const char* kCheck = "cmake/launch/commands/check.cmake";
+  constexpr const char* kCheckPart = "cmake/launch/check-part.cmake"; // what the files of its parts may call
 
   /** The commands by their files: "test races" is cmake/launch/commands/test/races.cmake. */
   std::map<std::string, std::string> CommandFiles(
@@ -138,7 +139,7 @@ namespace
     constexpr const char* kGuide = "docs/development/COMMANDS.md";
     Breaches breaches;
     std::vector<std::string> groups;
-    for (const Command& command : ReadCMake(kStart, texts.at(kStart))) {
+    for (const Command& command : ReadCommands(kStart, texts.at(kStart))) {
       if (command.name == "set" && command.At(0) == "SCFA_GROUPS") {
         for (std::size_t i = 1; i < command.words.size(); ++i) {
           groups.push_back(command.At(i));
@@ -266,7 +267,7 @@ namespace
   {
     constexpr const char* kParser = "cmake/launch/stretch.cmake";
     std::multiset<std::string> forms;
-    for (const Command& command : ReadCMake(kParser, texts.at(kParser))) {
+    for (const Command& command : ReadCommands(kParser, texts.at(kParser))) {
       if (command.name == "set" && command.At(0) == "SCFA_STRETCH_FORMS") {
         for (std::size_t i = 1; i < command.words.size(); ++i) {
           forms.insert(command.At(i));
@@ -538,10 +539,10 @@ namespace
      R"(\b(macos|darwin|linux|windows|android|WIN32|APPLE|brew|xcrun|xcode-select|apt|lldb|gdb)\b)",
      // scfa.cmake finds out which system it is; a check says for which one its workflow builds, a linter for which
      // one its authors have a file; and the game for each system is packed in its own way, on whatever system
-     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-files\.cmake|linters/.*|release/.*) \w*)",
+     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-(files|jobs)\.cmake|linters/.*|release/.*) \w*)",
      "a command is the same on every system. What differs is in cmake/launch/systems/<system>.cmake",
      "Put the program or the path into a variable there",
-     "scfa_run(\"\" xcrun lldb)"},
+     "scfa_run_shown(\"\" xcrun lldb)"},
     {R"(cmake/launch/commands/health\.cmake)",
      ".*",
      R"((^|[^0-9.])[0-9]+\.[0-9]+(\.[0-9]+)*($|[^0-9]))",
@@ -550,20 +551,20 @@ namespace
      "Read it from the file that decides it",
      "set(needed 4.2)"},
     {R"(cmake/launch/commands/health\.cmake)",
-     "execute_process|scfa_run|scfa_try",
+     "execute_process|scfa_run_shown|scfa_try",
      "(^| )(install|--install|upgrade)( |$)",
      "",
      "`health` only looks. Whoever runs it has not agreed to have something installed",
      "Print the command for people to type",
      "execute_process(COMMAND xcode-select --install)"},
     {R"(cmake/launch/commands/(play|debug|perf)\.cmake)",
-     "scfa_run|scfa_try|execute_process",
+     "scfa_run_shown|scfa_try|execute_process",
      "scfa_client|SCFA_GAME",
      "",
      "scfa_start_game gives the game FAF's files and a log of its own, and finds its crash report. Started another way "
      "it plays other rules than the other players",
      "Call scfa_start_game (cmake/launch/steps.cmake)",
-     "scfa_run(\"\" build/x/scfa_client)"},
+     "scfa_run_shown(\"\" build/x/scfa_client)"},
     {R"(cmake/launch/commands/(play|debug|perf)\.cmake)",
      "scfa_start_game",
      "(^| )/[a-z]+",
@@ -873,7 +874,7 @@ namespace
      "scfa_unlock",
      {},
      "two checks whose parts have another order would each wait for a build folder of the other, for good"},
-    {kCheck,
+    {kCheckPart,
      "scfa_check_needs",
      "scfa_android_ndk_revision",
      {"revision", "${ndk}"},
@@ -894,12 +895,12 @@ namespace
      {"APPEND", "again", "--body", "${SCFA_CHECK_TEXT}"},
      "the command that repeats what failed would not find the text of the pull request"},
     {kCheck, "", "scfa_check_command", {"test", "release"}, "a pull request would go out without its tests"},
-    {kCheck,
+    {kCheckPart,
      "",
      "scfa_check_command",
      {"test", "replays", "release"},
      "only recorded games show that the simulation still computes the same"},
-    {kCheck,
+    {kCheckPart,
      "",
      "scfa_check_command",
      {"test", "replays", "release", "extended"},

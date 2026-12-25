@@ -9,9 +9,10 @@
 #
 # It is for a machine of its own, not for a developer's: it starts and ends programs. on-each-system.cmake beside it types
 # the command itself, after `path`.
-cmake_minimum_required(VERSION 3.29) # an older one cannot hand on the exit status of the game
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 if(NOT CMAKE_HOST_WIN32)
   message(FATAL_ERROR "This runs on Windows only.")
 endif()
@@ -19,6 +20,13 @@ file(TO_CMAKE_PATH "$ENV{TEMP}/scfa-re-on-windows" WORK)
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
 file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}/bin" LLVM)
+# scfa starts this, and the commands below are to see what a person's terminal has: none of its marks.
+execute_process(COMMAND "${CMAKE_COMMAND}" -E environment OUTPUT_VARIABLE marks COMMAND_ERROR_IS_FATAL ANY)
+string(REGEX MATCHALL "(^|\n)SCFA_[A-Z_]+=" marks "${marks}")
+foreach(mark IN LISTS marks)
+  string(REGEX REPLACE "[=\n]" "" mark "${mark}")
+  unset(ENV{${mark}})
+endforeach()
 set(WRONG 0)
 
 # Says whether <what> holds: <text> has to match <pattern>.
@@ -27,6 +35,7 @@ function(expect what text pattern)
     message("ok: ${what}")
   else()
     message("WRONG: ${what}\n  expected: ${pattern}\n  got: ${text}")
+    set_property(GLOBAL APPEND_STRING PROPERTY WRONG_LINES "\n${what}\n  expected: ${pattern}\n  got: ${text}")
     math(EXPR number "${WRONG} + 1")
     set(WRONG ${number} PARENT_SCOPE)
   endif()
@@ -261,5 +270,6 @@ file(READ "${WORK}/report.txt" report)
 expect("the sampler ends with the program, with its status and its samples" "${status} ${report}" "^7 == frames")
 
 if(WRONG GREATER 0)
-  message(FATAL_ERROR "${WRONG} of these do not hold.")
+  get_property(lines GLOBAL PROPERTY WRONG_LINES)
+  message(FATAL_ERROR "${WRONG} of these do not hold:${lines}")
 endif()

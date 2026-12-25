@@ -1,3 +1,5 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/1090): brings the build tools of
 # cmake/settings/tools.cmake that this computer lacks or has too old, so that a raise of a version stops nobody. Nothing
 # goes into the system, and no administrator has to be asked: a tool is an entry of the cache that all checkouts share
@@ -7,11 +9,11 @@
 # What a tool is taken from, the first that is there: that entry; the system's own, when it is new enough, as a newer one
 # is never refused; the address in the row, the digest compared. Only without all three somebody has to act.
 #
-# It runs under any CMake from the first number in cmake/ScfaPolicy.cmake on, as one of the tools is CMake.
+# It runs under any CMake from the first number in cmake/base/any-cmake.cmake on, as one of the tools is CMake.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#an-older-tool-is-replaced-by-itself
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#states
 
 include_guard(GLOBAL)
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
@@ -47,7 +49,8 @@ function(_scfa_tool_place out entry inside system name computer)
   set(made "built/tool-${name}-${release}-${digest}")
   scfa_cache_path(place "${made}")
   if(NOT place) # nothing is shared
-    get_filename_component(place "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../build/tools" ABSOLUTE)
+    cmake_path(GET CMAKE_CURRENT_FUNCTION_LIST_DIR PARENT_PATH place)
+    cmake_path(APPEND place "build/tools")
     string(REGEX REPLACE "^built" "${place}" place "${made}")
   endif()
   set(folder "")
@@ -115,7 +118,7 @@ function(_scfa_get_archive out why system name computer)
   scfa_tool_of(url ${system} ${name} URL "${computer}")
   string(REPLACE "<release>" "${release}" url "${url}")
   string(REPLACE "<sha256>" "${sha256}" url "${url}")
-  get_filename_component(file "${url}" NAME)
+  cmake_path(GET url FILENAME file)
   string(REGEX REPLACE "^sha256:.*" "${computer}.tar.gz" file "${file}")
   string(PREPEND file "${name}-${release}-")
   scfa_use_download("archive${name}" "${file}" "${sha256}")
@@ -178,7 +181,7 @@ endfunction()
 # signature is broken, so each one that is changed is signed again, for this computer alone.
 function(_scfa_load_from_beside failed folder)
   set(${failed} "" PARENT_SCOPE)
-  get_filename_component(root "${folder}" DIRECTORY)
+  cmake_path(GET folder PARENT_PATH root)
   scfa_glob_pattern(pattern "${root}")
   file(GLOB binaries "${pattern}/bin/*" "${pattern}/lib/*.dylib")
   foreach(binary IN LISTS binaries)
@@ -190,7 +193,7 @@ function(_scfa_load_from_beside failed folder)
     list(REMOVE_DUPLICATES loads)
     set(options "")
     foreach(library IN LISTS loads)
-      get_filename_component(file "${library}" NAME)
+      cmake_path(GET library FILENAME file)
       if(NOT EXISTS "${root}/lib/${file}")
         set(${failed} "no archive of the row has ${file}, which ${binary} loads" PARENT_SCOPE)
         return()
@@ -211,6 +214,21 @@ function(_scfa_load_from_beside failed folder)
   endforeach()
 endfunction()
 
+# Unpacks <archive> into <folder>, of it only what fits the patterns behind them. The files get the time of now, by a call
+# of its own: the word TOUCH of ARCHIVE_EXTRACT is newer than the oldest CMake that runs this.
+function(_scfa_unpack_tool archive folder)
+  set(only "")
+  if(ARGN)
+    set(only PATTERNS ${ARGN})
+  endif()
+  file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${folder}" ${only})
+  scfa_glob_pattern(pattern "${folder}")
+  file(GLOB_RECURSE files LIST_DIRECTORIES OFF "${pattern}/*")
+  if(files)
+    file(TOUCH_NOCREATE ${files})
+  endif()
+endfunction()
+
 # Fetches the tool of the row <system> <name> for <computer>. Sets <out> to the folder of its programs, or to "" and
 # <why> to the reason.
 function(scfa_fetch_tool out why system name computer)
@@ -228,7 +246,8 @@ function(scfa_fetch_tool out why system name computer)
   _scfa_tool_program(program ${name})
   scfa_tool_of(release ${system} ${name} RELEASE)
   if(NOT EXISTS "${folder}/${program}")
-    get_filename_component(SCFA_DEPENDENCIES_DIR "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../build/tools" ABSOLUTE)
+    cmake_path(GET CMAKE_CURRENT_FUNCTION_LIST_DIR PARENT_PATH SCFA_DEPENDENCIES_DIR)
+    cmake_path(APPEND SCFA_DEPENDENCIES_DIR "build/tools")
     file(MAKE_DIRECTORY "${SCFA_DEPENDENCIES_DIR}")
     file(LOCK "${SCFA_DEPENDENCIES_DIR}/.${name}.lock" GUARD FUNCTION) # against another command in this checkout
     get_property(archives GLOBAL PROPERTY "SCFA_TOOL_${system}_${name}_URL")
@@ -276,9 +295,9 @@ function(scfa_fetch_tool out why system name computer)
       if(failed)
         # said below
       elseif(parts)
-        file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${made}" TOUCH PATTERNS ${parts})
+        _scfa_unpack_tool("${archive}" "${made}" ${parts})
       else()
-        file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${made}" TOUCH)
+        _scfa_unpack_tool("${archive}" "${made}")
       endif()
       if(repacked)
         file(REMOVE "${repacked}")
@@ -286,7 +305,7 @@ function(scfa_fetch_tool out why system name computer)
       set(more ${all})
       list(POP_FRONT more)
       foreach(archive IN LISTS more)
-        file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${made}/more" TOUCH PATTERNS "*/lib/*.dylib")
+        _scfa_unpack_tool("${archive}" "${made}/more" "*/lib/*.dylib")
       endforeach()
       if(more)
         scfa_glob_pattern(pattern "${made}")
@@ -325,7 +344,7 @@ function(scfa_fetched_llvm out system)
   _scfa_tool_place(folder entry inside ${system} llvm "${computer}")
   set(root "")
   if(folder AND EXISTS "${folder}/clang")
-    get_filename_component(root "${folder}" DIRECTORY)
+    cmake_path(GET folder PARENT_PATH root)
   endif()
   set(${out} "${root}" PARENT_SCOPE)
 endfunction()

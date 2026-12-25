@@ -11,12 +11,12 @@
 file(MD5 "${CMAKE_CURRENT_LIST_DIR}/ScfaCompile.cpp" _scfa_program)
 file(MD5 "${CMAKE_CURRENT_LIST_DIR}/ScfaCompile.h" _scfa_rules)
 string(MD5 _scfa_program "${_scfa_program} ${_scfa_rules} ${CMAKE_CXX_COMPILER} ${CMAKE_CXX_COMPILER_VERSION}")
-set(_scfa_program "${CMAKE_BINARY_DIR}/CMakeFiles/scfa-compile-${_scfa_program}.exe")
+set(_scfa_program "${PROJECT_BINARY_DIR}/CMakeFiles/scfa-compile-${_scfa_program}.exe")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/ScfaCompile.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ScfaCompile.h")
 
 file(REAL_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
-file(REAL_PATH "${CMAKE_BINARY_DIR}" _scfa_build)
+file(REAL_PATH "${PROJECT_BINARY_DIR}" _scfa_build)
 cmake_path(RELATIVE_PATH _scfa_checkout BASE_DIRECTORY "${_scfa_build}" OUTPUT_VARIABLE _scfa_from_build)
 if(SCFA_MODE STREQUAL "RECORD")
   set(SCFA_NO_CCACHE "a profile that is recorded names each source by its whole path (cmake/ScfaPgoNames.cmake)")
@@ -43,17 +43,12 @@ set(SCFA_CHECKOUT_AS_COMPILED "${_scfa_from_build}")
 
 # scfa_pgo_profile for these builds: the names in the profile are those of the paths that clang-cl gets, the same in
 # each checkout, and so is the name of the file, or ccache would find nothing for another one.
-#
-# GUARDED(sim-parity): this stands here and not in cmake/ScfaPgoNames.cmake.
-#   Why: the text of that file counts in the name of each prepared profile, so in the commands of each released game.
-#   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompilerCacheRules.cpp
-#   To change it: compare the commands of the release presets before and after.
 function(scfa_pgo_profile_as_compiled out profile profdata)
   file(MD5 "${profile}" id)
   file(MD5 "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ScfaPgoNames.cmake" names)
   file(MD5 "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" rules)
   set(root "${SCFA_CHECKOUT_AS_COMPILED}")
-  set(folder "${CMAKE_BINARY_DIR}/pgo")
+  set(folder "${PROJECT_BINARY_DIR}/pgo")
   string(MD5 made "${id} ${names} ${rules} ${CMAKE_CXX_COMPILER} ${CMAKE_CXX_COMPILER_VERSION} ${root}")
   set(local "${folder}/profile-${made}.profdata")
   set(${out} "${local}" PARENT_SCOPE)

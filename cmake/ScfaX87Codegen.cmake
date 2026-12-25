@@ -26,7 +26,7 @@ function(scfa_x87_codegen_options)
   # cmake/ScfaCodegen.cmake's. Not for a multi-configuration generator: the file would differ between configurations.
   get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
   if(NOT _multi_config)
-    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/codegen-x87.txt" CONTENT "$<JOIN:${_options},\n>\n")
+    file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/codegen-x87.txt" CONTENT "$<JOIN:${_options},\n>\n")
   endif()
   set(_sources ${SCFA_X87_SOFT_SOURCES} ${SCFA_X87_TESTING_SOURCES})
   set_property(SOURCE ${_sources} APPEND PROPERTY COMPILE_OPTIONS ${_options})
@@ -50,7 +50,7 @@ function(scfa_x87_codegen_guards)
 
   # The options of every command that compiles the kernels.
   get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-  set(_commands "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}" "-DBUILD=${CMAKE_BINARY_DIR}"
+  set(_commands "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}" "-DBUILD=${PROJECT_BINARY_DIR}"
     "-DPLATFORM=${_platform}" "-DARCH=${_arch}" "-DCONFIG=$<CONFIG>" "-DMULTI_CONFIG=${_multi_config}"
     -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Commands.cmake")
   add_test(NAME x87_compile_commands COMMAND ${_commands})
@@ -64,7 +64,7 @@ function(scfa_x87_codegen_guards)
   file(GLOB_RECURSE _sources CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}"
     "${_root}/src/*.[hicm]*" "${_root}/tests/*.[hicm]*" "${_root}/tools/*.[hicm]*")
   list(FILTER _sources INCLUDE REGEX "\\.(h|hpp|inl|inc|cpp|mm)$")
-  set(_list "${CMAKE_BINARY_DIR}/gates/sources.txt")
+  set(_list "${PROJECT_BINARY_DIR}/gates/sources.txt")
   list(JOIN _sources "\n" _lines)
   file(CONFIGURE OUTPUT "${_list}" CONTENT "${_lines}\nend\n" @ONLY)
   set(_includes "${SCFA_GATES_PROGRAM}" x87-includes "root=${PROJECT_SOURCE_DIR}" "files=${_list}")
@@ -72,12 +72,12 @@ function(scfa_x87_codegen_guards)
 
   # Before the simulation and the software compile, so every program that contains one is checked, whichever is built.
   file(GLOB_RECURSE _x87 CONFIGURE_DEPENDS "${_root}/src/legacy/math/x87/*.h" "${_root}/src/legacy/math/x87/*.cpp")
-  file(STRINGS "${CMAKE_BINARY_DIR}/x87-inputs.txt" _settings REGEX "\\.cmake$")
+  file(STRINGS "${PROJECT_BINARY_DIR}/x87-inputs.txt" _settings REGEX "\\.cmake$")
   scfa_gate(scfa_x87_commands_gate
     COMMENT "Checking the settings of the software x87"
     COMMAND ${_commands}
     DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Commands.cmake" "${SCFA_COMPILE_COMMANDS}"
-      "${CMAKE_BINARY_DIR}/codegen-CXX.txt" "${CMAKE_BINARY_DIR}/codegen-x87.txt" "${CMAKE_BINARY_DIR}/x87-inputs.txt"
+      "${PROJECT_BINARY_DIR}/codegen-CXX.txt" "${PROJECT_BINARY_DIR}/codegen-x87.txt" "${PROJECT_BINARY_DIR}/x87-inputs.txt"
       ${_settings})
   scfa_gate(scfa_x87_layers_gate
     COMMENT "Checking the marks in the software x87"
@@ -99,7 +99,7 @@ function(scfa_x87_codegen_guards)
   scfa_glob_pattern(_root "${PROJECT_SOURCE_DIR}")
   file(GLOB _headers CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}/src" "${_root}/src/legacy/math/x87/*/*.h")
   foreach(_header IN LISTS _headers)
-    string(REGEX REPLACE "^legacy/math/x87/(.*)\\.h$" "${CMAKE_BINARY_DIR}/x87_headers/\\1.cpp" _alone "${_header}")
+    string(REGEX REPLACE "^legacy/math/x87/(.*)\\.h$" "${PROJECT_BINARY_DIR}/x87_headers/\\1.cpp" _alone "${_header}")
     file(CONFIGURE OUTPUT "${_alone}" CONTENT "#include \"${_header}\"\n")
     target_sources(scfa_x87_fast_tests PRIVATE "${_alone}")
   endforeach()
@@ -112,8 +112,12 @@ function(scfa_x87_codegen_guards)
   if(SCFA_ARCH_ARM64 AND CMAKE_OBJDUMP AND NOT _multi_config AND NOT _config STREQUAL "DEBUG"
       AND NOT "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}} ${_directory_options}" MATCHES
         "-fsanitize|-f(cs-)?profile-generate|-fprofile-instr|-fcoverage")
-    set(_shape "${CMAKE_COMMAND}" "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
-      "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DTARGET=${CMAKE_CXX_COMPILER_TARGET}"
+    set(_shape_target "")
+    if(DEFINED CMAKE_CXX_COMPILER_TARGET)
+      set(_shape_target "${CMAKE_CXX_COMPILER_TARGET}")
+    endif()
+    set(_shape "${CMAKE_COMMAND}" "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<PLATFORM_ID:Darwin>"
+      "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DTARGET=${_shape_target}"
       "-DPROFILE=$<BOOL:${SCFA_PGO_PROFILE_USED}>")
     set(_shape_script -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Shape.cmake")
     set(_shape_arguments

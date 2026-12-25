@@ -169,7 +169,7 @@ namespace
      "Ask `git ls-remote` for the commit, then fetch it",
      "scfa_ask_git(status master rev-parse FETCH_HEAD)"},
     {R"(cmake/launch/commands/update\.cmake)",
-     "scfa_ask_git|scfa_try|scfa_run|execute_process|set",
+     "scfa_ask_git|scfa_try|scfa_run_shown|execute_process|set",
      "(^| )(--force|-f|--hard|--discard-changes|--autostash|clean|push|-D)( |$)|"
      "^\\w+ (git )?(-c \\S+ )*(stash|rebase)( |$)",
      "",
@@ -177,7 +177,7 @@ namespace
      "Say what is in the way, and how to do it by hand",
      "scfa_ask_git(status text reset --hard HEAD)"},
     {R"(cmake/launch/commands/update\.cmake)",
-     "file|execute_process|scfa_run|scfa_try",
+     "file|execute_process|scfa_run_shown|scfa_try",
      "(^| )(\\$\\{SCFA_ROOT\\}/)?build/",
      "",
      "the build folders, build/macos-client among them, belong to the builds and to games that are played from them",

@@ -2,7 +2,7 @@
 # compiled into the executable (scfa/core/diagnostics/BuildInfo.h).
 #
 # scfa_build_info(<target>) adds the build step scfa_build_info, which runs on every
-# build and writes ${CMAKE_BINARY_DIR}/generated/faf/BuildInfoGenerated.h only
+# build and writes ${PROJECT_BINARY_DIR}/generated/faf/BuildInfoGenerated.h only
 # when a value changed: a new commit or a local edit shows without reconfiguring,
 # and an unchanged tree recompiles nothing. BuildInfo.cpp includes the header, and so does
 # the exe's version resource (src/moho/app/MohoVersion.rc, issue #314).
@@ -12,7 +12,7 @@
 # The same file is the step's script (cmake -P), which reads git and writes the
 # header.
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 if(CMAKE_SCRIPT_MODE_FILE)
@@ -24,7 +24,7 @@ if(CMAKE_SCRIPT_MODE_FILE)
   set(_dirty 0)
 
   include("${CMAKE_CURRENT_LIST_DIR}/ScfaGitVariables.cmake")
-  find_program(_git git)
+  find_program(_git git OPTIONAL)
   if(_git)
     execute_process(COMMAND "${_git}" -C "${SCFA_SOURCE_DIR}" rev-parse HEAD
       OUTPUT_VARIABLE _out RESULT_VARIABLE _rc OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
@@ -168,7 +168,7 @@ ${_edits}")
   file(GLOB _corpora "${pattern}/tools/parity-data/corpus/*.tsv.gz")
   set(_tested "")
   foreach(_corpus IN LISTS _corpora)
-    get_filename_component(_name "${_corpus}" NAME)
+    cmake_path(GET _corpus FILENAME _name)
     if(_name MATCHES "^([0-9]+)[.]tsv[.]gz$")
       list(APPEND _tested "${CMAKE_MATCH_1}")
     endif()
@@ -177,9 +177,8 @@ ${_edits}")
   list(JOIN _tested "," _tested)
   string(APPEND _text "#define SCFA_TESTED_GAME_VERSIONS \"${_tested}\"\n")
 
-  file(WRITE "${SCFA_OUT}.tmp" "${_text}")
-  file(COPY_FILE "${SCFA_OUT}.tmp" "${SCFA_OUT}" ONLY_IF_DIFFERENT)
-  file(REMOVE "${SCFA_OUT}.tmp")
+  include("${CMAKE_CURRENT_LIST_DIR}/base/files/write.cmake")
+  scfa_write("${SCFA_OUT}" CONTENT "${_text}" WHY "the programs say which build they are")
 
   # The engine's own switches, as docs/reference/SWITCHES.md's tables name them (first column), for the
   # desync dump and telemetry (moho/sim/DesyncRecorder.cpp). telemetry_* stays out: it holds the
@@ -202,15 +201,13 @@ ${_edits}")
     string(APPEND _text "  \"${_name}\\n\" \\\n")
   endforeach()
   string(APPEND _text "  \"\"\n")
-  get_filename_component(_dir "${SCFA_OUT}" DIRECTORY)
-  file(WRITE "${_dir}/EngineSwitchesGenerated.h.tmp" "${_text}")
-  file(COPY_FILE "${_dir}/EngineSwitchesGenerated.h.tmp" "${_dir}/EngineSwitchesGenerated.h" ONLY_IF_DIFFERENT)
-  file(REMOVE "${_dir}/EngineSwitchesGenerated.h.tmp")
+  cmake_path(GET SCFA_OUT PARENT_PATH _dir)
+  scfa_write("${_dir}/EngineSwitchesGenerated.h" CONTENT "${_text}" WHY "a report of a desync names the switches")
   return()
 endif()
 
 # --- Configure mode -----------------------------------------------------------------------
-set(_scfa_build_info_dir "${CMAKE_BINARY_DIR}/generated")
+set(_scfa_build_info_dir "${PROJECT_BINARY_DIR}/generated")
 set(_scfa_build_info_header "${_scfa_build_info_dir}/faf/BuildInfoGenerated.h")
 set(_scfa_build_info_script "${CMAKE_CURRENT_LIST_FILE}")
 set(SCFA_EXPECT_VERSION "" CACHE STRING "The version this build must report, such as 2026.11.016; empty: any (release builds)")

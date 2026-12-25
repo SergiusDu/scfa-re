@@ -22,7 +22,7 @@ function(scfa_pack_data_archive directory out_var)
   set(_trees "${_data}")
   if(SCFA_UI_ARCHIVE)
     # The textures as they were drawn, made or taken with the archive (cmake/ScfaUiTextures.cmake).
-    list(APPEND _trees "${CMAKE_BINARY_DIR}/ui-textures/result/files")
+    list(APPEND _trees "${PROJECT_BINARY_DIR}/ui-textures/result/files")
     list(APPEND _inputs "${SCFA_UI_ARCHIVE}")
   endif()
   # The tar holds only scfa.nx2, so it is packed in a folder of its own.

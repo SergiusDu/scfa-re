@@ -17,7 +17,8 @@ namespace
     R"(cmake/(launch/.*|Scfa(Cache|CacheStore|Delete|Downloads|Lock))\.cmake|tools/release/windows/scfa-launch\.cmake)";
   constexpr const char* kOnePlace = R"(cmake/ScfaDelete\.cmake .*)";
   constexpr const char* kNoProof = "a name proves nothing: the file can be somebody's own, or behind a link";
-  constexpr const char* kGoThere = "Delete with scfa_delete (cmake/ScfaDelete.cmake), or in a command with scfa_remove";
+  constexpr const char* kGoThere =
+    "Delete with scfa_delete_made (cmake/ScfaDelete.cmake), or in a command with scfa_remove";
 
   const std::vector<Need> kNeeds{
     // ---- Only what is ours ----
@@ -60,7 +61,7 @@ namespace
      "the compiler cache also holds what the user's other projects compiled"},
     {kDisk,
      "scfa_clean_listed",
-     "scfa_run",
+     "scfa_run_shown",
      {"${ccache}", "--evict-namespace", "scfa-re"},
      "the compiler cache also holds what the user's other projects compiled"},
 
@@ -125,7 +126,7 @@ namespace
      {"IS_SYMLINK", "${place}"},
      "through a link on the way, files of another folder would be deleted"},
     {kDelete,
-     "scfa_delete",
+     "scfa_delete_made",
      "scfa_why_it_stays",
      {"why", "${folder}", "${path}"},
      "a name proves nothing: somebody's own files would be deleted"},
@@ -322,12 +323,12 @@ namespace
      "Use scfa_move, which replaces nothing, or scfa_replace",
      "file(RENAME \"${new}\" \"${SCFA_ROOT}/a\")"},
     {kCommands,
-     "scfa_run\\w*|scfa_try\\w*|execute_process",
+     "scfa_run_shown\\w*|scfa_try\\w*|execute_process",
      R"((^| )(rm|mv|remove|remove_directory|rename|rmdir|unlink|-delete)( |$))",
      "",
      kNoProof,
      kGoThere,
-     "scfa_run(\"\" cmake -E rm -rf build)"},
+     "scfa_run_shown(\"\" cmake -E rm -rf build)"},
     {R"(launch/.*|scfa(\.cmd)?)",
      "sh",
      "(^| )(rm|rmdir|unlink)( |$)",
@@ -341,7 +342,7 @@ namespace
      "",
      "the compiler cache also holds what the user's other projects compiled",
      "Delete with `--evict-namespace scfa-re`",
-     "scfa_run(\"\" \"${ccache}\" --clear)"},
+     "scfa_run_shown(\"\" \"${ccache}\" --clear)"},
     {R"(cmake/launch/.*\.cmake)",
      "set_property",
      "SCFA_LISTED_FILES",

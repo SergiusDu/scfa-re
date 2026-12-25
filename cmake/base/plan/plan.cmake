@@ -1,0 +1,69 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# A plan (the files that Ninja builds by) counts only when the last configure of its folder came to its end. One that failed
+# leaves the plan of the configure before it, and Ninja would build by that without a word.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#phases
+#
+#   scfa_open_plan()     before project(): one configure of a folder at a time; the number of this one goes into plan-wanted
+#   scfa_close_plan()    the last line: the plan carries the same number, and each step of it waits until both were compared
+#
+# The steps wait by order alone, so a new number compiles nothing again.
+include("${CMAKE_CURRENT_LIST_DIR}/../marks/fault.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../marks/test.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../files/write.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLock.cmake")
+
+function(scfa_open_plan)
+  scfa_wait_for_lock("${CMAKE_CURRENT_BINARY_DIR}/cmake.lock" "a configure of ${CMAKE_CURRENT_BINARY_DIR}")
+  string(RANDOM LENGTH 16 ALPHABET "0123456789abcdef" number)
+  scfa_write("${CMAKE_CURRENT_BINARY_DIR}/plan-wanted" CONTENT "${number}\n" WHY "a plan with another number is of another configure")
+  set_property(GLOBAL PROPERTY SCFA_PLAN_NUMBER "${number}")
+endfunction()
+
+# Sets <out> to all targets of <folder> and below it that Ninja has a step for, and <tests> to the folders with tests.
+function(_scfa_all_targets out tests folder)
+  get_property(targets DIRECTORY "${folder}" PROPERTY BUILDSYSTEM_TARGETS)
+  set(found "")
+  foreach(target IN LISTS targets)
+    get_target_property(type ${target} TYPE)
+    if(NOT type STREQUAL "INTERFACE_LIBRARY")
+      list(APPEND found ${target})
+    endif()
+  endforeach()
+  set(tested "")
+  get_property(names DIRECTORY "${folder}" PROPERTY TESTS)
+  if(names)
+    set(tested "${folder}")
+  endif()
+  get_property(below DIRECTORY "${folder}" PROPERTY SUBDIRECTORIES)
+  foreach(each IN LISTS below)
+    _scfa_all_targets(more more_tested "${each}")
+    list(APPEND found ${more})
+    list(APPEND tested ${more_tested})
+  endforeach()
+  set(${out} "${found}" PARENT_SCOPE)
+  set(${tests} "${tested}" PARENT_SCOPE)
+endfunction()
+
+function(scfa_close_plan)
+  get_property(number GLOBAL PROPERTY SCFA_PLAN_NUMBER)
+  if(number STREQUAL "")
+    scfa_fault(plan-old FOUND "scfa_close_plan() without scfa_open_plan()" NEEDED "a plan that is opened before project()"
+      NEXT "Call scfa_open_plan() before project()")
+  endif()
+  _scfa_all_targets(targets tested "${CMAKE_CURRENT_SOURCE_DIR}")
+  set(command "${CMAKE_COMMAND}" "-DNUMBER=${number}" "-DBUILD=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/judge-plan.cmake")
+  scfa_step(plan_gate DOES "Looking whether the last configure came to its end"
+    BECAUSE "a failed configure leaves an old plan that looks good"
+    IN "${CMAKE_CURRENT_BINARY_DIR}/plan-wanted" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/judge-plan.cmake"
+    OUT "${CMAKE_CURRENT_BINARY_DIR}/plan-good" COMMAND ${command})
+  foreach(target IN LISTS targets)
+    add_dependencies(${target} plan_gate)
+  endforeach()
+  if(tested)
+    scfa_first_test(plan_is_good BREAKS "a test tries programs of an old plan" BEFORE ${tested} COMMAND ${command})
+  endif()
+endfunction()

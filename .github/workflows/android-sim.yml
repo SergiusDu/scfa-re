@@ -58,61 +58,38 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - if: matrix.abi == 'x64'
-        run: cmake --preset android-x64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
       # Pull requests build arm64 alone, so master keeps what it compiles for that one.
       - if: matrix.abi == 'arm64'
         uses: $/.github/actions/compiled
         with:
           part: android-arm64-sim
-      - if: matrix.abi == 'arm64'
-        run: cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON -C tmp/compiled.cmake
-      # The preset's targets: headless, which for arm64 also checks its machine code (cmake/ScfaCheckX87Shape.cmake,
-      # ScfaCheckNanSign.cmake), scfa_sim_math_tests, the four scfa_x87_*_tests, scfa_jobstream_tests,
-      # scfa_nan_sign_tests, scfa_path_reached_nodes_tests, scfa_task_stage_tests, scfa_lua_tests,
-      # scfa-sim-link and the toolchain check.
-      - run: cmake --build --preset android-${{ matrix.abi }}-release
+      - if: matrix.abi == 'x64'
+        run: sudo install -d -m 1777 /data/local/tmp # Android's folder for temporary files
+      - run: ./scfa check android-sim --job "$JOB"
+        env:
+          JOB: build-${{ matrix.abi }}
       - id: compiled
         if: matrix.abi == 'arm64'
         uses: $/.github/actions/compiled
         with:
           part: android-arm64-sim
           done: "true"
-      # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/reference/SWITCHES.md, "Your own
-      # profile".
-      - name: The stored profile fits
-        if: matrix.abi == 'arm64'
-        run: cmake -DBUILD=build/android-arm64-release -P cmake/ScfaPgoShare.cmake
-      - if: matrix.abi == 'x64'
-        run: |
-          build/android-x64-release/scfa-linux-toolchain-check
-          build/android-x64-release/scfa_sim_math_tests tests/sim_math/golden.txt
-          build/android-x64-release/scfa_x87_soft_tests
-          build/android-x64-release/scfa_x87_fast_tests
-          build/android-x64-release/scfa_x87_visible_tests
-          build/android-x64-release/scfa_x87_thinlto_tests
-          build/android-x64-release/scfa_jobstream_tests
-          build/android-x64-release/scfa_nan_sign_tests
-          build/android-x64-release/scfa_path_reached_nodes_tests
-          build/android-x64-release/scfa_task_stage_tests
-          sudo install -d -m 1777 /data/local/tmp # Android's folder for temporary files
-          build/android-x64-release/scfa_lua_tests
       - if: matrix.abi == 'arm64'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-arm64-tests
           path: |
-            build/android-arm64-release/scfa_sim_math_tests
-            build/android-arm64-release/scfa_x87_soft_tests
-            build/android-arm64-release/scfa_x87_fast_tests
-            build/android-arm64-release/scfa_x87_visible_tests
-            build/android-arm64-release/scfa_x87_thinlto_tests
-            build/android-arm64-release/scfa_jobstream_tests
-            build/android-arm64-release/scfa_nan_sign_tests
-            build/android-arm64-release/scfa_path_reached_nodes_tests
-            build/android-arm64-release/scfa_task_stage_tests
-            build/android-arm64-release/scfa_lua_tests
-            build/android-arm64-release/scfa-linux-toolchain-check
+            build/check-android-sim-build-arm64/scfa_sim_math_tests
+            build/check-android-sim-build-arm64/scfa_x87_soft_tests
+            build/check-android-sim-build-arm64/scfa_x87_fast_tests
+            build/check-android-sim-build-arm64/scfa_x87_visible_tests
+            build/check-android-sim-build-arm64/scfa_x87_thinlto_tests
+            build/check-android-sim-build-arm64/scfa_jobstream_tests
+            build/check-android-sim-build-arm64/scfa_nan_sign_tests
+            build/check-android-sim-build-arm64/scfa_path_reached_nodes_tests
+            build/check-android-sim-build-arm64/scfa_task_stage_tests
+            build/check-android-sim-build-arm64/scfa_lua_tests
+            build/check-android-sim-build-arm64/scfa-linux-toolchain-check
           retention-days: 7
       - if: steps.compiled.outputs.save == 'true'
         uses: $/.github/actions/save-cache
@@ -129,25 +106,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: tests/sim_math
+      - uses: $/.github/actions/tools
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-arm64-tests
-          path: bin
-      - run: |-
-          chmod +x bin/*
-          bin/scfa-linux-toolchain-check
-          bin/scfa_sim_math_tests tests/sim_math/golden.txt
-          bin/scfa_x87_soft_tests
-          bin/scfa_x87_fast_tests
-          bin/scfa_x87_visible_tests
-          bin/scfa_x87_thinlto_tests
-          # The job stream's atomics on a weakly ordered CPU: every job runs once, many rounds over.
-          bin/scfa_jobstream_tests --gtest_repeat=20
-          bin/scfa_nan_sign_tests
-          bin/scfa_path_reached_nodes_tests
-          bin/scfa_task_stage_tests
-          bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*' # the others read the game's Lua files, which are not here
+          path: build/check-android-sim-build-arm64
+      - run: chmod +x build/check-android-sim-build-arm64/* # an artifact does not keep the right to run
+      - run: ./scfa check android-sim --job test-arm64
 
   # What the entries above have replaced goes, or they would push the maps of the replay checks out of the cache.
   tidy:

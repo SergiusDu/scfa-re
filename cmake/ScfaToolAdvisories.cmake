@@ -1,3 +1,6 @@
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/1090): which known vulnerabilities the
 # releases in cmake/settings/tools.cmake have, by https://osv.dev, which GitHub's own list is a part of too.
 #
@@ -11,8 +14,8 @@
 # .github/workflows/tool-updates.yml puts the report into its issue. The script fails after that when somebody did not answer, which is never "none", and
 # when a row still judges an id that is no longer reported.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#known-vulnerabilities
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGitVariables.cmake")
 

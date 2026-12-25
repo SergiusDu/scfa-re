@@ -7,11 +7,12 @@
 # docs/development/COMMANDS.md, "Free space".
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1075
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 if("${WORK}" STREQUAL "" OR (EXISTS "${WORK}" AND NOT EXISTS "${WORK}/made-by-clean-cache.cmake"))
   message(FATAL_ERROR "-DWORK needs an empty place: \"${WORK}\"")
 endif()
-get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH ROOT)
+cmake_path(GET ROOT PARENT_PATH ROOT)
 file(REMOVE_RECURSE "${WORK}")
 file(WRITE "${WORK}/made-by-clean-cache.cmake" "")
 set(ENV{SCFA_CACHE_DIR} "${WORK}/cache")
@@ -29,9 +30,6 @@ set(profiles "built/${digest}-profile-test")
 set(parts downloads linker libraries points profiles)
 set(failed OFF)
 set(refused 2)
-if(CMAKE_VERSION VERSION_LESS 3.29)
-  set(refused 1) # scfa_exit of cmake/launch/steps.cmake
-endif()
 
 # Fills the cache: each part has one entry of 3 MB, written once for all of them.
 function(fill)

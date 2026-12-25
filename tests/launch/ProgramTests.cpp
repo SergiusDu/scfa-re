@@ -276,7 +276,7 @@ TEST(
     logs + unknown + "README.md" + unknown + logs + " stays: it is not in cmake\n" + "README.md" + unknown +
       "README.md stays: somebody changed it meanwhile\n" + logs + unknown + "REMOVE_RECURSE " + logs +
       "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " +
-      logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
+      logs + "/see-above.txt\nREMOVE_RECURSE " + logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
   );
 }
 
@@ -1399,14 +1399,15 @@ TEST(
 {
   EXPECT_EQ(
     Case("scripts"),
-    "No changed script, workflow or Python file to look at. Every one: scfa test dev scripts --all\n"
-    "looks at files:\nlooks at files:ALL\n"
+    "asks the rules\nNo changed script, workflow or Python file to look at. Every one: scfa test dev scripts --all\n"
+    "looks at files:\nasks the rules\nlooks at files:ALL\n"
   );
-  EXPECT_EQ(Case("scripts -DKINDS=python"), "looks at files:\nlooks at files:ALL\n");
+  EXPECT_EQ(Case("scripts -DKINDS=python"), "asks the rules\nlooks at files:\nasks the rules\nlooks at files:ALL\n");
   EXPECT_EQ(
     Case("scripts -DKINDS=list"),
-    "Only the list of files that are not clean yet is changed: that no file is new in it\nlooks at files:\n"
-    "looks at files:ALL\n"
+    "asks the rules\nOnly the list of files that are not clean yet is changed: that no file is new in it\nlooks at "
+    "files:\n"
+    "asks the rules\nlooks at files:ALL\n"
   );
 }
 

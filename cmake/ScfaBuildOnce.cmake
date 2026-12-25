@@ -38,7 +38,7 @@ function(scfa_submodule_state out target dir folder)
   if(SCFA_GIT) # the one that cmake/ScfaDependencies.cmake found
     set(git "${SCFA_GIT}")
   endif()
-  get_filename_component(name "${dir}" NAME)
+  cmake_path(GET dir FILENAME name)
   set(state "${folder}/state-${name}.txt")
   add_custom_target(${target}_state_${name}
     COMMAND "${CMAKE_COMMAND}" "-DSCFA_GIT=${git}" "-DSOURCE=${dir}" "-DOUT=${state}"
@@ -105,9 +105,13 @@ function(scfa_build_once target)
   scfa_lost_files(lost ${target} "${FOLDER}" result)
 
   list(TRANSFORM FILES PREPEND "${FOLDER}/result/")
+  set(cache "")
+  if(DEFINED SCFA_CACHE_DIR)
+    set(cache "${SCFA_CACHE_DIR}")
+  endif()
   add_custom_command(OUTPUT ${FILES}
-    COMMAND "${CMAKE_COMMAND}" "-DRECIPE=${FOLDER}/recipe.cmake" "-DBUILD=${CMAKE_BINARY_DIR}"
-      "-DDEPENDENCIES=${SCFA_DEPENDENCIES_DIR}" "-DSCFA_CACHE_DIR=${SCFA_CACHE_DIR}" -P "${step}"
+    COMMAND "${CMAKE_COMMAND}" "-DRECIPE=${FOLDER}/recipe.cmake" "-DBUILD=${PROJECT_BINARY_DIR}"
+      "-DDEPENDENCIES=${SCFA_DEPENDENCIES_DIR}" "-DSCFA_CACHE_DIR=${cache}" -P "${step}"
     COMMAND ${lost_list}
     DEPENDS ${watched} "${lost}"
     # Ninja shows what a step prints only when it has ended, so a wait has to be told before.

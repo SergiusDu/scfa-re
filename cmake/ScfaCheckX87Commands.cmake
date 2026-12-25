@@ -14,7 +14,7 @@
 #   cmake -DROOT=<sources> -DBUILD=<build folder> -DPLATFORM=<Apple|Android|Linux> -DARCH=<arm64|x86_64>
 #         -DCONFIG=<configuration> -DMULTI_CONFIG=<bool> -P ScfaCheckX87Commands.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 set(_doc "docs/development/X87_MATH.md, Compiler settings")
 set(_commands "${BUILD}/compile_commands.json")
 if(NOT EXISTS "${_commands}")
@@ -168,7 +168,7 @@ foreach(_line IN LISTS _lines)
     add_error("${_output}: -ffp-contract=off is not the last word ('${_contract}' is): a fused multiply-add the "
       "kernels did not ask for changes the stored bits")
   endif()
-  get_filename_component(_file "${_source}" NAME)
+  cmake_path(GET _source FILENAME _file)
   if(NOT _file IN_LIST _software)
     continue()
   endif()

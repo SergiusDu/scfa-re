@@ -471,10 +471,23 @@ namespace
       if (badForm) {
         miss("it filters in a form that this rule cannot read", "List what starts it under `paths:`, one in a line.");
       }
+      // The parts of `scfa check` that it runs, whose files have the commands, and who reads these files.
+      static const std::string kCheck = "cmake/launch/commands/check.cmake";
+      static const std::string kCheckPart = "cmake/launch/check-part.cmake";
+      static const std::regex runs(R"(\bscfa(\.cmd)? check ([a-z0-9-]+))");
+      std::string commands;
+      std::set<std::string> parts;
+      for (std::sregex_iterator it(text.begin(), text.end(), runs), end; it != end; ++it) {
+        const std::string part = "cmake/launch/checks/" + (*it)[2].str() + ".cmake";
+        if (const auto found = checkout.find(part); found != checkout.end() && parts.insert(part).second) {
+          commands += found->second;
+        }
+      }
       static const std::regex configures(
-        R"(\bcmake +--preset |ScfaCheckPresets\.cmake|\bscfa(\.cmd)? ((build|test)\b|check (?!script-lint|check-files|--)))"
+        R"(\bscfa_check_configure\(|ScfaCheckPresets\.cmake|\bscfa(\.cmd)? (build|test)\b)"
       );
-      const bool builds = std::regex_search(text, configures);
+      // check-files.yml starts for each pull request.
+      const bool builds = std::regex_search(commands + text, configures) && !file.ends_with("/check-files.yml");
       std::set<std::string> folders;
       // x87-reference.yml names each file that its three programs are made of, and scfa_x87_workflow_tests, which it
       // runs first, compares that list with the build's own (cmake/ScfaX87.cmake).
@@ -485,6 +498,13 @@ namespace
         folders.insert(".github/actions/");
       }
       for (const std::vector<std::string>& filter : filters) {
+        for (const std::string& part : parts) {
+          for (const std::string& read : {part, kCheck, kCheckPart}) {
+            if (!Covers(filter, read)) {
+              miss("its filter leaves out what it runs, " + read, "Add it under `paths:`.");
+            }
+          }
+        }
         if (!folders.empty() && std::ranges::any_of(filter, [](const std::string& entry) {
           return entry.starts_with('!');
         })) {
@@ -512,7 +532,7 @@ namespace
       if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
         wanted.erase("docs/reference/SWITCHES.md"); // their few programs do without the step
       }
-      if (!text.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
+      if (!commands.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
         wanted.erase("docs/images/logo.png"); // the icon of these two clients
       }
       for (const std::vector<std::string>& filter : filters) {
@@ -713,6 +733,12 @@ TEST(
     "leaves out tests/setup/CMakeLists.txt"
   );
   expect(".github/workflows/net-compat.yml", "      - \"CMakePresets.json\"\n", "", "leaves out CMakePresets.json");
+  expect(
+    ".github/workflows/netmodel.yml",
+    "      - \"cmake/launch/checks/netmodel.cmake\"\n",
+    "",
+    "leaves out what it runs, cmake/launch/checks/netmodel.cmake"
+  );
 }
 
 namespace
@@ -823,17 +849,9 @@ namespace
           tell("it takes compiled code and does not end it", "Name the same part again behind the build, with done.");
           continue;
         }
-        int configures = 0;
-        int with = 0;
-        std::istringstream lines(body.substr(first, second - first));
-        for (std::string step; std::getline(lines, step);) {
-          if (step.contains("cmake --preset ")) {
-            ++configures;
-            with += step.contains("-C tmp/compiled.cmake") ? 1 : 0;
-          }
-        }
-        if (configures == 0 || configures != with) {
-          tell("a configure does not turn the cache on", "Give it -C tmp/compiled.cmake.");
+        static const std::regex builds(R"(\n +(- )?run: \./scfa(\.cmd)? check [a-z0-9-]+ --job )");
+        if (!std::regex_search(body.substr(first, second - first), builds)) {
+          tell("nothing builds with what it takes", "Run the job of `scfa check` between the two.");
         }
         const std::size_t save = body.find("key: compiled-");
         if (save == std::string::npos) {
@@ -853,6 +871,18 @@ namespace
       }
       if (saves && !text.contains("uses: $/.github/actions/tidy-compiled")) {
         breaches.push_back({file, 0, "nothing deletes the entries that it replaces", kWhy, "Give it the job tidy."});
+      }
+    }
+    // The action names the file with the cache's settings, and each configure of `check` takes it.
+    for (const auto& [file, words] : {
+           std::pair{".github/actions/compiled/compiled.cmake", "\"SCFA_CHECK_SETTINGS=${options}\\n\""},
+           std::pair{"cmake/launch/check-part.cmake", "set(settings -C \"$ENV{SCFA_CHECK_SETTINGS}\")"},
+         }) {
+      const auto found = checkout.find(file);
+      if (found == checkout.end() || !found->second.contains(words)) {
+        breaches.push_back(
+          {file, 0, "a configure does not turn the cache on", kHarm, "Take back: " + std::string(words)}
+        );
       }
     }
     if (jobs < 5) {
@@ -904,7 +934,15 @@ TEST(
   };
   const std::string key = "          key: compiled-linux-x64-test-${{ steps.compiled.outputs.version }}\n";
   expect("          done: \"true\"\n", "", "does not end it");
-  expect(" -C tmp/compiled.cmake", "", "a configure does not turn the cache on");
+  expect("      - run: ./scfa check linux-client --job build-and-test\n", "", "nothing builds with what it takes");
+  for (const auto& [file, words] : {
+         std::pair{".github/actions/compiled/compiled.cmake", "\"SCFA_CHECK_SETTINGS="},
+         std::pair{"cmake/launch/check-part.cmake", "-C \"$ENV{SCFA_CHECK_SETTINGS}\""},
+       }) {
+    ExpectFound(
+      CompiledCodeOutOfOrder, Planted(Checkout(), file, words, "\""), file, "a configure does not turn the cache on"
+    );
+  }
   expect("key: compiled-linux-x64-test-", "key: compiled-linux-x64-release-", "another name than it reads");
   expect("path: ${{ steps.compiled.outputs.path }}", "path: tmp/compiled", "other files than it reads");
   expect("uses: $/.github/actions/tidy-compiled", "run: true", "nothing deletes the entries");

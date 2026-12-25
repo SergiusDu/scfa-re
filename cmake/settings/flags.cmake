@@ -8,14 +8,14 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
 # scfa_flags(<command>... FLAGS <flag>...): `=<what>` stands behind a flag that takes the next word.
-scfa_flags(every FLAGS --dry-run --quiet --verbose --help -h)
+scfa_flags(every FLAGS --dry-run --quiet --verbose --times --help -h)
 scfa_flags(build play debug perf test package FLAGS --target=<system>)
 scfa_flags(play package FLAGS --processor=<row>)
 scfa_flags(package FLAGS --version=<tag> --fa-lua=<folder> --list)
 scfa_flags(test FLAGS --rerun-failed --no-cpp --plan --all --from=<point> --to=<point> --around=<point> --for=<length>)
 # ctest's own that choose tests or show more, which these commands look at themselves.
 scfa_flags(test FLAGS -R=<regex> -E=<regex> -L=<regex> -LE=<regex> -j=<number> -N -V -VV)
-scfa_flags(check FLAGS --body=<file> --kinds --plan --json --base=<commit> --head=<commit>
+scfa_flags(check FLAGS --body=<file> --job=<job> --kinds --plan --json --base=<commit> --head=<commit>
   --graph=<configuration>=<folder> --same=<folder>=<folder> --quick --full)
 scfa_flags(format FLAGS --check)
 scfa_flags(profile FLAGS --store)

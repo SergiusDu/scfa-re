@@ -6,9 +6,10 @@
 #
 # It compiles the source a dozen times and writes less than 10 MB, all of it into WORK, the cache too. Without a ccache
 # it says so and ends; with SCFA_CCACHE_NEEDED in the environment, as in the workflows, that is a failure.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 load_cache("${BUILD}" READ_WITH_PREFIX THE_ CMAKE_CXX_COMPILER CMAKE_TOOLCHAIN_FILE CMAKE_MAKE_PROGRAM)
 file(REMOVE_RECURSE "${WORK}")
 set(ENV{CCACHE_DIR} "${WORK}/cache")
@@ -23,9 +24,9 @@ endif()
 
 # Two checkouts of one project, each with its build folder, as deep as those of the presets.
 foreach(checkout first second)
-  file(WRITE "${WORK}/${checkout}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_VERSION})\nproject(CompilerCache C CXX)\n"
+  file(WRITE "${WORK}/${checkout}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\nproject(CompilerCache C CXX)\n"
     "set(SCFA_PGO_PROFILE_USED \"\")\nset(SCFA_PGO_NAMES_USED names.txt)\n"
-    "file(TOUCH \"\${CMAKE_BINARY_DIR}/names.txt\")\n"
+    "file(TOUCH \"\${PROJECT_BINARY_DIR}/names.txt\")\n"
     "include(\"${SOURCE}/cmake/ScfaCompilerCache.cmake\")\nadd_library(one OBJECT src/one.cpp)\n"
     "target_include_directories(one PRIVATE src)\ntarget_compile_options(one PRIVATE \${OPTIONS})\n")
   file(WRITE "${WORK}/${checkout}/src/one.cpp" "#include \"one.h\"\nnamespace\n{\n  int Hidden(int number)\n  {\n"

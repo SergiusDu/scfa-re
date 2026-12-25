@@ -1,10 +1,13 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # A build tool that is missing or older than its row is fetched, and nothing else is (cmake/ScfaBringTools.cmake): with a
 # tool of the test's own, whose archive lies in a folder in place of a server. ctest runs it as `bring_tools`:
 #
 #   cmake -DWORK=<a folder of its own> -P tests/launch/bring-tools.cmake
 #
 # It uses no network and writes some kB, on Windows some MB, all of them into WORK.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaBringTools.cmake")
 
 scfa_this_computer(computer)
@@ -120,7 +123,7 @@ endif()
 
 expect("it is here" "${WORK}/none" 0 "")
 scfa_tools_first(${folders})
-find_program(first NAMES scfa-try NO_CACHE)
+find_program(first NAMES scfa-try NO_CACHE OPTIONAL)
 if(NOT first STREQUAL "${folders}/${program}")
   message(SEND_ERROR "PATH gives ${first} and not the one in ${folders}")
 endif()
@@ -168,7 +171,7 @@ take_row(${newest})
 
 # LLVM's own form: packed by zstd with a window that CMake does not open. With that program the small archive is taken, and
 # without it the other one, which CMake reads by itself.
-find_program(zstd zstd NO_CACHE)
+find_program(zstd zstd NO_CACHE OPTIONAL)
 if(zstd AND NOT CMAKE_HOST_WIN32)
   foreach(version IN ITEMS 4.0.0 5.0.0)
     take_row(${version})
@@ -220,7 +223,7 @@ function(expect_used what name status_wanted part)
     message(SEND_ERROR "${what}: ended with ${status} and says \"${said}\"")
   endif()
 endfunction()
-get_filename_component(here "${CMAKE_COMMAND}" DIRECTORY)
+cmake_path(GET CMAKE_COMMAND PARENT_PATH here)
 set(ENV{PATH} "${here}${separator}${path_before}")
 expect_used("the CMake of the job" cmake 0 "cmake [0-9.]+, .*cmake")
 if(NOT CMAKE_HOST_WIN32) # an LLVM is taken from LLVM_ROOT and not from PATH
@@ -263,14 +266,17 @@ scfa_fetch_tool(folder why ALL scfa-try "${computer}")
 if(NOT EXISTS "${folder}/${program}")
   message(SEND_ERROR "without a shared cache: ${why}")
 endif()
-get_filename_component(folder "${folder}/../.." ABSOLUTE)
+cmake_path(GET folder PARENT_PATH folder)
+cmake_path(GET folder PARENT_PATH folder)
 if(NOT folder MATCHES "/tool-scfa-try-[^/]*$")
   message(FATAL_ERROR "without a shared cache: ${folder} is not the folder of the tool")
 endif()
 file(REMOVE_RECURSE "${folder}")
 
 # A run that ended between the download and the tool: the next takes the file that is there, also without a network.
-get_filename_component(SCFA_DEPENDENCIES_DIR "${CMAKE_CURRENT_LIST_DIR}/../../build/tools" ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_DEPENDENCIES_DIR)
+cmake_path(GET SCFA_DEPENDENCIES_DIR PARENT_PATH SCFA_DEPENDENCIES_DIR)
+cmake_path(APPEND SCFA_DEPENDENCIES_DIR "build/tools")
 _scfa_get_archive(archive why ALL scfa-try "${computer}")
 file(RENAME "${WORK}/server" "${WORK}/no-server")
 scfa_fetch_tool(folder why ALL scfa-try "${computer}")
@@ -279,8 +285,33 @@ if(NOT EXISTS "${folder}/${program}")
 elseif(EXISTS "${archive}")
   message(SEND_ERROR "the archive stays after its tool is there: ${archive}")
 endif()
-get_filename_component(folder "${folder}/../.." ABSOLUTE)
+cmake_path(GET folder PARENT_PATH folder)
+cmake_path(GET folder PARENT_PATH folder)
 if(folder MATCHES "/tool-scfa-try-[^/]*$")
   file(REMOVE_RECURSE "${folder}")
 endif()
 file(REMOVE_RECURSE "${WORK}")
+
+# ---- What a job of `check` needs ----
+# On GitHub each job has a computer of its own, where LLVM alone takes more than a minute.
+
+cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
+set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
+include("${SCFA_ROOT}/cmake/launch/upgrade.cmake")
+function(expect_tools job wanted)
+  string(REPLACE " " ";" words "${job}")
+  scfa_build_tools(tools) # the names of the command itself
+  scfa_tools_of_job(tools ${words} ${tools})
+  list(TRANSFORM tools REPLACE "^.* " "")
+  if(NOT tools STREQUAL "${wanted}")
+    message(FATAL_ERROR "check ${job}: it brings \"${tools}\" and needs \"${wanted}\"")
+  endif()
+endfunction()
+expect_tools("linux-client build-and-test" "ninja;ccache;python;llvm") # TOOLCHAIN
+expect_tools("net-compat links" "ninja;ccache;python;llvm") # a configure, and no word about the compiler
+expect_tools("android-client build" "ninja;python") # the NDK compiles
+expect_tools("build-settings android" "ninja;python")
+expect_tools("release-checks test" "python")
+expect_tools("command typed" "python") # a script of the tests, which asks for Python
+expect_tools("netmodel test" "")
+expect_tools("netmodel no-such-job" "")

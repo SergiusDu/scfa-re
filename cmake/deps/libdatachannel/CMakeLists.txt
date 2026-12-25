@@ -27,7 +27,7 @@ endforeach()
 # --- Mbed TLS ----------------------------------------------------------------
 # Its own build file (cmake/deps/mbedtls), as scfa_online links it too.
 if(NOT TARGET scfa_mbedtls)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../mbedtls" "${PROJECT_BINARY_DIR}/deps/mbedtls")
 endif()
 
 # --- usrsctp -----------------------------------------------------------------

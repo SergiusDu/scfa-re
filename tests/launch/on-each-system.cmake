@@ -12,15 +12,23 @@
 #     the next terminal reads and that nothing is left after `--remove` shows only where somebody types it.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CommandRules.cpp asks for the workflow and its systems.
 #   To change it: a new shell or system gets lines of its own; none goes.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 if(NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true")
   message(FATAL_ERROR "This changes the user's PATH, so it runs on GitHub's computers only.")
 endif()
 set(WORK "${SOURCE}/build/on-each-system")
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}/outside")
+# scfa starts this, and the commands below are to see what a person's terminal has: none of its marks.
+execute_process(COMMAND "${CMAKE_COMMAND}" -E environment OUTPUT_VARIABLE marks COMMAND_ERROR_IS_FATAL ANY)
+string(REGEX MATCHALL "(^|\n)SCFA_[A-Z_]+=" marks "${marks}")
+foreach(mark IN LISTS marks)
+  string(REGEX REPLACE "[=\n]" "" mark "${mark}")
+  unset(ENV{${mark}})
+endforeach()
 set(WRONG 0)
 
 # Says whether <what> holds: <text> has to match <pattern>.
@@ -29,6 +37,7 @@ function(expect what text pattern)
     message("ok: ${what}")
   else()
     message("WRONG: ${what}\n  expected: ${pattern}\n  got: ${text}")
+    set_property(GLOBAL APPEND_STRING PROPERTY WRONG_LINES "\n${what}\n  expected: ${pattern}\n  got: ${text}")
     math(EXPR number "${WRONG} + 1")
     set(WRONG "${number}" PARENT_SCOPE)
   endif()
@@ -94,7 +103,7 @@ endif()
 # ---- path ----
 
 foreach(shell IN LISTS shells)
-  find_program(there_${shell} "${shell}")
+  find_program(there_${shell} "${shell}" OPTIONAL)
   if(NOT there_${shell})
     expect("${shell} is on this computer" "" "yes")
     continue()
@@ -220,6 +229,10 @@ execute_process(COMMAND ${first} --remove WORKING_DIRECTORY "${SOURCE}" OUTPUT_Q
 # What a computer of GitHub lacks, by the words with which the command has to say it. Every other command has to run.
 set(REFUSES_health "has no --dry-run: it changes nothing")
 set(REFUSES_update "folders of the game were not all found")
+# The `scfa check` that runs this has its logs there, and nothing else may stay.
+foreach(name clean clean_all)
+  set(REFUSES_${name} "Stays:\n  tmp/logs: in use by [^\n]*check command[^\n]*\n*$")
+endforeach()
 file(GLOB_RECURSE files RELATIVE "${SOURCE}/cmake/launch/commands" "${SOURCE}/cmake/launch/commands/*.cmake")
 foreach(file IN LISTS files)
   string(REGEX REPLACE "\\.cmake$" "" command "${file}")
@@ -331,5 +344,6 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 if(WRONG GREATER 0)
-  message(FATAL_ERROR "${WRONG} of these do not hold, see above.")
+  get_property(lines GLOBAL PROPERTY WRONG_LINES)
+  message(FATAL_ERROR "${WRONG} of these do not hold:${lines}")
 endif()

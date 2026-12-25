@@ -23,7 +23,9 @@ namespace
   )
   {
     return std::ranges::any_of(CommandsOf(texts, R"(cmake/settings/tools\.cmake)"), [&](const Command& row) {
-      return row.name == "scfa_workflow_writes" && (row.At(0) == "ANY" || file.ends_with("/" + row.At(0) + ".yml")) &&
+      return row.name == "scfa_workflow_writes" &&
+        (row.At(0) == "ANY" || file.ends_with("/" + row.At(0) + ".yml") ||
+         file.ends_with("/" + row.At(0) + ".cmake")) &&
         row.At(2).size() > 15 && line.contains(row.At(1));
     });
   }
@@ -322,7 +324,7 @@ namespace
         switches.insert("-D" + row.At(1) + "=");
       }
     }
-    ForEachLineOfWorkflows(texts, [&](const std::string& file, const int number, const std::string& line) {
+    const auto look = [&](const std::string& file, const int number, const std::string& line) {
       for (const std::string& name : switches) {
         if (line.contains(name) && !IsAllowed(texts, file, line)) {
           breaches.push_back(
@@ -334,7 +336,17 @@ namespace
           );
         }
       }
-    });
+    };
+    ForEachLineOfWorkflows(texts, look);
+    for (const auto& [file, text] : texts) { // where the commands of the workflows stand
+      if (file.starts_with("cmake/launch/checks/")) {
+        std::istringstream lines(text);
+        int number = 0;
+        for (std::string line; std::getline(lines, line);) {
+          look(file, ++number, line);
+        }
+      }
+    }
     return breaches;
   }
 
@@ -385,20 +397,6 @@ namespace
     const std::string docker = "tools/linux/Dockerfile";
     for (const auto& [number, line] : Lines(texts.at(docker))) {
       compare(docker, number, line);
-    }
-
-    for (const Command& row : CommandsOf(texts, R"((CMakeLists\.txt|cmake/.*\.cmake))")) {
-      const bool names = row.name == "cmake_minimum_required" || (row.name == "cmake_policy" && row.At(0) == "VERSION");
-      if (names && row.file != "cmake/ScfaPolicy.cmake" && std::regex_search(row.At(1), std::regex("[0-9]"))) {
-        breaches.push_back(
-          {row.file,
-           row.line,
-           row.name + " with " + row.At(1),
-           "the parts of one build follow different releases of CMake, and a raise of the row does not reach this one",
-           "Include cmake/ScfaPolicy.cmake with NO_POLICY_SCOPE, which reads the row ALL cmake of " +
-             std::string(kTools)}
-        );
-      }
     }
     return breaches;
   }
@@ -804,7 +802,7 @@ namespace
     ExpectFound(
       OptionsInWorkflows,
       Planted(Checkout(), kTools, "scfa_workflow_writes(replay-check", "scfa_workflow_writes(asan"),
-      kReplays,
+      "cmake/launch/checks/replay-check.cmake",
       "-DSCFA_CALL_HASH_BUILD= by hand"
     );
   }
@@ -831,7 +829,6 @@ namespace
     plant("tools/linux/Dockerfile", ValueOf(tools, "LINUX image"), "ubuntu:30.04");
     plant(".github/workflows/game-hosting.yml", ValueOf(tools, "ALL redis"), "redis:99");
     ExpectFoundAtTheEnd(CopiesThatDiffer, kReplays, "        default: \"3999\"", "3999");
-    ExpectFoundAtTheEnd(CopiesThatDiffer, "CMakeLists.txt", "cmake_minimum_required(VERSION 5.0)", "5.0");
   }
 
   TEST(

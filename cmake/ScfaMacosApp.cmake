@@ -18,8 +18,8 @@
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 if(CMAKE_SCRIPT_MODE_FILE)
   # --- Script mode: APP, CLIENT, SETUP, SERVER (may be empty), SOURCE_DIR, BUILD_INFO, MIN_MACOS, IDENTITY -----------
-  get_filename_component(_client_dir "${CLIENT}" DIRECTORY)
-  get_filename_component(_app_name "${APP}" NAME_WLE)
+  cmake_path(GET CLIENT PARENT_PATH _client_dir)
+  cmake_path(GET APP STEM LAST_ONLY _app_name)
   set(_work "${APP}.new")
   set(_macos "${_work}/Contents/MacOS")
   set(_resources "${_work}/Contents/Resources")
@@ -42,7 +42,7 @@ if(CMAKE_SCRIPT_MODE_FILE)
   execute_process(COMMAND xcrun lipo -archs "${CLIENT}" OUTPUT_VARIABLE _arch OUTPUT_STRIP_TRAILING_WHITESPACE
     COMMAND_ERROR_IS_FATAL ANY)
   foreach(_library IN LISTS _libraries)
-    get_filename_component(_library "${_library}" NAME)
+    cmake_path(GET _library FILENAME _library)
     execute_process(COMMAND xcrun lipo -archs "${_macos}/${_library}" OUTPUT_VARIABLE _archs
       OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
     if(NOT _archs STREQUAL _arch AND NOT IS_SYMLINK "${_macos}/${_library}")
@@ -123,7 +123,7 @@ set(SCFA_MACOS_SIGN_IDENTITY "-" CACHE STRING
     "codesign identity for the macOS app: \"-\" signs it for this Mac only; a Developer ID signs it for others")
 option(SCFA_MACOS_APP_SERVER "Put the server, which hosts a game On my PC, into the macOS app" ON)
 
-set(_scfa_macos_app "${CMAKE_BINARY_DIR}/${SCFA_MACOS_APP_NAME}.app")
+set(_scfa_macos_app "${PROJECT_BINARY_DIR}/${SCFA_MACOS_APP_NAME}.app")
 set(_scfa_macos_app_server "")
 if(SCFA_MACOS_APP_SERVER)
   set(_scfa_macos_app_server "$<TARGET_FILE:server>")
@@ -135,7 +135,7 @@ add_custom_target(scfa_macos_app
     "-DSETUP=$<TARGET_FILE:scfa_re_setup>"
     "-DSERVER=${_scfa_macos_app_server}"
     "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
-    "-DBUILD_INFO=${CMAKE_BINARY_DIR}/generated/faf/BuildInfoGenerated.h"
+    "-DBUILD_INFO=${PROJECT_BINARY_DIR}/generated/faf/BuildInfoGenerated.h"
     "-DMIN_MACOS=${CMAKE_OSX_DEPLOYMENT_TARGET}"
     "-DIDENTITY=${SCFA_MACOS_SIGN_IDENTITY}"
     -P "${CMAKE_CURRENT_LIST_FILE}"

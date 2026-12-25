@@ -57,8 +57,8 @@ target_link_libraries(scfa_x87_soft_tests PRIVATE scfa_x87_cases gtest_main)
 set(_scfa_x87_hard_cases "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_scfa_x87_hard_cases}")
 file(READ "${_scfa_x87_hard_cases}" _text)
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-generated/x87-hard-cases.inc" CONTENT "R\"x87(${_text})x87\"\n" @ONLY)
-target_include_directories(scfa_x87_soft_tests PRIVATE "${CMAKE_BINARY_DIR}/x87-generated")
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/x87-generated/x87-hard-cases.inc" CONTENT "R\"x87(${_text})x87\"\n" @ONLY)
+target_include_directories(scfa_x87_soft_tests PRIVATE "${PROJECT_BINARY_DIR}/x87-generated")
 add_test(NAME x87_soft COMMAND scfa_x87_soft_tests)
 
 # In every build: the fast paths against the model, each helper against exact integer arithmetic
@@ -117,7 +117,7 @@ if(SCFA_ARCH_X87 AND NOT SCFA_SOFT_X87)
     "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Oracle.cpp"
     "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")
   target_link_libraries(scfa_x87_oracle PRIVATE scfa_x87_files scfa_x87_cases)
-  target_include_directories(scfa_x87_oracle PRIVATE "${CMAKE_BINARY_DIR}/x87-generated")
+  target_include_directories(scfa_x87_oracle PRIVATE "${PROJECT_BINARY_DIR}/x87-generated")
 endif()
 
 # --- What starts the full check ---------------------------------------------------------
@@ -133,7 +133,8 @@ foreach(_target scfa_x87_soft scfa_x87_cases scfa_x87_soft_tests scfa_x87_soft_d
   list(APPEND _scfa_x87_inputs ${_sources})
 endforeach()
 scfa_glob_pattern(_scfa_x87_root "${PROJECT_SOURCE_DIR}")
-file(GLOB _scfa_x87_settings CONFIGURE_DEPENDS "${_scfa_x87_root}/cmake/settings/*.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/base/rows/settings.cmake")
+scfa_command_settings(_scfa_x87_settings "${PROJECT_SOURCE_DIR}")
 # The profile that the ARM64 build of the workflow takes, the names it is found by, and what makes both ready: another
 # recording gives the routines another machine code.
 scfa_processors(_scfa_x87_rows ANDROID ARM64)
@@ -161,10 +162,14 @@ list(APPEND _scfa_x87_inputs
   # What the workflow builds, and with which NDK, and which row of cmake/settings a build gets. The rest of the command
   # (cmake/launch) can stop the workflow and not change its programs.
   "${PROJECT_SOURCE_DIR}/cmake/launch/checks/x87-reference.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/launch/check-part.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/launch/commands/check.cmake"
+  "${PROJECT_SOURCE_DIR}/tests/x87_soft/workflow.cmake"
   "${PROJECT_SOURCE_DIR}/.github/actions/**"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaSettings.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaApplySettings.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/base/least.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/base/rows/settings.cmake"
   # What every configured build reads (tests/launch/ActionsCacheRules.cpp, WhatABuildReadsIsInItsFilter). After such a
   # change the comparison with the base's program says whether the sets run.
   "${PROJECT_SOURCE_DIR}/.gitmodules"
@@ -174,9 +179,9 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/dependencies/zlib"
   "${PROJECT_SOURCE_DIR}/docs/reference/SWITCHES.md")
 list(JOIN _scfa_x87_inputs "\n" _scfa_x87_inputs)
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)
 target_compile_definitions(scfa_x87_workflow_tests PRIVATE
-  SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}" SCFA_BUILD_DIR="${CMAKE_BINARY_DIR}")
+  SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}" SCFA_BUILD_DIR="${PROJECT_BINARY_DIR}")
 # It counts the commands of each file, and a multi-configuration generator writes one for each configuration.
 get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(NOT _multi_config)

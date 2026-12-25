@@ -113,6 +113,7 @@ scfa_tool(MACOS sdk RELEASE 26.5
 # Newer ones give the same game.
 
 scfa_tool(ALL cmake RELEASE 4.5.2
+  # No file asks which CMake runs: cmake/base/least.cmake. CMakePresets.json repeats the release.
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:Kitware/CMake
   URL linux-x64 https://github.com/Kitware/CMake/releases/download/v<release>/cmake-<release>-linux-x86_64.tar.gz

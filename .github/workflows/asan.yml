@@ -73,20 +73,13 @@ jobs:
       # The pinned toolchain, with the sanitizer runtime.
       - run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          bash tools/linux/toolchain.sh
+          bash tools/linux/toolchain.sh --client # the client is tested too
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake --preset linux-clang-x64-asan
-      # The default build, every GoogleTest program (scfa_tests, cmake/ScfaTests.cmake) and headless.
-      - run: cmake --build build/linux-clang-x64-asan --target all scfa_tests headless
-      - name: ctest with AddressSanitizer
-        env:
-          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=0:print_summary=1
-          SCFA_SMALLPOOL: "0"
-        run: ctest --test-dir build/linux-clang-x64-asan --output-on-failure --no-tests=error -j 4 --timeout 1800
+      - run: ./scfa test memory
 
   # As a person runs it: the code that only Windows compiles, and the engine's blocks there.
   windows:
@@ -111,5 +104,5 @@ jobs:
           commit: ${{ steps.checkout.outputs.commit }}
       - run: ./scfa.cmd test memory
         if: hashFiles('launch/windows/test-memory.cmd') != ''
-      - run: cmake -P cmake/launch/last-lines.cmake
+      - run: Get-ChildItem tmp/logs/*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
         if: cancelled()

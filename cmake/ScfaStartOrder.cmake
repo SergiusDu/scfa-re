@@ -17,7 +17,7 @@
 #     also compares with the link turned round, and fails when it finds no difference.
 #   To change it: another linker needs its own way to be asked in scfa_start_order.
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
 # Sets <out> to the files (Name.cpp) whose static initializers <program> runs, in that order. The linker's <map> names
 # them. That of Apple's linker does not, so there Apple's own tool reads the program. An object that the linker made of
@@ -76,8 +76,8 @@ function(scfa_check_start_order program)
   endif()
   set(map "")
   if(NOT APPLE)
-    set(map "${CMAKE_BINARY_DIR}/start-order/${program}.map")
-    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/start-order")
+    set(map "${PROJECT_BINARY_DIR}/start-order/${program}.map")
+    file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/start-order")
     if(MSVC)
       target_link_options(${program} PRIVATE "/lldmap:${map}")
     else()
@@ -85,7 +85,7 @@ function(scfa_check_start_order program)
     endif()
   endif()
   add_custom_command(TARGET ${program} POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
             "-DMAP=${map}" -P "${PROJECT_SOURCE_DIR}/cmake/ScfaStartOrder.cmake"
     VERBATIM)
   # After an edit here a program that is linked already is looked at again.
@@ -129,7 +129,7 @@ function(scfa_look_at_order program map)
   set(linked "${ARGN}")
   set(turned_round "${linked}")
   list(REVERSE turned_round)
-  get_filename_component(own "${program}" NAME)
+  cmake_path(GET program FILENAME own)
   set(counts "")
   foreach(phase IN ITEMS early ordinary)
     if(phase STREQUAL "early" AND CMAKE_HOST_APPLE AND NOT map)
@@ -163,7 +163,6 @@ endif()
 
 # ---- The look at one program ----
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 file(STRINGS "${BUILD}/build.ninja" linked REGEX "^build .*: CXX_(EXECUTABLE|SHARED_LIBRARY)_LINKER__${TARGET}_")
 string(REGEX REPLACE " [|] .*$" "" linked "${linked}")
 string(REPLACE " " ";" linked "${linked}")

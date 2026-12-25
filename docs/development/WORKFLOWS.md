@@ -1,6 +1,31 @@
-# Workflows: the compiled code of master
+# Workflows
 
-What a check on GitHub takes from an earlier run instead of compiling it again, who puts it there, and how a job gets it. What each check does stands in its file in [`.github/workflows`](../../.github/workflows).
+What stands in a workflow and what in a command, and what a check on GitHub takes from an earlier run instead of compiling it again.
+
+## A workflow says when, where and with which rights
+
+**How something is built or tested stands in one place,** the file of the same name in [`cmake/launch/checks`](../../cmake/launch/checks). GitHub and a developer's computer run it by the same command:
+
+```yaml
+- run: ./scfa check linux-client --job build-and-test
+```
+
+| Stands in the workflow | Stands in the file of `check` |
+|---|---|
+| what starts it, on which computers, with which rights | what the commands need: a system, a processor, programs |
+| the checkout, the tools of [`tools.cmake`](../../cmake/settings/tools.cmake), the caches | presets, options, targets, tests, and their order |
+| what is kept: artifacts, entries of the cache | the folder of each build, `build/check-<workflow>-<job>` |
+
+- **A red job is repeated here** with the line that it ends with, `./scfa check <workflow> --job <job>`, on a computer of that system.
+- **A job that was asked for by name does all or fails.** What it lacks is a failure then, and so is a job that runs nothing. Without `--job`, `check` runs every job that this computer can and says at its end what it left out.
+- **A job of a workflow that no pull request starts** says so with `scfa_check_only_asked("<reason>")`. `check` leaves it out, and `--job` runs it.
+- **What only GitHub's computer may run,** such as a test that changes `PATH`, stands there as `scfa_check_run_on_github("<reason>" <command>)`.
+- **A job that tests what another one built** names it: `scfa_check_built_by(<job>)`. On GitHub the workflow brings the programs to the same folder.
+- **Old commits:** "Replay check" and "Replay parity" build the commit that somebody names, by that commit's own `scfa`. One from before `--job` is refused at the start, and has to take `master` in.
+
+`EntryRules.NothingBuildsBesideTheCommand` fails for a workflow that starts `cmake`, `ctest`, `ninja`, a compiler, `cargo`, `go` or Gradle itself, and [`check-files.cmake`](../../cmake/launch/check-files.cmake) for a job that no workflow runs, or that a workflow runs and nobody wrote. The shared steps in [`.github/actions`](../../.github/actions) may start `cmake -P`: they bring the tools with which `scfa` starts.
+
+## The compiled code of master
 
 **Why:** a change of one line made each check compile the whole engine. Now a run on `master` keeps the objects it compiled, and a later run compiles only what its change reaches. The cache may only save time: with an empty one every check says the same, later.
 
@@ -14,7 +39,7 @@ flowchart LR
   cache -->|"read"| push
 ```
 
-## Its parts
+### Its parts
 
 | Part | What it alone answers for |
 |---|---|
@@ -26,7 +51,7 @@ flowchart LR
 | [`tidy-compiled`](../../.github/actions/tidy-compiled/action.yml) | deletes what a newer entry has replaced |
 | [`stores.txt`](../../.github/actions/stores.txt) | the largest size of each kind that lies in the cache |
 
-## States and events
+### States and events
 
 | What happens | What follows | Checked by |
 |---|---|---|
@@ -39,7 +64,7 @@ flowchart LR
 | a new entry was saved | the older ones of its kind go; what cannot be deleted waits for the next run | `tidy.cmake` |
 | two runs save at once | both entries fit, and the older one goes | the key has the number of the run |
 
-## Decisions
+### Decisions
 
 | Decision | Why | Refused |
 |---|---|---|
@@ -49,17 +74,17 @@ flowchart LR
 | one entry for each job | a job asks for all of its objects, so its entry is always one whole build | one for all: it would grow with each form of a build |
 | the room is kept by adding up the largest sizes | what each check needs stays, whatever the runs do | a look at how full it is |
 
-## Known holes
+### Known holes
 
 | Hole | What covers it |
 |---|---|
 | a pull request can change its own workflow and fill the cache with entries that only it reads. GitHub then deletes ours | the next build is slow once |
 | AddressSanitizer compiles everything: it runs on `master` alone, and may build a commit that somebody names | nobody waits for it in a pull request |
 
-## Giving a job the compiled code
+### Giving a job the compiled code
 
-1. [`compiled`](../../.github/actions/compiled/action.yml) before the configure, with `part: <system>-<processor>-<what>`, and the same with `done: "true"` behind the build.
-2. Each configure gets `-C tmp/compiled.cmake`, which turns both caches on, or nothing where there is no entry to take.
+1. [`compiled`](../../.github/actions/compiled/action.yml) before the command, with `part: <system>-<processor>-<what>`, and the same with `done: "true"` behind it.
+2. It names a file with settings in `SCFA_CHECK_SETTINGS`. Each configure of `scfa check` takes that file, which turns both caches on, or nothing where there is no entry to take.
 3. The job that writes has `cache-mode: write`, runs on pushes to `master`, saves behind its last check, and its workflow has the job `tidy`, as in [`linux-client.yml`](../../.github/workflows/linux-client.yml).
 4. Its kind gets a row in [`stores.txt`](../../.github/actions/stores.txt).
 

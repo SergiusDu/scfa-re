@@ -16,6 +16,7 @@
 # (SCFA_EXPECT_VERSION set) stops instead.
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/base/marks/fault.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 
 # Where the key is in the release of that row, and its digest: both change with the row.
@@ -23,7 +24,10 @@ set(_scfa_faf_uid_key_offset 1754656) # 0x1ac620
 set(_scfa_faf_uid_key_hex_sha256 "ac3a58898888df367b03fa802d2199132ecb0bcf4deb6b0b088d23b22d8460da")
 
 function(scfa_faf_uid_key out_header)
-  set(_pem "$ENV{SCFA_FAF_UID_PUBLIC_KEY_PEM}")
+  set(_pem "")
+  if(DEFINED ENV{SCFA_FAF_UID_PUBLIC_KEY_PEM})
+    set(_pem "$ENV{SCFA_FAF_UID_PUBLIC_KEY_PEM}")
+  endif()
   set(_hex "")
   if(NOT _pem STREQUAL "")
     string(STRIP "${_pem}" _pem)
@@ -77,8 +81,9 @@ function(_scfa_faf_uid_key_from_release out_hex)
   scfa_use_download(faf-uid "${_library_FILE}" "${_library_SHA256}")
   scfa_download(_file "${_library_FILE}" "${_library_SHA256}" ${_urls})
   if(NOT _file AND _urls)
-    message(NOTICE "NOTE: The game is built without FAF's key and needs a faf-uid program (SCFA_UID) for the lobby's "
-                   "sign-in: ${_library_FILE} could not be downloaded:${_file_failure}")
+    scfa_instead(WANTED "FAF's key in the game, from a download that failed:${_file_failure}"
+      TAKEN "a game that starts a faf-uid program (SCFA_UID) to sign in to the lobby"
+      RIGHT_BECAUSE "that program holds the same key, and a game alone needs neither")
   endif()
   if(_file)
     file(READ "${_file}" _hex OFFSET ${_scfa_faf_uid_key_offset} LIMIT 256 HEX)

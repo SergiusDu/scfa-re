@@ -5,9 +5,9 @@
 # Where the sources of a library are that nobody changes and no patch: unpacked once in the cache that all checkouts of a
 # user share (cmake/ScfaCache.cmake), as built/source-<name>-<release>-<digest>. Each release has a folder of its own, so
 # checkouts with different ones do not disturb each other. cmake/ScfaDependencies.cmake brings them there.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 include_guard(GLOBAL)
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCache.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 
@@ -21,8 +21,8 @@ function(scfa_source_folder out name)
   scfa_cache_path(place "${entry}")
   if(NOT place)
     set(entry "")
-    get_filename_component(place
-      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../build/sources/${name}-${release}-${digest}" ABSOLUTE)
+    cmake_path(GET CMAKE_CURRENT_FUNCTION_LIST_DIR PARENT_PATH place)
+    cmake_path(APPEND place "build/sources/${name}-${release}-${digest}")
   endif()
   set(${out} "${place}/${name}" PARENT_SCOPE)
   if(ARGC GREATER 2)

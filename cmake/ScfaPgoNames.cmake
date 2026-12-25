@@ -19,7 +19,7 @@
 #   cmake -DSTORE=cmake/pgo/headless-windows-x64.profdata -DPROFDATA=<llvm-profdata> -DRAW="<a.profraw>;<b.profraw>" \
 #         -P cmake/ScfaPgoNames.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 
 # At least so many of a hundred source files that the profile names must be in this checkout. One that was renamed or
@@ -238,7 +238,7 @@ endfunction()
 function(scfa_pgo_profile out profile profdata)
   file(MD5 "${profile}" id)
   file(MD5 "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" rules)
-  set(folder "${CMAKE_BINARY_DIR}/pgo")
+  set(folder "${PROJECT_BINARY_DIR}/pgo")
   # Its name says what it was made from, and nobody writes to it again: an object in the cache must be of the profile
   # that names it (cmake/ScfaCompile.sh). Only clang-cl has the folder of the checkout in what is made. In the name of
   # the others it would hide from a second checkout each object that the first one put into the cache.

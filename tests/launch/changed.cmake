@@ -1,9 +1,12 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # For VersionRules.cpp: prints the files that differ from upstream's master where the change left it, new ones included,
 # one to a line behind `changed `. Prints `all` in place of them when git cannot tell, or when this is master itself.
 #
 #   cmake -DSCFA_ROOT=<checkout> -P tests/launch/changed.cmake
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 include("${SCFA_ROOT}/cmake/launch/steps.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 

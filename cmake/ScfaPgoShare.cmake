@@ -13,7 +13,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
 # With fewer than so many of a hundred functions found, a profile is not used: the build then says so and goes without.
 # docs/reference/SWITCHES.md, "A profile applies in every checkout".
@@ -223,7 +223,7 @@ if(LOOK) # one source, for scfa_pgo_matches
   list(LENGTH found found)
   file(WRITE "${LOOK}.found" "${found}")
 elseif(BUILD)
-  get_filename_component(BUILD "${BUILD}" ABSOLUTE)
+  cmake_path(ABSOLUTE_PATH BUILD NORMALIZE)
   if(NOT PROFILE)
     scfa_pgo_profile_of(PROFILE "${BUILD}")
     if(NOT PROFILE)
@@ -231,7 +231,7 @@ elseif(BUILD)
       return()
     endif()
   endif()
-  get_filename_component(PROFILE "${PROFILE}" ABSOLUTE)
+  cmake_path(ABSOLUTE_PATH PROFILE NORMALIZE)
   cmake_host_system_information(RESULT jobs QUERY NUMBER_OF_LOGICAL_CORES)
   scfa_pgo_share(share "${BUILD}" "${PROFILE}" ${jobs})
   if(share STREQUAL "")

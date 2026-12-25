@@ -8,6 +8,7 @@
 #                    results and logs are, its exit status. <command> --help and
 #                    <command> -h are the same
 #   --dry-run        prints the programs it would run and runs none
+#   --times          what took how long, and what came from the cache, when the command ends
 #   --quiet          the command in full when it starts, one line when it has
 #                    ended well, and else one for each failure, with its log. So
 #                    it is by itself when the output goes to no terminal, but to
@@ -56,9 +57,10 @@
 #   Guard: tests/launch/CommandRules.cpp fails when a part is missing. Nothing else lists the commands or the systems.
 #   To change it: docs/rules/one-command-does-each-task.md
 
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/any-cmake.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
+cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)
 
 # An older CMake only fetches the right one, which then runs the command. "given": a test brings its own tools.
 if(CMAKE_VERSION VERSION_LESS _scfa_release AND NOT "$ENV{SCFA_TOOLS_READY}" STREQUAL "given")
@@ -93,7 +95,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/steps.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/line.cmake")
 
 # What a person types to start a command, for the hints: scfa, which was started so, tells it.
-set(SCFA_COMMAND ${SCFA_COMMAND_NAME})
+scfa_command_name(SCFA_COMMAND)
 if(NOT "$ENV{SCFA_COMMAND}" STREQUAL "")
   cmake_path(SET SCFA_COMMAND NORMALIZE "$ENV{SCFA_COMMAND}")
   if("$ENV{SCFA_COMMAND}" MATCHES "^\\.[/\\]") # without it no shell but cmd finds the file
@@ -272,7 +274,7 @@ endif()
 # Nor does one that only reads the project's files and answers, as a workflow asks it: LLVM alone is 2 GB there.
 if(NOT command MATCHES "^(clean|path|update)" AND NOT "${command} ${arguments}" MATCHES "^(check --kinds|package --list)$")
   include("${CMAKE_CURRENT_LIST_DIR}/upgrade.cmake")
-  scfa_upgrade_tools("${command}")
+  scfa_upgrade_tools("${command}" ${arguments})
 endif()
 if(COMMAND scfa_system_programs) # looks for what the system's commands cannot do without
   scfa_system_programs()
@@ -286,6 +288,7 @@ if(SCFA_SHORT OR DEFINED ENV{SCFA_INSIDE} OR DEFINED ENV{SCFA_DOUBLE_CLICK} OR c
 endif()
 set(ENV{SCFA_INSIDE} 1) # a command that this one starts is no command of the person's
 cmake_language(CALL "scfa_${name}" ${arguments})
+scfa_show_times()
 get_property(done GLOBAL PROPERTY SCFA_DONE)
 if(SCFA_SHORT AND done AND NOT DEFINED ENV{SCFA_PART_OF})
   list(JOIN done ", " done)

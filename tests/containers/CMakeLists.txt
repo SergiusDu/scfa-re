@@ -20,7 +20,7 @@ add_executable(scfa_container_tests EXCLUDE_FROM_ALL
   LegacyVectorTests.cpp
   ThreadSlotTests.cpp
 )
-target_link_libraries(scfa_container_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_container_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_container_tests PROPERTIES FOLDER "Tests/Containers")
 add_test(NAME containers COMMAND scfa_container_tests)
 set_tests_properties(containers PROPERTIES LABELS "Containers")

@@ -300,18 +300,6 @@ TEST(
   }
 }
 
-// ctest before 3.29 reads no names from a file, so it gets them as a pattern.
-TEST(
-  PartRules,
-  AnOlderCtestGetsTheSameTests
-)
-{
-  EXPECT_EQ(
-    rules::Prints("\"-DWORK=" + Work("pattern") + "\" " + Script("pattern.cmake")),
-    "^(lua|net\\+core)$ -V\n^(lua|net\\+core|a\\.b)$\nlua a.b \n"
-  );
-}
-
 // ctest's own --rerun-failed passes over the parts and over -R, and runs every test when none failed.
 TEST(
   PartRules,
@@ -400,7 +388,7 @@ namespace
     {"cmake/ScfaTests.cmake",
      "_scfa_tests_fail_when_empty",
      "set_property",
-     {"DIRECTORY", "${CMAKE_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
+     {"DIRECTORY", "${PROJECT_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
      "ctest never reads the file"},
     {"cmake/ScfaTests.cmake", "scfa_add_tests_target", "_scfa_tests_fail_when_empty", {}, "nobody writes the file"},
   };

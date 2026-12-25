@@ -5,7 +5,7 @@
 #
 #   cmake -DROOT=<source tree> -P ScfaCheckX87Layers.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 scfa_glob_pattern(_root "${ROOT}")
 set(_doc "docs/development/X87_MATH.md, Compiler settings")
@@ -26,7 +26,7 @@ endforeach()
 foreach(_file IN LISTS _headers _entries ITEMS "${_math}/X87Soft.h" "${_math}/X87MathSoft.h")
   file(STRINGS "${_file}" _flags REGEX "fpsr|FPSR|mxcsr|MXCSR|fetestexcept|_mm_getcsr|__arm_rsr|__builtin_readflm|<c?fenv")
   if(_flags)
-    get_filename_component(_name "${_file}" NAME)
+    cmake_path(GET _file FILENAME _name)
     list(APPEND _errors "${_name}: reads the processor's floating-point flags: the compiler may fold or move the "
       "operation that sets one, which changes the stored bits. Take the exactness from the values, as TwoSum does")
   endif()

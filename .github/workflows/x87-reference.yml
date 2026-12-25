@@ -39,6 +39,9 @@ on:
       - cmake/ScfaSettings.cmake
       - cmake/ScfaX87.cmake
       - cmake/ScfaX87Codegen.cmake
+      - cmake/base/least.cmake
+      - cmake/base/rows/settings.cmake
+      - cmake/launch/check-part.cmake
       - cmake/launch/checks/x87-reference.cmake
       - cmake/launch/commands/check.cmake
       - cmake/pgo/apple-to-ndk.txt
@@ -116,6 +119,7 @@ on:
       - tests/x87_soft/X87SoftTesting.cpp
       - tests/x87_soft/X87SoftTests.cpp
       - tests/x87_soft/X87WorkflowTests.cpp
+      - tests/x87_soft/workflow.cmake
       - tools/x87-oracle/X87Cases.cpp
       - tools/x87-oracle/X87Cases.h
       - tools/x87-oracle/X87Parts.h
@@ -138,8 +142,8 @@ jobs:
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     env:
-      X64: build/check-x87-reference
-      ARM64: build/check-x87-reference-android-arm64-release
+      X64: build/check-x87-reference-build
+      ARM64: build/check-x87-reference-build-android-arm64-release
     outputs:
       parts: ${{ steps.parts.outputs.parts }}
     steps:
@@ -156,17 +160,13 @@ jobs:
       # The programs that compare, for ARM64, and the guard of this file, for this x86-64 runner, by the same NDK
       # (cmake/launch/checks/x87-reference.cmake). The guard reads the ARM64 build's compile commands: the simulation must
       # run the very object the checks compare.
-      - run: ./scfa check x87-reference
-      - run: |
-          (cd "$ARM64" && ninja -t deps > x87-deps.txt)
-          (cd "$X64" && ninja -t deps > x87-deps.txt)
-          SCFA_X87_CHECKED_BUILD="$ARM64" "$X64/scfa_x87_workflow_tests"
+      - run: ./scfa check x87-reference --job build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: x87-checks
           path: |
-            build/check-x87-reference-android-arm64-release/scfa_x87_soft_tests
-            build/check-x87-reference-android-arm64-release/scfa_x87_soft_digest
+            build/check-x87-reference-build-android-arm64-release/scfa_x87_soft_tests
+            build/check-x87-reference-build-android-arm64-release/scfa_x87_soft_digest
           if-no-files-found: error
           retention-days: 7
       # As many machines as the cases need (tools/x87-oracle/X87Parts.h), or none when the base has the same program and
@@ -180,8 +180,7 @@ jobs:
         run: |
           parts=$("$X64/scfa_x87_soft_digest" --parts)
           ndk() {
-            cmake "-DTOOL=ANDROID ndk RELEASE" -P cmake/ScfaTools.cmake
-            cmake "-DTOOL=ANDROID ndk SHA256 linux-x64" -P cmake/ScfaTools.cmake
+            grep "^scfa_tool(ANDROID ndk " cmake/settings/tools.cmake
           }
           ours=$(ndk)
           base=
@@ -194,7 +193,7 @@ jobs:
             mv "$ARM64" build/head &&
             git checkout --force --detach "$base" &&
             [ "$(ndk)" = "$ours" ] &&
-            ./scfa check x87-reference &&
+            ./scfa check x87-reference --job build &&
             cmp "$ARM64/scfa_x87_soft_digest" build/head/scfa_x87_soft_digest
           then
             parts='[]'

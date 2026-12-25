@@ -19,7 +19,7 @@ find_program(SCFA_LLVM_OBJCOPY NAMES llvm-objcopy HINTS "${_scfa_llvm_bin}" NO_D
 # another folder on the command line, and everything is linked anew.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_scfa_libcxx}")
 file(MD5 "${_scfa_libcxx}" _scfa_libcxx_folder)
-string(PREPEND _scfa_libcxx_folder "${CMAKE_BINARY_DIR}/libc++/")
+string(PREPEND _scfa_libcxx_folder "${PROJECT_BINARY_DIR}/libc++/")
 if(NOT EXISTS "${_scfa_libcxx_folder}/libc++.a")
   file(MAKE_DIRECTORY "${_scfa_libcxx_folder}")
   execute_process(COMMAND "${SCFA_LLVM_OBJCOPY}" --remove-section=.llvm_addrsig "${_scfa_libcxx}"

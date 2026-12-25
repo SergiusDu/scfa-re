@@ -6,6 +6,7 @@
 # lists such as OBJS-$(CONFIG_MPEGVIDEO), and ffbuild/config.mak, which configure writes, sets each such word to yes or
 # leaves it out. Only that part of make's language is known here: variables, ifdef, ifeq, include, $(if) and $(X:%=a%b). All else
 # in a list of objects stops the script.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 # Sets <out> to <text> with each $(...) replaced by its value.
 function(_scfa_make_expand out text)

@@ -53,7 +53,7 @@ function(scfa_plan_tool out)
       -DCMAKE_BUILD_TYPE=Release "-DCMAKE_TOOLCHAIN_FILE=${SCFA_ROOT}/${toolchain}")
     if(NOT status EQUAL 0)
       # A computer that only plans has no compiler for the engine: the planner asks less, any one for C++23 will do.
-      scfa_delete(kept "${SCFA_ROOT}" "${SCFA_ROOT}/${folder}") # without a line: --json prints the plan alone
+      scfa_delete_made(kept "${SCFA_ROOT}" "${SCFA_ROOT}/${folder}") # without a line: --json prints the plan alone
       _scfa_plan_ask(status said "${CMAKE_COMMAND}" -S "${SCFA_ROOT}/tools/plan" -B "${SCFA_ROOT}/${folder}" -G Ninja
         -DCMAKE_BUILD_TYPE=Release)
     endif()
@@ -135,7 +135,7 @@ function(scfa_plan_snapshot out tool configuration folder file)
     scfa_print("${folder}: its build tool does not say what each file includes (${status}), so it is no snapshot")
     return()
   endif()
-  get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+  cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
   execute_process(COMMAND "${bin}/ctest" --test-dir "${SCFA_ROOT}/${folder}" --show-only=json-v1
     OUTPUT_FILE "${raw}/tests.json" ERROR_QUIET RESULT_VARIABLE status)
   if(NOT status EQUAL 0)
@@ -484,7 +484,7 @@ ${SCFA_PLAN_FOLDER}/same/first-registrations.txt and second-registrations.txt")
         string(APPEND tools "/bin")
       else()
         scfa_cached("${${name}}" CMAKE_CXX_COMPILER compiler)
-        get_filename_component(tools "${compiler}" DIRECTORY)
+        cmake_path(GET compiler PARENT_PATH tools)
       endif()
       list(GET SCFA_IMPORTS_READER 0 reader)
       list(SUBLIST SCFA_IMPORTS_READER 1 -1 options)

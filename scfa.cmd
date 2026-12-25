@@ -54,10 +54,9 @@ set "PATH=%scfa_visual%\CMake\bin;%PATH%"
 if defined scfa_cmake "%scfa_cmake%" -P "%scfa_script%" -- help >nul
 if defined scfa_cmake echo The CMake that says so: %scfa_cmake%>&2
 if not defined scfa_cmake echo CMake is not installed.>&2
-echo Install it, open a new terminal and try again. Either:>&2
+echo Install both, open a new terminal and try again:>&2
 echo   winget install --exact --id Kitware.CMake>&2
 echo   winget install --exact --id Ninja-build.Ninja>&2
-echo or add "C++ CMake tools for Windows" in the Visual Studio Installer, which holds both.>&2
 set "scfa_status=1"
 goto end
 

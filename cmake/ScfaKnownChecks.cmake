@@ -18,18 +18,14 @@
 #   those of a configuration file of Clang.
 # So this is for macOS only, where the system's headers and libraries are in an SDK that has a version.
 #
-# Without a cache, without CMAKE_OSX_SYSROOT, which the toolchain file sets, with a CMake before 3.26, which writes no
-# such log, or when the log looks different, every check runs.
+# Without a cache, without CMAKE_OSX_SYSROOT, which the toolchain file sets, or when the log looks different, every check
+# runs.
 # Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/SharedCacheRules.cpp
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/641
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCache.cmake")
-
-# Where Apple's compiler and linker search besides the SDK; the linker only in the folder itself.
-set(SCFA_CHECKS_HOST_HEADERS "/usr/local/include")
-set(SCFA_CHECKS_HOST_LIBRARIES "/usr/local/lib")
 
 # Sets <out> to what tells one compiler of <language> from another, "" when it reads a configuration file.
 function(_scfa_checks_compiler out language)
@@ -49,13 +45,18 @@ endfunction()
 # Sets <out> to the entry for the checks in <folder> with this compiler and these settings, "" when none may be kept.
 function(_scfa_checks_entry out folder)
   set(${out} "" PARENT_SCOPE)
-  if(NOT IS_DIRECTORY "${CMAKE_OSX_SYSROOT}" OR CMAKE_VERSION VERSION_LESS 3.26)
+  if(NOT CMAKE_OSX_SYSROOT)
+    return()
+  endif()
+  if(NOT IS_DIRECTORY "${CMAKE_OSX_SYSROOT}")
     return()
   endif()
   foreach(name CPATH C_INCLUDE_PATH OBJC_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH COMPILER_PATH
       CCC_OVERRIDE_OPTIONS)
-    if(NOT "$ENV{${name}}" STREQUAL "")
-      return()
+    if(DEFINED ENV{${name}})
+      if(NOT "$ENV{${name}}" STREQUAL "")
+        return()
+      endif()
     endif()
   endforeach()
   set(text "CMake ${CMAKE_VERSION}, ${CMAKE_GENERATOR}\n")
@@ -77,7 +78,7 @@ function(_scfa_checks_entry out folder)
   foreach(file IN LISTS files)
     if(EXISTS "${file}" AND NOT IS_DIRECTORY "${file}")
       file(SHA256 "${file}" sum)
-      get_filename_component(name "${file}" NAME)
+      cmake_path(GET file FILENAME name)
       string(APPEND text "${sum} ${name}\n")
     endif()
   endforeach()
@@ -98,12 +99,17 @@ function(_scfa_checks_entry out folder)
     string(APPEND text "${name}=${${name}}\n")
   endforeach()
   foreach(name SDKROOT MACOSX_DEPLOYMENT_TARGET OBJCFLAGS)
-    string(APPEND text "${name}=$ENV{${name}}\n")
+    string(APPEND text "${name}=")
+    if(DEFINED ENV{${name}})
+      string(APPEND text "$ENV{${name}}")
+    endif()
+    string(APPEND text "\n")
   endforeach()
 
-  scfa_glob_pattern(pattern "${SCFA_CHECKS_HOST_HEADERS}")
+  # Where Apple's compiler and linker search besides the SDK; the linker only in the folder itself.
+  scfa_glob_pattern(pattern "/usr/local/include")
   file(GLOB_RECURSE headers "${pattern}/*")
-  scfa_glob_pattern(pattern "${SCFA_CHECKS_HOST_LIBRARIES}")
+  scfa_glob_pattern(pattern "/usr/local/lib")
   file(GLOB libraries LIST_DIRECTORIES OFF "${pattern}/*")
   foreach(file IN LISTS headers libraries)
     file(TIMESTAMP "${file}" time "%s" UTC)
@@ -111,18 +117,18 @@ function(_scfa_checks_entry out folder)
   endforeach()
 
   # Two checkouts differ in where they are, which no check depends on.
-  string(REPLACE "${CMAKE_BINARY_DIR}" "<build>" text "${text}")
-  string(REPLACE "${CMAKE_SOURCE_DIR}" "<checkout>" text "${text}")
+  string(REPLACE "${scfa_engine_BINARY_DIR}" "<build>" text "${text}")
+  string(REPLACE "${scfa_engine_SOURCE_DIR}" "<checkout>" text "${text}")
   string(SHA256 digest "${text}")
   string(SUBSTRING "${digest}" 0 32 digest)
-  get_filename_component(name "${folder}" NAME)
+  cmake_path(GET folder FILENAME name)
   set(${out} "built/checks-${name}-${digest}" PARENT_SCOPE)
 endfunction()
 
 # Tells CMake the kept answers to the checks in <folder>. Only the first configure of a build folder needs them: later
 # ones have every answer in CMakeCache.txt.
 function(scfa_load_checks folder)
-  get_filename_component(name "${folder}" NAME)
+  cmake_path(GET folder FILENAME name)
   set(first OFF)
   if(NOT DEFINED CACHE{SCFA_CHECKS_${name}})
     set(first ON)
@@ -133,10 +139,10 @@ function(scfa_load_checks folder)
   if(NOT entry)
     return()
   endif()
-  get_filename_component(build "${CMAKE_BINARY_DIR}" NAME)
+  cmake_path(GET scfa_engine_BINARY_DIR FILENAME build)
   scfa_cache_use("checks-${name}-${build}" "${entry}")
   if(first)
-    set(own "${CMAKE_BINARY_DIR}/CMakeFiles/known-checks/${name}")
+    set(own "${scfa_engine_BINARY_DIR}/CMakeFiles/known-checks/${name}")
     scfa_cache_lock("${entry}")
     scfa_cache_fetch(found "${entry}" "${own}")
     scfa_cache_unlock("${entry}")
@@ -158,11 +164,15 @@ endfunction()
 
 # Keeps the answers that this configure got to the checks in <folder>, if scfa_load_checks had none.
 function(scfa_keep_checks folder)
-  get_filename_component(name "${folder}" NAME)
+  cmake_path(GET folder FILENAME name)
   get_property(entry GLOBAL PROPERTY SCFA_CHECKS_TO_KEEP_${name})
-  set(log "${CMAKE_BINARY_DIR}/CMakeFiles/CMakeConfigureLog.yaml")
+  set(log "${scfa_engine_BINARY_DIR}/CMakeFiles/CMakeConfigureLog.yaml")
   get_property(objective GLOBAL PROPERTY SCFA_CHECKS_OBJC_${name})
-  if(NOT entry OR NOT EXISTS "${log}" OR NOT objective STREQUAL "${CMAKE_OBJC_COMPILER}")
+  set(compiler "")
+  if(DEFINED CMAKE_OBJC_COMPILER)
+    set(compiler "${CMAKE_OBJC_COMPILER}")
+  endif()
+  if(NOT entry OR NOT EXISTS "${log}" OR NOT objective STREQUAL compiler)
     return()
   endif()
   # CMake holds back the last few KB of its log. This pushes the last checks out into the file; if CMake held back more,
@@ -174,10 +184,10 @@ function(scfa_keep_checks folder)
   string(REPLACE "\n  -\n" ";" events "${events}")
 
   # Where a check may read from: its own folder, the SDK and the compiler. The other two paths only start programs.
-  get_filename_component(compiler "${CMAKE_C_COMPILER}" DIRECTORY)
-  get_filename_component(objective "${CMAKE_OBJC_COMPILER}" DIRECTORY)
-  file(REAL_PATH "${CMAKE_BINARY_DIR}" build)
-  set(known "${CMAKE_BINARY_DIR}/CMakeFiles/" "${build}/CMakeFiles/" "${CMAKE_OSX_SYSROOT}" "${compiler}/"
+  cmake_path(GET CMAKE_C_COMPILER PARENT_PATH compiler)
+  cmake_path(GET CMAKE_OBJC_COMPILER PARENT_PATH objective)
+  file(REAL_PATH "${scfa_engine_BINARY_DIR}" build)
+  set(known "${scfa_engine_BINARY_DIR}/CMakeFiles/" "${build}/CMakeFiles/" "${CMAKE_OSX_SYSROOT}" "${compiler}/"
     "${objective}/" "${CMAKE_MAKE_PROGRAM}" "--ld-path=/usr/bin/ld")
   set(answers "")
   foreach(event IN LISTS events)
@@ -199,7 +209,7 @@ function(scfa_keep_checks folder)
     return()
   endif()
 
-  set(own "${CMAKE_BINARY_DIR}/CMakeFiles/known-checks/${name}")
+  set(own "${scfa_engine_BINARY_DIR}/CMakeFiles/known-checks/${name}")
   file(WRITE "${own}/yes.txt" "${answers}")
   scfa_cache_lock("${entry}")
   scfa_cache_path(path "${entry}")

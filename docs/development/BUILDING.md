@@ -2,6 +2,8 @@
 
 Which command to use, which settings you may change, and which nobody may. It holds for people and for AI agents. [COMMANDS.md](COMMANDS.md) says why the commands are as they are.
 
+How the build itself is put together, and where a new file of it goes: [build/README.md](build/README.md).
+
 ## Which command
 
 | You want to | Command | What it builds |

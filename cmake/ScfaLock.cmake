@@ -2,7 +2,6 @@
 # that has it ends, however it ends.
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE) # as the program that _scfa_no_locks starts
   file(LOCK "${CMAKE_ARGV4}" GUARD PROCESS RESULT_VARIABLE failed)
   if(failed)
@@ -29,7 +28,7 @@ function(_scfa_no_locks why folder)
       scfa_made("${probe}")
       execute_process(COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" -- "${probe}"
         RESULT_VARIABLE status ERROR_VARIABLE failed)
-      scfa_delete(kept "${folder}" "${probe}")
+      scfa_delete_made(kept "${folder}" "${probe}")
       string(REGEX REPLACE "[ \r\n]+" " " failed "${failed}")
       string(STRIP "${failed}" failed)
       if(status EQUAL 0 AND failed STREQUAL "")
@@ -60,25 +59,29 @@ function(scfa_lock_closed why file)
     file(REAL_PATH "${place}" place) # it can be a link to another disk
   endif()
   while(NOT EXISTS "${place}") # file(LOCK) makes the file and its folders
-    get_filename_component(place "${place}" DIRECTORY)
+    cmake_path(GET place PARENT_PATH place)
   endwhile()
   if(CMAKE_HOST_WIN32) # its answer also says when nothing can be written there
     if(NOT IS_DIRECTORY "${place}")
-      get_filename_component(place "${place}" DIRECTORY)
+      cmake_path(GET place PARENT_PATH place)
     endif()
     _scfa_no_locks(text "${place}")
     set(${why} "${text}" PARENT_SCOPE)
     return()
   endif()
-  if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
-    set(closed 1)
-    if(IS_WRITABLE "${place}")
-      set(closed 0)
+  # The one that only fetches the right CMake does not know the word IS_WRITABLE. Else no program is started for it: `scfa
+  # clean` asks for each of some hundred entries.
+  get_property(older GLOBAL PROPERTY SCFA_OLDER_CMAKE)
+  set(closed OFF)
+  if(older)
+    execute_process(COMMAND test -w "${place}" RESULT_VARIABLE status ERROR_QUIET)
+    if(status EQUAL 1)
+      set(closed ON)
     endif()
-  else()
-    execute_process(COMMAND test -w "${place}" RESULT_VARIABLE closed ERROR_QUIET)
+  elseif(NOT IS_WRITABLE "${place}")
+    set(closed ON)
   endif()
-  if(closed EQUAL 1)
+  if(closed)
     set(${why} "another user, who owns ${place}, as after a command with sudo. To repair that: \
 sudo chown -R \"$(id -un)\" '${place}'" PARENT_SCOPE)
   endif()
@@ -86,16 +89,16 @@ endfunction()
 
 # Deletes the words beside the lock <file>. Who has a lock may write and delete them, so that is their proof.
 function(_scfa_forget_holder file)
-  get_filename_component(folder "${file}" DIRECTORY)
+  cmake_path(GET file PARENT_PATH folder)
   scfa_made("${file}.holder")
-  scfa_delete(kept "${folder}" "${file}.holder")
+  scfa_delete_made(kept "${folder}" "${file}.holder")
 endfunction()
 
 # Deletes the lock <file>, which nobody has and nobody can wait for.
 function(scfa_delete_lock file)
-  get_filename_component(folder "${file}" DIRECTORY)
+  cmake_path(GET file PARENT_PATH folder)
   _scfa_forget_holder("${file}")
-  scfa_delete(kept "${folder}" "${file}") # a lock is an empty file
+  scfa_delete_made(kept "${folder}" "${file}") # a lock is an empty file
 endfunction()
 
 # Notes that this process has the lock <file>, and for those who wait <who> that is. The words are in a file beside it,

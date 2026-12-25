@@ -1,10 +1,10 @@
 # cmake/ScfaCheckPresets.cmake with a made-up project of a few lines: cmake -DCASE=<name> -DSCRATCH=<folder> -P
 # check-presets.cmake. For the test CheckRules.TheCheckOfThePresetsDeletesItsOwnFolderAlone.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 set(root "${SCRATCH}/checkout")
 set(work "${SCRATCH}/work")
 file(REMOVE_RECURSE "${SCRATCH}")
-foreach(file IN ITEMS ScfaCheckPresets.cmake ScfaGlob.cmake ScfaPolicy.cmake settings/tools.cmake)
+foreach(file IN ITEMS ScfaCheckPresets.cmake ScfaGlob.cmake base/least.cmake settings/tools.cmake)
   configure_file("${CMAKE_CURRENT_LIST_DIR}/../../cmake/${file}" "${root}/cmake/${file}" COPYONLY)
 endforeach()
 file(WRITE "${root}/cmake/ScfaDependencies.cmake" "")
@@ -24,18 +24,18 @@ if(CASE STREQUAL "path")
   set(name "x/../../../2026-notes")
 elseif(CASE STREQUAL "worker") # the program that looks at the presets ends badly behind the last of them
   set(name "") # one preset, so one such program: a second one could come too late to find the file at all
-  set(check [[COMMAND "${CMAKE_COMMAND}" -E rm -f "${CMAKE_BINARY_DIR}/../next.txt"]])
+  set(check [[COMMAND "${CMAKE_COMMAND}" -E rm -f "${PROJECT_BINARY_DIR}/../next.txt"]])
 elseif(CASE STREQUAL "wrong")
   set(check [[COMMAND "${CMAKE_COMMAND}" -E false]])
 endif()
-file(WRITE "${root}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_VERSION})
+file(WRITE "${root}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})
 project(made_up LANGUAGES NONE)
 if(PLANTED)
   message(WARNING \"a warning; with [a] bracket\")
 endif()
 add_custom_target(engine_check ${check})
 ")
-find_program(ninja ninja) # as our builds; a generator of the system is slower and does as well
+find_program(ninja ninja OPTIONAL) # as our builds; a generator of the system is slower and does as well
 if(ninja)
   set(ENV{CMAKE_GENERATOR} Ninja)
 endif()

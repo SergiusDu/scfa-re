@@ -10,7 +10,7 @@
 # REPORT gets a text in Markdown, or stays empty when every tool is the newest one. Stops with an error at the end when a
 # question had no answer, so that a source that moved does not look like "nothing new".
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 

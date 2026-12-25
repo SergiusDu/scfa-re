@@ -1,0 +1,52 @@
+# Build: simulation, trust and release
+
+How the build keeps the simulation equal, whom it trusts, and what a player gets. The whole: [README.md](README.md).
+
+## Tests and the engine
+
+1. The game, headless and server link the engine's objects one by one, in their order. Recorded games show that the
+   simulation is equal; equal commands or bytes are no condition, so the build takes each newer way of its tools.
+2. A test links an archive, whole. There is one for each kind of engine: simulation, and simulation with client. Its
+   members, their order and what it asks of its users are compared with the objects, and the order in which the test
+   starts them with the program that is shipped.
+3. The archive holds objects that are there. Options of the final program (sanitizers, delayed loading, link-time
+   optimization) stay on the program.
+4. CMake is asked whether the linker can do it (`CMAKE_<LANG>_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED`, then the same
+   without a language). Only one that cannot takes the objects by name: a row in `settings/`, told by `scfa_instead`, with the same proofs.
+5. A test has its own program only when it needs a process for itself; its mark says why.
+
+## What changed for the simulation
+
+A changed option looks harmless in a row and can change the game. The commands may change, and recorded games show whether
+the simulation did:
+
+1. The commands of `master` and of the change are compared for each system, by target: compiler, options, order of objects.
+   That says which games to play. It proves nothing by itself, and no difference is refused for being one.
+2. For the simulation every difference is named with the row that made it.
+3. A difference asks for recorded games on each pair of system and processor that it reaches, as a change of its code does.
+   The proof names the digest of the program that played, the tools, the games, the threads and the result, and counts for
+   that program only.
+4. No difference is said too, with the systems that were compared.
+
+## Trust
+
+| Who | May | May not |
+|---|---|---|
+| a person's own checkout | everything below | |
+| a workflow of `master` | write the shared stores, sign, publish | build what a pull request brings while it holds a secret |
+| a pull request, everybody's | read the stores, use its own part of them | secrets, writing what others read |
+
+- Everything that is fetched has its digest in a row, is checked before it is unpacked or started, and comes in phase 3
+  or before. From phase 4 on the build asks no network.
+- What is kept for the next build carries the digest of what made it, and what a pull request made is never given to
+  `master`.
+
+## What a player gets
+
+1. A row for each package says what belongs into it: programs, libraries, data, licences, symbols, how it is signed, and
+   which packages a release cannot go without.
+2. `scfa package` puts exactly these files into one folder, and every form of package is made from that folder.
+3. A package is opened again where nothing of the build is: it starts, says its version, and each file is one of the row.
+4. It carries its commit, preset, tools and digests. Symbols of every program are kept by the same number, so a crash of
+   a player can be read on every system.
+5. A release is published when all that its row asks for is there and checked, and not before.

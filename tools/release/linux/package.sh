@@ -21,8 +21,8 @@ out="$3"
 suffix="${4:-}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-glibc_max=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P "$root/cmake/ScfaTools.cmake")
-llvm=$(cmake "-DTOOL=LINUX llvm RELEASE" -P "$root/cmake/ScfaTools.cmake")
+glibc_max=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P "$root/cmake/base/tools/tool-of.cmake")
+llvm=$(cmake "-DTOOL=LINUX llvm RELEASE" -P "$root/cmake/base/tools/tool-of.cmake")
 llvm="/usr/lib/llvm-${llvm%%.*}/bin"
 
 stage="$(mktemp -d)/pkg"

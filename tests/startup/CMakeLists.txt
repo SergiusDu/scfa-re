@@ -8,7 +8,7 @@ add_executable(scfa_startup_tests EXCLUDE_FROM_ALL
   EnvNamesTests.cpp
   StartupArgsTests.cpp
 )
-target_link_libraries(scfa_startup_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_startup_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_startup_tests PROPERTIES FOLDER "Tests/Startup")
 add_test(NAME startup COMMAND scfa_startup_tests)
 set_tests_properties(startup PROPERTIES LABELS "Startup")

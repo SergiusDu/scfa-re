@@ -1,7 +1,6 @@
 # Which ccache the builds of this checkout use, or why they do without one: for ScfaCompilerCache.cmake, and for
 # `scfa health`, which has no project and gives the same reasons.
 
-include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 scfa_tool_of(SCFA_CCACHE_OLDEST ALL ccache RELEASE)
@@ -33,7 +32,7 @@ function(scfa_find_ccache out why)
   endif()
   if(NOT EXISTS "${_ccache}")
     unset(_ccache)
-    find_program(_ccache ccache NO_CACHE)
+    find_program(_ccache ccache NO_CACHE OPTIONAL)
   endif()
   if(NOT _ccache)
     set(${why} "ccache is not installed" PARENT_SCOPE)

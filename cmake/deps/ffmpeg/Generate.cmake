@@ -1,3 +1,4 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/least.cmake" NO_POLICY_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1114
@@ -10,13 +11,15 @@
 # it is due: after a change in Options.cmake, or a release of FFmpeg with other parts. It takes a few minutes.
 #   generated/both/         the files that are the same for x64 and x86, and sources.cmake for CMakeLists.txt here
 #   generated/x64/, x86/    the other ones
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaPolicy.cmake" NO_POLICY_SCOPE)
 if(NOT CMAKE_HOST_WIN32)
   message(FATAL_ERROR "FFmpeg's configure script asks clang-cl and the Windows SDK, so this runs on Windows. The other \
 systems need no generated files: their build runs that script itself.")
 endif()
-get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
+cmake_path(GET root PARENT_PATH root)
+cmake_path(GET root PARENT_PATH root)
 include("${CMAKE_CURRENT_LIST_DIR}/Options.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/Makefiles.cmake")
 
@@ -26,12 +29,12 @@ include("${root}/cmake/ScfaDependencies.cmake")
 set(tree "${SCFA_FFMPEG_DIR}")
 set(SCFA_TARGET_ARCH x64)
 include("${root}/cmake/toolchains/clang-cl-common.cmake")
-get_filename_component(git "${SCFA_GIT}" DIRECTORY)
-find_program(shell sh PATHS "${git}/../usr/bin" "${git}/../bin" "${git}/../../usr/bin" NO_DEFAULT_PATH)
+cmake_path(GET SCFA_GIT PARENT_PATH git)
+find_program(shell sh PATHS "${git}/../usr/bin" "${git}/../bin" "${git}/../../usr/bin" NO_DEFAULT_PATH OPTIONAL)
 if(NOT shell)
   message(FATAL_ERROR "No sh.exe beside ${SCFA_GIT}: install Git for Windows")
 endif()
-get_filename_component(tools "${shell}" DIRECTORY)
+cmake_path(GET shell PARENT_PATH tools)
 cmake_path(CONVERT "${SCFA_LLVM_ROOT}/bin;${tools}" TO_NATIVE_PATH_LIST path)
 set(ENV{PATH} "${path};$ENV{PATH}")
 set(ENV{LC_ALL} C)
@@ -113,7 +116,8 @@ endforeach()
 # ---- sources.cmake ----
 set(text "# Made by cmake/deps/ffmpeg/Generate.cmake, not by hand\n")
 
-# Adds a list that CMakeLists.txt reads: once when it is the same for both, else with the architecture in its name.
+# Adds a list that CMakeLists.txt reads: once when it is the same for both, else with the architecture in its name. An empty
+# one is written as "", as set() without a value takes the variable away, and reading it stops the configure.
 function(add_list name x64 x86)
   set(ends "_x64" "_x86")
   if(x64 STREQUAL x86)
@@ -124,10 +128,16 @@ function(add_list name x64 x86)
   set(_x86 "${x86}")
   if(ends STREQUAL "")
     list(JOIN x64 "\n  " lines)
+    if(lines STREQUAL "")
+      set(lines "\"\"")
+    endif()
     string(APPEND text "\nset(SCFA_FFMPEG_${name}\n  ${lines})\n")
   else()
     foreach(end IN LISTS ends)
       list(JOIN ${end} "\n  " lines)
+      if(lines STREQUAL "")
+        set(lines "\"\"")
+      endif()
       string(APPEND text "\nset(SCFA_FFMPEG_${name}${end}\n  ${lines})\n")
     endforeach()
   endif()

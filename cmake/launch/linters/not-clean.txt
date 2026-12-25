@@ -377,14 +377,12 @@ shfmt tools/release/linux/check-package.sh
 shfmt tools/release/linux/package.sh
 shfmt tools/release/macos/build.sh
 shfmt tools/release/macos/launcher.sh
-zizmor .github/workflows/android-sim.yml
 zizmor .github/workflows/commit-lint.yml
 zizmor .github/workflows/format-check.yml
 zizmor .github/workflows/nightly-retry.yml
 zizmor .github/workflows/parity-prewarm.yml
 zizmor .github/workflows/pr-labels.yml
 zizmor .github/workflows/pr-sim-impact.yml
-zizmor .github/workflows/release-checks.yml
 zizmor .github/workflows/replay-check.yml
 zizmor .github/workflows/replay-parity.yml
 zizmor .github/workflows/simspeed.yml

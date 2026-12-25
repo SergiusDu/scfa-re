@@ -1,5 +1,5 @@
-include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-cmake_minimum_required(VERSION ${_scfa_release})
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 project(ParticleUploadHostTests LANGUAGES CXX)
 
 # Standalone on purpose: configure the host fixture without the engine/graphics SDKs.
@@ -7,7 +7,9 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_package(Threads REQUIRED)
-get_filename_component(SCFA_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH SCFA_SOURCE_ROOT)
+cmake_path(GET SCFA_SOURCE_ROOT PARENT_PATH SCFA_SOURCE_ROOT)
+cmake_path(GET SCFA_SOURCE_ROOT PARENT_PATH SCFA_SOURCE_ROOT)
 set(SCFA_GTEST_DIR "${SCFA_SOURCE_ROOT}/dependencies/googletest" CACHE PATH "Official GoogleTest source")
 set(SCFA_GTEST_LIBRARY_DIR "" CACHE PATH "Optional prebuilt matching libgtest and libgtest_main directory")
 option(SCFA_PARTICLE_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)

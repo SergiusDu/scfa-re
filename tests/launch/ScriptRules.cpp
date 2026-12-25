@@ -12,143 +12,14 @@ namespace
   using namespace rules;
 
   constexpr const char* kSteps = "cmake/launch/steps.cmake";
-  constexpr const char* kShared = "cmake/ScfaCache.cmake";
 
   const std::string kOurScripts =
     R"((launch|cmake/launch)/.*|cmake/Scfa(Cache\w*|Downloads|Dependencies|KnownChecks|Lock|WriteFile|BuildOnce\w*|)"
     R"(Compil\w*|FindCcache|LongLists|Network|Preprocess)\.(cmake|sh))";
 
-  /** The scripts that something starts with `cmake -P`, and all that they include. */
-  std::map<std::string, std::string> StartedAlone(
-    const Texts& texts
-  )
-  {
-    static const std::regex name(R"(([A-Za-z-]+\.cmake)$)");
-    std::map<std::string, std::string> by; // script, who starts or includes it
-    std::vector<std::string> next;
-    const auto add = [&](const Command& command, const std::string& word) {
-      std::smatch match;
-      if (!std::regex_search(word, match, name)) {
-        return;
-      }
-      for (const char* const folder : {"cmake/", "cmake/launch/"}) {
-        if (const std::string file = folder + match[1].str(); texts.contains(file) && !by.contains(file)) {
-          by[file] = command.file;
-          next.push_back(file);
-        }
-      }
-    };
-    for (const Command& command :
-         CommandsOf(texts, R"((cmake|launch)/.*(\.cmake|CMakeLists\.txt|\.sh)|scfa|CMakeLists\.txt)")) {
-      for (std::size_t index = 0; index + 1 < command.words.size(); ++index) {
-        if (command.words[index].text == "-P") {
-          add(command, command.words[index + 1].text);
-        }
-      }
-    }
-    for (const auto& [file, text] : texts) {
-      if (file.ends_with(".cmake") && text.contains("CMAKE_SCRIPT_MODE_FILE") && !by.contains(file)) {
-        by[file] = "somebody"; // it asks whether it was started alone, so somebody does that
-        next.push_back(file);
-      }
-    }
-    for (const auto& [file, text] : texts) { // scfa.cmake includes a command by the name that somebody typed
-      if (file.starts_with("cmake/launch/") && file.ends_with(".cmake") && !by.contains(file)) {
-        by[file] = "cmake/launch/scfa.cmake";
-        next.push_back(file);
-      }
-    }
-    while (!next.empty()) {
-      const std::string file = next.back();
-      next.pop_back();
-      for (const Command& command : CommandsOf({*texts.find(file)}, ".*")) {
-        if (command.name == "include") {
-          add(command, command.At(0));
-        }
-      }
-    }
-    return by;
-  }
-
-  /**
-   * A project says in its first line for which CMake it is written. A script that `cmake -P` starts has to say it
-   * itself, and so has every file that others include: a function has the policies of the place where it is defined.
-   */
-  Breaches ScriptsWithoutPolicies(
-    const Texts& texts
-  )
-  {
-    Breaches breaches;
-    for (const auto& [file, by] : StartedAlone(texts)) {
-      if (file.starts_with("cmake/launch/") && by == "cmake/launch/scfa.cmake") {
-        continue; // scfa.cmake includes these, after its own ScfaPolicy.cmake
-      }
-      const Commands commands = CommandsOf({*texts.find(file)}, ".*");
-      // A file without functions has the policies of the script that includes it.
-      if (!by.ends_with(".sh") && std::ranges::none_of(commands, [](const Command& command) {
-        return command.name == "function" || command.name == "macro";
-      })) {
-        continue;
-      }
-      const Command* first = nullptr;
-      bool says = false;
-      for (const Command& command : commands) {
-        const std::string& name = command.name;
-        if (name == "include" && command.At(0).ends_with("/ScfaPolicy.cmake") && command.At(1) == "NO_POLICY_SCOPE") {
-          says = true;
-          break;
-        }
-        if (name != "include_guard" && name != "if" && name != "endif") {
-          first = &command;
-          break;
-        }
-      }
-      if (!says && first != nullptr) {
-        breaches.push_back(
-          {file,
-           first->line,
-           first->name + "(...) before the file says for which CMake it is written",
-           by +
-             " starts or includes it with `cmake -P`, where no project has said so. A CMake before 4 "
-             "then behaves like one from 2009: if(... IN_LIST ...) is an error or never true",
-           "Begin the file with include(<the folder cmake>/ScfaPolicy.cmake NO_POLICY_SCOPE)"}
-        );
-      }
-    }
-    return breaches;
-  }
-
-  TEST(
-    ScriptRules,
-    EachSaysForWhichCMakeItIsWritten
-  )
-  {
-    const auto scripts = StartedAlone(Checkout());
-    for (const char* const file : {kShared, "cmake/ScfaDownloads.cmake", kSteps}) {
-      EXPECT_TRUE(scripts.contains(file)) << file << " is started or included by a script";
-    }
-    ExpectKept(ScriptsWithoutPolicies);
-  }
-
-  TEST(
-    ScriptRules,
-    EachSaysForWhichCMakeItIsWritten_FindsOneThatDoesNot
-  )
-  {
-    const auto plant = [](const std::string& file, const std::string& to) {
-      const std::regex version(R"(include\("[^"]*/ScfaPolicy\.cmake" NO_POLICY_SCOPE\))");
-      Texts planted = Checkout();
-      planted[file] = std::regex_replace(planted[file], version, to);
-      ExpectFound(ScriptsWithoutPolicies, planted, file, "before the file says");
-    };
-    plant(kShared, "");
-    plant(kShared, "function(f)\nendfunction()\ninclude(\"x/ScfaPolicy.cmake\" NO_POLICY_SCOPE)"); // too late for f
-    plant("cmake/launch/scfa.cmake", "");
-  }
-
   const std::vector<Never> kNevers{
     {R"(cmake/launch/.*\.cmake)",
-     "execute_process|scfa_run|scfa_try",
+     "execute_process|scfa_run_shown|scfa_try",
      "-E (cmake_)?echo( |$)",
      "",
      "a text of more than 32,767 characters, as a long list is, would not be printed on Windows, without a word",
@@ -175,14 +46,14 @@ namespace
      "",
      "a developer then sees one failure for each run instead of all of them",
      "Let all of it run",
-     "scfa_run(\"\" ctest --stop-on-failure)"},
+     "scfa_run_shown(\"\" ctest --stop-on-failure)"},
     {kOurScripts.c_str(),
      ".*",
      R"((^| )((-j|--jobs|--parallel)[ =]*[0-9]+|-j)( |$))",
      "",
      "a fixed number leaves threads of a large computer idle and overloads a small one",
      "Take the number of scfa_jobs (cmake/launch/steps.cmake), which reads the machine",
-     "scfa_run(\"\" cmake --build x --parallel 8)"},
+     "scfa_run_shown(\"\" cmake --build x --parallel 8)"},
     {R"(cmake/launch/.*)",
      "cmake_host_system_information",
      "NUMBER_OF_(LOGICAL|PHYSICAL)_CORES",
@@ -197,7 +68,7 @@ namespace
      "",
      "a Mac runs such a program on its slow cores only",
      "Start the program as it is",
-     "scfa_run(\"\" nice cmake)"},
+     "scfa_run_shown(\"\" nice cmake)"},
   };
 
   // The words of a script stand in one line here, so each program is asked for right before its options.
@@ -536,7 +407,7 @@ namespace
       if (!file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "string" || command.At(0) != "REGEX" || command.At(2).contains("${")) {
           continue;
         }
@@ -592,7 +463,7 @@ namespace
       if (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "if" && command.name != "elseif" && command.name != "while") {
           continue;
         }
@@ -728,7 +599,7 @@ namespace
         continue;
       }
       std::set<std::string> patterns;
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name == "scfa_glob_pattern") {
           patterns.insert(command.At(0));
         }
@@ -822,7 +693,7 @@ namespace
     NoTestIsNoSuccess_FindsOneWithout
   )
   {
-    const char* const file = ".github/workflows/linux-client.yml";
+    const char* const file = "cmake/launch/checks/linux-client.cmake";
     ExpectFound(TestsThatMayBeNone, Planted(Checkout(), file, " --no-tests=error", ""), file, "no-tests");
   }
 
@@ -836,7 +707,7 @@ namespace
       if (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if ((command.name == "message" || command.name == "set") && command.Has(std::regex("^WARNING$"))) {
           breaches.push_back(
             {file,
@@ -1019,7 +890,7 @@ namespace
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
     R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)" // one for each process of one game
-    R"(|cmake/launch/steps\.cmake scfa_(try|run|run_logged|configure|build_profile|run_tests) ARGN)"
+    R"(|cmake/launch/steps\.cmake scfa_(try|run_shown|run_logged|configure|build_profile|run_tests) ARGN)"
   };
 
   /** Lists that grow with what is on the disk, and go to a program on one command line. */
@@ -1036,7 +907,7 @@ namespace
       }
       std::map<std::string, std::set<std::string>> growing; // of each function
       int loops = 0;
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         auto& here = growing[command.function];
         loops += command.name == "foreach" || command.name == "while";
         loops -= command.name == "endforeach" || command.name == "endwhile";
@@ -1114,7 +985,7 @@ namespace
       if (!std::regex_match(file, std::regex(kOurScripts)) || !file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         const std::string line = " " + Line(command) + " ";
         const bool download = command.name == "file" && command.At(0) == "DOWNLOAD";
         const bool asks = (command.name == "execute_process" || command.name == "set") &&
@@ -1138,9 +1009,9 @@ namespace
 
   const std::vector<Need> kSilenceNeeds{
     {"cmake/ScfaNetwork.cmake",
-     "",
+     "scfa_silence",
      "set",
-     {"SCFA_SILENCE", "300"},
+     {"300"},
      "a server may need minutes before the first byte; less would end downloads that work"},
     {"cmake/launch/change.cmake",
      "scfa_ask_git",
@@ -1333,7 +1204,7 @@ namespace
       if (file.starts_with("cmake/launch/") && !first && file != "cmake/launch/check-files.cmake") {
         continue;
       }
-      const std::vector<Command> commands = ReadCMake(file, text);
+      const std::vector<Command> commands = ReadCommands(file, text);
       const auto starts = std::find_if(commands.begin(), commands.end(), [&](const Command& command) {
         return first ? command.name == "include" && command.At(0).ends_with("/steps.cmake")
                      : command.name == "execute_process" && std::regex_search(Line(command), git);
@@ -1675,7 +1546,7 @@ namespace
            "it uses the system's trash: " + line,
            "the disk stays full, and the user's trash fills with files that nobody wants back "
            "(docs/rules/a-command-deletes-for-good.md)",
-           "Delete with scfa_delete (cmake/ScfaDelete.cmake)"}
+           "Delete with scfa_delete_made (cmake/ScfaDelete.cmake)"}
         );
       }
     }
@@ -1728,7 +1599,7 @@ namespace
     for (const char* const line :
          {"# Never call gio trash",
           "set(trash \"${dir}\")",
-          "scfa_delete(kept \"${dir}\" \"${path}\")",
+          "scfa_delete_made(kept \"${dir}\" \"${path}\")",
           "file(REMOVE_RECURSE \"${path}\")",
           "set(sim_RecyclePose 1)"}) {
       EXPECT_TRUE(FillsATrash(with(script, line)).empty()) << line;

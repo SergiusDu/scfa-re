@@ -17,10 +17,19 @@ namespace
 {
   using namespace rules;
 
-  constexpr const char* kLook = "cmake -P cmake/launch/check-files.cmake";
-  constexpr const char* kProof = "cmake -DPROVE=ON -P cmake/launch/check-files.cmake";
-  constexpr const char* kRules =
-    "ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 -R \"^launch_\"";
+  constexpr const char* kPart = "cmake/launch/checks/check-files.cmake";
+  constexpr const char* kFiles = "./scfa check check-files --job files";
+  constexpr const char* kRules = "./scfa check check-files --job rules";
+
+  /** What the part of `check` runs in each of its two jobs. */
+  const std::map<std::string, std::vector<std::string>> kCommands{
+    {kFiles,
+     {"scfa_check_run(cmake -P cmake/launch/check-files.cmake)",
+      "scfa_check_run(cmake -DPROVE=ON -P cmake/launch/check-files.cmake)"}},
+    {kRules,
+     {"scfa_check_run(ctest --test-dir \"${SCFA_CHECK_BUILD}\" --output-on-failure --no-tests=error"
+      " --parallel \"${SCFA_CHECK_JOBS}\" -R \"^launch_\")"}},
+  };
   constexpr const char* kOnPurpose =
     "CONTRIBUTING.md, \"How to connect a check\", says how to change this rule on purpose";
 
@@ -51,9 +60,9 @@ namespace
   }
 
   /**
-   * The three steps run for each pull request, and nothing switches them off. A list of paths would have to name every
-   * file that a rule reads: a pull request that changed only a workflow, a guide or the mode of a script started none
-   * of these rules (https://github.com/Draiget/scfa-re/issues/825).
+   * The two steps run for each pull request, with all their commands, and nothing switches them off. A list of paths
+   * would have to name every file that a rule reads: a pull request that changed only a workflow, a guide or the mode
+   * of a script started none of these rules (https://github.com/Draiget/scfa-re/issues/825).
    */
   Breaches WaysPastTheCheck(
     const Texts& texts
@@ -63,7 +72,17 @@ namespace
       "what breaks a rule, such as a version in a workflow or one that `scfa check` does not know, would go "
       "unseen until somebody else's pull request fails";
     Breaches breaches;
-    for (const char* const command : {kLook, kProof, kRules}) {
+    for (const auto& [command, commands] : kCommands) {
+      const auto part = texts.find(kPart);
+      const std::string all = part == texts.end() ? "" : WithoutComments(part->second);
+      const std::size_t job = all.find("\nscfa_check_job(" + command.substr(command.rfind(' ') + 1) + ")\n");
+      const std::string of_job =
+        job == std::string::npos ? "" : all.substr(job, all.find("\nscfa_check_job(", job + 1) - job);
+      for (const std::string& one : commands) {
+        if (!of_job.contains("\n" + one + "\n") && !of_job.ends_with("\n" + one)) {
+          breaches.push_back({kPart, 1, "`" + command + "` no longer runs " + one, why, kOnPurpose});
+        }
+      }
       const std::string file = WorkflowThatRuns(texts, command);
       if (file.empty()) {
         breaches.push_back(
@@ -100,18 +119,20 @@ namespace
     NothingGoesPastTheCheckOfTheWorkflows_FindsEachWay
   )
   {
-    const std::string file = WorkflowThatRuns(Checkout(), kLook);
+    const std::string file = WorkflowThatRuns(Checkout(), kFiles);
     ASSERT_FALSE(file.empty());
     Texts gone = Checkout();
     gone.erase(file);
-    ExpectFound(WaysPastTheCheck, gone, ".github/workflows", kLook);
-    ExpectFound(WaysPastTheCheck, gone, ".github/workflows", kProof);
-    ExpectFound(WaysPastTheCheck, gone, ".github/workflows", kRules);
-    for (const char* const command : {kLook, kProof, kRules}) {
-      const Texts without = Planted(Checkout(), file, std::string("- run: ") + command + "\n", "- run: true\n");
+    for (const auto& [command, commands] : kCommands) {
+      ExpectFound(WaysPastTheCheck, gone, ".github/workflows", command);
+      const Texts without = Planted(Checkout(), file, "- run: " + command + "\n", "- run: true\n");
       ExpectFound(WaysPastTheCheck, without, ".github/workflows", command);
-      const Texts ignored = Planted(Checkout(), file, std::string(command) + "\n", std::string(command) + " || true\n");
+      const Texts ignored = Planted(Checkout(), file, command + "\n", command + " || true\n");
       ExpectFound(WaysPastTheCheck, ignored, ".github/workflows", command);
+      for (const std::string& one : commands) {
+        ExpectFound(WaysPastTheCheck, Planted(Checkout(), kPart, one + "\n", ""), kPart, one);
+        ExpectFound(WaysPastTheCheck, Planted(Checkout(), kPart, one + "\n", "# " + one + "\n"), kPart, one);
+      }
     }
     for (const char* const filter : {"paths: [\"src/**\"]", "paths:\n      - \"**\"", "branches: [master]"}) {
       const std::string all = "  pull_request:\n";
@@ -124,16 +145,16 @@ namespace
   }
 
   /**
-   * The linters of the workflows know the shell and not the words of a program, so a line that ctest refuses would show
-   * only when its job runs, and a memory job on master runs a day later. ctest reads each line here and lists only.
+   * No linter knows the words of ctest, so a line in a part of `check` that it refuses would show only when its job
+   * runs, and a memory job on master runs a day later. ctest reads each line here and lists only.
    */
   Breaches TestCommandsThatDoNotStart(
     const Texts& checkout
   )
   {
     constexpr const char* kUnseen = "a job that starts no test finds no fault";
-    static const std::regex start(R"(^ *(?:- )?(?:run: *)?(?:\S*/)?ctest +(-.*)$)");
-    static const std::regex folder(R"(--test-dir +\S+)");
+    static const std::regex start(R"(\n[^#\n]*\bctest\s+(-[^)]*)\))");
+    static const std::regex folder(R"(--test-dir +\S+|\$\{SCFA_CHECK_JOBS\})");
     Breaches breaches;
     static const std::regex registered(R"re(\badd_test\(\s*NAME +"?([\w.-]+))re");
     static const std::regex selected(R"re(-R +["']?\^([\w.-]+)\$?(["']|\s|$))re");
@@ -147,19 +168,14 @@ namespace
     }
     int seen = 0;
     for (const auto& [file, text] : checkout) {
-      if (!file.starts_with(".github/") || !file.ends_with(".yml")) {
+      if (!file.starts_with("cmake/launch/checks/")) {
         continue;
       }
-      std::istringstream lines(text);
-      int number = 0;
-      for (std::string line; std::getline(lines, line);) {
-        ++number;
-        std::smatch found;
-        if (!std::regex_search(line, found, start)) {
-          continue;
-        }
+      for (std::sregex_iterator it(text.begin(), text.end(), start), end; it != end; ++it) {
+        const std::smatch& found = *it;
+        const auto number = static_cast<int>(2 + std::count(text.begin(), text.begin() + found.position(), '\n'));
         ++seen;
-        std::string words = found[1];
+        std::string words = std::regex_replace(found[1].str(), std::regex(R"(\s+)"), " ");
         if (std::smatch one; std::regex_search(words, one, selected) && !tests.contains(one[1])) {
           breaches.push_back(
             {file,
@@ -190,7 +206,9 @@ namespace
       }
     }
     if (seen < 5) {
-      breaches.push_back({".github", 0, "this rule no longer sees the lines of ctest", kUnseen, "Mend this rule."});
+      breaches.push_back(
+        {"cmake/launch/checks", 0, "this rule no longer sees the lines of ctest", kUnseen, "Mend this rule."}
+      );
     }
     return breaches;
   }
@@ -270,14 +288,16 @@ namespace
       SCOPED_TRACE(to);
       ExpectFound(TestCommandsThatDoNotStart, Planted(Checkout(), file, from, to), file, part);
     };
-    constexpr const char* kMemory = ".github/workflows/asan.yml";
-    expect(kMemory, "--no-tests=error -j 4 ", "--no-tests=error -j 4", "ctest refuses its words"); // a lost space
-    expect(kMemory, "--output-on-failure", "--output-of-failure", "ctest refuses its words");
-    expect(kMemory, " --no-tests=error", "", "ctest without --no-tests=error");
-    expect(".github/workflows/check-files.yml", "\"^launch_\"", "\"^(launch_\"", "ctest refuses its words");
+    expect(kPart, "--no-tests=error --parallel ", "--no-tests=error --parallels ", "ctest refuses its words");
+    expect(kPart, "--output-on-failure", "--output-of-failure", "ctest refuses its words");
+    expect(kPart, " --no-tests=error", "", "ctest without --no-tests=error");
+    expect(kPart, "\"^launch_\"", "\"^(launch_\"", "ctest refuses its words");
     const Texts gone = Planted(Checkout(), "tests/launch/CMakeLists.txt", "add_test(NAME compiler_cache ", "message(");
     ExpectFound(
-      TestCommandsThatDoNotStart, gone, ".github/workflows/windows-commands.yml", "registers the test compiler_cache"
+      TestCommandsThatDoNotStart,
+      gone,
+      "cmake/launch/checks/windows-commands.cmake",
+      "registers the test compiler_cache"
     );
   }
 

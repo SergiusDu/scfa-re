@@ -161,21 +161,23 @@ Use **GoogleTest (GTest)** for all unit and integration tests. Do not roll custo
 
 Before a push, `scfa check` runs what the workflows of a pull request run on GitHub. For "passed" to be true, it has to know every one of them. A workflow that it does not know, or a part that is left out without a word, comes back as GitHub's red cross, after the author was told that all is well. So every workflow in `.github/workflows` that a pull request starts has a file of the same name in [`cmake/launch/checks`](cmake/launch/checks), added in the same pull request as the workflow. The workflow [`check-files.yml`](.github/workflows/check-files.yml) fails without it and says which file to create.
 
-The file says what it needs, then runs the workflow's own commands. This one belongs to a workflow `example.yml`:
+The file has the commands, and the workflow runs them by it, so they stand in one place. `example.yml` says when, on which computer and with which rights, and its job `test` ends with `run: ./scfa check example --job test`. This file belongs to it:
 
 ```cmake
 # What it looks for, in one sentence.
+scfa_check_job(test)
 scfa_check_needs(SYSTEM linux PROGRAMS go)
 scfa_check_run(python3 tools/example.py --check)
 ```
 
 - **`scfa_check_needs`** names what a computer must have for the commands after it: a system, a processor, programs, the Android NDK, the text of the pull request. Where something is missing, `check` says at its end what did not run, why, and how to install it. It never counts that part as passed. All needs are explained above that function in [`check.cmake`](cmake/launch/commands/check.cmake).
-- **`scfa_check_run`** runs a command, `scfa_check_step` one without which the next ones mean nothing. The words have to be those of the workflow, options included. Only the folder of a build, the number of jobs and a limit of time may differ.
-- **`scfa_check_configure`** and **`scfa_check_build`** do what `cmake --preset` and `cmake --build --preset` do in the workflow, in a build folder of the part, `SCFA_CHECK_BUILD`.
+- **`scfa_check_job`** begins the commands of one job of the workflow, up to the next such line. The workflow runs them with `./scfa check <workflow> --job <job>`, and never starts `cmake`, `ctest` or a compiler itself: [why, and what else a job can say](docs/development/WORKFLOWS.md#a-workflow-says-when-where-and-with-which-rights).
+- **`scfa_check_run`** runs a command, `scfa_check_step` one without which the next ones mean nothing. In a file without jobs the words have to be those of the workflow, options included. Only the folder of a build and the number of jobs may differ.
+- **`scfa_check_configure`** and **`scfa_check_build`** do what `cmake --preset` and `cmake --build --preset` do, in a build folder of the job, `SCFA_CHECK_BUILD`.
 - **What `check` does not run** has to be named with some words of the command: `scfa_check_setup("<words>")` for one that only makes GitHub's computer ready, `scfa_check_only_on_github("<reason>" "<words>")` for one that can run only there, or without words for a whole workflow. Words that are a whole command stand for that one alone.
 - **Nothing else** may stand in the file, no `if` and no `return`: they could leave something out without a word. When a part starts is read from the workflow's `paths`. `check` has no list of its parts.
 
-**Two guards watch each other.** `check-files.yml` runs [`check-files.cmake`](cmake/launch/check-files.cmake), in seconds and without a build. It fails for a workflow without a file, a file without its workflow, a command that only one of the two has, a need that is not named before the command, and when the tests of `tests/launch` no longer run for each pull request. [`CheckRules.cpp`](tests/launch/CheckRules.cpp) in those tests fails when `check-files.yml` is gone, switched off or no longer starts for each pull request. It has no list of paths, because the rules read files everywhere, and a rule whose file is missing in such a list never says anything. Both prove themselves: they take the files that are there, plant one mistake after the other in memory, and expect each to be found.
+**Two guards watch each other.** `check-files.yml` runs [`check-files.cmake`](cmake/launch/check-files.cmake), in seconds and without a build. It fails for a workflow without a file, a file without its workflow, a job that only one of the two has, a command of the workflow that `check` does not name, a need that is not named before the command, and when the tests of `tests/launch` no longer run for each pull request. [`CheckRules.cpp`](tests/launch/CheckRules.cpp) in those tests fails when `check-files.yml` is gone, switched off or no longer starts for each pull request. It has no list of paths, because the rules read files everywhere, and a rule whose file is missing in such a list never says anything. Both prove themselves: they take the files that are there, plant one mistake after the other in memory, and expect each to be found.
 
 **To change this rule on purpose,** change both guards and this section in one pull request, and say in its text what tells an author from then on that a workflow is not connected.
 

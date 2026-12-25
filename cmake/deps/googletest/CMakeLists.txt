@@ -19,7 +19,7 @@ set(gtest_force_shared_crt OFF CACHE BOOL "Use shared (DLL) run-time lib even wh
 set(gtest_build_tests OFF CACHE BOOL "Build all of gtest's own tests." FORCE)
 set(gtest_build_samples OFF CACHE BOOL "Build gtest's sample programs." FORCE)
 
-add_subdirectory("${SCFA_GTEST_DIR}" "${CMAKE_BINARY_DIR}/dependencies/googletest" EXCLUDE_FROM_ALL)
+scfa_add_library_folder("${SCFA_GTEST_DIR}" "${PROJECT_BINARY_DIR}/dependencies/googletest" EXCLUDE_FROM_ALL)
 
 foreach(_target gtest gtest_main)
   set_target_properties(${_target} PROPERTIES FOLDER "dependencies")
