@@ -1382,9 +1382,9 @@ namespace
     );
     ExpectFound(
       KnownCommandsThatAreGone,
-      Planted(Checkout(), kKnown, "\nupgrade: --dry-run\n", "\n"),
+      Planted(Checkout(), kKnown, "\nfetch: --dry-run\n", "\n"),
       kKnown,
-      "`scfa upgrade` does not"
+      "`scfa fetch` does not"
     );
   }
 

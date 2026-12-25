@@ -298,7 +298,7 @@ file(REMOVE_RECURSE "${WORK}")
 
 cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
-include("${SCFA_ROOT}/cmake/launch/upgrade.cmake")
+include("${SCFA_ROOT}/cmake/launch/fetch.cmake")
 function(expect_tools job wanted)
   string(REPLACE " " ";" words "${job}")
   scfa_build_tools(tools) # the names of the command itself

@@ -68,6 +68,7 @@ clean cache: --delete --dry-run
 clean unused: --dry-run
 clean: --dry-run
 debug: debug release game
+fetch: --dry-run
 format: --check
 health:
 hooks: install uninstall
@@ -83,4 +84,3 @@ test replays: --around --for --from --to
 test scripts: --all
 test: dev release debug --no-cpp --plan --rerun-failed
 update: --dry-run --latest
-upgrade: --dry-run

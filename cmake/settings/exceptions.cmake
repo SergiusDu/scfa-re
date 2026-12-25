@@ -75,13 +75,13 @@ scfa_exception(form-head
     cmake/launch/checks/tool-updates.cmake cmake/launch/checks/windows-commands.cmake
     cmake/launch/checks/x87-reference.cmake cmake/launch/commands/build.cmake cmake/launch/commands/check.cmake
     cmake/launch/commands/clean.cmake cmake/launch/commands/clean/all.cmake cmake/launch/commands/clean/cache.cmake
-    cmake/launch/commands/clean/unused.cmake cmake/launch/commands/debug.cmake cmake/launch/commands/format.cmake
-    cmake/launch/commands/health.cmake cmake/launch/commands/hooks.cmake cmake/launch/commands/package.cmake
-    cmake/launch/commands/path.cmake cmake/launch/commands/perf.cmake cmake/launch/commands/play.cmake
-    cmake/launch/commands/profile.cmake cmake/launch/commands/test.cmake cmake/launch/commands/test/coverage.cmake
-    cmake/launch/commands/test/memory.cmake cmake/launch/commands/test/races.cmake
-    cmake/launch/commands/test/replays.cmake cmake/launch/commands/test/scripts.cmake
-    cmake/launch/commands/update.cmake cmake/launch/commands/upgrade.cmake cmake/launch/disk.cmake
+    cmake/launch/commands/clean/unused.cmake cmake/launch/commands/debug.cmake cmake/launch/commands/fetch.cmake
+    cmake/launch/commands/format.cmake cmake/launch/commands/health.cmake cmake/launch/commands/hooks.cmake
+    cmake/launch/commands/package.cmake cmake/launch/commands/path.cmake cmake/launch/commands/perf.cmake
+    cmake/launch/commands/play.cmake cmake/launch/commands/profile.cmake cmake/launch/commands/test.cmake
+    cmake/launch/commands/test/coverage.cmake cmake/launch/commands/test/memory.cmake
+    cmake/launch/commands/test/races.cmake cmake/launch/commands/test/replays.cmake
+    cmake/launch/commands/test/scripts.cmake cmake/launch/commands/update.cmake cmake/launch/disk.cmake
     cmake/launch/failures.cmake cmake/launch/help.cmake cmake/launch/line.cmake cmake/launch/lint.cmake
     cmake/launch/linters/actions.cmake cmake/launch/linters/nothing.cmake cmake/launch/linters/powershell.cmake
     cmake/launch/linters/programs/yamlfmt.cmake cmake/launch/linters/python.cmake cmake/launch/linters/shell.cmake
@@ -185,17 +185,18 @@ scfa_exception(form-kind
     FILE cmake/launch/commands/check.cmake USES guard FILE cmake/launch/commands/clean.cmake USES guard
     FILE cmake/launch/commands/clean/all.cmake USES guard FILE cmake/launch/commands/clean/cache.cmake USES guard
     FILE cmake/launch/commands/clean/unused.cmake USES guard FILE cmake/launch/commands/debug.cmake USES guard
-    FILE cmake/launch/commands/format.cmake USES guard FILE cmake/launch/commands/health.cmake USES guard
-    FILE cmake/launch/commands/hooks.cmake USES guard FILE cmake/launch/commands/package.cmake USES guard
-    FILE cmake/launch/commands/path.cmake USES guard FILE cmake/launch/commands/perf.cmake USES guard work=2
-    FILE cmake/launch/commands/play.cmake USES guard FILE cmake/launch/commands/profile.cmake USES guard
-    FILE cmake/launch/commands/test.cmake USES guard work=3 FILE cmake/launch/commands/test/coverage.cmake USES guard
-    FILE cmake/launch/commands/test/memory.cmake USES guard FILE cmake/launch/commands/test/races.cmake USES guard
-    FILE cmake/launch/commands/test/replays.cmake USES guard FILE cmake/launch/commands/test/scripts.cmake USES guard
-    FILE cmake/launch/commands/update.cmake USES guard FILE cmake/launch/commands/upgrade.cmake USES guard
-    FILE cmake/launch/help.cmake USES guard FILE cmake/launch/line.cmake USES guard
-    FILE cmake/launch/lint.cmake USES work=2 FILE cmake/launch/linters/actions.cmake USES guard work
-    FILE cmake/launch/linters/nothing.cmake USES guard work FILE cmake/launch/linters/powershell.cmake USES guard work
+    FILE cmake/launch/commands/fetch.cmake USES guard FILE cmake/launch/commands/format.cmake USES guard
+    FILE cmake/launch/commands/health.cmake USES guard FILE cmake/launch/commands/hooks.cmake USES guard
+    FILE cmake/launch/commands/package.cmake USES guard FILE cmake/launch/commands/path.cmake USES guard
+    FILE cmake/launch/commands/perf.cmake USES guard work=2 FILE cmake/launch/commands/play.cmake USES guard
+    FILE cmake/launch/commands/profile.cmake USES guard FILE cmake/launch/commands/test.cmake USES guard work=3
+    FILE cmake/launch/commands/test/coverage.cmake USES guard FILE cmake/launch/commands/test/memory.cmake USES guard
+    FILE cmake/launch/commands/test/races.cmake USES guard FILE cmake/launch/commands/test/replays.cmake USES guard
+    FILE cmake/launch/commands/test/scripts.cmake USES guard FILE cmake/launch/commands/update.cmake USES guard
+    FILE cmake/launch/fetch.cmake USES guard FILE cmake/launch/help.cmake USES guard
+    FILE cmake/launch/line.cmake USES guard FILE cmake/launch/lint.cmake USES work=2
+    FILE cmake/launch/linters/actions.cmake USES guard work FILE cmake/launch/linters/nothing.cmake USES guard work
+    FILE cmake/launch/linters/powershell.cmake USES guard work
     FILE cmake/launch/linters/programs/yamlfmt.cmake USES guard work
     FILE cmake/launch/linters/python.cmake USES guard work FILE cmake/launch/linters/shell.cmake USES guard work
     FILE cmake/launch/linters/workflows.cmake USES guard work FILE cmake/launch/needs.cmake USES guard
@@ -205,9 +206,9 @@ scfa_exception(form-kind
     FILE cmake/launch/release/windows.cmake USES guard FILE cmake/launch/replays.cmake USES guard
     FILE cmake/launch/steps.cmake USES guard FILE cmake/launch/stretch.cmake USES guard
     FILE cmake/launch/systems/linux.cmake USES guard work=4 FILE cmake/launch/systems/macos.cmake USES guard work=15
-    FILE cmake/launch/systems/windows.cmake USES guard work=8 FILE cmake/launch/upgrade.cmake USES guard
-    FILE cmake/launch/with.cmake USES guard work=2 FILE cmake/launch/workflows.cmake USES guard work=3
-    FILE cmake/launch/wsl.cmake USES work=1 FILE cmake/options/address-sanitizer.cmake USES guard work=11
+    FILE cmake/launch/systems/windows.cmake USES guard work=8 FILE cmake/launch/with.cmake USES guard work=2
+    FILE cmake/launch/workflows.cmake USES guard work=3 FILE cmake/launch/wsl.cmake USES work=1
+    FILE cmake/options/address-sanitizer.cmake USES guard work=11
     FILE cmake/options/apply-settings.cmake USES guard work=153
     FILE cmake/options/compile/compile-files.cmake USES guard
     FILE cmake/options/compile/compiler-cache-windows.cmake USES guard work=17
@@ -487,7 +488,7 @@ scfa_exception(bare-command
     FILE cmake/launch/commands/profile.cmake USES file:WRITE=1
     FILE cmake/launch/commands/test/races.cmake USES execute_process=1
     FILE cmake/launch/commands/update.cmake USES execute_process=8 file:CONFIGURE=1 file:WRITE=1
-    FILE cmake/launch/disk.cmake USES execute_process=6
+    FILE cmake/launch/disk.cmake USES execute_process=6 FILE cmake/launch/fetch.cmake USES file:WRITE=1
     FILE cmake/launch/job-tools.cmake USES execute_process=1 file:APPEND=2 message:FATAL_ERROR=5
     FILE cmake/launch/lint.cmake USES execute_process=9 file:CONFIGURE=1 file:WRITE=4 message:FATAL_ERROR=4
     FILE cmake/launch/packages.cmake USES execute_process=2 FILE cmake/launch/parts.cmake USES file:WRITE=2
@@ -502,8 +503,7 @@ scfa_exception(bare-command
     FILE cmake/launch/systems/linux.cmake USES execute_process=1
     FILE cmake/launch/systems/macos.cmake USES execute_process=1
     FILE cmake/launch/systems/windows.cmake USES execute_process=6 file:CONFIGURE=2
-    FILE cmake/launch/upgrade.cmake USES file:WRITE=1 FILE cmake/launch/with.cmake USES execute_process=1
-    FILE cmake/launch/wsl.cmake USES execute_process=8
+    FILE cmake/launch/with.cmake USES execute_process=1 FILE cmake/launch/wsl.cmake USES execute_process=8
     FILE cmake/options/address-sanitizer.cmake USES add_custom_command=1 add_custom_target=1
     FILE cmake/options/apply-settings.cmake USES configure_file=1 execute_process=1 file:WRITE=1 message:FATAL_ERROR=15
     FILE cmake/options/check-settings.cmake USES message:FATAL_ERROR=22
