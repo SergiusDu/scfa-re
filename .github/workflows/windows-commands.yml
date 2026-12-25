@@ -29,6 +29,8 @@ on:
       - "tools/testwatch/**"
       - "tests/platform/TestWatchTests.cpp"
       - "scripts/stackdump.cpp"
+      - "src/platform/windows/KeyboardRead.h"
+      - "tests/platform/KeyboardReadTests.cpp"
       - "src/legacy/math/**"
       - "tests/sim_math/X87BlockTests.cpp"
       - "tools/x87-registers/**"
@@ -72,6 +74,7 @@ jobs:
       - run: ./scfa.cmd check windows-commands --job commands
         env:
           SCFA_CCACHE_NEEDED: 1
+          SCFA_KEYS_NEEDED: 1 # keyboard_read presses real keys, which go to whatever window is in front
       - id: compiled
         uses: $/.github/actions/compiled
         with:

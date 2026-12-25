@@ -214,7 +214,7 @@ scfa_exception(form-kind
     FILE cmake/options/compile/compiler-cache.cmake USES guard work=55
     FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=42
     FILE cmake/options/try-settings.cmake USES guard work=5
-    FILE cmake/programs/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=70
+    FILE cmake/programs/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=61
     FILE cmake/programs/test-programs.cmake USES guard FILE cmake/settings/exact.cmake USES work=3
     FILE cmake/settings/flags.cmake USES work=15 FILE cmake/settings/never.cmake USES work=1
     FILE cmake/settings/parts.cmake USES work=4 FILE cmake/settings/points.cmake USES work=2
@@ -281,7 +281,7 @@ scfa_exception(form-constant
     FILE cmake/options/compile/compiler-cache.cmake USES constant=29
     FILE cmake/options/linux-libcxx.cmake USES constant=2 FILE cmake/options/settings.cmake USES constant=21
     FILE cmake/options/try-settings.cmake USES constant=6 FILE cmake/programs/legacy-targets.cmake USES constant=9
-    FILE cmake/programs/macos-app.cmake USES constant=19 FILE src/editor/sources.cmake USES constant=1
+    FILE cmake/programs/macos-app.cmake USES constant=18 FILE src/editor/sources.cmake USES constant=1
     FILE src/headless/sources.cmake USES constant=2 FILE src/remote/sources.cmake USES constant=2
     FILE src/sim_sources.cmake USES constant=7 FILE src/sources.cmake USES constant=1
     FILE tests/memory/LuaArenaTests.cmake USES constant=3 FILE tools/difffuzz/dump.cmake USES constant=1
@@ -520,7 +520,7 @@ scfa_exception(bare-command
     FILE cmake/programs/headless-imports.cmake USES execute_process=1 message:FATAL_ERROR=2
     FILE cmake/programs/headless.cmake USES add_custom_command=1 add_executable=1
     FILE cmake/programs/legacy-targets.cmake USES add_custom_target=1
-    FILE cmake/programs/macos-app.cmake USES add_custom_target=1 configure_file=1 execute_process=6 file:REMOVE_RECURSE=4 message:FATAL_ERROR=6
+    FILE cmake/programs/macos-app.cmake USES add_custom_target=1 configure_file=1 execute_process=4 file:REMOVE_RECURSE=2 message:FATAL_ERROR=5
     FILE cmake/programs/server.cmake USES add_executable=3
     FILE cmake/programs/test-programs.cmake USES add_custom_target=3 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
     FILE cmake/programs/tools.cmake USES add_executable=9
@@ -566,7 +566,7 @@ scfa_exception(bare-command
     FILE tests/plan/CMakeLists.txt USES add_executable add_test
     FILE tests/release/BuildInfoTests.cmake USES execute_process file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR message:SEND_ERROR
     FILE tests/setup/CMakeLists.txt USES add_executable add_test
-    FILE tools/difffuzz/dump.cmake USES add_custom_command add_executable add_test
+    FILE tools/difffuzz/dump.cmake USES add_custom_command add_executable
     FILE tools/fa-lua/CMakeLists.txt USES add_executable FILE tools/plan/CMakeLists.txt USES add_executable
     FILE tools/release-sign/CMakeLists.txt USES add_executable
     FILE tools/release/windows/scfa-launch.cmake USES execute_process file:WRITE message:FATAL_ERROR

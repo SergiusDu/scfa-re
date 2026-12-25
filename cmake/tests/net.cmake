@@ -51,9 +51,21 @@ scfa_test(net_udp_connector_lifetime PROGRAM scfa_udp_connector_lifetime_tests L
 scfa_test(netlink LABEL Existing ENGINE none MAIN own
   BREAKS "two players behind routers cannot link: the signals, the addresses or the pairing with a relay are wrong"
   SOURCES tests/netlink/NetlinkTests.cpp tests/netlink/RelayPairingTests.cpp tests/netlink/GameCountersTests.cpp
-    tests/netlink/RelayPairingProbe.c
+    tests/netlink/ThreadPlacerTests.cpp tests/netlink/RelayPairingProbe.c
   LIBRARIES scfa_netlink
-  ONLY netlink)
+  ONLY netlink
+  ON others ARGUMENTS --bind 127.0.0.1 BECAUSE
+    "a firewall there can drop what comes to all addresses, and macOS asks the user first")
+
+# The program's one thread for delayed copies is placed by the first test that uses it, so each of these has a process of
+# its own; in the run of all they skip.
+scfa_test_again(netlink_DelayedCopyCloseFromAnotherThreadWaitsForThePlacer OF netlink LABEL Existing RUNS_ONLY_HERE
+  BREAKS "leaving a game waits for ever, or uses a link that is gone, while the thread for delayed copies starts"
+  ARGUMENTS --gtest_filter=*.DelayedCopyCloseFromAnotherThreadWaitsForThePlacer)
+
+scfa_test_again(netlink_DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend OF netlink LABEL Existing RUNS_ONLY_HERE
+  BREAKS "a delayed copy is sent over a link that was closed while its thread was placed"
+  ARGUMENTS --gtest_filter=*.DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
 
 scfa_test(effect_op_encoder LABEL Headless ENGINE none
   BREAKS "in a game on a server the effects of a view are missing, doubled or at another unit"
@@ -75,7 +87,9 @@ scfa_test(server_seat PROGRAM scfa_seat_tests LABEL Server ENGINE simulation
   BREAKS "a player cannot take or keep a seat on a game server, or its control and replay channels fail"
   SOURCES tests/server/SeatTests.cpp tests/server/ControlChannelTests.cpp tests/server/ReplayLogTests.cpp
     tests/server/ArmyBoardTests.cpp tests/server/ListenerLimitTests.cpp tests/server/SaveVoteTests.cpp
-    tests/server/RecoveryTests.cpp tests/server/HostedLaunchTests.cpp src/server/SeatIntake.cpp
+    tests/server/RecoveryTests.cpp tests/server/HostedLaunchTests.cpp tests/server/ServerViewsTests.cpp
+    src/server/ServerNet.cpp src/server/ServerViews.cpp src/server/EffectOpEncoder.cpp src/server/EffectOpRouter.cpp
+    src/server/EffectOpRecorder.cpp src/server/SeatIntake.cpp
     src/server/ArmyBoard.cpp src/server/ObserverListener.cpp src/server/ControlChannel.cpp
     src/server/ControlListener.cpp src/server/RestListener.cpp src/server/ReplayLog.cpp
     src/server/LiveReplaySender.cpp src/server/RoomRelay.cpp src/server/RoomScriptData.cpp
@@ -98,6 +112,7 @@ scfa_test(remote_gamelink PROGRAM scfa_gamelink_tests LABEL Existing ENGINE none
 scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
   BREAKS "a message between a game and its server is read as something else than was sent"
   SOURCES tests/remote/WireTests.cpp tests/remote/EffectHostingTests.cpp tests/remote/LaunchPathTests.cpp
+    tests/remote/UnknownContactsTests.cpp
     tests/remote/SyncPolicyTests.cpp tests/remote/ViewAuditTests.cpp tests/remote/CommandLaneTests.cpp
     tests/remote/DecalSoundLaneTests.cpp tests/remote/PathLaneTests.cpp tests/remote/AnimationTracksTests.cpp
     tests/remote/PoseTrackerTests.cpp tests/remote/ShotLeadTests.cpp tests/remote/StateDigestTests.cpp
@@ -116,7 +131,7 @@ scfa_test_module(scfa_fake_steamclient FOR "stands for Steam's client library in
 scfa_test_module(scfa_fake_steamoverlay FOR "stands for Steam's overlay in the test online"
   SOURCES tests/online/FakeSteamOverlay.cpp)
 
-scfa_test(online LABEL Online ENGINE none
+scfa_test(online LABEL Online ENGINE none PARTS 4 # most of its time is waiting
   BREAKS "a player cannot sign in to FAF, or the lobby shows wrong games and downloads"
   SOURCES tests/online/OnlineTests.cpp tests/online/LauncherHandoffTests.cpp tests/online/DiscordPresenceTests.cpp
     tests/online/HostedGameTests.cpp tests/online/UpdateRulesTests.cpp tests/online/SimulatingProgramTests.cpp

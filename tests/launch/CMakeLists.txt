@@ -140,15 +140,11 @@ if(SCFA_ASAN)
   list(JOIN _scfa_native ":" _scfa_only)
   set(_scfa_only "--gtest_filter=${_scfa_only}")
 endif()
-# In parts, so that ctest shares the cases between the processors: GoogleTest gives each case to exactly one of them.
-# There are more parts than processors on GitHub's runners, because the cases are not equally long. COST starts the parts
-# before the short tests, else the longest ones begin last and everything waits for them.
-set(_scfa_parts 8)
-foreach(_scfa_part RANGE 1 ${_scfa_parts})
-  math(EXPR _scfa_index "${_scfa_part} - 1")
-  add_test(NAME launch_${_scfa_part} COMMAND scfa_launch_tests ${_scfa_only})
-  set_tests_properties(launch_${_scfa_part} PROPERTIES LABELS "Launch" COST 100
-    ENVIRONMENT "GTEST_TOTAL_SHARDS=${_scfa_parts};GTEST_SHARD_INDEX=${_scfa_index}")
+# In parts, so that ctest shares the cases between the processors: cmake/base/marks/test-parts.cmake. There are more parts
+# than processors on GitHub's runners, because the cases are not equally long.
+scfa_add_test_in_parts(launch 8 scfa_launch_tests ${_scfa_only})
+foreach(_scfa_part RANGE 1 8)
+  set_tests_properties(launch_${_scfa_part} PROPERTIES LABELS "Launch")
 endforeach()
 # That the parts have every case. Not in a part alone, where it would go with the part that is gone.
 add_test(NAME launch_parts COMMAND scfa_launch_tests --gtest_filter=CheckRules.ThePartsOfLaunchHaveEachCase*)

@@ -69,7 +69,19 @@ scfa_test(core LABEL Core ENGINE simulation
     tests/core/PaceLogTests.cpp tests/core/HeapTests.cpp tests/core/FastCoresTests.cpp tests/core/ConsoleTests.cpp
     tests/core/LocFormatTests.cpp tests/core/LaunchArgsTests.cpp tests/core/CpuBudgetTests.cpp
     tests/core/NetworkPanelScaleTests.cpp tests/core/BackgroundRuleTests.cpp tests/core/FirstUseSettingsTests.cpp
-    tests/core/HitMarkOverlapsTests.cpp)
+    tests/core/HitMarkOverlapsTests.cpp tests/core/BugReportTests.cpp tests/core/ListReadAheadTests.cpp
+    tests/core/ThreadWorkTests.cpp
+  ON others SOURCES src/moho/app/BugReport.cpp src/online/Zip.cpp src/update/Utf8Path.cpp BECAUSE
+    "on Windows the engine that is linked has the bug report, which is a part of the client")
+
+# A first use is over once another test had it: these start a program of their own.
+scfa_test_again(core_first_log_name OF core LABEL Core
+  BREAKS "two threads that log at the start write the diagnostics into a file with half a name"
+  ARGUMENTS --gtest_filter=FirstUseSettings.EveryThreadGetsTheWholeDiagnosticsLogName)
+
+scfa_test_again(core_first_wait_handles OF core LABEL Core
+  BREAKS "two threads that start to wait for files at once wait for different ones, and one hangs"
+  ARGUMENTS --gtest_filter=FirstUseSettings.EveryThreadGetsTheSameWaitHandleSet)
 
 scfa_test(frame_sampler LABEL Core ENGINE client
   BREAKS "the sampler that explains a slow frame shows nothing, or stops the game"
@@ -122,7 +134,9 @@ scfa_test(lua LABEL Lua ENGINE simulation
     tests/lua/LuaLobbyMapTests.cpp tests/lua/LuaLauncherJoinModsTests.cpp tests/lua/LuaEscQuitTests.cpp
     tests/lua/LuaCampaignBriefingTests.cpp tests/lua/LuaCampaignTests.cpp tests/lua/LuaCoopHostTests.cpp
     tests/lua/LuaAiTargetTests.cpp tests/lua/LuaLanguageOptionTests.cpp tests/lua/LuaRegistryTests.cpp
-    tests/lua/LuaRestrictionsTests.cpp
+    tests/lua/LuaRestrictionsTests.cpp tests/lua/LuaGcThreadsTests.cpp tests/lua/LuaLauncherBugReportTests.cpp
+    tests/lua/LuaLobbyHandicapTests.cpp
+  ARGUMENTS --gtest_filter=-LuaGcThreads.*
   DEFINES "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
     "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
     "SCFA_GRIFF_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/griff\""
@@ -137,6 +151,11 @@ scfa_test(lua LABEL Lua ENGINE simulation
   ON others SOURCES tests/lua/LuaLobbyPatchNotesTests.cpp src/moho/app/ProfileFile.cpp src/online/Json.cpp
     src/moho/app/ModFolder.cpp src/moho/app/LauncherPaths.cpp src/update/Utf8Path.cpp src/moho/ui/TouchHandlers.cpp
     src/moho/ui/UiVecSvg.cpp BECAUSE "they need these files of the client, which the simulation has not")
+
+# The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
+scfa_test_again(lua_gc_threads OF lua LABEL Lua
+  BREAKS "the simulation's garbage collector checks a collection of the interface as if it were its own"
+  ARGUMENTS --gtest_filter=LuaGcThreads.*)
 
 scfa_test(reflection LABEL Reflection ENGINE simulation
   BREAKS "a saved game or a script value is read as another type"

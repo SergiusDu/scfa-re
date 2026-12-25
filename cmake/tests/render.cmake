@@ -38,6 +38,14 @@ scfa_test(dynamic_resolution LABEL Render ENGINE none
   BREAKS "the resolution that follows the frame rate swings, or leaves its limits"
   SOURCES tests/gal/DynamicResolutionTests.cpp)
 
+scfa_test(slow_frame LABEL Render ENGINE none
+  BREAKS "the log says that a slow frame waited for something else than it did"
+  SOURCES tests/gal/SlowFrameTests.cpp)
+
+scfa_test(long_frame LABEL Render ENGINE none
+  BREAKS "the log of long frames is silent or floods, or the thread that frees textures holds up a frame"
+  SOURCES tests/gal/LongFrameTests.cpp src/scfa/gal/LongFrameLines.cpp)
+
 scfa_test(shadow_stable_fit PROGRAM scfa_shadow_fit_tests LABEL Render ENGINE none
   BREAKS "shadows crawl while the camera moves, or are cut off at the edge of the view"
   SOURCES tests/render/ShadowStableFitTests.cpp tests/render/ShadowCasterRegionTests.cpp)
@@ -123,6 +131,13 @@ scfa_test(gal LABEL Gal ENGINE client
     tests/gal/PipelineDeferTests.cpp tests/gal/WindowsCursorTests.cpp
   BESIDE dependencies/dxc/bin/x64/dxcompiler.dll dependencies/dxc/bin/x64/dxil.dll
   ONLY windows client BECAUSE "the backends of Direct3D and the pointer in the registry are only there")
+
+# A program of its own: the device is one for the whole process. Its window is never shown.
+scfa_test(fit_pass LABEL Gal ENGINE client
+  BREAKS "a picture of another size than its window is cut off, shifted or black"
+  SOURCES tests/gal/FitPassTests.cpp
+  BESIDE dependencies/dxc/bin/x64/dxcompiler.dll dependencies/dxc/bin/x64/dxil.dll
+  ONLY windows client BECAUSE "it draws with Direct3D too, on the software device of Windows")
 
 scfa_test(render_math LABEL Render ENGINE client
   BREAKS "the camera, the cutting of polygons or the search for what is in view is wrong"

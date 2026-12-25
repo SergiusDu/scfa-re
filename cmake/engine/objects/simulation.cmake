@@ -73,7 +73,8 @@ function(scfa_add_simulation_services)
   # The Win32 calls the shared code makes, on POSIX (plan WPL.5).
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32Shim.cpp")
   # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
-  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp")
+  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
   if(SCFA_PLATFORM_MACOS) # the Trash
     target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
   endif()

@@ -10,21 +10,23 @@ include_guard(GLOBAL)
 #     [LABEL <label>] [PROGRAM <target>] [MAIN own] [LIBRARIES <target>...] [INCLUDES <folder>...]
 #     [DEFINES <name>=<value>...] [LINK_OPTIONS <option>...] [NEEDS <target or file>...] [BESIDE <file>...]
 #     [ARGUMENTS <word>...] [ENVIRONMENT <name>=<operation>:<value>...]
-#     [EACH_BUILD "<what it checks>"] [ALONE "<why it needs a process of its own>"]
+#     [EACH_BUILD "<what it checks>"] [ALONE "<why it needs a process of its own>"] [PARTS <count>]
 #     [ONLY <word>... [BECAUSE "<why>"]] [ON <word>... <any of the words above> [BECAUSE "<why>"]]...)
 #
 # Paths begin in the checkout. The program is scfa_<name>_tests, or PROGRAM. ENGINE none compiles SOURCES with the
 # engine's options and links nothing of it. What each engine is, scfa_engine_for_tests says for the build. MAIN own: the
 # program has a `main` of its own, else GoogleTest's. NEEDS is built before it, BESIDE is copied next to it. EACH_BUILD
-# is for the few that every build makes and runs.
+# is for the few that every build makes and runs. PARTS makes <name>_1 to <name>_<count> of it, side by side: test-parts.cmake.
 #
 # <word> is a system (windows, linux, macos, android; others for all but windows) or a part of the build that
 # scfa_build_has names. A row with ONLY is there on any of its systems, when the build has all of its parts. ON adds its
 # words to the row there. Naming a system asks for BECAUSE: whoever adds one sees whether the reason holds for it too.
 #
-#   scfa_test_again(<name> OF <name of the row> BREAKS "<...>" ARGUMENTS <word>... [LABEL <label>] [ENVIRONMENT ...])
+#   scfa_test_again(<name> OF <name of the row> BREAKS "<...>" ARGUMENTS <word>... [LABEL <label>] [ENVIRONMENT ...]
+#     [RUNS_ONLY_HERE])
 #
-# One more test of the program of a row. It fails when its words choose none: cmake/programs/test-programs.cmake.
+# One more test of the program of a row. It fails when its words choose none: cmake/programs/test-programs.cmake. With
+# RUNS_ONLY_HERE also when a case skips, as it does in the run of all.
 #
 #   scfa_test_file(<name of the row> FILE <file> INCLUDES <folder>...)       one file of it reads folders of its own
 #   scfa_test_module(<target> FOR "<what it stands for>" SOURCES <file>...)  a library that a test loads
@@ -33,6 +35,7 @@ include_guard(GLOBAL)
 #
 # One that every test of these folders needs: when it fails, none of them runs, also when only one was asked for.
 include("${CMAKE_CURRENT_LIST_DIR}/target.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/test-parts.cmake")
 define_property(TEST PROPERTY SCFA_BREAKS BRIEF_DOCS "What breaks when the test fails")
 define_property(TEST PROPERTY SCFA_ALONE BRIEF_DOCS "Why the test has a program of its own")
 define_property(TARGET PROPERTY SCFA_TESTS BRIEF_DOCS "The row of a test program")
@@ -110,7 +113,7 @@ function(_scfa_run_with_each_build program comment)
 endfunction()
 
 function(scfa_test name)
-  set(one PROGRAM MAIN ENGINE BREAKS LABEL EACH_BUILD ALONE BECAUSE)
+  set(one PROGRAM MAIN ENGINE BREAKS LABEL EACH_BUILD ALONE PARTS BECAUSE)
   set(many SOURCES LIBRARIES INCLUDES DEFINES NEEDS BESIDE ARGUMENTS ENVIRONMENT LINK_OPTIONS ONLY)
   # ---- The words of the row, and behind each ON those for some systems ----
   set(last 0)
@@ -206,14 +209,25 @@ function(scfa_test name)
     _scfa_run_with_each_build(${program} "${it_EACH_BUILD}" ${all_ARGUMENTS})
   endif()
   # ---- The test ----
-  add_test(NAME ${name} COMMAND ${program} ${all_ARGUMENTS} ${needs})
+  set(tests ${name})
+  if(DEFINED it_PARTS)
+    scfa_add_test_in_parts(${name} ${it_PARTS} ${program} ${all_ARGUMENTS} ${needs})
+    set(tests "")
+    foreach(part RANGE 1 ${it_PARTS})
+      list(APPEND tests "${name}_${part}")
+    endforeach()
+  else()
+    add_test(NAME ${name} COMMAND ${program} ${all_ARGUMENTS} ${needs})
+  endif()
   scfa_value_of(label it_LABEL)
-  _scfa_mark_test(${name} "${it_BREAKS}" "${label}" "${all_ENVIRONMENT}")
+  foreach(test IN LISTS tests)
+    _scfa_mark_test(${test} "${it_BREAKS}" "${label}" "${all_ENVIRONMENT}")
+  endforeach()
   if(NOT label STREQUAL "")
     set_target_properties(${program} PROPERTIES FOLDER "Tests/${label}")
   endif()
   if(DEFINED it_ALONE)
-    set_tests_properties(${name} PROPERTIES SCFA_ALONE "${it_ALONE}")
+    set_tests_properties(${tests} PROPERTIES SCFA_ALONE "${it_ALONE}")
   endif()
 endfunction()
 
@@ -240,7 +254,7 @@ function(_scfa_program_of_test out name)
 endfunction()
 
 function(scfa_test_again name)
-  cmake_parse_arguments(PARSE_ARGV 1 it "" "OF;BREAKS;LABEL" "ARGUMENTS;ENVIRONMENT")
+  cmake_parse_arguments(PARSE_ARGV 1 it "RUNS_ONLY_HERE" "OF;BREAKS;LABEL" "ARGUMENTS;ENVIRONMENT")
   scfa_look_at_marks(scfa_test_again "${name}" it)
   _scfa_program_of_test(program "${it_OF}")
   if(program STREQUAL "")
@@ -250,6 +264,9 @@ function(scfa_test_again name)
   scfa_value_of(label it_LABEL)
   scfa_value_of(environment it_ENVIRONMENT)
   _scfa_mark_test("${name}" "${it_BREAKS}" "${label}" "${environment}")
+  if(it_RUNS_ONLY_HERE)
+    set_tests_properties("${name}" PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
+  endif()
 endfunction()
 
 function(scfa_test_file name)

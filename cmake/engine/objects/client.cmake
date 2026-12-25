@@ -130,12 +130,27 @@ function(_scfa_add_client_imaging)
   scfa_ours(scfa_client_imaging)
 endfunction()
 
+# Cmd+Q or a logout on macOS (https://github.com/Draiget/scfa-re/issues/881). On its own, as Apple's BOOL is another type
+# than that of the POSIX <Windows.h>.
+function(_scfa_add_mac_quit)
+  scfa_target(scfa_mac_quit KIND STATIC FOR "tells the player's quit from a logout"
+    SOURCES "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp")
+  target_include_directories(scfa_mac_quit PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_mac_quit PRIVATE scfa_codegen)
+  target_link_libraries(scfa_mac_quit PUBLIC "$<LINK_LIBRARY:FRAMEWORK,AppKit,CoreServices,Foundation>" objc)
+  scfa_ours(scfa_mac_quit)
+endfunction()
+
 # The object libraries scfa_client_objs, scfa_client_dxc and scfa_client_imaging.
 function(scfa_add_client_objects)
   _scfa_client_files(files)
   _scfa_add_client_dxc()
   _scfa_add_client_imaging()
   add_library(scfa_client_objs OBJECT ${files})
+  if(SCFA_PLATFORM_MACOS)
+    _scfa_add_mac_quit()
+    target_link_libraries(scfa_client_objs PUBLIC scfa_mac_quit)
+  endif()
   scfa_disk_ignores_case(ignored)
   if(ignored) # <windows.h> finds the stand-in Windows.h
     # scfa/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'

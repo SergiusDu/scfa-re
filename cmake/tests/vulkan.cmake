@@ -68,7 +68,7 @@ scfa_test(vulkan_library LABEL Vulkan ENGINE none
     src/scfa/core/containers/String.cpp src/scfa/core/utils/Global.cpp src/scfa/core/utils/Logging.cpp
     src/scfa/gal/backends/vulkan/Vulkan11.cpp src/scfa/gal/backends/vulkan/VulkanLoader.cpp
     src/legacy/containers/SlabAllocator.cpp src/legacy/containers/String.cpp
-  LIBRARIES scfa_sim_settings SDL3::SDL3-static
+  LIBRARIES scfa_sim_settings scfa_mac_quit SDL3::SDL3-static
   INCLUDES "${SCFA_DEPENDENCIES_DIR}/vulkan/include" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx"
   NEEDS scfa_moltenvk
   ENVIRONMENT DYLD_LIBRARY_PATH=unset:

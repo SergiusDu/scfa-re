@@ -65,7 +65,8 @@ scfa_test(sim_load_trace LABEL Sim ENGINE simulation
 
 scfa_test(sim_probe_curve LABEL Sim ENGINE simulation
   BREAKS "the lobby shows an old or wrong speed of this computer"
-  SOURCES tests/sim/SimProbeCurveTests.cpp tests/sim/SimProbePumpTests.cpp src/headless/SimProbeCurve.cpp)
+  SOURCES tests/sim/SimProbeCurveTests.cpp tests/sim/SimProbePumpTests.cpp tests/sim/SimProbeMeasureTests.cpp
+    src/headless/SimProbeCurve.cpp src/headless/SimProbeMeasure.cpp)
 
 scfa_test(replay_mod_check LABEL Sim ENGINE simulation
   BREAKS "a replay is played with other mods than it was recorded with, and desyncs"
@@ -80,7 +81,8 @@ scfa_test(keyframe_file LABEL Sim ENGINE none
 
 scfa_test(sim_speed_predict LABEL Sim ENGINE simulation
   BREAKS "the lobby predicts another speed of the game than the tool it was measured with"
-  SOURCES tests/sim/SimSpeedPredictTests.cpp src/headless/SimSpeedPredict.cpp src/headless/SimProbeCurve.cpp)
+  SOURCES tests/sim/SimSpeedPredictTests.cpp tests/sim/SimSpeedReportTests.cpp src/headless/SimSpeedPredict.cpp
+    src/headless/SimSpeedReport.cpp src/headless/SimProbeCurve.cpp)
 
 scfa_test(queue_reorder LABEL Sim ENGINE none
   BREAKS "doing a queued order first drops or doubles another one"
@@ -121,6 +123,7 @@ scfa_test(task_stage LABEL Sim ENGINE simulation
 scfa_test(wld_session_loader LABEL Sim ENGINE simulation
   BREAKS "after a map that could not be loaded the next game does not start, or keeps parts of the last"
   SOURCES tests/sim/WldSessionLoaderTests.cpp tests/sim/MapFileLimitsTests.cpp
+    tests/sim/SimDriverStateTests.cpp
   ON windows SOURCES tests/sim/WldSessionEndTests.cpp BECAUSE "the end of a session is a part of the client")
 
 scfa_test(planned_factory_preorders LABEL Sim ENGINE client

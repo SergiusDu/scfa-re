@@ -9,6 +9,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../assets/lua-archive.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../assets/ui-textures.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../deps/dxc/build.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../engine/gates/nan-sign.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/macos-client.cmake")
 
 # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
 # libarchive with XZ Utils' decoders for 7z's LZMA, in a library of its own, libscfa_import.so, which the page loads
@@ -64,9 +65,9 @@ function(scfa_add_client)
   # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
   # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
   add_custom_command(TARGET scfa_client POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:scfa_client>/scfa"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/scfa"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
-            "$<TARGET_FILE_DIR:scfa_client>/scfa"
+            "${CMAKE_CURRENT_BINARY_DIR}/scfa"
     VERBATIM)
   # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/assets/lua-archive.cmake).
   scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
@@ -75,6 +76,7 @@ function(scfa_add_client)
   scfa_link_after_dxc(scfa_client)
   if(SCFA_PLATFORM_MACOS)
     add_dependencies(scfa_client scfa_moltenvk)
+    scfa_make_client_bundle()
   endif()
   if(SCFA_PLATFORM_ANDROID)
     _scfa_add_import()

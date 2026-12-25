@@ -30,12 +30,46 @@ scfa_test(audio_cue_recovery PROGRAM scfa_audio_tests LABEL Audio ENGINE client
 
 scfa_test(shell_mouse LABEL Shell ENGINE client
   BREAKS "the mouse wheel zooms at another place than the pointer"
-  SOURCES tests/shell/ShellMouseEventTests.cpp
+  SOURCES tests/shell/ShellMouseEventTests.cpp tests/shell/ShellQuitTests.cpp
   ONLY client)
 
 scfa_test(display_rules PROGRAM scfa_display_rule_tests LABEL Shell ENGINE none
-  BREAKS "the game starts in a window that no screen can show"
-  SOURCES tests/app/WindowSizeTests.cpp)
+  BREAKS "the game starts in a window that no screen can show, or draws a frame of another size than its window wants"
+  SOURCES tests/app/WindowSizeTests.cpp tests/view/ScreenSpacesTests.cpp src/scfa/view/ScreenSpaces.cpp)
+
+scfa_test(quit_request LABEL Shell ENGINE none
+  BREAKS "the game closes without asking, or asks when the computer shuts down and holds it up"
+  SOURCES tests/shell/QuitRequestTests.cpp)
+
+# On SDL's stand-in for a screen: no window appears.
+scfa_test(quit_queue LABEL Shell ENGINE client
+  BREAKS "a player's wish to quit does not arrive in the game"
+  SOURCES tests/shell/QuitQueueTests.cpp
+  ONLY others client BECAUSE "the window of SDL is not the one of Windows")
+
+# Apple's events inside the process: no window and no application object.
+scfa_test(mac_quit LABEL Shell ENGINE none
+  BREAKS "on macOS the game takes a logout for the player's quit, and holds it up with a question"
+  SOURCES tests/shell/MacQuitTests.cpp
+  LIBRARIES scfa_mac_quit
+  ONLY macos client BECAUSE "only macOS asks an app to quit by an event")
+
+# The built bundle, and a full screen that covers the display, on SDL's stand-in for it: no window appears.
+scfa_test(mac_game_mode LABEL Shell ENGINE client
+  BREAKS "macOS does not turn on Game Mode, and other programs take processor and graphics card from the game"
+  SOURCES tests/shell/MacGameModeTests.cpp
+  LIBRARIES "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>"
+  DEFINES "SCFA_TEST_CLIENT_BUNDLE=\"${PROJECT_BINARY_DIR}/scfa_client.app\""
+    "SCFA_TEST_CLIENT_PROGRAM=\"$<TARGET_FILE:scfa_client>\"" "SCFA_TEST_BUILD_FOLDER=\"${PROJECT_BINARY_DIR}\""
+  NEEDS scfa_client
+  ONLY macos client BECAUSE "Game Mode is of macOS")
+
+# It skips unless SCFA_KEYS_NEEDED is set, as in the workflow: the keys go to whatever window is in front.
+scfa_test(keyboard_read LABEL Shell ENGINE none
+  BREAKS "a key counts as held that is not, or the other way round"
+  SOURCES tests/platform/KeyboardReadTests.cpp
+  LIBRARIES user32
+  ONLY windows BECAUSE "the keyboard is read by calls of Windows")
 
 scfa_test(fullscreen_window LABEL Shell ENGINE client
   BREAKS "the game loses or keeps the screen when it goes to full screen and back"
