@@ -9,7 +9,7 @@ The one line that counts is lost among hundreds that say that all is well. An as
 ## How
 
 1. **Start:** one line, the command in full. A second one only for what is not done here, or changes something outside the build folder.
-2. **Success:** one line with the count and the time. No list of what passed.
+2. **Success:** one line with the count and the time. No list of what passed. **Nothing to do** is a success that says so.
 3. **Failure:** only what failed: its name, the first line of the fault, the file with the rest, the line that repeats only that. At most ten, then their number. In a workflow, whose files nobody can open, the first three stand there whole.
 4. **Warning:** once, when somebody has to act on it. Else into the file.
 5. **Progress:** in a terminal, one line that is rewritten. Elsewhere none; in a workflow a sign of life every few minutes.
@@ -27,6 +27,7 @@ Never leave out a failure, a part that did not run, or a change outside the buil
 ## Guard
 
 [`PartRules.OutputIsShort`](../../tests/launch/PartRules.cpp) counts what a step of `scfa` prints without a terminal: a success, one failure, forty failures, a refusal and the help. Its limits: success 1 line, a failure 2, forty failures 15 lines and 1536 bytes, a refusal 3.
+A command that ends well without a word of what it did stops by the rule `command-silent` ([`said.cmake`](../../cmake/launch/said.cmake)).
 
 A program outside `scfa` is not counted by a test yet.
 

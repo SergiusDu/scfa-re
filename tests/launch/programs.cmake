@@ -1314,24 +1314,6 @@ elseif(CASE STREQUAL "xcodes") # which Xcode a build takes, and that LLVM compil
   set(HAS 1.0.0)
   mac("an LLVM that is too old" "${tools}" "${tools}")
 
-elseif(CASE STREQUAL "scripts") # what `test dev scripts` says for changed files of KINDS, none when it is empty
-  scfa_given(KINDS)
-  set(it_HOW dev)
-  include("${SCFA_ROOT}/cmake/launch/commands/test/scripts.cmake")
-  function(scfa_rules_of_this_checkout broken)
-    message("asks the rules")
-    set(${broken} OFF PARENT_SCOPE)
-  endfunction()
-  function(scfa_lint_kinds out)
-    set(${out} "${KINDS}" PARENT_SCOPE)
-  endfunction()
-  function(scfa_lint right left_out)
-    message("looks at files:${ARGN}")
-    set(${right} ON PARENT_SCOPE)
-    set(${left_out} "" PARENT_SCOPE)
-  endfunction()
-  scfa_test_scripts()
-  scfa_test_scripts(--all)
 elseif(CASE STREQUAL "compilers") # whether a build folder has the compiler that the next configure takes
   include("${SCFA_ROOT}/cmake/launch/steps.cmake")
   macro(file) # the one line of CMake's note about the compiler of the folder

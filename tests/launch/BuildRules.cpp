@@ -903,6 +903,40 @@ namespace
     }
   }
 
+  // `scfa test dev scripts` ended with 0 and without a word when no script had changed, as if it had looked at files.
+  TEST(
+    BuildRules,
+    ACommandThatSaysNothingOfItsWorkIsRefused
+  )
+  {
+    const auto ends = [](const std::string& work) {
+      return rules::Prints(
+        "\"-DCASE=" + work + "\" -P \"" + (rules::kSource / "tests/launch/said.cmake").generic_string() + "\""
+      );
+    };
+    const std::vector<std::pair<const char*, const char*>> says{
+      {"one that did something", "ok: 7 files"},
+      {"one that answered", "shell python"},
+      {"a part", "scripts: 7 files"},
+      {"a step with a log", "ok: dev-test ("},
+      {"linters for none",
+       "ok: no script, workflow or Python file is changed (every one: scfa test dev scripts --all)"},
+      {"linters for one.sh", "ok: 1 of shell (shellcheck shfmt)"},
+      {"linters for one.sh;two.sh", "ok: 2 of shell (shellcheck shfmt)"},
+      {"a check whose part runs nothing", "ok: launcher ran nothing here"},
+    };
+    for (const auto& [work, words] : says) {
+      SCOPED_TRACE(work);
+      const std::string said = ends(work);
+      KeepsRule("command-silent", said);
+      EXPECT_TRUE(said.contains(words)) << said;
+    }
+    for (const char* const work : {"nothing", "nothing in a dry run", "a step that is only shown"}) {
+      SCOPED_TRACE(work);
+      RefusedBy("command-silent", ends(work));
+    }
+  }
+
   // CMake gives the option by a property of the target, and says nothing where it knows none for the linker.
   TEST(
     BuildRules,

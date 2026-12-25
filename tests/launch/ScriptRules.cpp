@@ -1015,6 +1015,7 @@ namespace
     R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)" // the lines of one file, and its last one
     R"(|cmake/launch/plan\.cmake _scfa_plan_ask ARGN)" // the planner and its files: a snapshot for each configuration
     R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
+    R"(|cmake/launch/said\.cmake scfa_try_part ARGN)"                    // a command of scfa, as somebody types it
     R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
     R"(|cmake/options/pgo-share\.cmake scfa_pgo_matches batch)"        // each of its programs has a line of its own

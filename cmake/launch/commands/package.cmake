@@ -141,7 +141,7 @@ function(scfa_release_list packages processor)
     endforeach()
   endforeach()
   string(REGEX REPLACE "\n *" " " json "${json}") # GitHub reads a value up to the end of its line
-  scfa_print("${json}")
+  scfa_show_answer("${json}")
 endfunction()
 
 # Names <ARGN>, files in tmp/release, as results.
@@ -325,5 +325,5 @@ function(scfa_package)
   endif()
   scfa_unlock()
   list(JOIN results "\n  " lines)
-  scfa_print("\nMade:\n  ${lines}")
+  scfa_show_answer("\nMade:\n  ${lines}")
 endfunction()

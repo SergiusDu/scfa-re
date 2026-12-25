@@ -25,6 +25,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `launch` | a workflow that builds or tests by another command than `scfa`; a step without the command that repeats it | text | `cmake`, `ctest`, `ninja`, an option, a version |
 | `engine` | other commands for the simulation than `master` has, without recorded games that show it equal | run | one option of one source |
 | `programs`, `launch` | a package that lacks a file of its row, or has another; symbols of another program; a release without one of its packages | run | each |
+| `launch` | a command, or a part of one, that ends well without a word of what it ran and how many, or that there was nothing to do | run | a command without a word, one whose only step is just shown, a dry run |
 | `launch` | jobs that together need more memory than there is | run | a large link beside a build inside a step |
 | `launch` | a job that may read a secret, sign, publish or write a store, with a checkout or a file that a pull request made | text, run | each |
 | `base/tools`, `deps` | a program for the target where one for this computer belongs, and the other way round; a step inside whose input changed | gate, run | each |

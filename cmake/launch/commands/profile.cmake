@@ -160,12 +160,13 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
 
   _scfa_profile_make("${folder}" "${tool}")
   if(SCFA_DRY_RUN)
+    scfa_did("the profile")
     return()
   endif()
   scfa_profile_compiler(compiler "${folder}")
   scfa_keep_profile("${SCFA_ROOT}/${work}/made" "${compiler}")
   scfa_remove("${work}/all.profdata")
-  scfa_print("Recorded. The next build of the game takes the profile by itself; it wrote ${written} bytes of counts.
+  scfa_show_answer("Recorded. The next build of the game takes the profile by itself; it wrote ${written} bytes of counts.
 To compare that build with the recorded games: ${SCFA_COMMAND} test release replays
 To put the profile into a pull request:        ${SCFA_COMMAND} profile --store")
 endfunction()
@@ -194,7 +195,7 @@ function(_scfa_profile_store)
   foreach(end profdata matches)
     scfa_run_shown("" cmake -E copy "${copy}/headless.${end}" "cmake/options/pgo/${name}.${end}")
   endforeach()
-  scfa_print("Stored as cmake/options/pgo/${name}.profdata, with what matched then beside it.
+  scfa_show_answer("Stored as cmake/options/pgo/${name}.profdata, with what matched then beside it.
 A table in cmake/settings names the profile of each processor: docs/development/BUILDING.md.")
 endfunction()
 
