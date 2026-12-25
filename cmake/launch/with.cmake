@@ -104,6 +104,7 @@ function(_scfa_with_ask answer old number head)
   set(file "${SCFA_ROOT}/tmp/with/${number}.json")
   string(RANDOM LENGTH 6 letters) # for two that start at once
   set(new "${file}.${letters}")
+  scfa_silence(SCFA_SILENCE)
   file(DOWNLOAD "${SCFA_GITHUB_API}/pulls/${number}" "${new}" INACTIVITY_TIMEOUT ${SCFA_SILENCE} TLS_VERIFY ON
     STATUS status)
   list(GET status 0 failed)

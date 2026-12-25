@@ -259,8 +259,11 @@ elseif(CASE STREQUAL "print") # a list of 400 lines, as `clean` shows it, comes 
   endif()
 
 elseif(CASE STREQUAL "silence") # a server at PORT of this computer accepts and says nothing
-  set(SCFA_SILENCE 1)
   include("${SCFA_ROOT}/cmake/launch/commands/update.cmake")
+  function(scfa_silence out)
+    set(${out} 1 PARENT_SCOPE)
+  endfunction()
+  scfa_git_silence(SCFA_GIT_SILENCE)
   function(answer)
   endfunction()
   function(scfa_mod_address name version out)
@@ -381,7 +384,9 @@ elseif(CASE STREQUAL "entries") # one is locked, one was noted since the list wa
   scfa_delete_entries()
 
 elseif(CASE STREQUAL "marked") # a mark that another process replaces at this moment, which Windows refuses to read
-  set(SCFA_MARK README.md) # a file that is there
+  function(scfa_made_mark out)
+    set(${out} README.md PARENT_SCOPE) # a file that is there
+  endfunction()
   set(CMAKE_HOST_WIN32 ON)
   function(answer text status cmake e cat)
     get_property(asked GLOBAL PROPERTY asked)
@@ -685,7 +690,9 @@ elseif(CASE MATCHES "^(swap|edited)$")
   endfunction()
 
   if(CASE STREQUAL "edited")
-    set(SCFA_SILENCE 1)
+    function(scfa_silence out)
+      set(${out} 1 PARENT_SCOPE)
+    endfunction()
     foreach(kind untouched "a file edited" "a file added" "a file deleted" "a link" "looked at" "not published any more"
         "listed" "listed and edited" "changed meanwhile" "changed at the move"
         # Edited too, beside a file whose name CMake gives in pieces.

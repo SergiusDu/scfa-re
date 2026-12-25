@@ -5,7 +5,19 @@
 #
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
-set(SCFA_COMMAND_NAME scfa)
-# A regular expression: launch/scfa-re, scfa-re and today's.
-set(SCFA_COMMAND_EACH_NAME "(launch[/\\])?scfa(-re)?")
-set(SCFA_COMMAND_OLD_PROGRAMS scfa-re) # of `path`, in the same folder
+include_guard(GLOBAL)
+
+# Sets <out> to today's name.
+function(scfa_command_name out)
+  set(${out} scfa PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to a regular expression: launch/scfa-re, scfa-re and today's.
+function(scfa_command_names out)
+  set(${out} "(launch[/\\])?scfa(-re)?" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to the names of the programs that `path` made once, in the same folder.
+function(scfa_command_old_programs out)
+  set(${out} scfa-re PARENT_SCOPE)
+endfunction()

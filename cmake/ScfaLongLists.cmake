@@ -13,17 +13,20 @@
 include_guard(GLOBAL)
 cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
 
-# What a part may take. The rest of the line is for the program and its other arguments.
-set(SCFA_PART_LENGTH 24000)
+# Sets <out> to what a part may take. The rest of the line is for the program and its other arguments.
+function(_scfa_part_length out)
+  set(${out} 24000 PARENT_SCOPE)
+endfunction()
 
 # Moves the first items of the list <rest> that fit on one command line, but at least one, to <part>.
 function(scfa_take_part _part _rest) # its own names begin with _, or they would hide the caller's list
+  _scfa_part_length(_most)
   set(_length 0)
   set(_count 0)
   foreach(_item IN LISTS ${_rest})
     string(LENGTH "${_item}" _more) # in bytes, which are never fewer than Windows's characters
     math(EXPR _length "${_length} + ${_more} + 3") # a space and two quotes
-    if(_count AND _length GREATER SCFA_PART_LENGTH)
+    if(_count AND _length GREATER _most)
       break()
     endif()
     math(EXPR _count "${_count} + 1")
@@ -41,9 +44,10 @@ endfunction()
 # Prints <text> to standard output (message() writes to standard error, or puts "--" before it), a long one in parts that
 # end with a line. Linux also takes no single argument of more than 128 KiB.
 function(scfa_print text)
+  _scfa_part_length(most)
   string(LENGTH "${text}" length)
-  while(length GREATER SCFA_PART_LENGTH)
-    string(SUBSTRING "${text}" 0 ${SCFA_PART_LENGTH} part)
+  while(length GREATER most)
+    string(SUBSTRING "${text}" 0 ${most} part)
     string(FIND "${part}" "\n" end REVERSE)
     if(end EQUAL -1)
       break() # one line, which has no better place to cut

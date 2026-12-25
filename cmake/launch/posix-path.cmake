@@ -3,10 +3,12 @@
 
 # https://specifications.freedesktop.org/basedir-spec/latest/
 set(SCFA_LINK_FOLDER "$ENV{HOME}/.local/bin")
-set(SCFA_LINK "${SCFA_LINK_FOLDER}/${SCFA_COMMAND_NAME}")
+scfa_command_name(SCFA_LINK)
 # Ends the line in the start file, which is found again by it.
-set(SCFA_PATH_MARK "# added by ${SCFA_COMMAND_NAME} path")
-set(SCFA_PATH_MARKS "# added by ${SCFA_COMMAND_EACH_NAME} path") # and those of its earlier names
+set(SCFA_PATH_MARK "# added by ${SCFA_LINK} path")
+string(PREPEND SCFA_LINK "${SCFA_LINK_FOLDER}/")
+scfa_command_names(SCFA_PATH_MARKS)
+set(SCFA_PATH_MARKS "# added by ${SCFA_PATH_MARKS} path") # and those of its earlier names
 
 # Without a home folder these would be files of the whole system.
 if(NOT IS_ABSOLUTE "$ENV{HOME}")
@@ -50,8 +52,9 @@ SCFA_COMMAND=scfa exec sh "$folder/scfa" "$@"
 function(scfa_linked_checkout out)
   set(${out} "" PARENT_SCOPE)
   if(EXISTS "${SCFA_LINK}" AND NOT IS_DIRECTORY "${SCFA_LINK}")
+    scfa_command_names(command)
     file(READ "${SCFA_LINK}" text)
-    if(text MATCHES "^#!/bin/sh\n# Made by `${SCFA_COMMAND_EACH_NAME} path`.*\ncheckout='([^\n]*)'\n")
+    if(text MATCHES "^#!/bin/sh\n# Made by `${command} path`.*\ncheckout='([^\n]*)'\n")
       string(REPLACE "'\\''" "'" checkout "${CMAKE_MATCH_3}")
       set(${out} "${checkout}" PARENT_SCOPE)
     endif()
@@ -60,7 +63,8 @@ endfunction()
 
 # Deletes the programs that `path` made when the command had another name. Somebody else's stays.
 function(scfa_remove_old_programs)
-  foreach(name IN LISTS SCFA_COMMAND_OLD_PROGRAMS)
+  scfa_command_old_programs(names)
+  foreach(name IN LISTS names)
     foreach(file IN ITEMS "${SCFA_LINK_FOLDER}/${name}" "${SCFA_LINK_FOLDER}/${name}.cmd")
       scfa_why_it_stays(stays "${SCFA_LINK_FOLDER}" "${file}")
       if(EXISTS "${file}" AND NOT stays)

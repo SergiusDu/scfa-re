@@ -65,7 +65,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/steps.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/line.cmake")
 
 # What a person types to start a command, for the hints: scfa, which was started so, tells it.
-set(SCFA_COMMAND ${SCFA_COMMAND_NAME})
+scfa_command_name(SCFA_COMMAND)
 if(NOT "$ENV{SCFA_COMMAND}" STREQUAL "")
   cmake_path(SET SCFA_COMMAND NORMALIZE "$ENV{SCFA_COMMAND}")
   if("$ENV{SCFA_COMMAND}" MATCHES "^\\.[/\\]") # without it no shell but cmd finds the file

@@ -1129,9 +1129,9 @@ namespace
 
   const std::vector<Need> kSilenceNeeds{
     {"cmake/ScfaNetwork.cmake",
-     "",
+     "scfa_silence",
      "set",
-     {"SCFA_SILENCE", "300"},
+     {"300"},
      "a server may need minutes before the first byte; less would end downloads that work"},
     {"cmake/launch/change.cmake",
      "scfa_ask_git",

@@ -27,10 +27,6 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCache.cmake")
 
-# Where Apple's compiler and linker search besides the SDK; the linker only in the folder itself.
-set(SCFA_CHECKS_HOST_HEADERS "/usr/local/include")
-set(SCFA_CHECKS_HOST_LIBRARIES "/usr/local/lib")
-
 # Sets <out> to what tells one compiler of <language> from another, "" when it reads a configuration file.
 function(_scfa_checks_compiler out language)
   set(${out} "" PARENT_SCOPE)
@@ -110,9 +106,10 @@ function(_scfa_checks_entry out folder)
     string(APPEND text "\n")
   endforeach()
 
-  scfa_glob_pattern(pattern "${SCFA_CHECKS_HOST_HEADERS}")
+  # Where Apple's compiler and linker search besides the SDK; the linker only in the folder itself.
+  scfa_glob_pattern(pattern "/usr/local/include")
   file(GLOB_RECURSE headers "${pattern}/*")
-  scfa_glob_pattern(pattern "${SCFA_CHECKS_HOST_LIBRARIES}")
+  scfa_glob_pattern(pattern "/usr/local/lib")
   file(GLOB libraries LIST_DIRECTORIES OFF "${pattern}/*")
   foreach(file IN LISTS headers libraries)
     file(TIMESTAMP "${file}" time "%s" UTC)

@@ -173,7 +173,7 @@ Files that serve two layers are cut before they move:
 |---|---|
 | nothing installed | `scfa` fetches CMake and Ninja itself, by the digests of the rows, for every system; then the phases begin |
 | the first day | `scfa health <part>` says what this part needs and has not: tool, SDK, game files. The shortest way is one test, without game files; playing, the editor and Android say what they ask beyond |
-| no network | `scfa fetch <part>` brings all that a part needs, before: tools, SDK, libraries, patches, profiles, data. Without network phase 3 checks it by digest and names what is missing, all at once |
+| no network | `scfa` gets a command that fetches all that a part needs, before: tools, SDK, libraries, patches, profiles, data. Without network phase 3 checks it by digest and names what is missing, all at once |
 | little memory | jobs follow memory: a row says what a compile, a link, a build inside a step and a test of each kind need. Ninja gets pools, CTest its resources, and all share one sum. A job that does not fit alone is refused; the record shows what each took |
 | little room on the disk | asked before phase 3 and before the first compile; the fault names what can go and the command |
 | what a build leaves | folders have a mark with their owner; records and caches have a limit in bytes |
@@ -208,7 +208,7 @@ Example, a test of the pathfinder, from the first line to green:
 
 1. `tests/sim.cmake`, the file of its part: `scfa_test(path_finder SOURCES PathFinderTests.cpp ENGINE simulation BREAKS
    "units walk through walls")`.
-2. `scfa test dev path_finder` builds what this test needs, and nothing else, and runs it.
+2. `scfa test dev -R path_finder` builds what this test needs, and nothing else, and runs it.
 3. Without `BREAKS` it stops with `mark-missing: path_finder says not what breaks when it fails`, the line, and this page.
 
 ## Decisions

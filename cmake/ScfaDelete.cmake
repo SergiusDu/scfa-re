@@ -5,7 +5,7 @@
 #   When the path itself is a link, the link goes, and what it leads to stays.
 # - It is provably of these commands, by one of these:
 #   - it or a folder around it, up to <folder>, has a mark that names this very folder, so that a copy has none:
-#     SCFA_MARK, which scfa_mark writes, or the CMakeCache.txt of a build of this checkout;
+#     the one that scfa_mark writes, or the CMakeCache.txt of a build of this checkout;
 #   - <folder> is a shared cache, which its tag tells;
 #   - this process made it and said so with scfa_made;
 #   - it is a file whose head says that `scfa` made it;
@@ -28,13 +28,22 @@ include("${CMAKE_CURRENT_LIST_DIR}/ScfaWriteFile.cmake")
 #     ProgramTests.cpp beside it asks for files that have to stay, and on-windows.cmake deletes real ones.
 #   To change it: add a proof here, never an exception at a caller.
 
-# The file that marks a folder in which all is made by these commands.
-set(SCFA_MARK ".scfa-re-made")
-# How the CACHEDIR.TAG of a shared cache begins, as a regular expression. cmake/ScfaCache.cmake writes it. The address
-# alone proves nothing: the cache of another program may name this project too. The name of the command stands behind
-# it, so a cache from before a new name stays known.
-set(SCFA_CACHE_MARK
-  "^Signature: 8a477f597d28d172789f06886806bc55\n# What the checkouts of https://github\\.com/Draiget/scfa-re share\\.")
+# Functions and no variables: a variable of this file is empty for every folder of the project but the first that included
+# it. An empty text matches the tag of every program's cache, whose files could then go without a proof.
+
+# Sets <out> to the name of the file that marks a folder in which all is made by these commands.
+function(scfa_made_mark out)
+  set(${out} ".scfa-re-made" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to how the CACHEDIR.TAG of a shared cache begins, as a regular expression. cmake/ScfaCache.cmake writes it.
+# The address alone proves nothing: the cache of another program may name this project too. The name of the command stands
+# behind it, so a cache from before a new name stays known.
+function(scfa_cache_mark out)
+  set(${out}
+    "^Signature: 8a477f597d28d172789f06886806bc55\n# What the checkouts of https://github\\.com/Draiget/scfa-re share\\."
+    PARENT_SCOPE)
+endfunction()
 
 # Whether <path> is a link, for ProgramTests.cpp too.
 function(scfa_is_link out path)
@@ -85,7 +94,8 @@ function(scfa_mark failed folder)
   if(SCFA_ROOT)
     _scfa_real_path(root "${SCFA_ROOT}")
   endif()
-  scfa_write_file(result "${folder}/${SCFA_MARK}"
+  scfa_made_mark(mark)
+  scfa_write_file(result "${folder}/${mark}"
     "Made by `scfa`, which deletes this folder with all that is in it. Keep your own files elsewhere.
 Folder: ${real}\nCheckout: ${root}\n")
   set(${failed} "${result}" PARENT_SCOPE)
@@ -107,8 +117,9 @@ endfunction()
 # Sets <out> to "" when <folder> has no mark, to here when its mark names this very folder, and else to elsewhere.
 function(scfa_marked out folder)
   set(${out} "" PARENT_SCOPE)
-  if(EXISTS "${folder}/${SCFA_MARK}")
-    scfa_read_file(text "${folder}/${SCFA_MARK}")
+  scfa_made_mark(mark)
+  if(EXISTS "${folder}/${mark}")
+    scfa_read_file(text "${folder}/${mark}")
     _scfa_real_path(real "${folder}")
     string(FIND "${text}" "\nFolder: ${real}\n" at)
     set(${out} here PARENT_SCOPE)
@@ -126,7 +137,8 @@ function(_scfa_is_of_checkout out folder)
   endif()
   scfa_marked(marked "${folder}")
   if(marked STREQUAL "here")
-    scfa_read_file(text "${folder}/${SCFA_MARK}")
+    scfa_made_mark(mark)
+    scfa_read_file(text "${folder}/${mark}")
     _scfa_real_path(root "${SCFA_ROOT}")
     string(FIND "${text}" "\nCheckout: ${root}\n" at)
     if(NOT at EQUAL -1)
@@ -227,7 +239,8 @@ function(scfa_why_it_stays why folder path)
   endwhile()
   if(EXISTS "${folder}/CACHEDIR.TAG")
     scfa_read_file(tag "${folder}/CACHEDIR.TAG")
-    if(tag MATCHES "${SCFA_CACHE_MARK}")
+    scfa_cache_mark(ours)
+    if(tag MATCHES "${ours}")
       return()
     endif()
   endif()
@@ -239,9 +252,10 @@ function(scfa_why_it_stays why folder path)
       return()
     endif()
   elseif(EXISTS "${path}")
+    scfa_command_names(command)
     file(READ "${path}" head LIMIT 400)
     file(SIZE "${path}" size)
-    if(head MATCHES "(Made|Recorded) by `${SCFA_COMMAND_EACH_NAME}[` ]" OR (size EQUAL 0 AND NOT IS_SYMLINK "${path}"))
+    if(head MATCHES "(Made|Recorded) by `${command}[` ]" OR (size EQUAL 0 AND NOT IS_SYMLINK "${path}"))
       return()
     endif()
   endif()
@@ -264,9 +278,10 @@ function(scfa_delete kept folder)
     if(NOT why)
       if(IS_DIRECTORY "${path}" AND NOT IS_SYMLINK "${path}")
         # The mark goes last: when this process is ended in the middle, the next one still knows whose the rest is.
+        scfa_made_mark(mark)
         scfa_glob_pattern(pattern "${path}")
         file(GLOB files LIST_DIRECTORIES ON "${pattern}/*")
-        list(FILTER files EXCLUDE REGEX "/(\\${SCFA_MARK}|CACHEDIR\\.TAG|CMakeCache\\.txt)$")
+        list(FILTER files EXCLUDE REGEX "/(\\${mark}|CACHEDIR\\.TAG|CMakeCache\\.txt)$")
         foreach(file IN LISTS files)
           string(FIND "${file}" "${path}/" at)
           if(at EQUAL 0) # else it is a piece of a name with `;` in it, which goes with the folder

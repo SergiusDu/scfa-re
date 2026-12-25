@@ -12,6 +12,7 @@ endif()
 
 # Runs git; sets <status> and <text>, all that it said.
 function(scfa_ask_git status text)
+  scfa_git_silence(SCFA_GIT_SILENCE)
   execute_process(COMMAND git ${SCFA_GIT_SILENCE} ${ARGN} WORKING_DIRECTORY "${SCFA_ROOT}" RESULT_VARIABLE result
     OUTPUT_VARIABLE said ERROR_VARIABLE said OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_STRIP_TRAILING_WHITESPACE)
   set(${status} "${result}" PARENT_SCOPE)
