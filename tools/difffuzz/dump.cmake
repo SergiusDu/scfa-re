@@ -23,8 +23,12 @@ target_compile_definitions(scfa_math_dump PRIVATE DIFFFUZZ_ENGINE_LINKED)
 target_include_directories(scfa_math_dump PRIVATE "${_scfa_math_dump_src}")
 target_link_libraries(scfa_math_dump PRIVATE ${SCFA_MATH_DUMP_ENGINE})
 
-get_filename_component(_scfa_math_dump_golden "${CMAKE_CURRENT_LIST_DIR}/../../tests/math_dump/golden.txt" ABSOLUTE)
-get_filename_component(_scfa_math_dump_values "${CMAKE_CURRENT_LIST_DIR}/../../tests/math_dump/retail_values.txt" ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _scfa_math_dump_golden)
+cmake_path(GET _scfa_math_dump_golden PARENT_PATH _scfa_math_dump_golden)
+cmake_path(APPEND _scfa_math_dump_golden "tests/math_dump/golden.txt")
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _scfa_math_dump_values)
+cmake_path(GET _scfa_math_dump_values PARENT_PATH _scfa_math_dump_values)
+cmake_path(APPEND _scfa_math_dump_values "tests/math_dump/retail_values.txt")
 add_custom_command(TARGET scfa_math_dump POST_BUILD
   COMMAND "$<TARGET_FILE:scfa_math_dump>" --check "${_scfa_math_dump_golden}" --values "${_scfa_math_dump_values}" --iters 131072
   COMMENT "Checking the engine's math against retail (tests/math_dump/golden.txt, retail_values.txt)"

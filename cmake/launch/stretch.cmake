@@ -462,7 +462,7 @@ that a build computes the same shows only a whole game, played from its start ($
     message("Failed: no game was played.\n${search}")
     scfa_exit(1)
   endif()
-  get_filename_component(place "${results}" DIRECTORY)
+  cmake_path(GET results PARENT_PATH place)
   message("The simulation's checksums against those of the players:${said}")
   if(again)
     set(range "--from ${first}")

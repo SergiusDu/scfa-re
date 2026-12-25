@@ -8,7 +8,8 @@
 # it says so and ends; with SCFA_CCACHE_NEEDED in the environment, as in the workflows, that is a failure.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 load_cache("${BUILD}" READ_WITH_PREFIX THE_ CMAKE_CXX_COMPILER CMAKE_TOOLCHAIN_FILE CMAKE_MAKE_PROGRAM)
 file(REMOVE_RECURSE "${WORK}")
 set(ENV{CCACHE_DIR} "${WORK}/cache")

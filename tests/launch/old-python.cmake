@@ -5,7 +5,8 @@
 #   cmake -DWORK=<a folder to write in> -P tests/launch/old-python.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
+cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)
 set(SCFA_COMMAND scfa)
 set(SCFA_COMMAND_LINE "${SCFA_COMMAND} test replays")
 cmake_host_system_information(RESULT arch QUERY OS_PLATFORM)

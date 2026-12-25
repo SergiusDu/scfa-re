@@ -19,7 +19,8 @@ if(_scfa_plan_alone AND NOT CMAKE_BUILD_TYPE)
 endif()
 project(scfa_plan LANGUAGES CXX)
 
-get_filename_component(_scfa_plan_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _scfa_plan_root)
+cmake_path(GET _scfa_plan_root PARENT_PATH _scfa_plan_root)
 # The files of the planner that every program with it compiles: tests/plan reads the list too.
 set(SCFA_PLAN_SOURCES
   "${CMAKE_CURRENT_LIST_DIR}/Graph.cpp"

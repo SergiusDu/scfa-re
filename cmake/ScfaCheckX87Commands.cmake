@@ -168,7 +168,7 @@ foreach(_line IN LISTS _lines)
     add_error("${_output}: -ffp-contract=off is not the last word ('${_contract}' is): a fused multiply-add the "
       "kernels did not ask for changes the stored bits")
   endif()
-  get_filename_component(_file "${_source}" NAME)
+  cmake_path(GET _source FILENAME _file)
   if(NOT _file IN_LIST _software)
     continue()
   endif()

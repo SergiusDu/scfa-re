@@ -11,7 +11,8 @@
 # the command itself, after `path`.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 if(NOT CMAKE_HOST_WIN32)
   message(FATAL_ERROR "This runs on Windows only.")
 endif()

@@ -43,7 +43,7 @@ endfunction()
 
 file(MAKE_DIRECTORY "${WORK}")
 file(REAL_PATH "${WORK}" WORK)
-get_filename_component(SYSTEM "${WORK}" DIRECTORY)
+cmake_path(GET WORK PARENT_PATH SYSTEM)
 set(GROUP "staff")
 try("closed" 755 755 755)
 try("open to staff" 775 755 755)

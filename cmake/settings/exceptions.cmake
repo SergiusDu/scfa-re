@@ -249,7 +249,7 @@ scfa_exception(form-kind
     FILE cmake/launch/steps.cmake USES guard FILE cmake/launch/stretch.cmake USES guard
     FILE cmake/launch/systems/linux.cmake USES guard work=2 FILE cmake/launch/systems/macos.cmake USES guard work=14
     FILE cmake/launch/systems/windows.cmake USES guard work=5 FILE cmake/launch/with.cmake USES guard work=2
-    FILE cmake/launch/workflows.cmake USES guard work=1 FILE cmake/launch/wsl.cmake USES work=1
+    FILE cmake/launch/workflows.cmake USES guard work=3 FILE cmake/launch/wsl.cmake USES work=1
     FILE cmake/ScfaAddressSanitizer.cmake USES guard work=12 FILE cmake/ScfaApplySettings.cmake USES guard work=154
     FILE cmake/ScfaCodegen.cmake USES guard work=15 FILE cmake/ScfaCompileFiles.cmake USES guard
     FILE cmake/ScfaCompilerCache.cmake USES guard work=55 FILE cmake/ScfaCompilerCacheWindows.cmake USES guard work=17
