@@ -13,12 +13,10 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
-# CMake 4.5 advises against commands for a whole folder, such as add_compile_options, and our presets take a warning for
-# an error. The options of a build are for every target on purpose (cmake/settings), and the dependencies use them too.
-cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/strict.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/plan/plan.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/marks/every-target.cmake")
 scfa_open_plan()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/launch/rules.cmake")
 scfa_judge_files()
@@ -27,8 +25,7 @@ scfa_record()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/legacy-names.cmake")
 
 # Temporary: branches written before the gpg -> scfa namespace rename still compile. Remove once they have moved over.
-add_compile_definitions(
-  gpg=scfa GPG_ASSERT=SCFA_ASSERT GPG_PREREGISTER_INIT=SCFA_PREREGISTER_INIT GPG_NONVIRTUAL_DESTROY=SCFA_NONVIRTUAL_DESTROY
+scfa_every_target(COMPILE_DEFINITIONS gpg=scfa GPG_ASSERT=SCFA_ASSERT GPG_PREREGISTER_INIT=SCFA_PREREGISTER_INIT GPG_NONVIRTUAL_DESTROY=SCFA_NONVIRTUAL_DESTROY
   GPG_UNREACHABLE=SCFA_ASSERT_UNREACHABLE
 )
 
@@ -38,7 +35,7 @@ add_compile_definitions(
 # Set before the Linux and macOS block below, which returns early.
 option(SCFA_FLOWFIELD_PATHING "Build the experimental flow-field pathing" ON)
 if(SCFA_FLOWFIELD_PATHING)
-  add_compile_definitions(SCFA_FLOWFIELD_PATHING=1)
+  scfa_every_target(COMPILE_DEFINITIONS SCFA_FLOWFIELD_PATHING=1)
 endif()
 
 # What the build is for, before CMake asks for a configuration: cmake/settings/modes.cmake
@@ -55,6 +52,7 @@ if(CMAKE_TOOLCHAIN_FILE MATCHES "/((linux|macos)-clang|android)-[^/]*\\.cmake$")
   include(cmake/programs/posix.cmake)
   include(cmake/programs/legacy-targets.cmake)
   scfa_check_settings()
+  scfa_give_every_target()
   scfa_close_plan()
   return()
 endif()
@@ -92,7 +90,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 # Checked iterators off in Debug as well, for every target, the dependencies' and the tests' too: the setting changes the
 # size of every std container, and the linker refuses two values in one program (/failifmismatch).
-add_compile_definitions($<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>)
+scfa_every_target(COMPILE_DEFINITIONS $<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>)
 # CodeView in the objects (/Z7) - no shared compiler PDB for parallel builds to
 # contend on; the linker writes the executable's PDB.
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
@@ -207,4 +205,5 @@ add_subdirectory(tests)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/programs/legacy-targets.cmake")
 
 scfa_check_settings()
+scfa_give_every_target()
 scfa_close_plan()

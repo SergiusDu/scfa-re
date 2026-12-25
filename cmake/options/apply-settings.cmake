@@ -238,7 +238,7 @@ if(SCFA_PGO_PROFILE OR SCFA_PROFILE)
     # the file changes.
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_scfa_stored}")
     file(MD5 "${_scfa_stored}" _scfa_pgo_profile_md5)
-    add_compile_definitions(SCFA_PGO_PROFILE_ID=${_scfa_pgo_profile_md5})
+    scfa_every_target(COMPILE_DEFINITIONS SCFA_PGO_PROFILE_ID=${_scfa_pgo_profile_md5})
     # LLVM's tools of the same release as the compiler stand beside it, in Xcode and the NDK too.
     cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH _scfa_llvm_bin)
     find_program(SCFA_LLVM_PROFDATA NAMES llvm-profdata HINTS "${_scfa_llvm_bin}" NO_DEFAULT_PATH REQUIRED)
@@ -281,6 +281,10 @@ function(scfa_options_for out kind)
   scfa_settings_with(rows ${kind} "${SCFA_SWITCHES_ON}" ${s_UNPARSED_ARGUMENTS})
   set(options "")
   foreach(row IN LISTS rows)
+    get_property(by GLOBAL PROPERTY "SCFA_SETTING_${row}_BY")
+    if(by)
+      continue() # scfa_warnings_stop
+    endif()
     scfa_setting_options(its ${row} "${SCFA_SETTINGS_PLACE}")
     get_property(languages GLOBAL PROPERTY "SCFA_SETTING_${row}_LANGUAGES")
     list(JOIN languages "," languages)
@@ -317,15 +321,15 @@ endforeach()
 
 _scfa_processor_options(_scfa_options "${SCFA_PROCESSOR_USED}")
 foreach(_option IN LISTS _scfa_options)
-  add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${_option}>")
+  scfa_every_target(COMPILE_OPTIONS "$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${_option}>")
   if(NOT SCFA_PLATFORM_WINDOWS) # clang tells the linker of ThinLTO too; lld-link reads it in the objects
-    add_link_options("${_option}")
+    scfa_every_target(LINK_OPTIONS "${_option}")
   endif()
 endforeach()
 scfa_options_for(_scfa_options compile everything)
-add_compile_options(${_scfa_options})
+scfa_every_target(COMPILE_OPTIONS ${_scfa_options})
 scfa_options_for(_scfa_options link everything)
-add_link_options(${_scfa_options})
+scfa_every_target(LINK_OPTIONS ${_scfa_options})
 
 # Sets <out> to <name>, a file of the compiler's own libraries for Windows. clang-cl knows where they are, but CMake starts
 # lld-link itself, which takes them by name.
@@ -344,11 +348,11 @@ if(SCFA_ASAN AND SCFA_PLATFORM_WINDOWS)
   include("${CMAKE_CURRENT_LIST_DIR}/address-sanitizer.cmake")
 endif()
 if(SCFA_PGO_GENERATE OR SCFA_COVERAGE)
-  add_compile_definitions(SCFA_COVERAGE_PROFILE=1) # headless writes the counts at its end
+  scfa_every_target(COMPILE_DEFINITIONS SCFA_COVERAGE_PROFILE=1) # headless writes the counts at its end
   if(SCFA_PLATFORM_WINDOWS) # lld-link takes no -fprofile-generate; the runtime goes in by name
     string(REGEX REPLACE "-.*$" "" _scfa_processor "${CMAKE_CXX_COMPILER_TARGET}") # as the compiler calls it
     scfa_compiler_library(_scfa_profile_rt "clang_rt.profile-${_scfa_processor}.lib")
-    link_libraries("${_scfa_profile_rt}")
+    scfa_every_target(LINK_LIBRARIES "${_scfa_profile_rt}")
   endif()
 endif()
 if(SCFA_THINLTO)

@@ -17,8 +17,7 @@ if((SCFA_COMPILER_CACHE AND NOT MSVC) OR APPLE)
   file(REAL_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
   file(REAL_PATH "${PROJECT_BINARY_DIR}" _scfa_build)
   cmake_path(RELATIVE_PATH _scfa_checkout BASE_DIRECTORY "${_scfa_build}")
-  add_compile_options(
-    "$<${_scfa_c_family}:-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>"
+  scfa_every_target(COMPILE_OPTIONS "$<${_scfa_c_family}:-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>"
     "$<${_scfa_c_family}:-ffile-prefix-map=${_scfa_checkout}/=>"
     "$<${_scfa_c_family}:-ffile-prefix-map=${PROJECT_BINARY_DIR}/=>"
     "$<${_scfa_c_family}:-ffile-compilation-dir=.>"
@@ -168,12 +167,12 @@ if(MSVC)
   # An object names its sources from the checkout on, and no folder, command or time: it is the same in each checkout.
   file(TO_NATIVE_PATH "${_scfa_from_build}/" _scfa_prefix)
   set(SCFA_OBJECTS_NAME_NO_FOLDER TRUE)
-  add_compile_options("$<${_scfa_c_family}:-ffile-compilation-dir=.;-gno-codeview-command-line;/Brepro>"
+  scfa_every_target(COMPILE_OPTIONS "$<${_scfa_c_family}:-ffile-compilation-dir=.;-gno-codeview-command-line;/Brepro>"
     "$<${_scfa_c_family}:/clang:-ffile-prefix-map=${_scfa_prefix}=>")
 
   # The linker writes whole paths for the debugger, and would put the build folder before these names.
   file(TO_NATIVE_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
-  add_link_options("/PDBSOURCEPATH:${_scfa_checkout}")
+  scfa_every_target(LINK_OPTIONS "/PDBSOURCEPATH:${_scfa_checkout}")
 
   foreach(_scfa_language C CXX)
     set(CMAKE_${_scfa_language}_COMPILER_LAUNCHER "${_scfa_program}" "${PROJECT_SOURCE_DIR}"
@@ -199,5 +198,5 @@ endforeach()
 # is the text as it was written, with every space and comment; with the second, every option of the command counts too.
 # The others change only what a debugger reads: the fifth version of its format has a digest of each header, which the
 # text of a source cannot give, and some builds of clang write their whole command there. The code stays the same.
-add_compile_options("$<${_scfa_c_family}:-frewrite-includes;-fpch-preprocess>"
+scfa_every_target(COMPILE_OPTIONS "$<${_scfa_c_family}:-frewrite-includes;-fpch-preprocess>"
   "$<${_scfa_c_family}:-fdebug-default-version=4;-gno-record-command-line>")

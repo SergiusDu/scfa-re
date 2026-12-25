@@ -45,7 +45,7 @@ if(SCFA_PLATFORM_ANDROID)
   # no Android dynamic linker: CI runs the tests there.
   option(SCFA_ANDROID_STATIC_EXECUTABLES "Link bionic statically, to run the executables on a Linux host" OFF)
   if(SCFA_ANDROID_STATIC_EXECUTABLES)
-    string(APPEND CMAKE_EXE_LINKER_FLAGS " -static")
+    scfa_every_target(LINK_OPTIONS "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:-static>")
   endif()
 endif()
 

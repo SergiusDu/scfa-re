@@ -28,13 +28,15 @@ scfa_setting(contraction-again compile "that -ffp-contract follows the floating-
   MACOS -Wno-overriding-option
   ANDROID -Wno-overriding-option)
 
-scfa_setting(warnings-stop compile "a warning stops the build" FOR ours WHEN WARNINGS
-  WINDOWS -Werror
+# CMake writes these two at each target of ours (scfa_warnings_stop), in the words of the compiler and linker at hand.
+scfa_setting(warnings-stop compile "a warning stops the build" FOR ours WHEN WARNINGS BY COMPILE_WARNING_AS_ERROR
+  WINDOWS -WX
   LINUX -Werror
   MACOS -Werror
   ANDROID -Werror)
 scfa_setting(warnings-stop-link link "a warning of the linker stops the build" FOR programs WHEN WARNINGS
-  WINDOWS /WX
+  BY LINK_WARNING_AS_ERROR
+  WINDOWS -WX
   LINUX -Wl,--fatal-warnings
   MACOS -Wl,-fatal_warnings
   ANDROID -Wl,--fatal-warnings)

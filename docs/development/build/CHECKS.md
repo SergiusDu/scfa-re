@@ -67,7 +67,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 
 | Old | New | Held by |
 |---|---|---|
-| option, or `CMAKE_<LANG>_FLAGS`, for a whole folder | on a target, from a row | CMake (`CMD_NON_TARGET_DIRECTIVE`), text |
+| option, or `CMAKE_<LANG>_FLAGS`, for a whole folder | on a target, from a row; what each target gets, those of libraries too, is noted with `scfa_every_target` | CMake (`CMD_NON_TARGET_DIRECTIVE`), text |
 | deprecated command | what the message says | CMake (`CMD_DEPRECATED`) |
 | behaviour of an older CMake | the policies of the least version, all new. A policy that a newer CMake brings only warns, so a newer CMake passes | CMake |
 | a variable read before it is set | set, or asked with `DEFINED` in an `if` of its own | CMake (`CMD_UNINITIALIZED`) |
@@ -80,7 +80,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `${APPLE}` and the other flags that CMake sets only where they hold | `if(APPLE)`, `$<PLATFORM_ID:Darwin>` | text |
 | `macro` | `function`; a macro only where it has to act for its caller, with the reason | text |
 | `find_*` without its end | CMake stops by itself (`CMAKE_FIND_REQUIRED`); `OPTIONAL` with `scfa_instead` | CMake, text |
-| own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work | text, gate |
+| own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work (`options/try-warnings.cmake`) | configure |
 | `cmake_policy(SET ... OLD)`, a diagnostic made weaker | nothing: the cause is cured | text |
 | list of files by pattern | rows; a pattern with `CONFIGURE_DEPENDS`, so that a new file is seen; a library's files change with its digest alone | text |
 | links without `PRIVATE`, `PUBLIC` or `INTERFACE` | with it | text |

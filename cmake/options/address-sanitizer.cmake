@@ -23,7 +23,7 @@ foreach(rule IN ITEMS LINK_EXECUTABLE CREATE_SHARED_LIBRARY CREATE_SHARED_MODULE
       "${CMAKE_${language}_${rule}}")
   endforeach()
 endforeach()
-add_link_options("${_scfa_asan_import}")
+scfa_every_target(LINK_OPTIONS "${_scfa_asan_import}")
 
 # Whoever adds that component later gets it with the next build.
 set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -33,7 +33,7 @@ set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_D
 if(EXISTS "${SCFA_MSVC_TOOLS_DIR}/lib/${SCFA_TARGET_ARCH}/stl_asan.lib")
   set(SCFA_ASAN_NOT_SEEN "" CACHE INTERNAL "What this build cannot find")
 else()
-  add_compile_definitions(_DISABLE_STL_ANNOTATION)
+  scfa_every_target(COMPILE_DEFINITIONS _DISABLE_STL_ANNOTATION)
   set(SCFA_ASAN_NOT_SEEN "a read or write in the unused part of a std::vector or std::string. Visual Studio's installer \
 brings what it needs: \"C++ AddressSanitizer\" (Microsoft.VisualStudio.Component.VC.ASAN)"
     CACHE INTERNAL "What this build cannot find")

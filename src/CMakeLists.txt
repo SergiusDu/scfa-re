@@ -15,7 +15,7 @@ if(SCFA_CALL_HASH_BUILD)
   add_library(scfa_call_hash_hooks STATIC headless/CallHashHooks.cpp)
   scfa_ours(scfa_call_hash_hooks)
   set_target_properties(scfa_call_hash_hooks PROPERTIES FOLDER "Tools")
-  link_libraries(scfa_call_hash_hooks)
+  scfa_every_target(LINK_LIBRARIES scfa_call_hash_hooks)
 endif()
 
 # Test builds take a launcher's handoff and the legacy `/gpgnet` without being a signed release (top-level

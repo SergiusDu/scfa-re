@@ -860,6 +860,28 @@ namespace
     }
   }
 
+  // CMake gives the option by a property of the target, and says nothing where it knows none for the linker.
+  TEST(
+    BuildRules,
+    APlantedWarningStopsTheTrialAndOnlyWithItsRow
+  )
+  {
+    const std::string right = Said("warnings stops link_stops");
+    KeepsRule("warning-stops", right);
+    for (const char* const line :
+         {"tries passes: Warns.cpp;Warns.obj;warnings-stop\n",
+          "tries stops: Warns.cpp;Warns-stops.obj\n",
+          "tries link_passes: Warns.dll;warnings-stop-link;Warns.obj;",
+          "tries link_stops: Warns-stops.dll;;Warns.obj;"}) {
+      EXPECT_TRUE(right.contains(line)) << line << right;
+    }
+    for (const char* const says :
+         {"", " stops", " link_stops", " stops link_stops passes", " stops link_stops link_passes"}) {
+      SCOPED_TRACE(says);
+      RefusedBy("warning-stops", Said(std::string("warnings") + says));
+    }
+  }
+
   TEST(
     BuildRules,
     WhatOneSystemAloneReadsIsReadOnEach

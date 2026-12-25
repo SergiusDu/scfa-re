@@ -7,7 +7,8 @@
 #   2. In an optimized game they have the effect that they are there for: a virtual call with one target becomes a direct
 #      one, across files, and what nobody calls is not in the program. An option can be accepted and do nothing, for
 #      example when another one that it needs is missing.
-#   3. In an optimized game the static initializers run in the order of the link, which the registrations of the engine
+#   3. A warning stops the build where it has to: try-warnings.cmake.
+#   4. In an optimized game the static initializers run in the order of the link, which the registrations of the engine
 #      rely on: https://github.com/Draiget/scfa-re/blob/master/cmake/programs/posix-client.cmake
 # The small files of cmake/options/try become libraries, which are only looked at, so it works for a phone too. Then an option is
 # left out on purpose, and the effect has to be gone, and two files are linked the other way round, and the order has to
@@ -21,6 +22,7 @@
 # After cmake/options/apply-settings.cmake, which knows the place and the switches of this build.
 
 include("${CMAKE_CURRENT_LIST_DIR}/../engine/start-order.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/try-warnings.cmake")
 
 set(_scfa_try_folder "${PROJECT_BINARY_DIR}/settings/try")
 set(_scfa_try_for everything engine own programs)
@@ -191,11 +193,12 @@ function(_scfa_try_settings)
   file(GLOB files "${pattern}/cmake/options/try/*")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${files})
   # An edit there asks for another trial, also in a folder that was configured before.
-  foreach(file IN LISTS files ITEMS "${PROJECT_SOURCE_DIR}/cmake/engine/start-order.cmake")
+  foreach(file IN LISTS files ITEMS "${PROJECT_SOURCE_DIR}/cmake/engine/start-order.cmake"
+      "${PROJECT_SOURCE_DIR}/cmake/options/try-warnings.cmake")
     file(SHA256 "${file}" digest)
     string(APPEND script ",${digest}")
   endforeach()
-  string(SHA256 key "${script};${CMAKE_CXX_COMPILER_VERSION};${call};${square};${library};${link}")
+  string(SHA256 key "${script};${CMAKE_CXX_COMPILER_VERSION};${call};${square};${library};${link};${SCFA_SWITCHES_ON}")
   if(DEFINED SCFA_SETTINGS_TRIED AND key STREQUAL SCFA_SETTINGS_TRIED)
     return()
   endif()
@@ -242,6 +245,7 @@ function(_scfa_try_settings)
     _scfa_try_blame(link "${wrong}")
   endif()
 
+  scfa_try_warnings()
   if(whole)
     _scfa_try_look(found all.dll)
     _scfa_try_look(without without.dll)

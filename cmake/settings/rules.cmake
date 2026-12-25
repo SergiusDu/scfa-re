@@ -88,6 +88,8 @@ scfa_rule(plan-old BORDER all HOME run PAGE "README.md#phases"
   REASON "Ninja builds by an old plan without a word, and what comes out is not what the files say")
 scfa_rule(script-place BORDER all HOME run PAGE "CHECKS.md#old-ways"
   REASON "CMake looks for variables that nobody has set only below the folder in which a script starts")
+scfa_rule(warning-stops BORDER all HOME run PAGE "CHECKS.md#old-ways"
+  REASON "CMake leaves the option out without a word for a tool that it does not know, and warnings pass from then on")
 scfa_rule(program-end BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
   REASON "an end that nobody judged is a fault that is passed by")
 scfa_rule(file-stays BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"

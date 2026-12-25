@@ -28,7 +28,7 @@ set(SCFA_PGO_SOURCES_FOUND 80)
 
 # For recording and for using a profile.
 function(scfa_pgo_name_options)
-  add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:SHELL:-mllvm -static-func-full-module-prefix=false>")
+  scfa_every_target(COMPILE_OPTIONS "$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:SHELL:-mllvm -static-func-full-module-prefix=false>")
 endfunction()
 
 # ---- XXH3, 64 bits, no seed: the digest that clang-cl makes of a source's path ----

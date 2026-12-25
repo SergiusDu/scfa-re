@@ -108,7 +108,7 @@ function(scfa_x87_codegen_guards)
   set(_shape "")
   # Not for a multi-configuration generator, whose Debug objects have no shape.
   string(TOUPPER "${CMAKE_BUILD_TYPE}" _config)
-  get_directory_property(_directory_options COMPILE_OPTIONS)
+  scfa_of_every_target(_directory_options COMPILE_OPTIONS)
   if(SCFA_ARCH_ARM64 AND CMAKE_OBJDUMP AND NOT _multi_config AND NOT _config STREQUAL "DEBUG"
       AND NOT "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}} ${_directory_options}" MATCHES
         "-fsanitize|-f(cs-)?profile-generate|-fprofile-instr|-fcoverage")
