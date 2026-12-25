@@ -9,6 +9,7 @@
 #   cmake "-DTO=<folder>" -P times.cmake <index>
 include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../files/write.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
 
 math(EXPR last "${CMAKE_ARGC} - 1")
 set(index "${CMAKE_ARGV${last}}")
@@ -247,7 +248,8 @@ endforeach()
 string(TIMESTAMP now "%Y-%m-%dT%H-%M-%S" UTC)
 scfa_write("${TO}/${now}.md" CONTENT "${page}" WHY "the last ten builds can be compared")
 scfa_write("${TO}/last.md" CONTENT "${page}" WHY "scfa --times shows it")
-file(GLOB kept "${TO}/2*.md")
+scfa_glob_pattern(pattern "${TO}")
+file(GLOB kept "${pattern}/2*.md")
 list(SORT kept ORDER DESCENDING)
 list(LENGTH kept number)
 if(number GREATER 10)
