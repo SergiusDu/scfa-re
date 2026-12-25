@@ -125,6 +125,8 @@ TEST(
   EXPECT_TRUE(planted("scfa_how(slow x)").contains("no cell: test slow game"));
   EXPECT_TRUE(planted("scfa_cells(build game HOW dev ELSE yes)").contains("two cells: build dev game"));
   EXPECT_TRUE(planted("scfa_cells(build moon HOW dev ELSE yes)").contains("no part moon"));
+  EXPECT_TRUE(planted("list(REMOVE_ITEM SCFA_PARTS editor)").contains("gone: `scfa build dev editor` on WINDOWS"));
+  EXPECT_TRUE(planted("list(REMOVE_ITEM SCFA_HOWS races)").contains("gone: `scfa test races "));
 }
 
 TEST(

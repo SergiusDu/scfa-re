@@ -1,0 +1,86 @@
+# What people type after `scfa`, so that nothing of it goes or gets another name unseen: a command, a word behind it, an
+# option, or a combination of the table in cmake/settings/parts.cmake on one of its systems. They stand in scripts, guides
+# and habits.
+#   <do> <how> <part> on <system>...   looked at by tests/launch/table.cmake
+#   <command>: <word or option>...     looked at by CommandRules.WhatPeopleKnowStays
+# Something new gets its line here with its change. Something that goes on purpose: its line goes, scfa answers the old word
+# with the new one (PartRules.AnOldSpellingIsAnsweredWithTheNewOne), and the pull request says why.
+build dev game on windows linux macos
+build dev server on windows linux macos
+build dev headless on windows linux macos
+build dev editor on windows
+build release game on windows linux macos
+build release server on windows linux macos
+build release headless on windows linux macos
+build release editor on windows
+build debug game on windows linux macos
+build debug server on windows linux macos
+build debug headless on windows linux macos
+build debug editor on windows
+build profile headless on windows linux macos
+test dev game on windows linux macos
+test dev server on windows linux macos
+test dev headless on windows linux macos
+test dev editor on windows
+test dev tools on windows linux macos
+test dev replays on windows linux macos
+test dev scripts on windows linux macos
+test release game on windows linux macos
+test release server on windows linux macos
+test release headless on windows linux macos
+test release editor on windows
+test release tools on windows linux macos
+test release replays on windows linux macos
+test release scripts on windows linux macos
+test debug game on windows linux macos
+test debug server on windows linux macos
+test debug headless on windows linux macos
+test debug editor on windows
+test debug tools on windows linux macos
+test debug replays on windows linux macos
+test memory game on windows linux macos
+test memory server on windows linux macos
+test memory headless on windows linux macos
+test memory editor on windows
+test memory tools on windows linux macos
+test races game on windows linux macos
+test races server on windows linux macos
+test races headless on windows linux macos
+test races tools on windows linux macos
+test coverage game on windows linux macos
+test coverage server on windows linux macos
+test coverage headless on windows linux macos
+test coverage editor on windows
+test coverage tools on windows linux macos
+play dev game on windows linux macos
+play release game on windows linux macos
+play debug game on windows linux macos
+debug dev game on windows linux macos
+debug release game on windows linux macos
+debug debug game on windows linux macos
+perf release game on windows linux macos
+package release game on windows x86 linux macos android
+package release app on android
+build: dev release debug --configure
+check: --base --body --dry-run --full --graph --head --job --json --kinds --plan --quick --same
+clean all: --dry-run
+clean cache: --delete --dry-run
+clean unused: --dry-run
+clean: --dry-run
+debug: debug release game
+format: --check
+health:
+hooks: install uninstall
+package: game app --fa-lua --list --processor --target --version
+path: --remove
+perf: game
+play: dev release debug game --processor
+profile: --store
+test coverage: --rerun-failed
+test memory: --rerun-failed
+test races: --rerun-failed
+test replays: --around --for --from --to
+test scripts: --all
+test: dev release debug --no-cpp --plan --rerun-failed
+update: --dry-run --latest
+upgrade: --dry-run

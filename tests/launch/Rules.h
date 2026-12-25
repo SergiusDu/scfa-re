@@ -142,6 +142,7 @@ namespace rules
             "docs/development/COMMANDS.md",
             "docs/reference/COMMAND-REFERENCE.md",
             "docs/development/TOOLCHAINS.md",
+            "tests/launch/known-commands.txt",
             ".gitattributes",
             ".gitignore",
             ".shellcheckrc",

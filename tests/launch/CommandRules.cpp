@@ -1277,6 +1277,117 @@ namespace
     return breaches;
   }
 
+  constexpr const char* kKnown = "tests/launch/known-commands.txt";
+
+  /** Commands, words and options of kKnown that the help no longer has, and those of the help that stand not there. */
+  Breaches KnownCommandsThatAreGone(
+    const Texts& texts
+  )
+  {
+    static const std::regex option(R"((^|[^\w-])(--[a-z][a-z-]*))");
+    static const std::regex row(R"(([a-z][a-z ]*):((?: [a-z-]+)*))");
+    Breaches breaches;
+    const auto commands = CommandFiles(texts);
+    std::set<std::string> known;
+    for (const auto& [number, line] : Lines(texts.at(kKnown))) {
+      std::smatch match;
+      if (!std::regex_match(line, match, row)) {
+        continue; // a comment, or a combination, which table.cmake looks at
+      }
+      const std::string command = match[1];
+      known.insert(command);
+      const auto gone = [&breaches, number](const std::string& what) {
+        breaches.push_back(
+          {kKnown,
+           number,
+           "`scfa " + what + "` is gone",
+           "people, scripts and guides type it, and get an error after an update",
+           "Bring it back. Is it to go, take it out here, let scfa answer it with the new one, and say why in the pull "
+           "request"}
+        );
+      };
+      const auto file = commands.find(command);
+      if (file == commands.end()) {
+        gone(command);
+        continue;
+      }
+      const std::string help = HelpOf(texts.at(file->second));
+      const std::size_t start = help.find("\nArguments:");
+      const std::string arguments =
+        start == std::string::npos ? "" : help.substr(start, help.find("\nExample:") - start);
+      const std::size_t usage = help.find("\n" + command.substr(0, command.find(' ')));
+      const std::string typed = usage == std::string::npos ? "" : help.substr(usage, help.find(": ", usage) - usage);
+      std::set<std::string> words;
+      std::istringstream listed(match[2]);
+      for (std::string word; listed >> word;) {
+        words.insert(word);
+        const std::regex whole("(^|[^\\w-])" + word + "($|[^\\w-])");
+        if (!std::regex_search(word.starts_with("--") ? arguments : typed, whole)) {
+          gone(command + ' ' + word);
+        }
+      }
+      for (std::sregex_iterator it(arguments.begin(), arguments.end(), option), end; it != end; ++it) {
+        if (!words.contains((*it)[2])) {
+          breaches.push_back(
+            {kKnown,
+             number,
+             "`scfa " + command + "` takes " + (*it)[2].str() + ", which does not stand here",
+             "it can go again, and nobody is told",
+             "Add it to this line"}
+          );
+          words.insert((*it)[2]);
+        }
+      }
+    }
+    for (const auto& [command, file] : commands) {
+      if (!known.contains(command)) {
+        breaches.push_back(
+          {kKnown,
+           1,
+           "`scfa " + command + "` does not stand here",
+           "it can go again, and nobody is told",
+           "Give it a line with the words and options of its help"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CommandRules,
+    WhatPeopleKnowStays
+  )
+  {
+    ExpectKept(KnownCommandsThatAreGone);
+  }
+
+  TEST(
+    CommandRules,
+    WhatPeopleKnowStays_FindsEachThatIsGone
+  )
+  {
+    Texts texts = Checkout();
+    texts.erase("cmake/launch/commands/format.cmake");
+    ExpectFound(KnownCommandsThatAreGone, texts, kKnown, "`scfa format` is gone");
+    const std::string hooks = "cmake/launch/commands/hooks.cmake";
+    ExpectFound(
+      KnownCommandsThatAreGone, Planted(Checkout(), hooks, "uninstall]", "remove]"), kKnown, "hooks uninstall` is gone"
+    );
+    const std::string path = "cmake/launch/commands/path.cmake";
+    ExpectFound(
+      KnownCommandsThatAreGone, Planted(Checkout(), path, "--remove  ", "--delete  "), kKnown, "path --remove` is gone"
+    );
+    ExpectFound(
+      KnownCommandsThatAreGone, Planted(Checkout(), path, "--remove  ", "--remove --undo  "), kKnown, "takes --undo"
+    );
+    ExpectFound(
+      KnownCommandsThatAreGone,
+      Planted(Checkout(), kKnown, "\nupgrade: --dry-run\n", "\n"),
+      kKnown,
+      "`scfa upgrade` does not"
+    );
+  }
+
   TEST(
     CommandRules,
     EachOptionIsInTheHelp
