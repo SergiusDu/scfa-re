@@ -869,10 +869,10 @@ namespace
     const std::string right = Said("warnings stops link_stops");
     KeepsRule("warning-stops", right);
     for (const char* const line :
-         {"tries passes: Warns.cpp;Warns.obj;warnings-stop\n",
-          "tries stops: Warns.cpp;Warns-stops.obj\n",
-          "tries link_passes: Warns.dll;warnings-stop-link;Warns.obj;",
-          "tries link_stops: Warns-stops.dll;;Warns.obj;"}) {
+         {"tries passes: Warns.cpp;Warns.obj\n",
+          "tries stops: Warns.cpp;Warns-stops.obj;-warnings-stop\n",
+          "tries link_passes: Warns.dll;;Warns.obj;",
+          "tries link_stops: -warnings-stop-link;Warns-stops.dll;;Warns.obj;"}) {
       EXPECT_TRUE(right.contains(line)) << line << right;
     }
     for (const char* const says :

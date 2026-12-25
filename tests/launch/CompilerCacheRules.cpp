@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The compiler cache (cmake/options/compile/compiler-cache.cmake) never gives an object of other code. In the simulation such an
-// object is a desync with every other player, and nothing in the build would tell.
+// The compiler cache (cmake/options/compile/compiler-cache.cmake) never gives an object of other code. In the
+// simulation such an object is a desync with every other player, and nothing in the build would tell.
 #include "Rules.h"
 
 #include <future>
@@ -106,26 +106,27 @@ namespace
     // ---- The options that go with it ----
     {kCache,
      "",
-     "add_compile_options",
-     {"*-frewrite-includes*"},
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "*-frewrite-includes*"},
      "code that has only moved would get the object with its old lines and columns, and a debugger shows the wrong "
      "ones"},
     {kCache,
      "",
-     "add_compile_options",
-     {"*-fpch-preprocess*"},
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "*-fpch-preprocess*"},
      "the definitions on the command line are not in the text that ccache compares: without this another one finds the "
      "old object"},
     {kCache,
      "",
-     "add_compile_options",
-     {"*-fdebug-default-version=4*"},
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "*-fdebug-default-version=4*"},
      "the fifth version of the debug information has a digest of each header, which a text does not give: the object "
      "would not be the one that the compiler makes of the files"},
     {kCache,
      "",
-     "add_compile_options",
-     {"*-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>",
+     "scfa_every_target",
+     {"COMPILE_OPTIONS",
+      "*-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>",
       "*-ffile-prefix-map=${_scfa_checkout}/=>",
       "*-ffile-prefix-map=${PROJECT_BINARY_DIR}/=>",
       "*-ffile-compilation-dir=.>"},
@@ -133,8 +134,8 @@ namespace
      "of every other one would show that checkout's files"},
     {kCache,
      "",
-     "add_compile_options",
-     {"*-U__DATE__*", "*-U__TIME__*", "*-U__TIMESTAMP__*"},
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "*-U__DATE__*", "*-U__TIME__*", "*-U__TIMESTAMP__*"},
      "with sloppiness=time_macros a source that uses one of these gets the time of another build. Without the macro it "
      "does not compile"},
 
@@ -153,7 +154,8 @@ namespace
       "${_scfa_files}",
       "${SCFA_CCACHE}",
       "${_scfa_ccache_settings}"},
-     "without cmake/options/compile/compile.sh a header that is saved during a compile leaves the object of its new text under the name "
+     "without cmake/options/compile/compile.sh a header that is saved during a compile leaves the object of its new "
+     "text under the name "
      "of the old one. Without the settings the developer's own configuration decides"},
     {kCompile,
      "",
@@ -165,7 +167,11 @@ namespace
      "sh",
      {"prefix_command_cpp=cmake/options/compile/preprocess.sh"},
      "ccache would write the whole text of each source to the drive to compare it, more than 20 GB for one build"},
-    {kCompile, "", "sh", {"SCFA_COMPILE_CCACHE=$3"}, "cmake/options/compile/preprocess.sh would have no program for the digest"},
+    {kCompile,
+     "",
+     "sh",
+     {"SCFA_COMPILE_CCACHE=$3"},
+     "cmake/options/compile/preprocess.sh would have no program for the digest"},
     {kCompile,
      "",
      "sh",
@@ -237,7 +243,8 @@ namespace
      "",
      "set",
      {"CMAKE_DISABLE_PRECOMPILE_HEADERS", "ON"},
-     "nobody compares what is in a precompiled header, and it would be made for nothing: cmake/options/compile/compile.sh gives the "
+     "nobody compares what is in a precompiled header, and it would be made for nothing: "
+     "cmake/options/compile/compile.sh gives the "
      "compiler the whole text"},
     {kPreprocess,
      "",
@@ -267,19 +274,19 @@ namespace
      "ccache would count the folder of the checkout, and a second one would compile everything again"},
     {kCache,
      "",
-     "add_compile_options",
-     {"*-ffile-compilation-dir=.*", "*-gno-codeview-command-line*", "*/Brepro*"},
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "*-ffile-compilation-dir=.*", "*-gno-codeview-command-line*", "*/Brepro*"},
      "each object would hold its folder, its command or its time, so none could be compared with one that was made "
      "without the cache"},
     {kCache,
      "",
-     "add_compile_options",
-     {"*/clang:-ffile-prefix-map=*"},
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "*/clang:-ffile-prefix-map=*"},
      "each object would name the folder of its checkout"},
     {kCache,
      "",
-     "add_link_options",
-     {"/PDBSOURCEPATH:${_scfa_checkout}"},
+     "scfa_every_target",
+     {"LINK_OPTIONS", "/PDBSOURCEPATH:${_scfa_checkout}"},
      "the linker would put the build folder before each name, so a debugger would find no source"},
     {kWindows,
      "",
@@ -355,7 +362,8 @@ namespace
             {command.file,
              command.line,
              word.text + " in the list",
-             "ccache takes the last value, and this list comes after what cmake/options/compile/compile.sh gives. ccache would "
+             "ccache takes the last value, and this list comes after what cmake/options/compile/compile.sh gives. "
+             "ccache would "
              "then "
              "start the compiler past the scripts that keep a wrong object out",
              "Leave this setting to cmake/options/compile/compile.sh"}
@@ -466,7 +474,8 @@ namespace
      "set|list|set_property|set_target_properties|target_.*",
      "_COMPILER_LAUNCHER|RULE_LAUNCH_COMPILE",
      R"(cmake/options/compile/compiler-cache\.cmake .*)",
-     "a launcher takes the place of cmake/options/compile/compile.sh, and with it goes all that keeps a wrong object out",
+     "a launcher takes the place of cmake/options/compile/compile.sh, and with it goes all that keeps a wrong object "
+     "out",
      "Set launchers only in cmake/options/compile/compiler-cache.cmake",
      "set_target_properties(scfa_sim PROPERTIES CXX_COMPILER_LAUNCHER ccache)"},
     {R"(cmake/.*|CMakeLists\.txt|launch/.*|scfa(\.cmd)?)",
@@ -519,7 +528,8 @@ namespace
   )
   {
     static const std::regex target("add_library|add_executable|add_subdirectory|scfa_build_once");
-    const std::string todo = "Keep include(cmake/options/compile/compiler-cache.cmake) above the first target of the file";
+    const std::string todo =
+      "Keep include(cmake/options/compile/compiler-cache.cmake) above the first target of the file";
     for (const Command& command : CommandsOf(texts, kPosix)) {
       if (command.name == "include" && command.Has(std::regex(R"(/compiler-cache\.cmake)"))) {
         return {};
@@ -534,7 +544,13 @@ namespace
         };
       }
     }
-    return {{kPosix, 1, "no include(cmake/options/compile/compiler-cache.cmake)", "nothing is compiled through the cache", todo}};
+    return {
+      {kPosix,
+       1,
+       "no include(cmake/options/compile/compiler-cache.cmake)",
+       "nothing is compiled through the cache",
+       todo}
+    };
   }
 
   TEST(
@@ -862,8 +878,8 @@ namespace
     for (Case& one : cases) {
       std::string command = CompileCommand(one.source);
       ASSERT_FALSE(command.empty()) << one.source << " is not in " SCFA_TEST_BUILD "/compile_commands.json";
-      // A build for coverage goes without the cache (cmake/options/compile/compile.sh), as its counters and regions name the text.
-      // Here it stands for the build without them.
+      // A build for coverage goes without the cache (cmake/options/compile/compile.sh), as its counters and regions
+      // name the text. Here it stands for the build without them.
       const std::string counters =
         command.contains(" -fcoverage-mapping ") ? "-fno-coverage-mapping -fno-profile-instr-generate " : "";
       const std::string options = counters + "-frewrite-includes -fdebug-default-version=4 -gno-record-command-line " +

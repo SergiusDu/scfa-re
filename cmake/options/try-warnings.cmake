@@ -5,7 +5,7 @@ include_guard(GLOBAL)
 #
 # Whether a warning really stops a build. CMake gives each target the option by a property (scfa_warnings_stop), and says
 # nothing when it knows none for a linker. So the compiler and the linker of this build get a planted warning: with the
-# row of cmake/settings/strict.cmake each has to fail over it, and without the row each has to go on.
+# option of the row in cmake/settings/strict.cmake each has to fail over it, and without it each has to go on.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#old-ways
 include("${CMAKE_CURRENT_LIST_DIR}/../base/marks/fault.cmake")
 
@@ -21,11 +21,14 @@ function(_scfa_planted_link_option out)
   set(${out} "${option}" PARENT_SCOPE)
 endfunction()
 
-# Runs the command in the variable <with>, which has the row <row>, and that in <without>, which does not.
+# Runs the command in the variable <with>, which has the option of the row <row>, and that in <without>, out of which it
+# is taken here, whoever gave it: the NDK's own toolchain file gives the linker's too.
 function(_scfa_try_row row with without)
+  scfa_setting_options(own ${row} "${SCFA_SETTINGS_PLACE}")
+  list(REMOVE_ITEM ${without} ${own})
   _scfa_try_run(said ${without})
   if(NOT said STREQUAL "")
-    scfa_fault(warning-stops FOUND "without the row ${row} the planted warning stops the trial too: ${said}"
+    scfa_fault(warning-stops FOUND "without the option of the row ${row} the planted warning stops the trial too: ${said}"
       NEEDED "a trial that shows what the row does" NEXT "Plant a warning over which this tool goes on")
   endif()
   _scfa_try_run(said ${with})
@@ -42,11 +45,11 @@ function(scfa_try_warnings)
   endif()
   list(APPEND _scfa_try_for ours)
   _scfa_try_compile(stops Warns.cpp Warns-stops.obj)
-  _scfa_try_compile(passes Warns.cpp Warns.obj warnings-stop)
+  _scfa_try_compile(passes Warns.cpp Warns.obj)
   _scfa_try_row(warnings-stop stops passes)
   _scfa_planted_link_option(planted)
   _scfa_try_link(link_stops Warns-stops.dll "" Warns.obj)
-  _scfa_try_link(link_passes Warns.dll warnings-stop-link Warns.obj)
+  _scfa_try_link(link_passes Warns.dll "" Warns.obj)
   list(APPEND link_stops ${planted})
   list(APPEND link_passes ${planted})
   _scfa_try_row(warnings-stop-link link_stops link_passes)

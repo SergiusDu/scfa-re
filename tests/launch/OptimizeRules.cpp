@@ -4,7 +4,8 @@
 //
 // The options of the compiler and the linker: that they stand in cmake/settings alone and reach each build, that a
 // preset names what it is for and decides nothing else, and that a direct virtual call cannot reach the wrong class.
-// That the commands of a build really hold the options is looked at in each build, by cmake/options/check-settings.cmake.
+// That the commands of a build really hold the options is looked at in each build, by
+// cmake/options/check-settings.cmake.
 #include "Rules.h"
 
 #include <array>
@@ -22,8 +23,16 @@ namespace
      "scfa_choose_mode",
      {},
      "each preset would be built without a mode, so without its switches"},
-    {kApply, "", "add_compile_options", {"${_scfa_options}"}, "no option of cmake/settings would reach the compiler"},
-    {kApply, "", "add_link_options", {"${_scfa_options}"}, "no option of cmake/settings would reach the linker"},
+    {kApply,
+     "",
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "${_scfa_options}"},
+     "no option of cmake/settings would reach the compiler"},
+    {kApply,
+     "",
+     "scfa_every_target",
+     {"LINK_OPTIONS", "${_scfa_options}"},
+     "no option of cmake/settings would reach the linker"},
     {kApply,
      "",
      "if",
@@ -38,8 +47,8 @@ namespace
      "a new profile would leave every object as it was"},
     {kApply,
      "",
-     "add_compile_definitions",
-     {"SCFA_PGO_PROFILE_ID=*"},
+     "scfa_every_target",
+     {"COMPILE_DEFINITIONS", "SCFA_PGO_PROFILE_ID=*"},
      "a new profile would leave every object as it was"},
     {"cmake/engine/codegen.cmake",
      "",
@@ -54,8 +63,8 @@ namespace
     {"CMakeLists.txt", "", "scfa_check_settings", {}, "a build with other options would go through unseen"},
     {"CMakeLists.txt",
      "",
-     "add_compile_definitions",
-     {"$<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>"},
+     "scfa_every_target",
+     {"COMPILE_DEFINITIONS", "$<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>"},
      "GoogleTest would have another size of each container than the engine, so no test program of a debug build would "
      "link"},
   };
@@ -168,10 +177,18 @@ namespace
         {R"(cmake/deps/.*|cmake/deps/dependencies\.cmake)",
          R"(.*)",
          "third-party code is compiled as its own project does"},
-        {R"(cmake/(cache/link-cache\.cmake|cache/link-cached\.cmake|options/compile/compiler-cache\.cmake))", R"(.*)", "for the cache alone: they change no code"},
-        {R"(cmake/(options/pgo-names\.cmake|options/pgo-share\.cmake))", R"(.*)", "looks what the compiler writes, and builds nothing"},
-        {R"(cmake/engine/precompiled-headers\.cmake)", R"(.*)", "for the precompiled header alone: they change no code"},
-        {R"(cmake/(options/apply-settings\.cmake|options/check-settings\.cmake|options/settings\.cmake|options/try-settings\.cmake))", R"(.*)", "reads, tries and compares the rows"},
+        {R"(cmake/(cache/link-cache\.cmake|cache/link-cached\.cmake|options/compile/compiler-cache\.cmake))",
+         R"(.*)",
+         "for the cache alone: they change no code"},
+        {R"(cmake/(options/pgo-names\.cmake|options/pgo-share\.cmake))",
+         R"(.*)",
+         "looks what the compiler writes, and builds nothing"},
+        {R"(cmake/engine/precompiled-headers\.cmake)",
+         R"(.*)",
+         "for the precompiled header alone: they change no code"},
+        {R"(cmake/(options/apply-settings\.cmake|options/check-settings\.cmake|options/settings\.cmake|options/try-settings\.cmake|options/try-warnings\.cmake))",
+         R"(.*)",
+         "reads, tries and compares the rows"},
         {R"(cmake/options/address-sanitizer\.cmake)",
          R"(/WHOLEARCHIVE:.*)",
          "a library of the compiler, by its path on this computer"},
@@ -179,7 +196,9 @@ namespace
          R"(-Wl,-Map=.*)",
          "the linker's own list of what it did, which changes no code"},
         {R"(cmake/base/files/lock\.cmake)", R"(-w)", "a word of lockf, not of a compiler"},
-        {R"(cmake/(programs/posix\.cmake|programs/posix-client\.cmake))", R"(-Wl,--(wrap|exclude-libs)[=,].*)", "names symbols of one program"},
+        {R"(cmake/(programs/posix\.cmake|programs/posix-client\.cmake))",
+         R"(-Wl,--(wrap|exclude-libs)[=,].*)",
+         "names symbols of one program"},
         {R"(cmake/programs/posix-client\.cmake)",
          R"(-w|-mmacosx-version-min=.*|-ffile-(prefix-map|compilation-dir)=.*)",
          "for the third-party code that is built there, by its own project"},
@@ -208,7 +227,9 @@ namespace
     const std::string& text
   )
   {
-    static const std::regex check(R"(cmake/(options/check-settings\.cmake|engine/gates/check-nan-sign\.cmake|engine/gates/check-object-calls\.cmake|engine/gates/check-x87-commands\.cmake|engine/gates/check-x87-layers\.cmake|engine/gates/check-x87-shape\.cmake|launch/check-presets\.cmake))");
+    static const std::regex check(
+      R"(cmake/(options/check-settings\.cmake|engine/gates/check-nan-sign\.cmake|engine/gates/check-object-calls\.cmake|engine/gates/check-x87-commands\.cmake|engine/gates/check-x87-layers\.cmake|engine/gates/check-x87-shape\.cmake|launch/check-presets\.cmake))"
+    );
     static const std::regex gives(
       R"(\b(target_|add_)(compile|link)_(options|definitions)\b|\badd_(executable|library|definitions)\b|\b(COMPILE|LINK)_(OPTIONS|FLAGS)\b|\bset\s*\(\s*CMAKE_\w*FLAGS)"
     );
@@ -976,7 +997,7 @@ namespace
     ASSERT_TRUE(OnlyLooks(check, texts.at(check)));
     for (const char* const line :
          {"target_compile_options(scfa_sim PRIVATE -O2)\n",
-          "add_link_options(-O2)\n",
+          "scfa_every_target(LINK_OPTIONS -O2)\n",
           "set_property(SOURCE a.cpp PROPERTY COMPILE_OPTIONS -O2)\n",
           "set(CMAKE_CXX_FLAGS -O2)\n"}) {
       Texts planted = texts;
@@ -995,7 +1016,8 @@ namespace
     EXPECT_NE(said.find("cmake/settings is right"), std::string::npos) << said;
   }
 
-  /** Each profile in cmake/options/pgo without the file that says what the compiler found in it when it was recorded. */
+  /** Each profile in cmake/options/pgo without the file that says what the compiler found in it when it was recorded.
+   */
   Breaches ProfilesNobodyCanCompare(
     const Texts& texts
   )
@@ -1297,7 +1319,7 @@ namespace
          {"foreach(rule IN ITEMS LINK_EXECUTABLE CREATE_SHARED_LIBRARY CREATE_SHARED_MODULE)\n"
           "foreach(language IN ITEMS C CXX)\nstring(REPLACE <OBJECTS> ",
           "/WHOLEARCHIVE:${_scfa_asan_thunk}\\\" <OBJECTS> CMAKE_${language}_${rule} ${CMAKE_${language}_${rule}})",
-          "\nadd_link_options(${_scfa_asan_import})\n"}) {
+          "\nscfa_every_target(LINK_OPTIONS ${_scfa_asan_import})\n"}) {
       if (!all.contains(need)) {
         breaches.push_back(
           {kRuntime,
@@ -1305,7 +1327,7 @@ namespace
            std::string("no longer ") + need,
            "the linker takes malloc from libucrt.lib, or operator new from the runtime, and then finds a second one: "
            "duplicate symbol",
-           "Keep malloc before the objects in the rules of the linker, and the import library in add_link_options"}
+           "Keep malloc before the objects in the rules of the linker, and the import library in LINK_OPTIONS"}
         );
       }
     }
@@ -1324,7 +1346,8 @@ namespace
     for (const auto& [from, to] : std::initializer_list<std::pair<const char*, const char*>>{
            {"IN ITEMS LINK_EXECUTABLE ", "IN ITEMS "},
            {"${_scfa_asan_thunk}\\\" <OBJECTS>", "${_scfa_asan_import}\\\" <OBJECTS>"},
-           {"add_link_options(\"${_scfa_asan_import}\")", "link_libraries(\"${_scfa_asan_import}\")"},
+           {"scfa_every_target(LINK_OPTIONS \"${_scfa_asan_import}\")",
+            "scfa_every_target(LINK_LIBRARIES \"${_scfa_asan_import}\")"},
          }) {
       ExpectFound(RuntimeInTheWrongPlace, Planted(texts, file, from, to), file, "no longer");
     }
