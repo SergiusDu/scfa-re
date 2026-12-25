@@ -12,6 +12,13 @@
 
 #include "cmake/base/tools/rules/rules.h"
 
+#if SCFA_PLATFORM_WINDOWS
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h> // SetEnvironmentVariableA
+#endif
+
 namespace
 {
   using rules::Fault;
@@ -896,6 +903,26 @@ namespace
       // Started elsewhere it would pass for nothing.
       EXPECT_TRUE(read != std::string("ndk") || said.contains("unset variables of these files: ON")) << said;
     }
+  }
+
+  // GitHub sets a variable of `env:` that has no value to nothing. On Windows CMake calls it defined and stops when it
+  // is read, and only this call makes one there: `set` and the runtime library take the variable away.
+  TEST(
+    BuildRules,
+    AVariableThatIsSetToNothingIsRead
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    ASSERT_TRUE(SetEnvironmentVariableA("SCFA_TEST_EMPTY", "") && SetEnvironmentVariableA("SCFA_TEST_FULL", "full"));
+#else
+    ASSERT_TRUE(setenv("SCFA_TEST_EMPTY", "", 1) == 0 && setenv("SCFA_TEST_FULL", "full", 1) == 0);
+#endif
+    const std::string said = rules::Prints(
+      "-E chdir \"" + rules::kSource.generic_string() + "\" \"" SCFA_TEST_CMAKE "\" -DCASE=environment" +
+      " -P tests/launch/alone.cmake"
+    );
+    EXPECT_TRUE(said.contains("a variable that is set to nothing")) << "it did not reach the script:\n" << said;
+    EXPECT_TRUE(said.contains("read: '' 'full' ''") && said.contains("it went on")) << said;
   }
 
   TEST(

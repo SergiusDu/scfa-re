@@ -190,7 +190,11 @@ endfunction()
 # program still wants to read there would be gone. With BUILDS only what builds or tests there counts.
 function(scfa_program_in folder out)
   file(REAL_PATH "${folder}" folder)
-  execute_process(COMMAND sh cmake/launch/systems/linux-programs.sh "${folder}" "${ARGV2}"
+  set(which "")
+  if(ARGC GREATER 2)
+    set(which "${ARGV2}")
+  endif()
+  execute_process(COMMAND sh cmake/launch/systems/linux-programs.sh "${folder}" "${which}"
     WORKING_DIRECTORY "${SCFA_ROOT}" RESULT_VARIABLE status OUTPUT_VARIABLE program OUTPUT_STRIP_TRAILING_WHITESPACE)
   if(NOT status EQUAL 0)
     set(program "a program that /proc does not name")

@@ -228,8 +228,9 @@ endfunction()
 # What a person set instead of cmake/settings/points.cmake. Refuses for <command> what is no such number.
 macro(scfa_read_points_settings command)
   foreach(name IN ITEMS SCFA_POINTS_KEPT SCFA_POINTS_SHARE)
-    if(NOT "$ENV{${name}}" STREQUAL "")
-      set(${name} "$ENV{${name}}")
+    scfa_environment(own ${name})
+    if(NOT own STREQUAL "")
+      set(${name} "${own}")
       if(NOT ${name} MATCHES "^(0|[1-9][0-9]?[0-9]?)$" OR (name STREQUAL "SCFA_POINTS_SHARE" AND ${name} GREATER 100))
         scfa_refuse("${command}" "The environment variable ${name} is ${${name}}. \
 It is a whole number, SCFA_POINTS_KEPT to 999 and SCFA_POINTS_SHARE to 100: cmake/settings/points.cmake.")

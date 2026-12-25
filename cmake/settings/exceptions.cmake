@@ -405,6 +405,10 @@ scfa_exception(way-macro
   BECAUSE "it reads and sets the variables of its caller"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(way-silence
+  FILE cmake/base/run/environment.cmake USES CMD_UNINITIALIZED
+  BECAUSE "one that is set to nothing is defined on Windows and stops when it is read"
+  ENDS "when CMake reads it as empty")
+scfa_exception(way-silence
   FILE cmake/base/strict.cmake USES CMD_NON_TARGET_DIRECTIVE CMD_UNINITIALIZED
   BECAUSE "the files of a library are not ours to change, and the function for them lies here still"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")

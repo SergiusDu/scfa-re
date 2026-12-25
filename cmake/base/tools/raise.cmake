@@ -241,6 +241,11 @@ endfunction()
 if(NOT CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
   return()
 endif()
+foreach(word IN ITEMS RAISES KIND FORMER) # what the caller has left out
+  if(NOT DEFINED ${word})
+    set(${word} "")
+  endif()
+endforeach()
 if(NOT EXISTS "${RAISES}" OR NOT "${KIND}" MATCHES "^(|FREE|PROOF)$")
   message(FATAL_ERROR
     "Usage: cmake -DRAISES=<list> [-DKIND=FREE|PROOF] [-DBODY=<file>] -P cmake/base/tools/raise.cmake")

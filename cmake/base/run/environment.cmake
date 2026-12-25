@@ -11,7 +11,12 @@ include_guard(GLOBAL)
 function(scfa_environment out name)
   set(value "")
   if(DEFINED ENV{${name}})
+    # Windows has variables that are set to nothing, as GitHub sets an `env:` without a value. CMake calls such a one
+    # defined, and its reading a reading of nothing: https://github.com/Draiget/scfa-re/issues/1076
+    cmake_diagnostic(PUSH)
+    cmake_diagnostic(SET CMD_UNINITIALIZED IGNORE)
     set(value "$ENV{${name}}")
+    cmake_diagnostic(POP)
   endif()
   set(${out} "${value}" PARENT_SCOPE)
 endfunction()
