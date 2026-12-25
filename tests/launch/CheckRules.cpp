@@ -413,12 +413,9 @@ namespace
     expect(kPart, "--output-on-failure", "--output-of-failure", "ctest refuses its words");
     expect(kPart, " --no-tests=error", "", "ctest without --no-tests=error");
     expect(kPart, "\"^Engine$\"", "\"^(Engine$\"", "ctest refuses its words");
-    const Texts gone = Planted(Checkout(), "tests/launch/CMakeLists.txt", "add_test(NAME compiler_cache ", "message(");
+    const Texts gone = Planted(Checkout(), "cmake/tests/sim.cmake", "scfa_test(keyframe_file ", "message(");
     ExpectFound(
-      TestCommandsThatDoNotStart,
-      gone,
-      "cmake/launch/checks/windows-commands.cmake",
-      "registers the test compiler_cache"
+      TestCommandsThatDoNotStart, gone, "cmake/launch/checks/windows-commands.cmake", "registers the test keyframe_file"
     );
   }
 
