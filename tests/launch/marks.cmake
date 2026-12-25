@@ -89,6 +89,8 @@ elseif(CASE STREQUAL "its own verdict")
   scfa_run(WHY "judges the end itself" COMMAND "${cmake}" -E false RESULT_VARIABLE passed_by)
 elseif(CASE STREQUAL "run that fails")
   scfa_run(WHY "a program that fails" COMMAND "${cmake}" -E false)
+elseif(CASE STREQUAL "run without a program")
+  scfa_run(WHY "a program that is not there" COMMAND /nowhere/program)
 elseif(CASE STREQUAL "run whose first fails")
   scfa_run(WHY "a chain whose first program fails" COMMAND "${cmake}" -E false COMMAND "${cmake}" -E true)
 

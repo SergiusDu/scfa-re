@@ -56,28 +56,41 @@ macro(_scfa_read_program function from count)
   scfa_look_at_marks(${function} "${program}" it)
 endmacro()
 
+# Stops when an end in the list <found> is none of <ends>. <asked> is the WHY of the call, <said> what the program printed
+# into a variable; what it printed on the screen stands above the fault.
+function(_scfa_judge_ends program asked ends found said next)
+  if(found STREQUAL "")
+    set(found "no end at all")
+  endif()
+  foreach(end IN LISTS found)
+    if(NOT end IN_LIST ends)
+      list(JOIN ends " or " right)
+      list(JOIN found ", " wrong)
+      scfa_fault(program-end FOUND "${program} ended with ${wrong}; why it was started: ${asked}\n${said}"
+        NEEDED "each program of the chain ends with ${right}" NEXT "${next}")
+    endif()
+  endforeach()
+endfunction()
+
 function(scfa_run)
   _scfa_read_program(scfa_run 0 ${ARGC})
-  scfa_keep_note(program "${program}" "why: ${it_WHY}")
-  cmake_language(EVAL CODE "execute_process(${code} COMMAND_ERROR_IS_FATAL ANY)")
+  cmake_language(EVAL CODE "execute_process(${code} RESULTS_VARIABLE _found)")
+  scfa_keep_note(program "${program}" "why: ${it_WHY}\nends: ${_found}")
+  set(_said "")
   foreach(variable IN LISTS wanted)
+    string(APPEND _said "${${variable}}\n")
     set(${variable} "${${variable}}" PARENT_SCOPE)
   endforeach()
+  _scfa_judge_ends("${program}" "${it_WHY}" 0 "${_found}" "${_said}"
+    "Cure what the program says. An end that is an answer needs scfa_ask, which names it")
 endfunction()
 
 function(scfa_ask out)
   _scfa_read_program(scfa_ask 1 ${ARGC})
   cmake_language(EVAL CODE "execute_process(${code} OUTPUT_VARIABLE _said RESULTS_VARIABLE _found OUTPUT_STRIP_TRAILING_WHITESPACE)")
   scfa_keep_note(program "${program}" "asked: ${it_WHY}\nends: ${_found}")
-  foreach(end IN LISTS _found)
-    if(NOT end IN_LIST it_ENDS)
-      list(JOIN it_ENDS " or " ends)
-      list(JOIN _found ", " found)
-      scfa_fault(program-end FOUND "${program} ended with ${found}; it was asked: ${it_WHY}\n${_said}"
-        NEEDED "each program of the chain ends with ${ends}"
-        NEXT "Cure what the program says, or name this end in ENDS when it is an answer")
-    endif()
-  endforeach()
+  _scfa_judge_ends("${program}" "${it_WHY}" "${it_ENDS}" "${_found}" "${_said}"
+    "Cure what the program says, or name this end in ENDS when it is an answer")
   foreach(variable IN LISTS wanted)
     set(${variable} "${${variable}}" PARENT_SCOPE)
   endforeach()

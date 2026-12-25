@@ -62,7 +62,7 @@ A step ends right, and says nothing; or wrong, and stops with a fault; or right 
 1. **Cheap before dear:** version, inputs, borders, short rules, compiling, linking, tests, games.
 2. **All faults that can be found without changing anything are told together,** then the phase ends.
 3. **A program is started by `scfa_run`**, where any end but 0 of any program of a chain is a fault
-   (`COMMAND_ERROR_IS_FATAL ANY`), **or by `scfa_ask`**, which names each end that is an answer; every other one, and a
+   (`program-end`, with its `WHY`), **or by `scfa_ask`**, which names each end that is an answer; every other one, and a
    program that cannot start, is a fault (`RESULTS_VARIABLE`). Nobody else calls `execute_process`.
 4. **A step proves its output:** it is there, made by this step, and of these inputs. An old file is no result.
 5. **A check says how many it looked at.** None, or fewer than the inventory holds, is a fault.

@@ -548,13 +548,16 @@ namespace
   )
   {
     KeepsRule("program-end", Said("right"));
-    for (const char* const name : {"another end", "no program", "first of a chain", "its own verdict"}) {
+    for (const char* const name :
+         {"another end",
+          "no program",
+          "first of a chain",
+          "its own verdict",
+          "run that fails",
+          "run without a program",
+          "run whose first fails"}) {
       SCOPED_TRACE(name);
       RefusedBy("program-end", Said(name));
-    }
-    for (const char* const name : {"run that fails", "run whose first fails"}) { // CMake itself stops these
-      const std::string said = Said(name);
-      EXPECT_TRUE(said.contains("Child return code: 1") && !said.contains("it went on")) << said;
     }
     KeepsRule("file-stays", Said("right"));
     RefusedBy("file-stays", Said("a file that stays"));
