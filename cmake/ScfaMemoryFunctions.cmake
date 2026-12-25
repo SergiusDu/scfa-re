@@ -47,7 +47,7 @@ endif()
 
 # ---- The look at one program ----
 
-get_filename_component(own "${PROGRAM}" NAME)
+cmake_path(GET PROGRAM FILENAME own)
 file(STRINGS "${BUILD}/build.ninja" linked REGEX "^build .*: CXX_EXECUTABLE_LINKER__${TARGET}_")
 string(REGEX MATCH " ([^ ]*/scfa/core/utils/Global[.]cpp[.]o)( |$)" linked "${linked}")
 set(object "${CMAKE_MATCH_1}")

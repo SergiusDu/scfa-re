@@ -40,7 +40,7 @@ function(_scfa_profile_tool out folder)
   endif()
   scfa_compiler_program(compiler "${folder}")
   file(REAL_PATH "${compiler}" compiler)
-  get_filename_component(programs "${compiler}" DIRECTORY)
+  cmake_path(GET compiler PARENT_PATH programs)
   find_program(tool llvm-profdata HINTS "${programs}" NO_DEFAULT_PATH NO_CACHE)
   if(NOT tool)
     message("There is no llvm-profdata beside the compiler, ${compiler}. It belongs to LLVM and to Xcode.")
@@ -181,7 +181,7 @@ function(_scfa_profile_store)
   scfa_profile_compiler(compiler "${folder}")
   scfa_processor_profile_name(name "${row}" "${system}" "${compiler}")
   string(REGEX REPLACE "[.]profdata$" "" name "${name}")
-  get_filename_component(copy "${own}" DIRECTORY)
+  cmake_path(GET own PARENT_PATH copy)
   # The list beside a profile says that it was stored here. Another one can be somebody's own that git does not have.
   execute_process(COMMAND git status --porcelain --untracked-files=all --ignored -- "cmake/pgo/${name}.profdata"
     "cmake/pgo/${name}.matches"

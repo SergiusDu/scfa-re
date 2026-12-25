@@ -2,7 +2,8 @@
 # For a workflow that was cancelled, whose step could not say any more what it did.
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
-get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
+cmake_path(GET root PARENT_PATH root)
 include("${root}/cmake/ScfaGlob.cmake")
 scfa_glob_pattern(pattern "${root}")
 file(GLOB logs "${pattern}/tmp/logs/*.log")

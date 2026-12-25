@@ -321,7 +321,7 @@ endfunction()
 
 # Sets <out> to the root of this checkout.
 function(_scfa_cache_checkout out)
-  get_filename_component(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+  cmake_path(GET CMAKE_CURRENT_FUNCTION_LIST_DIR PARENT_PATH root)
   set(${out} "${root}" PARENT_SCOPE)
 endfunction()
 

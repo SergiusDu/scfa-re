@@ -241,7 +241,7 @@ if(NOT EXISTS "${RAISES}" OR NOT "${KIND}" MATCHES "^(|FREE|PROOF)$")
   message(FATAL_ERROR
     "Usage: cmake -DRAISES=<list> [-DKIND=FREE|PROOF] [-DBODY=<file>] -P cmake/ScfaToolRaise.cmake")
 endif()
-get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}" DIRECTORY)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
 set(file "${CMAKE_CURRENT_LIST_DIR}/settings/tools.cmake")
 file(READ "${file}" before)
 file(STRINGS "${RAISES}" list)

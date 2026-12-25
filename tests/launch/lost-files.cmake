@@ -7,7 +7,8 @@
 # It builds a few times and writes some kB, all of them into WORK. Nothing is compiled.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 load_cache("${BUILD}" READ_WITH_PREFIX THE_ CMAKE_MAKE_PROGRAM)
 file(REMOVE_RECURSE "${WORK}")
 set(MADE "${WORK}/build")

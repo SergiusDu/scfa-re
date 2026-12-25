@@ -59,7 +59,8 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/any-cmake.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
+cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)
 
 # An older CMake only fetches the right one, which then runs the command. "given": a test brings its own tools.
 if(CMAKE_VERSION VERSION_LESS _scfa_release AND NOT "$ENV{SCFA_TOOLS_READY}" STREQUAL "given")

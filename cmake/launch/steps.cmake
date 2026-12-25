@@ -202,7 +202,7 @@ function(scfa_try_logged status_out log text_out)
     list(GET command 0 program)
     if(program STREQUAL "cmake" OR program STREQUAL "ctest")
       # The CMake this script runs in, whatever PATH names.
-      get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+      cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
       list(REMOVE_AT command 0)
       list(PREPEND command "${bin}/${program}")
     endif()
@@ -515,7 +515,7 @@ endfunction()
 
 # Takes the lock of the game's settings: `update` changes them together with the mods, and a game that starts reads both.
 function(scfa_lock_settings)
-  get_filename_component(folder "${SCFA_GAME_SETTINGS}" DIRECTORY)
+  cmake_path(GET SCFA_GAME_SETTINGS PARENT_PATH folder)
   file(MAKE_DIRECTORY "${folder}")
   set(lock "${SCFA_GAME_SETTINGS}.scfa-re-lock")
   scfa_try_lock(other "${lock}" "${SCFA_COMMAND_LINE}")
@@ -824,7 +824,7 @@ endfunction()
 # Sets <names> to the tests in the build folder <folder> and <programs> to the program of each, which is no file when it
 # is not built.
 function(scfa_tests folder names programs)
-  get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+  cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
   execute_process(COMMAND "${bin}/ctest" --test-dir "${SCFA_ROOT}/${folder}" --show-only=json-v1
     OUTPUT_VARIABLE json ERROR_QUIET)
   string(JSON tests ERROR_VARIABLE missing GET "${json}" tests)
@@ -901,7 +901,7 @@ function(scfa_check_test_options command)
   # Not locked: ctest only makes an empty folder of its own there, so that two commands may ask at once.
   set(folder "${SCFA_ROOT}/tmp/ctest-options")
   file(MAKE_DIRECTORY "${folder}")
-  get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+  cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
   set(arguments "")
   set(count 0)
   foreach(argument IN LISTS ARGN)
@@ -974,7 +974,7 @@ function(scfa_try_tests out profile command failure)
       string(APPEND watch ".exe")
     endif()
     if(EXISTS "${watch}") # else it did not build, and the tests run without it
-      get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+      cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
       scfa_pack(watch "${watch}")
       scfa_pack(ctest "${bin}/ctest")
       list(REMOVE_AT tests 0)
@@ -1095,7 +1095,7 @@ function(scfa_start_game profile launcher debugger)
 
   # The newest crash report stays beside the program: it is this game's only if it changed. A program inside a Mac app
   # writes to the folder it runs in (ReportFolderOf in src/scfa/core/diagnostics/CrashReport.h).
-  get_filename_component(beside "${game}" DIRECTORY)
+  cmake_path(GET game PARENT_PATH beside)
   set(reports "${beside}/scfa_crash_latest.txt" scfa_crash_latest.txt)
   set(before "")
   foreach(report IN LISTS reports)

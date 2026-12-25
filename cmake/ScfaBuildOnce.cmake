@@ -38,7 +38,7 @@ function(scfa_submodule_state out target dir folder)
   if(SCFA_GIT) # the one that cmake/ScfaDependencies.cmake found
     set(git "${SCFA_GIT}")
   endif()
-  get_filename_component(name "${dir}" NAME)
+  cmake_path(GET dir FILENAME name)
   set(state "${folder}/state-${name}.txt")
   add_custom_target(${target}_state_${name}
     COMMAND "${CMAKE_COMMAND}" "-DSCFA_GIT=${git}" "-DSOURCE=${dir}" "-DOUT=${state}"

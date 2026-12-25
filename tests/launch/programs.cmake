@@ -3,7 +3,8 @@
 # functions made of the answers; writes no file.
 # ProgramTests.cpp runs it: cmake -DCASE=<name of a case below> -P programs.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
-get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
+cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)
 include("${SCFA_ROOT}/cmake/ScfaCache.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 

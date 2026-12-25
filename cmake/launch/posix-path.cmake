@@ -121,7 +121,7 @@ function(scfa_replace_file file old text)
   if(EXISTS "${file}")
     file(REAL_PATH "${file}" real)
   endif()
-  get_filename_component(folder "${real}" DIRECTORY)
+  cmake_path(GET real PARENT_PATH folder)
   file(MAKE_DIRECTORY "${folder}")
   string(RANDOM LENGTH 12 random)
   set(new "${real}.scfa-re-${random}") # a name that is nobody's
@@ -151,7 +151,8 @@ endfunction()
 # Adds the line to the start file of the user's shell. It puts the folder last, where it changes the meaning of no other
 # command, and only when PATH lacks it, because a shell inside a shell reads the file again.
 function(scfa_add_to_start_file)
-  get_filename_component(shell "$ENV{SHELL}" NAME)
+  set(shell "$ENV{SHELL}")
+  cmake_path(GET shell FILENAME shell)
   if(shell STREQUAL "fish")
     set(line "fish_add_path --path --append \"$HOME/.local/bin\"")
   else()

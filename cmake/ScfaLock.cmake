@@ -59,11 +59,11 @@ function(scfa_lock_closed why file)
     file(REAL_PATH "${place}" place) # it can be a link to another disk
   endif()
   while(NOT EXISTS "${place}") # file(LOCK) makes the file and its folders
-    get_filename_component(place "${place}" DIRECTORY)
+    cmake_path(GET place PARENT_PATH place)
   endwhile()
   if(CMAKE_HOST_WIN32) # its answer also says when nothing can be written there
     if(NOT IS_DIRECTORY "${place}")
-      get_filename_component(place "${place}" DIRECTORY)
+      cmake_path(GET place PARENT_PATH place)
     endif()
     _scfa_no_locks(text "${place}")
     set(${why} "${text}" PARENT_SCOPE)
@@ -77,14 +77,14 @@ endfunction()
 
 # Deletes the words beside the lock <file>. Who has a lock may write and delete them, so that is their proof.
 function(_scfa_forget_holder file)
-  get_filename_component(folder "${file}" DIRECTORY)
+  cmake_path(GET file PARENT_PATH folder)
   scfa_made("${file}.holder")
   scfa_delete_made(kept "${folder}" "${file}.holder")
 endfunction()
 
 # Deletes the lock <file>, which nobody has and nobody can wait for.
 function(scfa_delete_lock file)
-  get_filename_component(folder "${file}" DIRECTORY)
+  cmake_path(GET file PARENT_PATH folder)
   _scfa_forget_holder("${file}")
   scfa_delete_made(kept "${folder}" "${file}") # a lock is an empty file
 endfunction()

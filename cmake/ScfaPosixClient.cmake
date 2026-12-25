@@ -866,7 +866,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   set_tests_properties(vulkan_library PROPERTIES
     LABELS "Vulkan" ENVIRONMENT_MODIFICATION "DYLD_LIBRARY_PATH=unset:")
   # The same with one that only this variable leads to: the file that the build copies from.
-  get_filename_component(_scfa_moltenvk_folder "${_scfa_moltenvk}" DIRECTORY)
+  cmake_path(GET _scfa_moltenvk PARENT_PATH _scfa_moltenvk_folder)
   add_test(NAME vulkan_library_of_the_variable
     COMMAND scfa_vulkan_library_tests "--gtest_filter=*OneOfTheVariableOfMacosDoesNotPartThem*")
   set_tests_properties(vulkan_library_of_the_variable PROPERTIES

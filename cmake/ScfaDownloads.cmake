@@ -56,7 +56,7 @@ function(_scfa_get_file failure own entry sha256)
   # So whichever is used is read again here, and a wrong one is replaced.
   scfa_has_sha256(right "${own}" "${sha256}")
   if(right)
-    get_filename_component(downloads "${own}" DIRECTORY)
+    cmake_path(GET own PARENT_PATH downloads)
     scfa_marked(marked "${downloads}")
     if(NOT marked STREQUAL "here") # an older commit, or a copy: only this file puts a download there under its name
       scfa_mark(failed "${downloads}")

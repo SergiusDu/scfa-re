@@ -14,7 +14,8 @@
 #   To change it: a new shell or system gets lines of its own; none goes.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 if(NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true")
   message(FATAL_ERROR "This changes the user's PATH, so it runs on GitHub's computers only.")
 endif()

@@ -9,7 +9,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDelete.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 foreach(name IN LISTS NAMES)
-  get_filename_component(parent "${MADE}/files/${name}" DIRECTORY)
+  set(parent "${MADE}/files/${name}")
+  cmake_path(GET parent PARENT_PATH parent)
   file(COPY "${FOLDER}/${name}" DESTINATION "${parent}")
 endforeach()
 
@@ -32,7 +33,8 @@ endif()
 if(NOT CMAKE_HOST_WIN32) # what a system gives to new folders can let a group write
   execute_process(COMMAND chmod -R go-w "${MADE}" OUTPUT_QUIET ERROR_QUIET)
 endif()
-get_filename_component(dir "${ENTRY}/../.." ABSOLUTE) # of the cache
+cmake_path(GET ENTRY PARENT_PATH dir)
+cmake_path(GET dir PARENT_PATH dir) # of the cache
 scfa_delete_made(kept "${dir}" "${ENTRY}")
 if(NOT kept)
   scfa_move(kept "${MADE}" "${ENTRY}")

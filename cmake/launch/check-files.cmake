@@ -18,7 +18,8 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
 
-get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH ROOT)
+cmake_path(GET ROOT PARENT_PATH ROOT)
 
 # What a file may call. Its own `if` or return() would leave something out without a word.
 set(INTERFACE scfa_check_needs scfa_check_setup scfa_check_configure scfa_check_build scfa_check_run scfa_check_step
@@ -40,7 +41,7 @@ endforeach()
 scfa_glob_pattern(_scfa_pattern "${ROOT}")
 file(GLOB paths "${_scfa_pattern}/cmake/launch/checks/*.cmake")
 foreach(path IN LISTS paths)
-  get_filename_component(name "${path}" NAME_WLE)
+  cmake_path(GET path STEM LAST_ONLY name)
   file(READ "${path}" FILE_${name})
   list(APPEND FILES "${name}")
 endforeach()
@@ -78,8 +79,8 @@ file(READ "${ROOT}/CMakePresets.json" PRESETS)
 file(GLOB paths "${_scfa_pattern}/.github/actions/*/action.yml")
 set(ACTIONS "")
 foreach(path IN LISTS paths)
-  get_filename_component(name "${path}" DIRECTORY)
-  get_filename_component(name "${name}" NAME)
+  cmake_path(GET path PARENT_PATH name)
+  cmake_path(GET name FILENAME name)
   file(READ "${path}" text)
   string(REPLACE "\r" "" ACTION_${name} "\n${text}")
   list(APPEND ACTIONS "${name}")
@@ -638,7 +639,7 @@ endfunction()
 
 # Looks for lines of <text>, the <kind> workflow or guide at <place>, that start one of NO_PROGRAMS.
 function(look_at_rights place kind text)
-  get_filename_component(own "${place}" DIRECTORY)
+  cmake_path(GET place PARENT_PATH own)
   if(kind STREQUAL "guide") # only its blocks of code: a sentence may name a script
     string(ASCII 1 fence)
     string(REPLACE "```" "${fence}" text "${text}")

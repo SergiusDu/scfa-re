@@ -8,7 +8,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 
-get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}" DIRECTORY)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
 if(NOT SCFA_DEPENDENCIES_DIR)
   set(SCFA_DEPENDENCIES_DIR "${root}/dependencies")
 endif()

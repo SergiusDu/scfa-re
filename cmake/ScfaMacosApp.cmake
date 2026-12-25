@@ -18,8 +18,8 @@
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 if(CMAKE_SCRIPT_MODE_FILE)
   # --- Script mode: APP, CLIENT, SETUP, SERVER (may be empty), SOURCE_DIR, BUILD_INFO, MIN_MACOS, IDENTITY -----------
-  get_filename_component(_client_dir "${CLIENT}" DIRECTORY)
-  get_filename_component(_app_name "${APP}" NAME_WLE)
+  cmake_path(GET CLIENT PARENT_PATH _client_dir)
+  cmake_path(GET APP STEM LAST_ONLY _app_name)
   set(_work "${APP}.new")
   set(_macos "${_work}/Contents/MacOS")
   set(_resources "${_work}/Contents/Resources")
@@ -42,7 +42,7 @@ if(CMAKE_SCRIPT_MODE_FILE)
   execute_process(COMMAND xcrun lipo -archs "${CLIENT}" OUTPUT_VARIABLE _arch OUTPUT_STRIP_TRAILING_WHITESPACE
     COMMAND_ERROR_IS_FATAL ANY)
   foreach(_library IN LISTS _libraries)
-    get_filename_component(_library "${_library}" NAME)
+    cmake_path(GET _library FILENAME _library)
     execute_process(COMMAND xcrun lipo -archs "${_macos}/${_library}" OUTPUT_VARIABLE _archs
       OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
     if(NOT _archs STREQUAL _arch AND NOT IS_SYMLINK "${_macos}/${_library}")
