@@ -115,18 +115,18 @@ scfa_exception(form-head
     cmake/gates/MathCalls.h cmake/gates/System.h cmake/gates/X87Includes.cpp cmake/gates/X87Includes.h
     cmake/HeadlessImports.cmake cmake/launch/change.cmake cmake/launch/check-files.cmake
     cmake/launch/checks/android-client.cmake cmake/launch/checks/android-sim.cmake
-    cmake/launch/checks/build-settings.cmake cmake/launch/checks/change-plan.cmake
-    cmake/launch/checks/check-files.cmake cmake/launch/checks/command.cmake cmake/launch/checks/commit-lint.cmake
-    cmake/launch/checks/docs.cmake cmake/launch/checks/faf-game-version.cmake cmake/launch/checks/format-check.cmake
-    cmake/launch/checks/game-hosting.cmake cmake/launch/checks/license-header.cmake
-    cmake/launch/checks/linux-client.cmake cmake/launch/checks/macos-vulkan.cmake cmake/launch/checks/net-compat.cmake
-    cmake/launch/checks/netmodel.cmake cmake/launch/checks/pr-guards.cmake cmake/launch/checks/pr-labels.cmake
-    cmake/launch/checks/pr-sim-impact.cmake cmake/launch/checks/release-checks.cmake
-    cmake/launch/checks/replay-check.cmake cmake/launch/checks/script-lint.cmake
-    cmake/launch/checks/shared-fields.cmake cmake/launch/checks/simspeed.cmake
-    cmake/launch/checks/windows-commands.cmake cmake/launch/checks/x87-reference.cmake
-    cmake/launch/commands/build.cmake cmake/launch/commands/check.cmake cmake/launch/commands/clean.cmake
-    cmake/launch/commands/clean/all.cmake cmake/launch/commands/clean/cache.cmake
+    cmake/launch/checks/build-settings.cmake cmake/launch/checks/cache-downloads.cmake
+    cmake/launch/checks/change-plan.cmake cmake/launch/checks/check-files.cmake cmake/launch/checks/command.cmake
+    cmake/launch/checks/commit-lint.cmake cmake/launch/checks/docs.cmake cmake/launch/checks/faf-game-version.cmake
+    cmake/launch/checks/format-check.cmake cmake/launch/checks/game-hosting.cmake
+    cmake/launch/checks/license-header.cmake cmake/launch/checks/linux-client.cmake
+    cmake/launch/checks/macos-vulkan.cmake cmake/launch/checks/net-compat.cmake cmake/launch/checks/netmodel.cmake
+    cmake/launch/checks/pr-guards.cmake cmake/launch/checks/pr-labels.cmake cmake/launch/checks/pr-sim-impact.cmake
+    cmake/launch/checks/release-checks.cmake cmake/launch/checks/replay-check.cmake
+    cmake/launch/checks/script-lint.cmake cmake/launch/checks/shared-fields.cmake cmake/launch/checks/simspeed.cmake
+    cmake/launch/checks/tool-updates.cmake cmake/launch/checks/windows-commands.cmake
+    cmake/launch/checks/x87-reference.cmake cmake/launch/commands/build.cmake cmake/launch/commands/check.cmake
+    cmake/launch/commands/clean.cmake cmake/launch/commands/clean/all.cmake cmake/launch/commands/clean/cache.cmake
     cmake/launch/commands/clean/unused.cmake cmake/launch/commands/debug.cmake cmake/launch/commands/format.cmake
     cmake/launch/commands/health.cmake cmake/launch/commands/hooks.cmake cmake/launch/commands/package.cmake
     cmake/launch/commands/path.cmake cmake/launch/commands/perf.cmake cmake/launch/commands/play.cmake
@@ -134,20 +134,19 @@ scfa_exception(form-head
     cmake/launch/commands/test/memory.cmake cmake/launch/commands/test/races.cmake
     cmake/launch/commands/test/replays.cmake cmake/launch/commands/test/scripts.cmake
     cmake/launch/commands/update.cmake cmake/launch/commands/upgrade.cmake cmake/launch/disk.cmake
-    cmake/launch/failures.cmake cmake/launch/help.cmake cmake/launch/last-lines.cmake cmake/launch/line.cmake
-    cmake/launch/lint.cmake cmake/launch/linters/actions.cmake cmake/launch/linters/nothing.cmake
-    cmake/launch/linters/powershell.cmake cmake/launch/linters/programs/yamlfmt.cmake
-    cmake/launch/linters/python.cmake cmake/launch/linters/shell.cmake cmake/launch/linters/workflows.cmake
-    cmake/launch/needs.cmake cmake/launch/packages.cmake cmake/launch/parts.cmake cmake/launch/plan.cmake
-    cmake/launch/posix-path.cmake cmake/launch/profiles.cmake cmake/launch/progress.cmake cmake/launch/reference.cmake
-    cmake/launch/release/android.cmake cmake/launch/release/linux.cmake cmake/launch/release/macos.cmake
-    cmake/launch/release/windows.cmake cmake/launch/replays.cmake cmake/launch/scfa.cmake cmake/launch/steps.cmake
-    cmake/launch/stretch.cmake cmake/launch/systems/linux-programs.sh cmake/launch/systems/linux-terminal.sh
-    cmake/launch/systems/linux.cmake cmake/launch/systems/macos.cmake cmake/launch/systems/windows.cmake
-    cmake/launch/systems/wsl-programs.sh cmake/launch/toolchain.cmake cmake/launch/with.cmake
-    cmake/launch/workflows.cmake cmake/launch/wsl.cmake cmake/ScfaAddressSanitizer.cmake cmake/ScfaApplySettings.cmake
-    cmake/ScfaBuildInfo.cmake cmake/ScfaBuildOnce.cmake cmake/ScfaBuildOnceRun.cmake cmake/ScfaCache.cmake
-    cmake/ScfaCacheStore.cmake cmake/ScfaCheckNanSign.cmake cmake/ScfaCheckObjectCalls.cmake
+    cmake/launch/failures.cmake cmake/launch/help.cmake cmake/launch/line.cmake cmake/launch/lint.cmake
+    cmake/launch/linters/actions.cmake cmake/launch/linters/nothing.cmake cmake/launch/linters/powershell.cmake
+    cmake/launch/linters/programs/yamlfmt.cmake cmake/launch/linters/python.cmake cmake/launch/linters/shell.cmake
+    cmake/launch/linters/workflows.cmake cmake/launch/needs.cmake cmake/launch/packages.cmake cmake/launch/parts.cmake
+    cmake/launch/plan.cmake cmake/launch/posix-path.cmake cmake/launch/profiles.cmake cmake/launch/progress.cmake
+    cmake/launch/reference.cmake cmake/launch/release/android.cmake cmake/launch/release/linux.cmake
+    cmake/launch/release/macos.cmake cmake/launch/release/windows.cmake cmake/launch/replays.cmake
+    cmake/launch/scfa.cmake cmake/launch/steps.cmake cmake/launch/stretch.cmake cmake/launch/systems/linux-programs.sh
+    cmake/launch/systems/linux-terminal.sh cmake/launch/systems/linux.cmake cmake/launch/systems/macos.cmake
+    cmake/launch/systems/windows.cmake cmake/launch/systems/wsl-programs.sh cmake/launch/toolchain.cmake
+    cmake/launch/with.cmake cmake/launch/workflows.cmake cmake/launch/wsl.cmake cmake/ScfaAddressSanitizer.cmake
+    cmake/ScfaApplySettings.cmake cmake/ScfaBuildInfo.cmake cmake/ScfaBuildOnce.cmake cmake/ScfaBuildOnceRun.cmake
+    cmake/ScfaCache.cmake cmake/ScfaCacheStore.cmake cmake/ScfaCheckNanSign.cmake cmake/ScfaCheckObjectCalls.cmake
     cmake/ScfaCheckPresets.cmake cmake/ScfaCheckSettings.cmake cmake/ScfaCheckX87Commands.cmake
     cmake/ScfaCheckX87Layers.cmake cmake/ScfaCheckX87Shape.cmake cmake/ScfaCodegen.cmake cmake/ScfaCommandName.cmake
     cmake/ScfaCompile.cpp cmake/ScfaCompile.h cmake/ScfaCompile.sh cmake/ScfaCompileFiles.cmake
@@ -213,6 +212,7 @@ scfa_exception(form-kind
     FILE cmake/launch/checks/android-client.cmake USES guard work
     FILE cmake/launch/checks/android-sim.cmake USES guard work
     FILE cmake/launch/checks/build-settings.cmake USES guard work
+    FILE cmake/launch/checks/cache-downloads.cmake USES guard work
     FILE cmake/launch/checks/change-plan.cmake USES guard work
     FILE cmake/launch/checks/check-files.cmake USES guard work FILE cmake/launch/checks/command.cmake USES guard work
     FILE cmake/launch/checks/commit-lint.cmake USES guard work FILE cmake/launch/checks/docs.cmake USES guard work
@@ -230,6 +230,7 @@ scfa_exception(form-kind
     FILE cmake/launch/checks/script-lint.cmake USES guard work
     FILE cmake/launch/checks/shared-fields.cmake USES guard work
     FILE cmake/launch/checks/simspeed.cmake USES guard work
+    FILE cmake/launch/checks/tool-updates.cmake USES guard work
     FILE cmake/launch/checks/windows-commands.cmake USES guard work
     FILE cmake/launch/checks/x87-reference.cmake USES guard work FILE cmake/launch/commands/build.cmake USES guard
     FILE cmake/launch/commands/check.cmake USES guard FILE cmake/launch/commands/clean.cmake USES guard
@@ -356,19 +357,19 @@ scfa_exception(form-constant
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(form-length
   FILE cmake/gates/MathCalls.cpp USES lines=600 FILE cmake/launch/check-files.cmake USES lines=1200
-    FILE cmake/launch/commands/check.cmake USES lines=500 FILE cmake/launch/commands/update.cmake USES lines=1000
-    FILE cmake/launch/disk.cmake USES lines=1100 FILE cmake/launch/lint.cmake USES lines=1000
-    FILE cmake/launch/parts.cmake USES lines=700 FILE cmake/launch/plan.cmake USES lines=700
-    FILE cmake/launch/steps.cmake USES lines=1200 FILE cmake/launch/stretch.cmake USES lines=500
-    FILE cmake/launch/systems/windows.cmake USES lines=500 FILE cmake/launch/with.cmake USES lines=600
-    FILE cmake/ScfaBringTools.cmake USES lines=500 FILE cmake/ScfaCache.cmake USES lines=700
-    FILE cmake/ScfaCheckSettings.cmake USES lines=600 FILE cmake/ScfaCompile.cpp USES lines=700
-    FILE cmake/ScfaCompile.h USES lines=900 FILE cmake/ScfaDependencies.cmake USES lines=900
-    FILE cmake/ScfaPosix.cmake USES lines=1200 FILE cmake/ScfaPosixClient.cmake USES lines=900
-    FILE cmake/ScfaSettings.cmake USES lines=900 FILE cmake/ScfaToolUpdates.cmake USES lines=600
-    FILE cmake/settings/exceptions.cmake USES lines=700 FILE cmake/settings/tools.cmake USES lines=900
-    FILE src/CMakeLists.txt USES lines FILE src/sources.cmake USES lines FILE tests/CMakeLists.txt USES lines
-    FILE tests/launch/programs.cmake USES lines FILE tests/launch/with.cmake USES lines
+    FILE cmake/launch/commands/update.cmake USES lines=1000 FILE cmake/launch/disk.cmake USES lines=1100
+    FILE cmake/launch/lint.cmake USES lines=1000 FILE cmake/launch/parts.cmake USES lines=700
+    FILE cmake/launch/plan.cmake USES lines=700 FILE cmake/launch/steps.cmake USES lines=1200
+    FILE cmake/launch/stretch.cmake USES lines=500 FILE cmake/launch/systems/windows.cmake USES lines=500
+    FILE cmake/launch/with.cmake USES lines=600 FILE cmake/ScfaBringTools.cmake USES lines=500
+    FILE cmake/ScfaCache.cmake USES lines=700 FILE cmake/ScfaCheckSettings.cmake USES lines=600
+    FILE cmake/ScfaCompile.cpp USES lines=700 FILE cmake/ScfaCompile.h USES lines=900
+    FILE cmake/ScfaDependencies.cmake USES lines=900 FILE cmake/ScfaPosix.cmake USES lines=1200
+    FILE cmake/ScfaPosixClient.cmake USES lines=900 FILE cmake/ScfaSettings.cmake USES lines=900
+    FILE cmake/ScfaToolUpdates.cmake USES lines=600 FILE cmake/settings/exceptions.cmake USES lines=700
+    FILE cmake/settings/tools.cmake USES lines=900 FILE src/CMakeLists.txt USES lines
+    FILE src/sources.cmake USES lines FILE tests/CMakeLists.txt USES lines FILE tests/launch/programs.cmake USES lines
+    FILE tests/launch/with.cmake USES lines
   BECAUSE "the file answers for more than one thing"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 
@@ -397,20 +398,19 @@ scfa_exception(layer-upwards
 scfa_exception(path-computed
   FILE cmake/deps/ffmpeg/Generate.cmake USES path=2 FILE cmake/launch/check-files.cmake USES path=2
     FILE cmake/launch/commands/check.cmake USES path=1 FILE cmake/launch/commands/package.cmake USES path=2
-    FILE cmake/launch/commands/test.cmake USES path=1 FILE cmake/launch/last-lines.cmake USES path=1
-    FILE cmake/launch/lint.cmake USES path=1 FILE cmake/launch/needs.cmake USES path=1
-    FILE cmake/launch/scfa.cmake USES path=2 FILE cmake/launch/steps.cmake USES path=1
-    FILE cmake/launch/toolchain.cmake USES path=1 FILE cmake/launch/with.cmake USES path=1
-    FILE cmake/ScfaBuildInfo.cmake USES path=1 FILE cmake/ScfaBuildOnce.cmake USES path=3
-    FILE cmake/ScfaBuildOnceRun.cmake USES path=2 FILE cmake/ScfaCheckPresets.cmake USES path=2
-    FILE cmake/ScfaDependencies.cmake USES path=1 FILE cmake/ScfaLinkCache.cmake USES path=1
-    FILE cmake/ScfaLock.cmake USES path=1 FILE cmake/ScfaMacosApp.cmake USES path=1
-    FILE cmake/ScfaMemoryFunctions.cmake USES path=1 FILE cmake/ScfaPgoShare.cmake USES path=1
-    FILE cmake/ScfaPosix.cmake USES path=15 FILE cmake/ScfaPosixClient.cmake USES path=3
-    FILE cmake/ScfaSettings.cmake USES path=1 FILE cmake/ScfaStrict.cmake USES path=1
-    FILE cmake/ScfaUiTextures.cmake USES path=2 FILE cmake/ScfaWriteFile.cmake USES path=1
-    FILE cmake/ScfaX87.cmake USES path=1 FILE cmake/ScfaX87Registers.cmake USES path=1
-    FILE cmake/toolchains/android-common.cmake USES path=1
+    FILE cmake/launch/commands/test.cmake USES path=1 FILE cmake/launch/lint.cmake USES path=1
+    FILE cmake/launch/needs.cmake USES path=1 FILE cmake/launch/scfa.cmake USES path=2
+    FILE cmake/launch/steps.cmake USES path=1 FILE cmake/launch/toolchain.cmake USES path=1
+    FILE cmake/launch/with.cmake USES path=1 FILE cmake/ScfaBuildInfo.cmake USES path=1
+    FILE cmake/ScfaBuildOnce.cmake USES path=3 FILE cmake/ScfaBuildOnceRun.cmake USES path=2
+    FILE cmake/ScfaCheckPresets.cmake USES path=2 FILE cmake/ScfaDependencies.cmake USES path=1
+    FILE cmake/ScfaLinkCache.cmake USES path=1 FILE cmake/ScfaLock.cmake USES path=1
+    FILE cmake/ScfaMacosApp.cmake USES path=1 FILE cmake/ScfaMemoryFunctions.cmake USES path=1
+    FILE cmake/ScfaPgoShare.cmake USES path=1 FILE cmake/ScfaPosix.cmake USES path=15
+    FILE cmake/ScfaPosixClient.cmake USES path=3 FILE cmake/ScfaSettings.cmake USES path=1
+    FILE cmake/ScfaStrict.cmake USES path=1 FILE cmake/ScfaUiTextures.cmake USES path=2
+    FILE cmake/ScfaWriteFile.cmake USES path=1 FILE cmake/ScfaX87.cmake USES path=1
+    FILE cmake/ScfaX87Registers.cmake USES path=1 FILE cmake/toolchains/android-common.cmake USES path=1
   BECAUSE "a variable names the script or folder"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(path-computed
@@ -451,7 +451,6 @@ scfa_exception(way-macro
   ENDS "when these tests have another way to do so")
 scfa_exception(way-macro
   FILE cmake/launch/check-files.cmake USES scfa_check_configure=1
-    FILE cmake/launch/commands/check.cmake USES scfa_check_build=1 scfa_check_configure=1
     FILE cmake/launch/commands/test.cmake USES scfa_choose_cpp=1
     FILE cmake/launch/failures.cmake USES _scfa_end_failure=1
     FILE cmake/launch/stretch.cmake USES scfa_read_points_settings=1

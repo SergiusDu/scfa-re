@@ -117,7 +117,7 @@ set(SCFA_FFMPEG_swresample_SOURCES
   libswresample/version.c)
 
 set(SCFA_FFMPEG_swresample_SYSTEM
-  )
+  "")
 
 set(SCFA_FFMPEG_swscale_SOURCES
   libswscale/alphablend.c
@@ -159,7 +159,7 @@ set(SCFA_FFMPEG_swscale_SYSTEM_x64
   clang_rt.builtins-x86_64)
 
 set(SCFA_FFMPEG_swscale_SYSTEM_x86
-  )
+  "")
 
 set(SCFA_FFMPEG_avcodec_SOURCES
   libavcodec/ac3_parser.c
@@ -306,7 +306,7 @@ set(SCFA_FFMPEG_avformat_SOURCES
   libavformat/vpcc.c)
 
 set(SCFA_FFMPEG_avformat_SYSTEM
-  )
+  "")
 
 set(SCFA_FFMPEG_DEFINITIONS_x64
   _ISOC11_SOURCE

@@ -783,7 +783,7 @@ if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
     "$<$<CONFIG:Debug>:|_Unwind_Resume|_ZSt9terminatev|__cxa_begin_catch|__gxx_personality_v0|__chkstk_darwin>")
   scfa_gate(scfa_x87_soft_calls_gate
     COMMENT "Checking that the software x87 calls no math library"
-    COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
+    COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<PLATFORM_ID:Darwin>"
             "-DOBJECTS=$<TARGET_OBJECTS:scfa_x87_soft>" "-DALLOWED=${_scfa_x87_soft_calls}"
             -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake"
     DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake" "${CMAKE_NM}" "$<TARGET_OBJECTS:scfa_x87_soft>")

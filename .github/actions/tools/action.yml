@@ -29,6 +29,9 @@ outputs:
   python:
     description: The Python of the scripts
     value: ${{ steps.read.outputs.python }}
+  rust:
+    description: The Rust of tools/netmodel
+    value: ${{ steps.read.outputs.rust }}
   faf-game:
     description: The version of FAF's game whose replays are played
     value: ${{ steps.read.outputs.faf-game }}

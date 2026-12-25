@@ -276,7 +276,7 @@ TEST(
     logs + unknown + "README.md" + unknown + logs + " stays: it is not in cmake\n" + "README.md" + unknown +
       "README.md stays: somebody changed it meanwhile\n" + logs + unknown + "REMOVE_RECURSE " + logs +
       "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " +
-      logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
+      logs + "/see-above.txt\nREMOVE_RECURSE " + logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
   );
 }
 

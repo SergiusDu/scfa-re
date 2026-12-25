@@ -16,10 +16,14 @@ function(scfa_library_folder folder ours name variable)
     set(own "${${variable}}")
   endif()
   set(usual "${SCFA_DEPENDENCIES_DIR}/${name}")
+  set(build "${CMAKE_CURRENT_BINARY_DIR}") # of a script: where it was started
+  if(NOT CMAKE_SCRIPT_MODE_FILE)
+    set(build "${PROJECT_BINARY_DIR}")
+  endif()
   # One folder has many spellings: with a slash at its end, from the build folder, or with other capitals on Windows.
   foreach(one IN ITEMS "${own}" "${usual}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../dependencies/${name}")
     if(NOT one STREQUAL "")
-      cmake_path(ABSOLUTE_PATH one BASE_DIRECTORY "${PROJECT_BINARY_DIR}" NORMALIZE) # it need not be there yet
+      cmake_path(ABSOLUTE_PATH one BASE_DIRECTORY "${build}" NORMALIZE) # it need not be there yet
       string(REGEX REPLACE "(.)/$" "\\1" one "${one}")
       if(CMAKE_HOST_WIN32)
         string(TOLOWER "${one}" one)

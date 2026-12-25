@@ -116,7 +116,8 @@ endforeach()
 # ---- sources.cmake ----
 set(text "# Made by cmake/deps/ffmpeg/Generate.cmake, not by hand\n")
 
-# Adds a list that CMakeLists.txt reads: once when it is the same for both, else with the architecture in its name.
+# Adds a list that CMakeLists.txt reads: once when it is the same for both, else with the architecture in its name. An empty
+# one is written as "", as set() without a value takes the variable away, and reading it stops the configure.
 function(add_list name x64 x86)
   set(ends "_x64" "_x86")
   if(x64 STREQUAL x86)
@@ -127,10 +128,16 @@ function(add_list name x64 x86)
   set(_x86 "${x86}")
   if(ends STREQUAL "")
     list(JOIN x64 "\n  " lines)
+    if(lines STREQUAL "")
+      set(lines "\"\"")
+    endif()
     string(APPEND text "\nset(SCFA_FFMPEG_${name}\n  ${lines})\n")
   else()
     foreach(end IN LISTS ends)
       list(JOIN ${end} "\n  " lines)
+      if(lines STREQUAL "")
+        set(lines "\"\"")
+      endif()
       string(APPEND text "\nset(SCFA_FFMPEG_${name}${end}\n  ${lines})\n")
     endforeach()
   endif()

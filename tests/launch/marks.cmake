@@ -116,6 +116,37 @@ elseif(CASE MATCHES "^configure where (nothing breaks|something breaks|git is no
   endif()
   scfa_judge_files()
 
+# ---- The finished Android app ----
+elseif(CASE MATCHES "^app (whole|without a file|for small pages|without its start)$")
+  set(how "${CMAKE_MATCH_1}")
+  function(scfa_run)
+  endfunction()
+  function(scfa_ask out)
+    if("${ARGV}" MATCHES "which files")
+      set(said "assets/engine/scfa-lua.nx2\nassets/engine/scfa-ui.nx2\nlib/arm64-v8a/libscfa_client.so\nlib/arm64-v8a/libscfa_java.so")
+      if(how STREQUAL "without a file")
+        string(REPLACE "assets/engine/scfa-ui.nx2\n" "" said "${said}")
+      endif()
+    elseif("${ARGV}" MATCHES "how the parts of lib/arm64-v8a/([a-z_]+)[.]so")
+      set(pages 0x4000)
+      if(how STREQUAL "for small pages" OR CMAKE_MATCH_1 STREQUAL "libscfa_java") # that one is not to be asked
+        set(pages 0x1000)
+      endif()
+      set(said "  LOAD 0x000000 0x0000 0x0000 0x71c 0x71c R 0x4000\n  LOAD 0x000720 0x4720 0x4720 0x1b0 0x1b0 R E ${pages}")
+    else()
+      set(said "0000000000004720 T SDL_main")
+      if(how STREQUAL "without its start")
+        set(said "0000000000004720 T SDL_mainly")
+      endif()
+    endif()
+    set(${out} "${said}" PARENT_SCOPE)
+  endfunction()
+  set(APK app.apk)
+  set(WORK "${CMAKE_CURRENT_LIST_DIR}/plan") # there already, and nothing is deleted here
+  set(READELF llvm-readelf)
+  set(NM llvm-nm)
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/launch/check-apk.cmake")
+
 # ---- A plan of another configure, and the engine's archive ----
 elseif(CASE MATCHES "^plan (5|6)$")
   set(NUMBER ${CMAKE_MATCH_1})

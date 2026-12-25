@@ -77,6 +77,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `execute_process` outside `base/run/` | `scfa_run`, `scfa_ask` | text |
 | `get_filename_component`, paths put together as text | `cmake_path`; `file(REAL_PATH)` for links, `separate_arguments(PROGRAM)` for a command | text |
 | `CMAKE_SOURCE_DIR`, `CMAKE_BINARY_DIR` | `PROJECT_*_DIR`, the file's own folder | text |
+| `${APPLE}` and the other flags that CMake sets only where they hold | `if(APPLE)`, `$<PLATFORM_ID:Darwin>` | text |
 | `macro` | `function`; a macro only where it has to act for its caller, with the reason | text |
 | `find_*` without its end | CMake stops by itself (`CMAKE_FIND_REQUIRED`); `OPTIONAL` with `scfa_instead` | CMake, text |
 | own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work | text, gate |

@@ -19,12 +19,13 @@ function(scfa_find_android_ndk out)
   set(folders "")
   set(others "")
   # The last three are Android Studio's default SDK locations on Windows, macOS and Linux.
-  foreach(sdk IN ITEMS "ANDROID_HOME" "ANDROID_SDK_ROOT" "LOCALAPPDATA:/Android/Sdk" "HOME:/Library/Android/sdk"
-      "HOME:/Android/Sdk")
-    string(REGEX MATCH "^([A-Z_]+):?(.*)$" sdk "${sdk}")
+  foreach(ndks IN ITEMS "ANDROID_HOME/ndk" "ANDROID_SDK_ROOT/ndk" "LOCALAPPDATA/Android/Sdk/ndk"
+      "HOME/Library/Android/sdk/ndk" "HOME/Android/Sdk/ndk")
+    # Both groups match something: CMake does not set the variable of one that matches nothing, and reading it stops.
+    string(REGEX MATCH "^([A-Z_]+)(/.+)$" ndks "${ndks}")
     if(DEFINED ENV{${CMAKE_MATCH_1}})
       scfa_matched(matched_2 2)
-      set(ndks "$ENV{${CMAKE_MATCH_1}}${matched_2}/ndk")
+      set(ndks "$ENV{${CMAKE_MATCH_1}}${matched_2}")
       list(APPEND folders "${ndks}/${SCFA_ANDROID_RELEASED_NDK}")
       scfa_glob_pattern(pattern "${ndks}")
       file(GLOB more "${pattern}/*")

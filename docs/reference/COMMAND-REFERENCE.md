@@ -268,6 +268,9 @@ Runs:      `test`, and for each workflow of a pull request on GitHub the part
            repeats only that, and what did not run here, with the reason.
 Arguments: The names of parts, to run only those, whatever changed. The
            command with --dry-run lists them, with the programs each runs.
+           --job <job>    of the one part named, only the commands of this
+                          job of its workflow. What the job lacks here is a
+                          failure then. The workflows run it so.
            --body <file>  the text of the pull request, which one part reads
            --kinds        runs nothing and prints the kinds of files that the
                           change has and script-lint looks at, for GitHub
@@ -310,8 +313,8 @@ Time:      The first parts take seconds; then as long as `test`, the builds
            for the other systems that this one can make, and the recorded
            games.
 Results:   On the screen, in tmp/logs, and where `test` and the recorded games
-           leave theirs. A part that builds uses build/check-<part>, which
-           `clean` deletes.
+           leave theirs. A part that builds uses folders
+           build/check-<part>-<job>, which `clean` deletes.
 Exit:      0 when everything that ran passed, else 1.
 New check: CONTRIBUTING.md, "How to connect a check".
 ```

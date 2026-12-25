@@ -291,3 +291,27 @@ if(folder MATCHES "/tool-scfa-try-[^/]*$")
   file(REMOVE_RECURSE "${folder}")
 endif()
 file(REMOVE_RECURSE "${WORK}")
+
+# ---- What a job of `check` needs ----
+# On GitHub each job has a computer of its own, where LLVM alone takes more than a minute.
+
+cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
+set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
+include("${SCFA_ROOT}/cmake/launch/upgrade.cmake")
+function(expect_tools job wanted)
+  string(REPLACE " " ";" words "${job}")
+  scfa_build_tools(tools) # the names of the command itself
+  scfa_tools_of_job(tools ${words} ${tools})
+  list(TRANSFORM tools REPLACE "^.* " "")
+  if(NOT tools STREQUAL "${wanted}")
+    message(FATAL_ERROR "check ${job}: it brings \"${tools}\" and needs \"${wanted}\"")
+  endif()
+endfunction()
+expect_tools("linux-client build-and-test" "ninja;ccache;python;llvm") # TOOLCHAIN
+expect_tools("net-compat links" "ninja;ccache;python;llvm") # a configure, and no word about the compiler
+expect_tools("android-client build" "ninja;python") # the NDK compiles
+expect_tools("build-settings android" "ninja;python")
+expect_tools("release-checks test" "python")
+expect_tools("command typed" "python") # a script of the tests, which asks for Python
+expect_tools("netmodel test" "")
+expect_tools("netmodel no-such-job" "")

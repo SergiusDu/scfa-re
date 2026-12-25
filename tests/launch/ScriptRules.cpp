@@ -693,7 +693,7 @@ namespace
     NoTestIsNoSuccess_FindsOneWithout
   )
   {
-    const char* const file = ".github/workflows/linux-client.yml";
+    const char* const file = "cmake/launch/checks/linux-client.cmake";
     ExpectFound(TestsThatMayBeNone, Planted(Checkout(), file, " --no-tests=error", ""), file, "no-tests");
   }
 

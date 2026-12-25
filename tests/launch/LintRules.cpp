@@ -12,6 +12,7 @@ namespace
 
   constexpr const char* kLint = "cmake/launch/lint.cmake";
   constexpr const char* kCheck = "cmake/launch/commands/check.cmake";
+  constexpr const char* kCheckPart = "cmake/launch/check-part.cmake";
   constexpr const char* kPins = "cmake/launch/linters/requirements.txt";
   constexpr const char* kWorkflow = ".github/workflows/script-lint.yml";
   constexpr const char* kSection = "docs/rules/every-script-passes-its-linter.md says how a check is switched off";
@@ -54,8 +55,8 @@ namespace
      "_scfa_lint_has_no_empty_word",
      {"${of_LIST};${of_TEXT}"},
      "a formatter would miss a word"},
-    {kCheck, "scfa_check_lint", "scfa_check_left_out", {"${left_out}"}, "`check` would say that all of it ran"},
-    {kCheck, "scfa_check_lint", "if", {"NOT", "right"}, "`check` would say \"passed\" with findings"},
+    {kCheckPart, "scfa_check_lint", "scfa_check_left_out", {"${left_out}"}, "`check` would say that all of it ran"},
+    {kCheckPart, "scfa_check_lint", "if", {"NOT", "right"}, "`check` would say \"passed\" with findings"},
     {"cmake/launch/commands/test/scripts.cmake",
      "scfa_test_scripts",
      "if",

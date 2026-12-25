@@ -116,7 +116,7 @@ function(scfa_x87_codegen_guards)
     if(DEFINED CMAKE_CXX_COMPILER_TARGET)
       set(_shape_target "${CMAKE_CXX_COMPILER_TARGET}")
     endif()
-    set(_shape "${CMAKE_COMMAND}" "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
+    set(_shape "${CMAKE_COMMAND}" "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<PLATFORM_ID:Darwin>"
       "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DTARGET=${_shape_target}"
       "-DPROFILE=$<BOOL:${SCFA_PGO_PROFILE_USED}>")
     set(_shape_script -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Shape.cmake")

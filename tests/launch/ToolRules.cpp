@@ -23,7 +23,9 @@ namespace
   )
   {
     return std::ranges::any_of(CommandsOf(texts, R"(cmake/settings/tools\.cmake)"), [&](const Command& row) {
-      return row.name == "scfa_workflow_writes" && (row.At(0) == "ANY" || file.ends_with("/" + row.At(0) + ".yml")) &&
+      return row.name == "scfa_workflow_writes" &&
+        (row.At(0) == "ANY" || file.ends_with("/" + row.At(0) + ".yml") ||
+         file.ends_with("/" + row.At(0) + ".cmake")) &&
         row.At(2).size() > 15 && line.contains(row.At(1));
     });
   }
@@ -322,7 +324,7 @@ namespace
         switches.insert("-D" + row.At(1) + "=");
       }
     }
-    ForEachLineOfWorkflows(texts, [&](const std::string& file, const int number, const std::string& line) {
+    const auto look = [&](const std::string& file, const int number, const std::string& line) {
       for (const std::string& name : switches) {
         if (line.contains(name) && !IsAllowed(texts, file, line)) {
           breaches.push_back(
@@ -334,7 +336,17 @@ namespace
           );
         }
       }
-    });
+    };
+    ForEachLineOfWorkflows(texts, look);
+    for (const auto& [file, text] : texts) { // where the commands of the workflows stand
+      if (file.starts_with("cmake/launch/checks/")) {
+        std::istringstream lines(text);
+        int number = 0;
+        for (std::string line; std::getline(lines, line);) {
+          look(file, ++number, line);
+        }
+      }
+    }
     return breaches;
   }
 
@@ -790,7 +802,7 @@ namespace
     ExpectFound(
       OptionsInWorkflows,
       Planted(Checkout(), kTools, "scfa_workflow_writes(replay-check", "scfa_workflow_writes(asan"),
-      kReplays,
+      "cmake/launch/checks/replay-check.cmake",
       "-DSCFA_CALL_HASH_BUILD= by hand"
     );
   }

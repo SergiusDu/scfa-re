@@ -67,7 +67,7 @@ flowchart LR
   F -- "no network, other bytes" --> S[Stop, and say what is needed]
 ```
 
-[`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa upgrade` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
+[`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa check <part> --job <job>` brings only those that the commands of this job need. `scfa upgrade` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
 
 | State or event | What happens | What proves it |
 |---|---|---|

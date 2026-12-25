@@ -41,6 +41,8 @@ scfa_rule(cmake-least BORDER all HOME text PAGE "README.md#what-it-is-for"
 
 scfa_rule(files-judged BORDER all HOME run PAGE "README.md#phases"
   REASON "a build that is described wrongly is found out by its results, much later and by somebody else")
+scfa_rule(app-whole BORDER launch HOME run PAGE "CHECKS.md#checks"
+  REASON "Gradle packs what it finds and says nothing of the rest, so a player would be the first to see that the app does not start")
 
 # ---- Old ways ----
 
@@ -52,6 +54,8 @@ scfa_rule(way-link BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "without the word each user of the target gets the library too, and nobody sees it")
 scfa_rule(way-empty BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "a variable that is not there is compared by its own name, so a question for \"\" is false without a word")
+scfa_rule(way-flag BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "only another system has no such variable, so its configure alone stops, minutes after a push")
 scfa_rule(way-find BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "what was not found is an empty name, and the fault comes up where it is used")
 scfa_rule(way-macro BORDER all HOME text PAGE "CHECKS.md#old-ways"

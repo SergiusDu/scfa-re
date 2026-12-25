@@ -4,7 +4,7 @@
 #
 # - a build with Ninja: what the compiler said about each file that did not build, without the long command line
 # - tests with ctest: the output of each program that failed, without the tests in it that passed
-# - a configure: each error of CMake
+# - a configure: each error of CMake, and before one that says "see above" what the script had said
 # - anything else: the last lines
 #
 # With SCFA_FAILURES_BRIEF set to a number, as in the short output, each failure is one line, and so many at most.
@@ -248,6 +248,21 @@ function(scfa_failures out file)
     endif()
     list(JOIN others "\n" others)
     string(APPEND text "${count} more failed:\n${others}${rest}\n")
+  endif()
+  # A script that says each finding and ends with "see above", or starts a program that fails, points into the log, which
+  # nobody can open on GitHub.
+  if(NOT SCFA_FAILURES_BRIEF AND text MATCHES "see above|failed command indexes")
+    string(FIND "${log}" ";CMake Error" at)
+    if(at GREATER 0)
+      string(SUBSTRING "${log}" 0 ${at} said)
+      list(LENGTH said count)
+      math(EXPR first "${count} - ${SCFA_FAILURE_LINES}")
+      if(first GREATER 0)
+        list(SUBLIST said ${first} -1 said)
+      endif()
+      list(JOIN said "\n" said)
+      string(PREPEND text "${said}\n")
+    endif()
   endif()
   if(NOT text)
     list(LENGTH log count)

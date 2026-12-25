@@ -7,8 +7,8 @@
 // one the simulation links. The object's compile options: cmake/ScfaCheckX87Commands.cmake.
 //
 // The workflow runs them too, with SCFA_X87_CHECKED_BUILD naming the build whose checks it compares with Intel. The
-// test of the whole path filter runs only there, and needs `ninja -t deps > x87-deps.txt` in that
-// build and of the one these tests are from. The others run with every build's tests.
+// test of the whole path filter runs only there, by tests/x87_soft/workflow.cmake, which has Ninja say what the
+// compiler read in both builds. The others run with every build's tests.
 
 #include "X87Cases.h"
 #include "X87Parts.h"
@@ -441,10 +441,10 @@ namespace
     const Node& jobs = Workflow()["jobs"];
     EXPECT_EQ(jobs.Keys(), (Keys{"build", "compare"}));
     EXPECT_EQ(jobs["build"].Keys(), (Keys{"if", "runs-on", "env", "outputs", "steps"}));
-    // The folders that `scfa check x87-reference` builds in, and nothing else that every step would see.
+    // The folders that `scfa check x87-reference --job build` builds in, and nothing else that every step would see.
     EXPECT_EQ(jobs["build"]["env"].Keys(), (Keys{"X64", "ARM64"}));
-    EXPECT_EQ(jobs["build"]["env"]["X64"].value, "build/check-x87-reference");
-    EXPECT_EQ(jobs["build"]["env"]["ARM64"].value, "build/check-x87-reference-android-arm64-release");
+    EXPECT_EQ(jobs["build"]["env"]["X64"].value, "build/check-x87-reference-build");
+    EXPECT_EQ(jobs["build"]["env"]["ARM64"].value, "build/check-x87-reference-build-android-arm64-release");
     EXPECT_EQ(jobs["compare"].Keys(), (Keys{"if", "needs", "runs-on", "strategy", "steps"}));
     EXPECT_EQ(jobs["compare"]["strategy"].Keys(), (Keys{"fail-fast", "matrix"}));
     EXPECT_EQ(jobs["compare"]["strategy"]["matrix"].Keys(), Keys{"part"});
@@ -501,8 +501,7 @@ namespace
     EXPECT_EQ(steps.back()["env"]["BEFORE"].value, "${{ github.event.before }}");
     EXPECT_EQ(steps.back()["run"].value, R"sh(parts=$("$X64/scfa_x87_soft_digest" --parts)
 ndk() {
-cmake "-DTOOL=ANDROID ndk RELEASE" -P cmake/base/tools/tool-of.cmake
-cmake "-DTOOL=ANDROID ndk SHA256 linux-x64" -P cmake/base/tools/tool-of.cmake
+grep "^scfa_tool(ANDROID ndk " cmake/settings/tools.cmake
 }
 ours=$(ndk)
 base=
@@ -515,7 +514,7 @@ git show "$base:tests/x87_reference/digests.txt" | cmp - tests/x87_reference/dig
 mv "$ARM64" build/head &&
 git checkout --force --detach "$base" &&
 [ "$(ndk)" = "$ours" ] &&
-./scfa check x87-reference &&
+./scfa check x87-reference --job build &&
 cmp "$ARM64/scfa_x87_soft_digest" build/head/scfa_x87_soft_digest
 then
 parts='[]'
@@ -544,13 +543,15 @@ echo "parts=$parts" | tee -a "$GITHUB_OUTPUT")sh");
     BuildsTheChecksAndRunsTheseGuards
   )
   {
-    const std::vector<std::string> commands = Commands("build");
-    for (const std::string_view command :
-         {"./scfa check x87-reference",
-          "(cd \"$ARM64\" && ninja -t deps > x87-deps.txt)\n"
-          "(cd \"$X64\" && ninja -t deps > x87-deps.txt)\n"
-          "SCFA_X87_CHECKED_BUILD=\"$ARM64\" \"$X64/scfa_x87_workflow_tests\""}) {
-      EXPECT_EQ(std::ranges::count(commands, command), 1) << command;
+    EXPECT_EQ(std::ranges::count(Commands("build"), "./scfa check x87-reference --job build"), 1);
+    // The part of `check` has the commands. No `if` can stand in it: cmake/launch/check-files.cmake.
+    const std::vector<std::string> lines = Lines(Read(kSource / "cmake/launch/checks/x87-reference.cmake"));
+    for (const std::string_view line :
+         {"scfa_check_build(android-x64-release --target scfa_x87_workflow_tests scfa_x87_soft_digest)",
+          "scfa_check_build(android-arm64-release --target scfa_x87_soft_tests scfa_x87_soft_digest)",
+          "scfa_check_run(cmake \"-DX64=${SCFA_CHECK_FOLDER}\" \"-DARM64=${SCFA_CHECK_BUILD}\""
+          " -P tests/x87_soft/workflow.cmake)"}) {
+      EXPECT_EQ(std::ranges::count(lines, line), 1) << line;
     }
   }
 

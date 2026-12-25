@@ -55,7 +55,7 @@ if(WHEN STREQUAL "before")
   endif()
   file(APPEND "$ENV{GITHUB_OUTPUT}" "compiler=${compiler}\n"
     "version=${compiler}-$ENV{GITHUB_RUN_ID}-$ENV{GITHUB_RUN_ATTEMPT}\n")
-  file(APPEND "$ENV{GITHUB_ENV}" "CCACHE_DIR=${folder}/objects\n"
+  file(APPEND "$ENV{GITHUB_ENV}" "CCACHE_DIR=${folder}/objects\n" "SCFA_CHECK_SETTINGS=${options}\n"
     "COMPILED_VERSION=${compiler}-$ENV{GITHUB_RUN_ID}-$ENV{GITHUB_RUN_ATTEMPT}\n")
   # The ccache of cmake/settings/tools.cmake, on each system the same way.
   execute_process(COMMAND "${CMAKE_COMMAND}" -DTOOLS=ccache "-DFOLDER=$ENV{RUNNER_TEMP}/build-tools"

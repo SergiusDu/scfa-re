@@ -77,6 +77,18 @@ WARNING: ThreadSanitizer: data race (pid=1)
 // the word from 100 on, and on Windows with the code of an abort on a line of its own.
 TEST(
   Failures,
+  BringWhatAnErrorPointsAt
+)
+{
+  EXPECT_EQ(Failures("see-above.txt"), R"text(The workflow one hides a failure with `|| true`.
+cmake/launch/checks/two.cmake: no workflow runs its job three; delete it.
+CMake Error at cmake/launch/check-files.cmake:937 (message):
+  `scfa check`, the workflows and the guides do not fit together, see above.
+)text");
+}
+
+TEST(
+  Failures,
   NameEveryWayInWhichAProgramEnds
 )
 {

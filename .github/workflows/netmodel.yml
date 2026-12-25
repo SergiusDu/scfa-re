@@ -10,6 +10,9 @@ on:
       - "cmake/settings/tools.cmake"
       - ".github/actions/**"
       - ".github/workflows/netmodel.yml"
+      - "cmake/launch/checks/netmodel.cmake"
+      - "cmake/launch/check-part.cmake"
+      - "cmake/launch/commands/check.cmake"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -31,18 +34,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/.github/actions/tools
-      - name: Toolchain
+      - id: tools
+        uses: $/.github/actions/tools
+      - env:
+          RUST: ${{ steps.tools.outputs.rust }}
         run: |
-          release=$(cmake "-DTOOL=ALL rust RELEASE" -P cmake/base/tools/tool-of.cmake)
-          rustup toolchain install "$release" --profile minimal
-          rustup default "$release"
-          cargo --version
-      - name: Tests
-        working-directory: tools/netmodel
-        run: cargo test --locked --release
-      - name: Build without warnings
-        working-directory: tools/netmodel
-        env:
-          RUSTFLAGS: -D warnings
-        run: cargo build --locked --release
+          rustup toolchain install "$RUST" --profile minimal
+          rustup default "$RUST"
+      - run: ./scfa check netmodel --job test

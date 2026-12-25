@@ -171,13 +171,15 @@ if(SCFA_ENABLE_TRACY)
   include(FetchContent)
   include(ScfaTools)
   scfa_library_of(_scfa_tracy tracy)
-  FetchContent_Declare(tracy URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256})
+  # A folder that is not there: FetchContent only brings the files, and they are added as those of each library are.
+  FetchContent_Declare(tracy URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256} SOURCE_SUBDIR only-fetched)
   # Tracy's own CMake builds the TracyClient target. A static client that only
   # collects while a profiler is connected.
   set(TRACY_ENABLE ON)
   set(TRACY_ON_DEMAND ON)
   set(TRACY_STATIC ON)
   FetchContent_MakeAvailable(tracy)
+  scfa_add_library_folder("${tracy_SOURCE_DIR}" "${tracy_BINARY_DIR}")
   # scfa_codegen's options, not a link to it: Tracy exports TracyClient, and an
   # export cannot reference scfa_codegen.
   target_compile_options(TracyClient PRIVATE $<TARGET_PROPERTY:scfa_codegen,INTERFACE_COMPILE_OPTIONS>)

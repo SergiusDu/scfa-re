@@ -23,7 +23,8 @@ cmake_path(GET ROOT PARENT_PATH ROOT)
 
 # What a file may call. Its own `if` or return() would leave something out without a word.
 set(INTERFACE scfa_check_needs scfa_check_setup scfa_check_configure scfa_check_build scfa_check_run scfa_check_step
-  scfa_check_command scfa_check_lint scfa_check_games scfa_check_only_on_github scfa_change_head scfa_changed_files scfa_lock scfa_unlock)
+  scfa_check_command scfa_check_lint scfa_check_games scfa_check_only_on_github scfa_check_run_on_github
+  scfa_check_job scfa_check_built_by scfa_check_only_asked scfa_change_head scfa_changed_files scfa_lock scfa_unlock)
 
 # ---- The texts ----
 # WORKFLOW_<name> and FILE_<name>, with their names in WORKFLOWS and FILES. Everything below reads only these variables,
@@ -33,6 +34,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${ROOT}/cmake/ScfaGitVariables.cmake")
 include("${ROOT}/cmake/launch/workflows.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/check-jobs.cmake")
 scfa_workflow_names(WORKFLOWS)
 foreach(name IN LISTS WORKFLOWS)
   scfa_read_workflow(text "${name}")
@@ -47,6 +49,8 @@ foreach(path IN LISTS paths)
   list(APPEND FILES "${name}")
 endforeach()
 file(READ "${ROOT}/cmake/launch/commands/check.cmake" CHECK)
+file(READ "${ROOT}/cmake/launch/check-part.cmake" part)
+string(APPEND CHECK "\n${part}")
 string(REGEX REPLACE "\n *#[^\n]*" "" CHECK "\n${CHECK}")
 file(READ "${ROOT}/cmake/launch/change.cmake" CHANGE)
 string(REGEX REPLACE "\n *#[^\n]*" "" CHANGE "\n${CHANGE}")
@@ -101,12 +105,12 @@ function(wrong text)
 endfunction()
 
 # ---- What a file runs and needs ----
-# In place of the functions in cmake/launch/commands/check.cmake, these only note the commands and the needs. A value
+# In place of the functions in cmake/launch/check-part.cmake, these only note the commands and the needs. A value
 # that is known when `check` runs stands as <value>.
 
 set(SCFA_ROOT "<value>")
 set(SCFA_CHANGE_BASE "<value>")
-foreach(name JOBS TEXT BUILD)
+foreach(name JOBS TEXT BUILD FOLDER)
   set(SCFA_CHECK_${name} "<${name}>")
 endforeach()
 
@@ -137,6 +141,8 @@ function(note_command line)
     list(APPEND uses ANDROID)
   elseif(line MATCHES " --preset (clang|windows)-")
     list(APPEND uses SYSTEM:windows)
+  elseif(line MATCHES " -DX64=<FOLDER> ") # it starts what the part built for this processor
+    list(APPEND uses SYSTEM:linux MACHINE:x64)
   elseif(line MATCHES " -P cmake/ScfaCheckPresets\\.cmake$") # the presets of this system
     list(APPEND uses TOOLCHAIN)
   endif()
@@ -196,6 +202,27 @@ function(scfa_check_games)
   set_property(GLOBAL PROPERTY WHOLE ON)
 endfunction()
 
+function(scfa_check_run_on_github reason)
+  scfa_check_run(${ARGN})
+endfunction()
+
+function(scfa_check_job job)
+  note(JOBS "${job}")
+  set_property(GLOBAL PROPERTY NEEDS "") # each job says its own
+endfunction()
+
+function(scfa_check_built_by job)
+  note(BUILT_BY "${job}")
+endfunction()
+
+function(scfa_check_only_asked reason)
+  get_property(jobs GLOBAL PROPERTY JOBS)
+  if(jobs)
+    list(GET jobs -1 jobs)
+  endif()
+  note(ASKED "${jobs}")
+endfunction()
+
 function(scfa_check_setup)
   note(WORDS "${ARGV}")
 endfunction()
@@ -247,7 +274,7 @@ endfunction()
 
 # Notes what the file <name> does.
 function(read_file name)
-  foreach(property LINES LACKS NEEDS WORDS WHOLE)
+  foreach(property LINES LACKS NEEDS WORDS WHOLE JOBS BUILT_BY ASKED)
     set_property(GLOBAL PROPERTY ${property} "")
   endforeach()
   cmake_language(EVAL CODE "${FILE_${name}}")
@@ -259,15 +286,6 @@ endfunction()
 function(plain out text)
   string(REGEX REPLACE "[\"']|\\\\\n *" "" text "${text}")
   set(${out} "${text}" PARENT_SCOPE)
-endfunction()
-
-# Sets <out> to ON when the workflow <name> runs `scfa check <name>`, so the very lines of its part. What it does besides
-# still has to stand in the part.
-function(runs_itself out name)
-  set(${out} OFF PARENT_SCOPE)
-  if("${WORKFLOW_${name}}" MATCHES "\n *- run: (sh )?[.]/scfa check ${name} *\n")
-    set(${out} ON PARENT_SCOPE)
-  endif()
 endfunction()
 
 # Sets <out> to the command <line> as both sides are compared: without what only sets the scene, and without what may
@@ -401,8 +419,9 @@ CONTRIBUTING.md, \"How to connect a check\", explains both.")
     return()
   endif()
 
+  is_for_pull_requests(ours "${WORKFLOW_${name}}")
   string(REGEX REPLACE "\n *#[^\n]*" "" code "\n${WORKFLOW_${name}}")
-  if(code MATCHES "([|][|] *(true|:|exit 0)( |\n|$)|continue-on-error: *true)")
+  if(ours AND code MATCHES "([|][|] *(true|:|exit 0)( |\n|$)|continue-on-error: *true)")
     wrong("The workflow ${name} hides a failure with `${CMAKE_MATCH_1}`: it is green when its command fails. Let it fail, \
 or say in a step of its own which failure is expected.")
   endif()
@@ -434,16 +453,25 @@ Add scfa_check_needs(${use}) before the command.")
 
   # Both ways: what `check` runs is in the workflow, and what the workflow runs is in `check`, with the same words.
   commands_of(theirs "${WORKFLOW_${name}}")
-  runs_itself(itself "${name}")
+  runs_itself(itself asked "${name}")
+  look_at_jobs("${name}" ${asked})
+  look_at_silent_jobs("${name}" "${ours}")
+  if(NOT ours) # `check` has only the jobs that somebody may want to repeat, and says "passed" without the others
+    return()
+  endif()
   if(itself)
-    list(APPEND WORDS "scfa check ${name}")
+    foreach(command scfa scfa.cmd)
+      if("${WORKFLOW_${name}}" MATCHES "[.]/${command} check ${name}[ \n]")
+        list(APPEND WORDS "${command} check ${name}")
+      endif()
+    endforeach()
     list(REMOVE_DUPLICATES WORDS)
   endif()
   set(ours "")
   foreach(line IN LISTS LINES)
     if(line MATCHES "^node .*([.]github/[^ ']+[.]js)") # GitHub runs it in a step of its own kind
       string(FIND "${WORKFLOW_${name}}" "${CMAKE_MATCH_1}" at)
-      if(at EQUAL -1)
+      if(at EQUAL -1 AND NOT itself)
         wrong("${file}: `${CMAKE_MATCH_1}` is not in the workflow ${name}. Run what the workflow runs now.")
       endif()
       comparable(line "${line}") # or in a step that runs a command
@@ -721,8 +749,17 @@ endfunction()
 
 # ---- The guards ----
 
-# What is wrong with the workflow that runs the command <pattern>, a guard, which each pull request has to start.
-function(look_at_guard what pattern)
+# What is wrong with the workflow that runs the job <job> of the part check-files, in which the command <pattern> stands: a
+# guard, which each pull request has to start.
+function(look_at_guard what job pattern)
+  read_file(check-files)
+  get_property(lines GLOBAL PROPERTY LINES)
+  list(FILTER lines INCLUDE REGEX "^${pattern}$")
+  if(NOT lines)
+    wrong("cmake/launch/checks/check-files.cmake no longer runs ${what}. CONTRIBUTING.md, \"How to connect a check\", says \
+how to change this on purpose.")
+  endif()
+  set(pattern "[.]/scfa check check-files --job ${job}")
   set(guard "")
   foreach(name IN LISTS WORKFLOWS)
     plain(text "${WORKFLOW_${name}}")
@@ -763,7 +800,7 @@ word. What a part needs belongs into its file.")
   endforeach()
   foreach(name IN LISTS INTERFACE)
     if(name MATCHES "^scfa_check_" AND NOT CHECK MATCHES "(function|macro)[(]${name}[ )]")
-      wrong("cmake/launch/commands/check.cmake has no function ${name}, which INTERFACE names.")
+      wrong("cmake/launch/check-part.cmake has no function ${name}, which INTERFACE names.")
     endif()
   endforeach()
 
@@ -773,10 +810,10 @@ cmake/launch/workflows.cmake does it, so that `check` and this check see the sam
   endif()
 
   # This file and tests/launch guard each other.
-  look_at_guard("this check" "cmake -P cmake/launch/check-files[.]cmake")
-  look_at_guard("the proof of this check" "cmake -DPROVE=ON -P cmake/launch/check-files[.]cmake")
-  look_at_guard("the tests of tests/launch"
-    "ctest --test-dir build/[a-z0-9-]+ --output-on-failure --no-tests=error( --?[jt][a-z]* [0-9]+)* -R \\^launch_")
+  look_at_guard("this check" files "cmake -P cmake/launch/check-files[.]cmake")
+  look_at_guard("the proof of this check" files "cmake -DPROVE=ON -P cmake/launch/check-files[.]cmake")
+  look_at_guard("the tests of tests/launch" rules
+    "ctest --test-dir <BUILD> --output-on-failure --no-tests=error --parallel <JOBS> -R \\^launch_")
   # A pull request that takes the workflow of these guards away starts none of them. Another one with the same tests has
   # to start for that file.
   get_property(guards GLOBAL PROPERTY GUARDS)
@@ -786,9 +823,15 @@ cmake/launch/workflows.cmake does it, so that `check` and this check see the sam
     foreach(name IN LISTS WORKFLOWS)
       plain(text "${WORKFLOW_${name}}")
       string(FIND "${text}" "- .github/workflows/${guard}.yml" at)
-      if(NOT name STREQUAL guard AND at GREATER -1
-          AND text MATCHES "run: ctest --test-dir build/[a-z0-9-]+ --output-on-failure --no-tests=error( --?[jt][a-z]* [0-9]+)*\n")
-        set(watched ON)
+      if(NOT name STREQUAL guard AND at GREATER -1 AND name IN_LIST FILES
+          AND text MATCHES "run: [.]/scfa check ${name} --job ")
+        read_file(${name})
+        get_property(lines GLOBAL PROPERTY LINES)
+        list(FILTER lines INCLUDE REGEX
+          "^ctest --test-dir <BUILD> --output-on-failure --no-tests=error --parallel <JOBS>( --[a-z]+ [0-9]+)?$") # and no -R, which would choose among them
+        if(lines)
+          set(watched ON)
+        endif()
       endif()
     endforeach()
     if(NOT watched)
@@ -880,8 +923,34 @@ function(prove_file name)
       expect("the file ${name} is gone" "${look}" "The workflow ${name} has no file")
     endblock()
   endif()
+  get_property(jobs GLOBAL PROPERTY JOBS)
+  if(jobs)
+    block()
+      string(APPEND FILE_${name} "\nscfa_check_job(forgotten)\n")
+      expect("${name} with a job that no workflow runs" "${look}" "no workflow runs its job forgotten")
+    endblock()
+    block()
+      string(APPEND WORKFLOW_${name} "\n      - run: ./scfa check ${name} --job nowhere\n")
+      expect("the workflow ${name} asks for a job that is not there" "${look}" "--job nowhere`, and" "has no such job")
+    endblock()
+    block()
+      string(APPEND FILE_${name} "\nscfa_check_built_by(nobody)\n")
+      expect("${name} takes the build of no job" "${look}" "the job nobody built, and has no such job")
+    endblock()
+    if(ours)
+      block()
+        string(APPEND FILE_${name} "\nscfa_check_job(hidden)\nscfa_check_only_asked(\"it is slow\")\n")
+        expect("${name} hides a job" "${look}" "leaves out its job hidden without a word")
+      endblock()
+    endif()
+    block()
+      list(GET jobs 0 job)
+      string(APPEND FILE_${name} "\nscfa_check_job(${job})\n")
+      expect("${name} with a job twice" "${look}" "two jobs of one name")
+    endblock()
+  endif()
   get_property(whole GLOBAL PROPERTY WHOLE)
-  if(NOT whole)
+  if(NOT whole AND ours)
     # Each command of the workflow with another word at its end, and one more: `check` no longer runs the same.
     commands_of(theirs "${WORKFLOW_${name}}")
     list(LENGTH theirs count)
@@ -907,7 +976,7 @@ function(prove_file name)
     endif()
     # Each call of the file taken away: the workflow's command is then without its own.
     string(REGEX MATCHALL "\nscfa_check_(run|step|build|configure|setup|only_on_github)[(][^)]*[)]" calls "\n${FILE_${name}}")
-    runs_itself(itself "${name}")
+    runs_itself(itself _ "${name}")
     foreach(call IN LISTS calls)
       if(call MATCHES "node -e" OR (itself AND NOT call MATCHES "scfa_check_only_on_github"))
         continue()
@@ -980,7 +1049,7 @@ get_property(guards GLOBAL PROPERTY GUARDS)
 list(REMOVE_DUPLICATES guards)
 foreach(name IN LISTS guards)
   set(text "${WORKFLOW_${name}}")
-  foreach(command "cmake -P cmake/launch/check-files.cmake" "cmake -DPROVE=ON -P" "ctest --test-dir")
+  foreach(command "./scfa check check-files --job files" "./scfa check check-files --job rules")
     string(FIND "${text}" "${command}" at)
     if(at EQUAL -1)
       continue()

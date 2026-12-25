@@ -461,6 +461,7 @@ namespace
   {
     KeepsRule("way-path");
     KeepsRule("way-folder");
+    KeepsRule("way-flag");
     KeepsRule("way-link");
     KeepsRule("way-empty");
     KeepsRule("way-find");
@@ -473,6 +474,11 @@ namespace
       "way-folder",
       {{Module("set(a \"${CMAKE_SOURCE_DIR}/src\")"), "CMAKE_SOURCE_DIR"},
        {Module("cmake_path(GET CMAKE_BINARY_DIR FILENAME a)"), "CMAKE_BINARY_DIR"}}
+    );
+    RefusedBy(
+      "way-flag",
+      {{Module("set(a \"$<BOOL:${APPLE}>\")"), "of a flag of CMake"},
+       {Module("list(APPEND a ${CMAKE_HOST_WIN32})"), "of a flag of CMake"}}
     );
     RefusedBy(
       "way-link",
@@ -840,6 +846,34 @@ namespace
     }
     KeepsRule("engine-whole", Said("linker ON"));
     RefusedBy("engine-whole", Said("linker OFF"));
+  }
+
+  TEST(
+    BuildRules,
+    AnAppThatNoPhoneCanStartIsRefused
+  )
+  {
+    KeepsRule("app-whole", Said("app whole"));
+    for (const char* const app : {"without a file", "for small pages", "without its start"}) {
+      SCOPED_TRACE(app);
+      RefusedBy("app-whole", Said(std::string("app ") + app));
+    }
+  }
+
+  TEST(
+    BuildRules,
+    WhatOneSystemAloneReadsIsReadOnEach
+  )
+  {
+    for (const char* const read : {"linux", "ndk"}) {
+      const std::string said = rules::Prints(
+        "-E chdir \"" + rules::kSource.generic_string() + "\" \"" SCFA_TEST_CMAKE "\" -DCASE=" + read +
+        " -P tests/launch/alone.cmake"
+      );
+      EXPECT_TRUE(said.contains("it went on") && !said.contains("CMake Error")) << read << ":\n" << said;
+      // Started elsewhere it would pass for nothing.
+      EXPECT_TRUE(read != std::string("ndk") || said.contains("unset variables of these files: ON")) << said;
+    }
   }
 
   TEST(

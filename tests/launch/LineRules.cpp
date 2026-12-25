@@ -103,6 +103,14 @@ namespace
     ) {
       return true;
     }
+    // _scfa_no_locks there: whether the disk of a lock has locks at all, which Windows says only of a file that
+    // somebody locks. The file has a name of its own and is gone behind the answer.
+    static const std::regex probe(
+      R"(^(execute_process COMMAND \S*cmake(\.exe)? -P \S*/cmake/ScfaLock\.cmake -- |file REMOVE_RECURSE )\S*/scfa-lock-[0-9a-f]{12}(\]| ))"
+    );
+    if (std::regex_search(deed, probe)) {
+      return true;
+    }
     static const std::regex questions(
       R"(^execute_process COMMAND (\S*cmake(\.exe)? -E env (\w+=\S* )+)?()"
       R"(\S*cmake(\.exe)? -E (echo|cat|sleep) )"
@@ -396,6 +404,11 @@ TEST(
   EXPECT_TRUE(Asks(run(R"("git","-c","core.quotePath=off","ls-files;--cached")")));
   EXPECT_TRUE(Asks(run(R"("git","rev-parse","HEAD")")));
   EXPECT_TRUE(Asks(run(R"("git","--exec-path")"))); // on Windows, before each command
+  EXPECT_TRUE(
+    Asks(run(R"("cmake.exe","-P","D:/a/cmake/ScfaLock.cmake","--","D:/a/tmp/locks/scfa-lock-1d64e2bb6493")"))
+  );
+  EXPECT_FALSE(Asks(run(R"("cmake.exe","-P","D:/a/cmake/ScfaLock.cmake","--","D:/a/tmp/locks/build")")));
+  EXPECT_FALSE(Asks("file REMOVE_RECURSE D:/a/tmp/locks/build]"));
   EXPECT_FALSE(Asks(run(R"("git","rev-parse","HEAD","OUTPUT_FILE","x")")));
   EXPECT_TRUE(Asks(run(R"("C:/Program Files/CMake/bin/cmake.exe","-E","echo","x")")));
   EXPECT_FALSE(Asks(run(R"("C:/Program Files/CMake/bin/cmake.exe","--build","x")")));

@@ -110,6 +110,10 @@ namespace rules
   )
   {
     static const std::regex folders("(^|[^A-Z_])CMAKE_(SOURCE|BINARY)_DIR($|[^A-Z_])");
+    // CMake sets each of these only where it holds: elsewhere there is no such variable.
+    static const std::regex flags(
+      R"(\$\{(ANDROID|APPLE|BSD|CYGWIN|IOS|LINUX|MINGW|MSVC|UNIX|WIN32|XCODE|CMAKE_CROSSCOMPILING|CMAKE_HOST_(APPLE|LINUX|UNIX|WIN32))\})"
+    );
     static const std::regex sources(R"(\*[^/]*\.(c|cc|cpp|cxx|h|hpp|inl|m|mm)$)");
     static const std::set<std::string> finds{"find_file", "find_library", "find_package", "find_path", "find_program"};
     static const std::set<std::string> links{"INTERFACE", "PRIVATE", "PUBLIC"};
@@ -139,6 +143,14 @@ namespace rules
             "folder",
             "CMAKE_SOURCE_DIR or CMAKE_BINARY_DIR in " + command.name + "(...)",
             "Write PROJECT_SOURCE_DIR or PROJECT_BINARY_DIR; before project() the current one"
+          );
+        }
+        if (!script && command.Has(flags)) { // a script can get one from who starts it
+          old(
+            "way-flag",
+            "flag",
+            "the value of a flag of CMake that only some systems have in " + command.name + "(...)",
+            "Ask with if(APPLE), or write a generator expression: $<PLATFORM_ID:Darwin>"
           );
         }
         if (command.name == "target_link_libraries" && !links.contains(command.At(1))) {
