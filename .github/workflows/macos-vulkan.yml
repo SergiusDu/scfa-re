@@ -2,8 +2,9 @@ name: Vulkan on macOS
 
 # The engine and SDL load the same Vulkan library, wherever the client is started
 # (https://github.com/Draiget/scfa-re/issues/838): only a Mac has the case, and no other workflow runs a test on one. The
-# program is the start of the window layer and the loader alone, so this takes minutes. A pull request's code runs here
-# with a read-only token and no secrets.
+# program is the start of the window layer and the loader alone, so this takes minutes. The simulation in its released form
+# comes after it, for one test: else only the nightly release would tell. A pull request's code runs here with a read-only
+# token and no secrets.
 on:
   pull_request:
     paths:
@@ -51,3 +52,5 @@ jobs:
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
       - run: ./scfa check macos-vulkan --job library
+      # On the same machine, as GitHub has few of them: the engine as it is released, and its memory shared with C++'s library.
+      - run: ./scfa check macos-vulkan --job released
