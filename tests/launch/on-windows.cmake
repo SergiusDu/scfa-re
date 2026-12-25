@@ -9,7 +9,7 @@
 #
 # It is for a machine of its own, not for a developer's: it starts and ends programs. on-each-system.cmake beside it types
 # the command itself, after `path`.
-cmake_minimum_required(VERSION 3.29) # an older one cannot hand on the exit status of the game
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
 get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 if(NOT CMAKE_HOST_WIN32)

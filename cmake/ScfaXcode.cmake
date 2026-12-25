@@ -12,7 +12,6 @@
 #
 # Which one is active stays as it is: that is a setting of the whole computer, and needs an administrator.
 
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
 
 # Sets <out> to the version of the Apple clang in the developer folder <folder>, and with "" to that of the active one.
 function(_scfa_apple_clang out folder)

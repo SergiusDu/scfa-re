@@ -12,7 +12,7 @@
 #     the next terminal reads and that nothing is left after `--remove` shows only where somebody types it.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CommandRules.cpp asks for the workflow and its systems.
 #   To change it: a new shell or system gets lines of its own; none goes.
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
 get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 if(NOT "$ENV{GITHUB_ACTIONS}" STREQUAL "true")

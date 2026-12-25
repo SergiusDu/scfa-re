@@ -34,9 +34,7 @@
 # with a faf/ CMake build; src/CMakeLists.txt compiles it into static libraries
 # (see docs/graphics/SCFA_SFD_COMPATIBILITY.md).
 
-if(CMAKE_SCRIPT_MODE_FILE)
-  cmake_minimum_required(VERSION 3.25)  # standalone (cmake -P): no project policies yet
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaLegacyNames.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGitVariables.cmake")

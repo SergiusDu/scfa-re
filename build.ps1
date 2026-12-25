@@ -119,7 +119,7 @@ function Find-CMake {
       return $exe
     }
   }
-  throw "cmake not found: put CMake 3.25+ and Ninja on PATH, or install Visual Studio 2022 with 'C++ CMake tools for Windows'."
+  throw "cmake not found: winget install --exact --id Kitware.CMake, and Ninja-build.Ninja. cmake/settings/tools.cmake names the oldest that will do."
 }
 
 function Invoke-CMake([string[]]$cmakeArgs) {

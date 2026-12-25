@@ -8,7 +8,7 @@ Who has a newer compiler, build tool or SDK than the project was refused, or had
 
 ## How
 
-1. The minimum is `FLOOR` in [`tools.cmake`](../../cmake/settings/tools.cmake). Only CMake's own stands a second time, in `cmake_minimum_required`, which no file can be read before; a test compares the two. `FLOOR` is the oldest version that has **really built** the game, never a guess.
+1. The minimum is `FLOOR` in [`tools.cmake`](../../cmake/settings/tools.cmake). Only CMake's own stands a second time, in `cmake_minimum_required`, which no file can be read before; a test compares the two. `FLOOR` is the oldest version that has **really built** the game, never a guess. CMake's is its release, so that no file asks [which CMake runs](../development/build/README.md#what-it-is-for).
 2. Something that nobody brings himself has `NOFLOOR` with the reason: what `scfa` fetches by its digest, or a computer of GitHub.
 3. Code asks `scfa_at_least`, or `scfa_too_old` to say it before a build. The message has the version found, the minimum and the line that installs it.
 4. To raise it: what the older one lacks stands beside the row. To lower it: a build with that version, tests included.

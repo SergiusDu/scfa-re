@@ -6,7 +6,7 @@ second historical checkout. Both switch values run the same compiled code.
 
 ## Build and run
 
-Requirements: CMake 3.25+, Python 3, a C++20 compiler, and this repository's
+Requirements: CMake from `FLOOR` of [`tools.cmake`](../../../cmake/settings/tools.cmake) on, Python 3, a C++20 compiler, and this repository's
 GoogleTest dependency. On a fresh checkout, prepare only
 the two needed dependencies with the existing repository helper. `scfa-re`
 does not build this project, because it is configured without the engine:

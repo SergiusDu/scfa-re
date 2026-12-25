@@ -1,6 +1,7 @@
 name: Versions of the tools
 description: >-
-  What cmake/settings/tools.cmake names, for the steps after this one. On a Mac it also chooses the newest Xcode that has the clang of that file.
+  What cmake/settings/tools.cmake names, for the steps after this one, and its CMake on PATH, where GitHub's machine has an
+  older one. On a Mac it also chooses the newest Xcode that has the clang of that file.
   docs/development/TOOLCHAINS.md
 inputs:
   commit:
@@ -34,6 +35,15 @@ outputs:
 runs:
   using: composite
   steps:
+    - shell: bash
+      env:
+        COMMIT: ${{ inputs.commit }}
+      run: |- # zizmor: ignore[github-env] # a folder that the script made
+        folder=$(bash "$GITHUB_ACTION_PATH/get-cmake.sh" "$RUNNER_TEMP/cmake" "$COMMIT")
+        if [ -n "$folder" ]; then
+          if command -v cygpath > /dev/null; then folder=$(cygpath -w "$folder"); fi
+          echo "$folder" >> "$GITHUB_PATH"
+        fi
     - id: read
       shell: bash
       env:

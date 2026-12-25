@@ -14,7 +14,6 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 include_guard(GLOBAL)
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
 
 # Sets <out> to that silence, in seconds. Only tests/launch/programs.cmake has a function of its own with less.
 function(scfa_silence out)

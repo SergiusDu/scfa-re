@@ -300,18 +300,6 @@ TEST(
   }
 }
 
-// ctest before 3.29 reads no names from a file, so it gets them as a pattern.
-TEST(
-  PartRules,
-  AnOlderCtestGetsTheSameTests
-)
-{
-  EXPECT_EQ(
-    rules::Prints("\"-DWORK=" + Work("pattern") + "\" " + Script("pattern.cmake")),
-    "^(lua|net\\+core)$ -V\n^(lua|net\\+core|a\\.b)$\nlua a.b \n"
-  );
-}
-
 // ctest's own --rerun-failed passes over the parts and over -R, and runs every test when none failed.
 TEST(
   PartRules,

@@ -11,12 +11,21 @@
 # builds and copies the result into the FAF run folders. Visual Studio 2022
 # (Open Folder) and VS Code (CMake Tools) use the same presets.
 
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/least.cmake" NO_POLICY_SCOPE)
+cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
+# GUARDED(sim-parity): each static library stands in a link line as often as before.
+#   Why: from this policy on CMake names a library once, which is another command for headless and the game; another command
+#     asks for recorded games on every pair of system and processor.
+#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#what-changed-for-the-simulation
+#   Guard: the row of this file in https://github.com/Draiget/scfa-re/blob/master/cmake/settings/exceptions.cmake
+#   To change it: compare the link lines of the release presets, play those games, then delete this line and its row.
+cmake_diagnostic(PUSH)
+cmake_diagnostic(SET CMD_DEPRECATED IGNORE)
+cmake_policy(SET CMP0156 OLD)
+cmake_diagnostic(POP)
 # CMake 4.5 advises against commands for a whole folder, such as add_compile_options, and our presets take a warning for
 # an error. The options of a build are for every target on purpose (cmake/settings), and the dependencies use them too.
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
-  cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
-endif()
+cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaStrict.cmake")
 scfa_strict()

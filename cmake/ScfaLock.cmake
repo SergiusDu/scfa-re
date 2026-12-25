@@ -2,7 +2,6 @@
 # that has it ends, however it ends.
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
 if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE) # as the program that _scfa_no_locks starts
   file(LOCK "${CMAKE_ARGV4}" GUARD PROCESS RESULT_VARIABLE failed)
   if(failed)
@@ -70,15 +69,7 @@ function(scfa_lock_closed why file)
     set(${why} "${text}" PARENT_SCOPE)
     return()
   endif()
-  if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
-    set(closed 1)
-    if(IS_WRITABLE "${place}")
-      set(closed 0)
-    endif()
-  else()
-    execute_process(COMMAND test -w "${place}" RESULT_VARIABLE closed ERROR_QUIET)
-  endif()
-  if(closed EQUAL 1)
+  if(NOT IS_WRITABLE "${place}")
     set(${why} "another user, who owns ${place}, as after a command with sudo. To repair that: \
 sudo chown -R \"$(id -un)\" '${place}'" PARENT_SCOPE)
   endif()

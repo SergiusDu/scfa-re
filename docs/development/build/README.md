@@ -208,7 +208,7 @@ Example, a test of the pathfinder, from the first line to green:
 
 1. `tests/sim.cmake`, the file of its part: `scfa_test(path_finder SOURCES PathFinderTests.cpp ENGINE simulation BREAKS
    "units walk through walls")`.
-2. `scfa test dev -R path_finder` builds what this test needs, and nothing else, and runs it.
+2. `scfa test dev`, asked for this test alone, builds what this test needs, and nothing else, and runs it.
 3. Without `BREAKS` it stops with `mark-missing: path_finder says not what breaks when it fails`, the line, and this page.
 
 ## Decisions

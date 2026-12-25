@@ -56,7 +56,7 @@
 #   Guard: tests/launch/CommandRules.cpp fails when a part is missing. Nothing else lists the commands or the systems.
 #   To change it: docs/rules/one-command-does-each-task.md
 
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
 
 get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")

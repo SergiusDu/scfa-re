@@ -17,7 +17,7 @@
 #   To change it: a new form of the operators in src/scfa/core/utils/Global.cpp needs SCFA_KEPT_FOR_LIBRARIES there, and
 #     nothing here. On the other systems C++'s library is inside the program, where the linker sees each call.
 
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
 # Sets <out> to the forms of operator new and delete that <file>, an object or a program, shows to others.
 function(_scfa_memory_functions out file)

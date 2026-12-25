@@ -11,7 +11,6 @@
 #   the rest  CMake and Ninja of their own releases, as Ubuntu's are older; Python 3, binutils and make (FFmpeg's
 #             build) are Ubuntu's
 
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
 
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")

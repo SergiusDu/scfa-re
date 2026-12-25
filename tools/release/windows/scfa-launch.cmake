@@ -13,16 +13,13 @@
 # init files of its own, in %LocalAppData%\scfa-re\init: they fix those two folders and run FAF's for all else. FAF's
 # files and the game data change together, also when the game installs an update and starts again: a copy would be old.
 # The exit status is the program's.
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/ScfaDelete.cmake")
 
 function(fail)
   list(JOIN ARGN "\n  " text)
   message("${text}")
-  if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
-    cmake_language(EXIT 1)
-  endif()
-  message(FATAL_ERROR "exit status 1")
+  cmake_language(EXIT 1)
 endfunction()
 
 # Sets <out> to the string that <name> has in <text>, a Lua file of FAF's client. It ends at the quote it began with.
@@ -192,7 +189,7 @@ if(own_window)
 endif()
 cmake_language(EVAL CODE "execute_process(COMMAND ${command} RESULT_VARIABLE status)")
 if(NOT status EQUAL 0)
-  if(status MATCHES "^-?[0-9]+$" AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
+  if(status MATCHES "^-?[0-9]+$")
     cmake_language(EXIT "${status}")
   endif()
   message(FATAL_ERROR "The game ended with: ${status}")

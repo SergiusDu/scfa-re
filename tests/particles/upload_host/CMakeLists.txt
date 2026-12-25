@@ -1,4 +1,5 @@
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 project(ParticleUploadHostTests LANGUAGES CXX)
 
 # Standalone on purpose: configure the host fixture without the engine/graphics SDKs.

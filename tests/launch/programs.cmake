@@ -2,7 +2,7 @@
 # its command line has more than 32,767 characters. Files are made up too, and exist only in memory. Prints what the
 # functions made of the answers; writes no file.
 # ProgramTests.cpp runs it: cmake -DCASE=<name of a case below> -P programs.cmake
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 include("${SCFA_ROOT}/cmake/ScfaCache.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
@@ -1335,7 +1335,6 @@ elseif(CASE STREQUAL "scripts") # what `test dev scripts` says for changed files
 elseif(CASE STREQUAL "options") # what configure gets for the game, for the tests and for a release
   include("${SCFA_ROOT}/cmake/launch/steps.cmake")
   set(SCFA_HOST macos-arm64)
-  set(CMAKE_VERSION 4.4.0)
   function(scfa_machine_settings out)
     set(${out} -DOF_PLAY=mine PARENT_SCOPE)
   endfunction()

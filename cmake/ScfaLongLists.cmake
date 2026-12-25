@@ -11,7 +11,6 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 include_guard(GLOBAL)
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
 
 # Sets <out> to what a part may take. The rest of the line is for the program and its other arguments.
 function(_scfa_part_length out)

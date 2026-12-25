@@ -49,11 +49,7 @@ function(scfa_exit status)
   if(NOT status MATCHES "^[0-9]+$")
     set(status 1)
   endif()
-  if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
-    cmake_language(EXIT "${status}")
-  elseif(NOT status EQUAL 0)
-    message(FATAL_ERROR "exit status ${status}")
-  endif()
+  cmake_language(EXIT "${status}")
 endfunction()
 
 # Refuses the arguments of <command>: says <text> and where its arguments are explained.
@@ -605,16 +601,12 @@ function(scfa_space_in_path out)
 endfunction()
 
 # Adds to the list <out> what stops a configure at an option -D<NAME>=<VALUE> of <...> that no file reads, such as a
-# misspelt one, which else changes nothing and only gets a warning. No preset of version 6 can say this, and no CMake
-# before 4.4.
+# misspelt one, which else changes nothing and only gets a warning. No preset of version 6 can say this.
 #
 # CMake names such an option only when its value is new to the folder, and a configure that was refused has kept it: the
 # same command given again would pass. So it forgets each before it reads them again. The compiler and its toolchain stay:
 # a change of them asks for another folder.
 function(scfa_refuse_unread out)
-  if(CMAKE_VERSION VERSION_LESS 4.4)
-    return()
-  endif()
   set(all "${${out}}" -Werror=unused-cli)
   foreach(argument IN LISTS ARGN)
     if(argument MATCHES "^-D([^:=]+)")
@@ -906,30 +898,6 @@ function(scfa_build_tests command profile failure)
   set(${failure} "${_failure}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the pattern that finds the tests named in <file>, one in a line, and no other: for a ctest before 3.29,
-# which does not read names from a file. Without a name it finds none. ctest takes one -R, so one among the options <...>
-# chooses from the names here; <rest> is set to the options without it.
-function(scfa_names_pattern out rest file)
-  file(STRINGS "${file}" names)
-  set(options "")
-  set(chooses OFF)
-  foreach(option IN LISTS ARGN)
-    if(chooses)
-      scfa_unpack(pattern "${option}")
-      list(FILTER names INCLUDE REGEX "${pattern}")
-      set(chooses OFF)
-    elseif(option MATCHES "^(-R|--tests-regex)$")
-      set(chooses ON)
-    else()
-      list(APPEND options "${option}")
-    endif()
-  endforeach()
-  set(${rest} "${options}" PARENT_SCOPE)
-  list(TRANSFORM names REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1")
-  list(JOIN names "|" names)
-  set(${out} "^(${names})$" PARENT_SCOPE)
-endfunction()
-
 # Sets <out> to the ctest that runs the tests of <profile>, of the parts in SCFA_TEST_PARTS_ASKED alone when it names
 # some, with the other arguments behind it.
 function(scfa_test_command out profile)
@@ -945,11 +913,8 @@ function(scfa_test_command out profile)
     scfa_build_folder("${profile}" folder)
     scfa_only_failed(file "${file}" "${folder}")
   endif()
-  if(file AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
+  if(file)
     list(APPEND tests --tests-from-file "${file}")
-  elseif(file)
-    scfa_names_pattern(pattern options "${file}" ${options})
-    list(APPEND tests -R "${pattern}")
   endif()
   set(${out} ${tests} ${options} PARENT_SCOPE)
 endfunction()

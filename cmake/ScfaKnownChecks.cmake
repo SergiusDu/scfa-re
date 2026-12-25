@@ -18,8 +18,8 @@
 #   those of a configuration file of Clang.
 # So this is for macOS only, where the system's headers and libraries are in an SDK that has a version.
 #
-# Without a cache, without CMAKE_OSX_SYSROOT, which the toolchain file sets, with a CMake before 3.26, which writes no
-# such log, or when the log looks different, every check runs.
+# Without a cache, without CMAKE_OSX_SYSROOT, which the toolchain file sets, or when the log looks different, every check
+# runs.
 # Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/SharedCacheRules.cpp
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/641
@@ -45,7 +45,7 @@ endfunction()
 # Sets <out> to the entry for the checks in <folder> with this compiler and these settings, "" when none may be kept.
 function(_scfa_checks_entry out folder)
   set(${out} "" PARENT_SCOPE)
-  if(NOT CMAKE_OSX_SYSROOT OR CMAKE_VERSION VERSION_LESS 3.26)
+  if(NOT CMAKE_OSX_SYSROOT)
     return()
   endif()
   if(NOT IS_DIRECTORY "${CMAKE_OSX_SYSROOT}")

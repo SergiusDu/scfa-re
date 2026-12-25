@@ -3,7 +3,7 @@
 # system has, because a package differs for each system and version.
 #
 #   cmake -DWORK=<a folder to write in> -P tests/launch/old-python.cmake
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
 
 get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 set(SCFA_COMMAND scfa)

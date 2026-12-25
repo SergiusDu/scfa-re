@@ -8,7 +8,7 @@
 #                                                                          RELEASE as <system>-<name>=<value>
 #   cmake "-DPACKAGES=ninja numpy" -DREQUIREMENTS=<file> -P cmake/ScfaTools.cmake    for pip, with this system's digests
 
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
 # Sets <names> to the rows of <text>, a tools.cmake, as "<SYSTEM> <name>", and <out>_<SYSTEM>_<name>_<KEY> to each value.
 #

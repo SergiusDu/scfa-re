@@ -58,15 +58,21 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 tools="$HOME/Library/Caches/scfa-re/build-tools"
 export PATH="$tools/bin:$PATH"
-if ! command -v cmake >/dev/null || ! command -v ninja >/dev/null; then
+if ! command -v ninja >/dev/null; then
   if command -v brew >/dev/null; then
-    echo "Installing CMake and Ninja with Homebrew"
-    brew install cmake ninja
+    echo "Installing Ninja with Homebrew"
+    brew install ninja
   else
-    echo "Installing CMake and Ninja into $tools"
+    echo "Installing Ninja into $tools"
     /usr/bin/python3 -m venv "$tools"
-    "$tools/bin/pip" install --quiet --upgrade pip cmake ninja
+    "$tools/bin/pip" install --quiet --upgrade pip ninja
   fi
+fi
+# The CMake of this computer when it is new enough, else the one that the project is released with.
+cmake_bin=$(bash "$(dirname "$0")/../../../.github/actions/tools/get-cmake.sh" "$tools/cmake")
+if [ -n "$cmake_bin" ]; then
+  mkdir -p "$tools/bin"
+  for program in cmake ctest cpack; do ln -sf "$cmake_bin/$program" "$tools/bin/$program"; done
 fi
 cmake --version | head -n 1
 echo "ninja $(ninja --version)"

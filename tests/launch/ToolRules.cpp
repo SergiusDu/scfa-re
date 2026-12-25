@@ -439,20 +439,6 @@ namespace
     for (const auto& [number, line] : Lines(texts.at(docker))) {
       compare(docker, number, line);
     }
-
-    const std::string floor = ValueOf(tools, "ALL cmake", "FLOOR");
-    for (const Command& row : CommandsOf(texts, R"((CMakeLists\.txt|cmake/.*\.cmake))")) {
-      const bool names = row.name == "cmake_minimum_required" || (row.name == "cmake_policy" && row.At(0) == "VERSION");
-      if (names && row.At(1) != floor) {
-        breaches.push_back(
-          {row.file,
-           row.line,
-           row.name + " with " + row.At(1),
-           "the parts of one build accept different releases of CMake, or follow different policies",
-           "Write " + floor + ", the FLOOR of ALL cmake in " + kTools}
-        );
-      }
-    }
     return breaches;
   }
 
@@ -744,7 +730,6 @@ namespace
     plant("tools/linux/Dockerfile", ValueOf(tools, "LINUX image"), "ubuntu:30.04");
     plant(".github/workflows/game-hosting.yml", ValueOf(tools, "ALL redis"), "redis:99");
     ExpectFoundAtTheEnd(CopiesThatDiffer, kReplays, "        default: \"3999\"", "3999");
-    ExpectFoundAtTheEnd(CopiesThatDiffer, "CMakeLists.txt", "cmake_minimum_required(VERSION 5.0)", "5.0");
   }
 
   TEST(
