@@ -1,0 +1,141 @@
+# The steps of .github/actions/compiled around the restore of the entry. Which object fits is decided by
+# SCFA_COMPILER_CACHE and SCFA_LINKER_CACHE alone (cmake/ScfaCompilerCache.cmake, cmake/ScfaLinkCache.cmake), here as on
+# a developer's computer. tmp/compiled.cmake turns them on: the configure of the job takes it with -C.
+#
+#   PART=<part> SAVES=<true|false> [ENTRY=<key>] cmake -DWHEN=<before|taken|after> -P compiled.cmake
+
+cmake_minimum_required(VERSION 3.25)
+set(root "${CMAKE_CURRENT_LIST_DIR}/../../..")
+include("${root}/cmake/ScfaTools.cmake")
+set(part "$ENV{PART}")
+set(folder "${CMAKE_CURRENT_SOURCE_DIR}/tmp/compiled")
+set(options "${folder}.cmake") # not in the entry
+
+# How large the rest of the entry is, what the linker keeps and what is built once (cmake/ScfaBuildOnce.cmake), and in
+# <folder>/objects/begun.txt how large it was when it began.
+set(begun "${folder}/objects/begun.txt")
+set(rest "${folder}/shared/built/thinlto-*" "${folder}/shared/built/dxc-*" "${folder}/shared/built/ui-textures-*")
+function(size_of_rest out)
+  file(GLOB folders ${rest})
+  list(TRANSFORM folders APPEND "/*")
+  file(GLOB_RECURSE files ${folders})
+  set(bytes 0)
+  foreach(file IN LISTS files)
+    file(SIZE "${file}" size)
+    math(EXPR bytes "${bytes} + ${size}")
+  endforeach()
+  math(EXPR bytes "${bytes} / 1048576")
+  set(${out} ${bytes} PARENT_SCOPE)
+endfunction()
+
+# Below, ccache is told its size and empties its counters. It must be the one of this job, never that of a developer.
+if(NOT WHEN STREQUAL "before" AND NOT "$ENV{CCACHE_DIR}" STREQUAL "${folder}/objects")
+  message(FATAL_ERROR "CCACHE_DIR is \"$ENV{CCACHE_DIR}\" and not ${folder}/objects, as the step before sets it")
+endif()
+
+if(WHEN STREQUAL "before")
+  if(part MATCHES "^android-")
+    scfa_tool_of(compiler ANDROID ndk RELEASE)
+  elseif(part MATCHES "^(linux|macos|windows)-")
+    string(TOUPPER "${CMAKE_MATCH_1}" system)
+    scfa_tool_of(compiler ${system} llvm RELEASE)
+  else()
+    message(FATAL_ERROR "part: \"${part}\" begins with no system")
+  endif()
+  file(APPEND "$ENV{GITHUB_OUTPUT}" "compiler=${compiler}\n"
+    "version=${compiler}-$ENV{GITHUB_RUN_ID}-$ENV{GITHUB_RUN_ATTEMPT}\n")
+  file(APPEND "$ENV{GITHUB_ENV}" "CCACHE_DIR=${folder}/objects\n"
+    "COMPILED_VERSION=${compiler}-$ENV{GITHUB_RUN_ID}-$ENV{GITHUB_RUN_ATTEMPT}\n")
+  # The ccache of cmake/settings/tools.cmake, on each system the same way.
+  execute_process(COMMAND "${CMAKE_COMMAND}" -DTOOLS=ccache "-DFOLDER=$ENV{RUNNER_TEMP}/build-tools"
+    "-DPATHS=$ENV{GITHUB_PATH}" "-DVARIABLES=$ENV{GITHUB_ENV}" -P "${root}/cmake/ScfaJobTools.cmake"
+    COMMAND_ERROR_IS_FATAL ANY)
+  return()
+endif()
+
+if(WHEN STREQUAL "taken")
+  if("$ENV{ENTRY}" STREQUAL "" AND NOT "$ENV{SAVES}" STREQUAL "true")
+    # To look for each object and to keep it costs time, and here nothing comes of it.
+    message(NOTICE "::notice title=Compiled code (${part})::master has kept none for this compiler, so all is compiled")
+    file(WRITE "${options}" "# Nothing to take\n")
+    file(APPEND "$ENV{GITHUB_ENV}" "COMPILED=OFF\n")
+    return()
+  endif()
+  file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../stores.txt" row REGEX "^compiled-${part}- \\| [0-9]+ \\|")
+  if(NOT row MATCHES "\\| ([0-9]+) \\|")
+    message(FATAL_ERROR "compiled-${part}- has no row in .github/actions/stores.txt")
+  endif()
+  set(megabytes ${CMAKE_MATCH_1})
+  # Nobody can tell which of these files a build has used. So on master they begin anew, before the build, when a
+  # fifth of them can be old ones.
+  if("$ENV{SAVES}" STREQUAL "true" AND EXISTS "${begun}")
+    file(READ "${begun}" first)
+    size_of_rest(now)
+    math(EXPR most "${first} * 5 / 4")
+    if(now GREATER most)
+      message(NOTICE "The linker's cache and what is built once begin anew: grown from ${first} to ${now} MB")
+      file(GLOB old ${rest})
+      file(REMOVE_RECURSE ${old})
+      file(REMOVE "${begun}")
+    endif()
+  endif()
+  find_program(ccache ccache REQUIRED NO_CACHE)
+  file(MAKE_DIRECTORY "${folder}/objects" "${folder}/shared")
+  # Not compressed: GitHub's action packs the whole entry, and so finds what the objects have in common. The entry of the
+  # Linux client went from 108 to 81 MB, that of Android's simulation from 366 to 331. The objects take up to seven times
+  # their entry here, and the limit leaves room.
+  math(EXPR most "${megabytes} * 8")
+  execute_process(COMMAND "${ccache}" --set-config compression=false COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND "${ccache}" --max-size=${most}M COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND "${ccache}" --zero-stats COMMAND_ERROR_IS_FATAL ANY)
+  string(TIMESTAMP now "%s" UTC)
+  file(APPEND "$ENV{GITHUB_ENV}" "COMPILED=ON\n" "COMPILED_SINCE=${now}\n")
+  # SCFA_CACHE_DIR names the folder of the rest. As an option of this build it reaches no test.
+  file(WRITE "${options}" "set(SCFA_COMPILER_CACHE ON CACHE BOOL \"\" FORCE)
+set(SCFA_LINKER_CACHE ON CACHE BOOL \"\" FORCE)
+set(SCFA_CACHE_DIR [[${folder}/shared]] CACHE PATH \"\" FORCE)\n")
+  message(NOTICE "Compiled code (${part}): from $ENV{ENTRY}")
+  return()
+endif()
+
+if(NOT WHEN STREQUAL "after")
+  message(FATAL_ERROR "WHEN: \"${WHEN}\" is none of before, taken and after")
+endif()
+if(NOT "$ENV{COMPILED}" STREQUAL "ON")
+  return()
+endif()
+find_program(ccache ccache REQUIRED NO_CACHE)
+execute_process(COMMAND "${ccache}" --print-stats OUTPUT_VARIABLE statistics COMMAND_ERROR_IS_FATAL ANY)
+foreach(name IN ITEMS direct_cache_hit preprocessed_cache_hit cache_miss cleanups_performed)
+  if(NOT statistics MATCHES "(^|\n)${name}\t([0-9]+)")
+    message(FATAL_ERROR "ccache --print-stats does not say ${name}")
+  endif()
+  set(${name} "${CMAKE_MATCH_2}")
+endforeach()
+math(EXPR hits "${direct_cache_hit} + ${preprocessed_cache_hit}")
+math(EXPR all "${hits} + ${cache_miss}")
+if(all EQUAL 0)
+  message(NOTICE "::warning title=Compiled code (${part})::The build asked ccache for nothing. The configure says why")
+  return()
+endif()
+if(cleanups_performed GREATER 0)
+  message(NOTICE "::warning title=Compiled code (${part})::The objects of one build do not fit into the row of \
+.github/actions/stores.txt, so the next build compiles what was thrown out")
+endif()
+math(EXPR share "100 * ${hits} / ${all}")
+# What this build did not use belongs to sources that are gone: a hit renews the time that this goes by.
+string(TIMESTAMP now "%s" UTC)
+math(EXPR age "${now} - $ENV{COMPILED_SINCE} + 1")
+execute_process(COMMAND "${ccache}" --evict-older-than ${age}s OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${ccache}" --print-stats OUTPUT_VARIABLE statistics COMMAND_ERROR_IS_FATAL ANY)
+string(REGEX MATCH "cache_size_kibibyte\t([0-9]+)" size "${statistics}")
+math(EXPR size "${CMAKE_MATCH_1} / 1024")
+size_of_rest(others)
+if(NOT EXISTS "${begun}")
+  file(WRITE "${begun}" ${others})
+endif()
+message(NOTICE "::notice title=Compiled code (${part})::${share} % of ${all} objects came from the cache, \
+${cache_miss} were compiled. This build's objects take ${size} MB, the rest ${others} MB")
+if("$ENV{SAVES}" STREQUAL "true" AND cache_miss GREATER 0)
+  file(APPEND "$ENV{GITHUB_OUTPUT}" "save=true\n" "version=$ENV{COMPILED_VERSION}\n")
+endif()

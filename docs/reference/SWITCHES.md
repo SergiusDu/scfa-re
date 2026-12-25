@@ -1121,7 +1121,7 @@ Compiled code is shared too, by ccache in a folder of its own: [Compiler cache](
 | Step | Files in the build folder | Made again when one of these changes |
 |---|---|---|
 | FFmpeg, the movie decoder (macOS) | `deps/ffmpeg/result/` | its sources, its options, the compiler, the SDK, macOS |
-| DXC, the shader compiler (macOS) | `deps/dxc/result/` | the same of DXC, and the version of CMake or of Apple's Python |
+| DXC, the shader compiler (macOS, Android) | `deps/dxc/result/` | the same of DXC, and the version of CMake or of Apple's Python; for Android the NDK and `cmake/toolchains` |
 | Interface textures | `ui-textures/result/` | the design and its tools, the system, the version of Chrome, Python, Pillow or NumPy |
 
 - **After an edit by hand in `dependencies/`, or a new Chrome,** delete the step's `result/`: the next build looks at everything in the table again. Otherwise it looks only after a change of the step's call, of the pinned version of a dependency or of a file of the design, because reading all sources at every build would cost seconds each time.

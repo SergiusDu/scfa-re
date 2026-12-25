@@ -1,0 +1,12 @@
+name: Delete the compiled code that a newer entry replaced
+description: >-
+  Keeps the newest entry of each kind that .github/actions/compiled made on master, and never makes a run fail. Goes
+  into a job of its own behind the one that saves, with `actions: write` and a checkout.
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/tools
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: cmake -P "$GITHUB_ACTION_PATH/tidy.cmake"
