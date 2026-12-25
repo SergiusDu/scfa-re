@@ -831,6 +831,73 @@ namespace
          "(docs/reference/SWITCHES.md, \"A file that is saved during a compile\").";
   }
 
+  /**
+   * The definitions in <commands>, a compile_commands.json, that hold the path of <build> and stand in the commands of
+   * more than two files of a target: a line "<target> <definition>" for each.
+   */
+  std::string SharedNamesOfTheBuildFolder(
+    std::istream& commands,
+    const std::string& build
+  )
+  {
+    std::map<std::string, int> files;
+    for (std::string line; std::getline(commands, line);) {
+      const std::size_t folder = line.find("CMakeFiles/");
+      const std::size_t end = line.find(".dir/", folder == std::string::npos ? 0 : folder);
+      if (!line.contains("\"command\": ") || folder == std::string::npos || end == std::string::npos) {
+        continue;
+      }
+      const std::string target = line.substr(folder + 11, end - folder - 11);
+      for (std::size_t at = line.find(" -D"); at != std::string::npos; at = line.find(" -D", at + 3)) {
+        const std::string one = line.substr(at + 3, line.find(" -", at + 3) - at - 3);
+        if (one.contains("=") && one.contains(build)) {
+          ++files[target + " " + one.substr(0, one.find('='))];
+        }
+      }
+    }
+    std::string shared;
+    for (const auto& [name, count] : files) {
+      if (count > 2) {
+        shared += name + "\n";
+      }
+    }
+    return shared;
+  }
+
+  // Each job of the workflows builds in a folder of its own. With its path in their commands, some 60 files of the
+  // tests were compiled again in each run of the job for the quick tests, whatever lay in the cache.
+  TEST(
+    CompilerCacheRules,
+    OnlyTheFileThatAsksNamesTheBuildFolder
+  )
+  {
+    std::ifstream commands(std::string(SCFA_TEST_BUILD) + "/compile_commands.json");
+    ASSERT_TRUE(commands);
+    EXPECT_EQ(SharedNamesOfTheBuildFolder(commands, SCFA_TEST_BUILD), "")
+      << "Give the definition to the file that uses it: scfa_test_file in cmake/base/marks/test.cmake, or "
+         "set_property(SOURCE ...).";
+  }
+
+  TEST(
+    CompilerCacheRules,
+    OnlyTheFileThatAsksNamesTheBuildFolder_FindsAnother
+  )
+  {
+    const auto said = [](const int files, const std::string& definition) {
+      std::string all;
+      for (int i = 0; i < files; ++i) {
+        all += R"(  "command": "clang++ -DNDEBUG )" + definition + " -Isrc -o CMakeFiles/one_tests.dir/" +
+          std::to_string(i) + ".cpp.o -c x.cpp\",\n";
+      }
+      std::istringstream commands(all);
+      return SharedNamesOfTheBuildFolder(commands, "/b/job");
+    };
+    EXPECT_EQ(said(3, R"(-DWHERE=\\\"/b/job/x\\\")"), "one_tests WHERE\n");
+    EXPECT_EQ(said(2, R"(-DWHERE=\\\"/b/job/x\\\")"), "");
+    EXPECT_EQ(said(3, R"(-DWHERE=\\\"/b/other/x\\\")"), "");
+    EXPECT_EQ(said(3, "-I/b/job/x"), "");
+  }
+
   /** The command that compiles <source> in this build, from the compiler on, without the object and the source last. */
   std::string CompileCommand(
     const std::string& source

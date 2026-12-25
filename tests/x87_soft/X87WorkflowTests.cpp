@@ -37,8 +37,6 @@ namespace
 {
   const fs::path kSource = SCFA_SOURCE_DIR;
   constexpr std::string_view kWorkflow = ".github/workflows/x87-reference.yml";
-  /// The workflow that builds and runs all tests, these too.
-  constexpr std::string_view kAllTestsWorkflow = ".github/workflows/linux-client.yml";
 
   std::string Read(
     const fs::path& path
@@ -397,19 +395,17 @@ namespace
     }
   }
 
-  /// A change that takes the workflow's own file out of its list does not start it, so the workflow of all tests must
-  /// start on that file, and this must run there: in every build.
+  /// A change that takes the workflow's own file out of its list does not start it. This runs all the same: it needs no
+  /// engine, and the job of those tests, `rules` in check-files.yml, runs for each pull request, whatever it changes.
   TEST(
     X87Workflow,
     AChangeOfItsOwnFileIsChecked
   )
   {
-    for (const std::string_view file : {kWorkflow, kAllTestsWorkflow}) {
-      const Node on = Triggers(file);
-      for (const std::string event : {"push", "pull_request"}) {
-        EXPECT_EQ(std::ranges::count(on[event]["paths"].Values(), kWorkflow), 1)
-          << "add to " << file << ", " << event << ": " << kWorkflow;
-      }
+    const Node on = Triggers(kWorkflow);
+    for (const std::string event : {"push", "pull_request"}) {
+      EXPECT_EQ(std::ranges::count(on[event]["paths"].Values(), kWorkflow), 1)
+        << "add to " << event << ": " << kWorkflow;
     }
   }
 

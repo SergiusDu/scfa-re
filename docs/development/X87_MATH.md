@@ -509,7 +509,7 @@ Each is a fixed sample of 67,108,864 inputs unless stated, the same on every mac
 
 **No comparison without a change.** The build job also builds `scfa_x87_soft_digest` from the base: a pull request's target branch, or master before the push. If the two programs and the two `digests.txt` are equal byte for byte, as after a comment or a rename, no machine compares. If anything fails there, or a person started the workflow, all parts run.
 
-**A change of the workflow itself.** One that takes the workflow's own file out of `paths` does not start it. So [`linux-client.yml`](https://github.com/Draiget/scfa-re/blob/master/.github/workflows/linux-client.yml), which runs all tests, starts on that file too, and `scfa_x87_workflow_tests` holds the entry in both lists.
+**A change of the workflow itself.** One that takes the workflow's own file out of `paths` does not start it. So `scfa_x87_workflow_tests`, which holds the entry, runs for each pull request, whatever it changes: in [`check-files.yml`](https://github.com/Draiget/scfa-re/blob/master/.github/workflows/check-files.yml), which has no list of paths.
 
 **Large changes.** GitHub compares `paths` with the first 3,000 changed files only ([documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore)). After a larger change, start the workflow by hand on a branch of this repository: `gh workflow run x87-reference.yml --ref <branch>`.
 

@@ -710,6 +710,7 @@ namespace
           "add_test: NAME;walls;COMMAND;scfa_walls_tests;BUILD_DEPENDS;prog\n",
           "add_dependencies: scfa_walls_tests;prog\n",
           "SCFA_BREAKS;units walk through walls\n",
+          "set_tests_properties: walls;PROPERTIES;COST;1000\n",
           "run: a;b  c d\n",
           "ask: yes 0\n",
           "ask: 1\n",
@@ -938,6 +939,22 @@ namespace
     }
     KeepsRule("engine-whole", Said("linker ON"));
     RefusedBy("engine-whole", Said("linker OFF"));
+  }
+
+  // The tests that need no engine run in a job of their own, which would wait for all of it if one of them took it.
+  TEST(
+    BuildRules,
+    ATestGetsItsJobByWhatItsProgramTakes
+  )
+  {
+    const std::string said = Said("programs with an engine");
+    KeepsRule("engine-known", said);
+    EXPECT_TRUE(said.contains("add_dependencies: scfa_quick_tests;plain_tests\n")) << said;
+    EXPECT_FALSE(said.contains("Engine: plain\n")) << said;
+    for (const char* const name : {"direct", "whole", "hidden", "far", "near", "debug", "waits"}) {
+      EXPECT_TRUE(said.contains(std::string("Engine: ") + name + "\n")) << name << "\n" << said;
+    }
+    RefusedBy("engine-known", Said("programs with no engine"));
   }
 
   TEST(

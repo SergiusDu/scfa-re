@@ -28,7 +28,7 @@ namespace
       "scfa_check_run(cmake -DPROVE=ON -P cmake/launch/check-files.cmake)"}},
     {kRules,
      {"scfa_check_run(ctest --test-dir \"${SCFA_CHECK_BUILD}\" --output-on-failure --no-tests=error"
-      " --parallel \"${SCFA_CHECK_JOBS}\" -R \"^launch_\")"}},
+      " --parallel \"${SCFA_CHECK_JOBS}\" --timeout 1000000000 -LE \"^Engine$\")"}},
   };
   constexpr const char* kOnPurpose =
     "CONTRIBUTING.md, \"How to connect a check\", says how to change this rule on purpose";
@@ -94,9 +94,7 @@ namespace
       if (!std::regex_search(text, std::regex(R"(\n  pull_request: *\n+(  )?[a-z])"))) {
         breaches.push_back({file, 1, "not each pull request starts it", why, kOnPurpose});
       }
-      static const std::regex off(
-        R"(\n *(?:- )?(if: [^\n]*|continue-on-error: [^\n]*|paths-ignore:|branches[a-z-]*:))"
-      );
+      static const std::regex off(R"(\n *(?:- )?(if: [^\n]*|continue-on-error: [^\n]*|(?:paths|branches)-ignore:))");
       for (std::sregex_iterator it(text.begin(), text.end(), off), end; it != end; ++it) {
         if ((*it)[1].str() != "if: github.repository == 'Draiget/scfa-re'") {
           breaches.push_back({file, 1, "`" + (*it)[1].str() + "` can switch it off", why, kOnPurpose});
@@ -414,7 +412,7 @@ namespace
     expect(kPart, "--no-tests=error --parallel ", "--no-tests=error --parallels ", "ctest refuses its words");
     expect(kPart, "--output-on-failure", "--output-of-failure", "ctest refuses its words");
     expect(kPart, " --no-tests=error", "", "ctest without --no-tests=error");
-    expect(kPart, "\"^launch_\"", "\"^(launch_\"", "ctest refuses its words");
+    expect(kPart, "\"^Engine$\"", "\"^(Engine$\"", "ctest refuses its words");
     const Texts gone = Planted(Checkout(), "tests/launch/CMakeLists.txt", "add_test(NAME compiler_cache ", "message(");
     ExpectFound(
       TestCommandsThatDoNotStart,

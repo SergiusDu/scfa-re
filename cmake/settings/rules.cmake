@@ -86,6 +86,8 @@ scfa_rule(engine-order BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#te
   REASON "a test with another order of static objects tries another engine than the one that plays")
 scfa_rule(engine-whole BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#tests-and-the-engine"
   REASON "an object that nothing names is left out of the program, and what it registers is missing without a word")
+scfa_rule(engine-known BORDER engine HOME run PAGE "MARKS_AND_RECORD.md#tests"
+  REASON "the job for the tests without the engine would compile all of it, and what fails there is seen only after that")
 scfa_rule(plan-old BORDER all HOME run PAGE "README.md#phases"
   REASON "Ninja builds by an old plan without a word, and what comes out is not what the files say")
 scfa_rule(script-place BORDER all HOME run PAGE "CHECKS.md#old-ways"

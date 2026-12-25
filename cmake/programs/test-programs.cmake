@@ -53,17 +53,27 @@ function(_scfa_add_test_watch)
   set_tests_properties(test_watch PROPERTIES LABELS "Platform")
 endfunction()
 
+# Makes the target <name>, which builds the programs <...>.
+function(_scfa_group_tests name)
+  add_custom_target(${name})
+  if(ARGN)
+    add_dependencies(${name} ${ARGN})
+  endif()
+  set_target_properties(${name} PROPERTIES FOLDER "Tests")
+endfunction()
+
 # Makes scfa_tests_<part> of <targets> for each part of cmake/settings/parts.cmake that has some, and writes the file
 # tests-by-part.txt with a line "<part> <target>" for each, by which `scfa test <how> <part>` chooses.
 # The programs with the label Existing: `cmake --build <folder> --target existing_tests`, as CONTRIBUTING.md has it.
 function(_scfa_add_existing_tests)
-  add_custom_target(existing_tests)
+  set(existing "")
   foreach(target IN LISTS ARGN)
     get_target_property(folder ${target} FOLDER)
     if(folder STREQUAL "Tests/Existing")
-      add_dependencies(existing_tests ${target})
+      list(APPEND existing ${target})
     endif()
   endforeach()
+  _scfa_group_tests(existing_tests ${existing})
 endfunction()
 
 function(_scfa_add_tests_by_part)
@@ -98,15 +108,93 @@ function(_scfa_add_tests_by_part)
   endif()
   foreach(part IN LISTS SCFA_PARTS)
     if(of_${part})
-      add_custom_target(scfa_tests_${part})
-      add_dependencies(scfa_tests_${part} ${of_${part}} scfa_test_watch) # ctest is started by it
+      _scfa_group_tests(scfa_tests_${part} ${of_${part}} scfa_test_watch) # ctest is started by it
       if(TARGET scfa_stackdump) # it reads the stacks for it on Windows
         add_dependencies(scfa_tests_${part} scfa_stackdump)
       endif()
-      set_target_properties(scfa_tests_${part} PROPERTIES FOLDER "Tests")
     endif()
   endforeach()
   file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/tests-by-part.txt" CONTENT "${lines}" @ONLY)
+endfunction()
+
+# What the look below asks CMake and tells it. tests/launch/marks.cmake answers instead.
+function(_scfa_links_of out target)
+  set(all "")
+  foreach(property IN ITEMS LINK_LIBRARIES INTERFACE_LINK_LIBRARIES MANUALLY_ADDED_DEPENDENCIES)
+    get_target_property(links ${target} ${property})
+    list(APPEND all "${links}")
+  endforeach()
+  set(${out} "${all}" PARENT_SCOPE)
+endfunction()
+
+function(_scfa_is_target out name)
+  set(is OFF)
+  if(TARGET "${name}")
+    set(is ON)
+  endif()
+  set(${out} ${is} PARENT_SCOPE)
+endfunction()
+
+function(_scfa_label_engine name folder)
+  set_property(TEST "${name}" DIRECTORY "${folder}" APPEND PROPERTY LABELS Engine)
+endfunction()
+
+# Sets <out> to whether building <target> takes the whole engine: it, or something that it links or waits for, however far
+# away, is one of the engine's object libraries (scfa_engine_archive).
+# Guard: BuildRules.ATestGetsItsJobByWhatItsProgramTakes in tests/launch/BuildRules.cpp
+function(_scfa_takes_engine out target)
+  get_property(engines GLOBAL PROPERTY SCFA_ENGINES)
+  set(seen ${target})
+  set(open ${target})
+  set(takes OFF)
+  while(open)
+    list(POP_FRONT open each)
+    if(each IN_LIST engines)
+      set(takes ON)
+      break()
+    endif()
+    _scfa_links_of(links ${each})
+    # The names inside $<LINK_ONLY:...> and $<$<CONFIG:...>:...> count too: such a program waits for them as well.
+    string(REPLACE "::" "@@" links "${links}")
+    string(REGEX MATCHALL "[A-Za-z0-9_@.+-]+" names "${links}")
+    list(TRANSFORM names REPLACE "@@" "::")
+    foreach(name IN LISTS names)
+      _scfa_is_target(is "${name}")
+      if(is AND NOT name IN_LIST seen)
+        list(APPEND seen "${name}")
+        list(APPEND open "${name}")
+      endif()
+    endforeach()
+  endwhile()
+  set(${out} ${takes} PARENT_SCOPE)
+endfunction()
+
+# Gives each test whose program takes the engine the label Engine, and builds the programs of the others by one target,
+# scfa_quick_tests. They need a few files each, so a job of their own tells of them long before the engine is compiled:
+# `ctest -LE "^Engine$"` there and `ctest -L "^Engine$"` after the long build are all tests, each once.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#tests
+function(_scfa_part_quick_tests)
+  get_property(engines GLOBAL PROPERTY SCFA_ENGINES)
+  if(NOT engines)
+    scfa_fault(engine-known FOUND "no library is known as the engine's, so each test would count as one without it"
+      NEEDED "scfa_engine_archive before the tests" NEXT "Call it for the engine's object library (cmake/engine/archive.cmake)")
+  endif()
+  set(quick "")
+  foreach(target IN LISTS ARGN)
+    _scfa_takes_engine(takes ${target})
+    if(NOT takes)
+      list(APPEND quick ${target})
+    endif()
+  endforeach()
+  _scfa_group_tests(scfa_quick_tests ${quick})
+  get_property(starts GLOBAL PROPERTY SCFA_TESTS_START)
+  while(starts)
+    list(POP_FRONT starts name program folder)
+    _scfa_takes_engine(takes ${program})
+    if(takes)
+      _scfa_label_engine("${name}" "${folder}")
+    endif()
+  endwhile()
 endfunction()
 
 # A test program that has no case, or whose --gtest_filter names none, fails: else a case that got another name, or whose
@@ -132,9 +220,8 @@ function(scfa_add_tests_target directory)
   list(REMOVE_DUPLICATES targets)
   # Target dependencies, not DEPENDS: the same build order, and the list stays readable as the target's
   # MANUALLY_ADDED_DEPENDENCIES (cmake/programs/legacy-targets.cmake links the old program names from it).
-  add_custom_target(scfa_tests)
-  add_dependencies(scfa_tests ${targets})
-  set_target_properties(scfa_tests PROPERTIES FOLDER "Tests")
+  _scfa_group_tests(scfa_tests ${targets})
+  _scfa_part_quick_tests(${targets})
   _scfa_add_tests_by_part(${targets})
   _scfa_add_existing_tests(${targets})
   list(LENGTH targets count)

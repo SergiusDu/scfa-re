@@ -9,6 +9,9 @@ name: Check files
 # whose file is missing there never says anything (https://github.com/Draiget/scfa-re/issues/825). The two jobs guard each
 # other: each fails when the other no longer runs for each pull request.
 on:
+  # The tests of the job `rules` run nowhere else, so what is on master is tried here too.
+  push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -33,7 +36,8 @@ jobs:
           more: node
       - run: ./scfa check check-files --job files
 
-  # Their program alone, in the container of the Linux client: some of them ask the compiler and the shell of a build.
+  # Each test that needs no engine, in the container of the Linux client: it tells of a fault within minutes, and the
+  # Linux client only after its build.
   rules:
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
@@ -46,7 +50,7 @@ jobs:
           persist-credentials: false
       - run: |-
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          bash tools/linux/toolchain.sh
+          bash tools/linux/toolchain.sh --client
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
@@ -57,6 +61,8 @@ jobs:
         with:
           part: linux-x64-test
       - run: ./scfa check check-files --job rules
+        env:
+          SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
       - uses: $/.github/actions/compiled
         with:
           part: linux-x64-test

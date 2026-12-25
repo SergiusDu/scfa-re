@@ -37,6 +37,4 @@ add_custom_command(TARGET scfa_math_dump POST_BUILD
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   COMMENT "Checking the engine's math against retail (tests/math_dump/golden.txt, retail_values.txt)"
   VERBATIM)
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/marks/test-parts.cmake")
-scfa_add_test_in_parts(math_dump 8 "$<TARGET_FILE:scfa_math_dump>" --check "${_scfa_math_dump_golden}"
-  --values "${_scfa_math_dump_values}")
+scfa_add_test_in_parts(math_dump 8 scfa_math_dump --check "${_scfa_math_dump_golden}" --values "${_scfa_math_dump_values}")
