@@ -135,7 +135,7 @@ scfa_test(lua LABEL Lua ENGINE simulation
     tests/lua/LuaCampaignBriefingTests.cpp tests/lua/LuaCampaignTests.cpp tests/lua/LuaCoopHostTests.cpp
     tests/lua/LuaAiTargetTests.cpp tests/lua/LuaLanguageOptionTests.cpp tests/lua/LuaRegistryTests.cpp
     tests/lua/LuaRestrictionsTests.cpp tests/lua/LuaGcThreadsTests.cpp tests/lua/LuaLauncherBugReportTests.cpp
-    tests/lua/LuaLobbyHandicapTests.cpp
+    tests/lua/LuaLobbyHandicapTests.cpp tests/lua/LuaLobbySpectatorDelayTests.cpp
   ARGUMENTS --gtest_filter=-LuaGcThreads.*
   DEFINES "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
     "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
