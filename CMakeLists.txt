@@ -122,6 +122,7 @@ if(_scfa_posix)
   scfa_x87_codegen_guards()
 
   # ---- What the tests find in this build ----
+  include(cmake/assets/lua-archive.cmake) # a build without the client tests it too
   scfa_add_test_options()
   scfa_engine_for_tests(none scfa_test_options)
   scfa_engine_for_tests(simulation scfa_sim_whole)

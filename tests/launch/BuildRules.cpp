@@ -667,6 +667,7 @@ namespace
           "-E;compare_files;/build/out.txt;/build/out.txt;DEPENDS;in.txt;COMMENT;Copying the text;WORKING_DIRECTORY;",
           "add_custom_command: TARGET;prog;POST_BUILD;COMMAND;sign;it;COMMENT;Signing the program;WORKING_DIRECTORY;",
           "add_test: NAME;walls;COMMAND;scfa_walls_tests;BUILD_DEPENDS;prog\n",
+          "add_dependencies: scfa_walls_tests;prog\n",
           "SCFA_BREAKS;units walk through walls\n",
           "run: a;b  c d\n",
           "ask: yes 0\n",

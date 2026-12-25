@@ -6,8 +6,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE
 # Calls the functions of the marks as CASE says, and prints what they would make: cmake -DCASE=<name> -P marks.cmake. For
 # the tests BuildRules.* in BuildRules.cpp beside it. It writes nothing: what makes something is replaced by a print.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#marks
-foreach(command IN ITEMS add_executable add_library add_custom_target add_test set_target_properties set_tests_properties
-    target_include_directories target_link_libraries target_link_options target_compile_definitions define_property)
+foreach(command IN ITEMS add_dependencies add_executable add_library add_custom_target add_test set_target_properties
+    set_tests_properties target_include_directories target_link_libraries target_link_options target_compile_definitions
+    define_property)
   cmake_language(EVAL CODE "function(${command})\n  message(\"${command}: \${ARGV}\")\nendfunction()")
 endforeach()
 function(add_custom_command)

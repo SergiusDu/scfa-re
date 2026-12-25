@@ -54,13 +54,11 @@ scfa_test(vulkan_pipeline_cache PROGRAM scfa_vulkan_cache_tests LABEL Vulkan ENG
 
 scfa_test(vulkan_pipeline_cache_schedule PROGRAM scfa_vulkan_cache_schedule_tests LABEL Vulkan ENGINE none
   BREAKS "the shader cache is not kept, or written so often that the game stutters"
-  SOURCES tests/vulkan/PipelineCacheScheduleTests.cpp
-  ONLY client)
+  SOURCES tests/vulkan/PipelineCacheScheduleTests.cpp)
 
 scfa_test(vulkan_surface_lifecycle LABEL Vulkan ENGINE none
   BREAKS "an app that comes back from the background draws on a window that is gone"
-  SOURCES tests/vulkan/SurfaceLifecycleTests.cpp
-  ONLY client)
+  SOURCES tests/vulkan/SurfaceLifecycleTests.cpp)
 
 scfa_test(vulkan_library LABEL Vulkan ENGINE none
   BREAKS "the window and the renderer load two different Vulkan libraries, and the game crashes at its start"
