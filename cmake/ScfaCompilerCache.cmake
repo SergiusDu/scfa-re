@@ -73,8 +73,10 @@ foreach(_scfa_program IN LISTS CMAKE_C_COMPILER CMAKE_CXX_COMPILER)
   list(TRANSFORM _scfa_found REPLACE "^Configuration file: " "")
   list(APPEND _scfa_compiler_files ${_scfa_found})
 endforeach()
-if(EXISTS "${CMAKE_OSX_SYSROOT}/SDKSettings.json")
-  list(APPEND _scfa_compiler_files "${CMAKE_OSX_SYSROOT}/SDKSettings.json")
+if(CMAKE_OSX_SYSROOT)
+  if(EXISTS "${CMAKE_OSX_SYSROOT}/SDKSettings.json")
+    list(APPEND _scfa_compiler_files "${CMAKE_OSX_SYSROOT}/SDKSettings.json")
+  endif()
 endif()
 # These files count as the compiler does. ccache compares only that an option like -ffile-prefix-map is there, and not
 # what it says, which is in this one. And no object outlives a mistake in them.
