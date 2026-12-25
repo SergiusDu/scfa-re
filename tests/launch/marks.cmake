@@ -35,7 +35,8 @@ if(CASE STREQUAL "right")
   scfa_step(copy DOES "Copying the text" BECAUSE "the program reads it when it starts" IN in.txt OUT out.txt
     COMMAND copy "a;b" "" out.txt COMMAND second)
   scfa_step(after DOES "Signing the program" BECAUSE "the system starts no other" AFTER prog COMMAND sign it)
-  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ALONE "it ends its own process" NEEDS prog)
+  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ALONE "it ends its own process" FIRST "it sleeps"
+    NEEDS prog)
   scfa_run(WHY "prints words for the test" COMMAND "${cmake}" -E echo "a;b" "" "c d" OUTPUT_VARIABLE said)
   message("run: ${said}")
   scfa_ask(answer WHY "whether two files are equal" ENDS 0 1 COMMAND "${cmake}" -E echo yes)

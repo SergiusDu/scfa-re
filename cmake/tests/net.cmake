@@ -53,6 +53,7 @@ scfa_test(netlink LABEL Existing ENGINE none MAIN own
   SOURCES tests/netlink/NetlinkTests.cpp tests/netlink/RelayPairingTests.cpp tests/netlink/GameCountersTests.cpp
     tests/netlink/RelayPairingProbe.c
   LIBRARIES scfa_netlink
+  FIRST "connections that begin, break and come back, more than a minute in all"
   ONLY netlink)
 
 scfa_test(effect_op_encoder LABEL Headless ENGINE none
@@ -125,12 +126,15 @@ scfa_test(online LABEL Online ENGINE none
     src/moho/app/KeptReplays.cpp tests/online/ResumableDownloadTests.cpp tests/online/SteamLinkTests.cpp
     tests/online/PhoneShareTests.cpp tests/online/QrCodeTests.cpp src/moho/app/SharedMods.cpp
   LIBRARIES scfa_online scfa_update scfa_mbedtls scfa_zlib scfa_zstd
-  DEFINES "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
-    "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\""
   NEEDS scfa_fake_steamclient scfa_fake_steamoverlay
+  FIRST "answers and silences of the network, more than a minute in all"
   ONLY online
   ON others SOURCES tests/online/TlsThreadingTests.cpp BECAUSE
     "the library for safe links runs on threads there, and WinHTTP does it on Windows")
+
+scfa_test_file(online FILE tests/online/SteamLinkTests.cpp
+  DEFINES "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
+    "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\"")
 
 scfa_test(server_speed_watch PROGRAM scfa_server_tests LABEL Net ENGINE none
   BREAKS "a game server on Linux overlooks that it is too slow, or leaves its firewall rules behind"

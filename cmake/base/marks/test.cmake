@@ -11,12 +11,14 @@ include_guard(GLOBAL)
 #     [DEFINES <name>=<value>...] [LINK_OPTIONS <option>...] [NEEDS <target or file>...] [BESIDE <file>...]
 #     [ARGUMENTS <word>...] [ENVIRONMENT <name>=<operation>:<value>...]
 #     [EACH_BUILD "<what it checks>"] [ALONE "<why it needs a process of its own>"]
+#     [FIRST "<what it waits for so long>"]
 #     [ONLY <word>... [BECAUSE "<why>"]] [ON <word>... <any of the words above> [BECAUSE "<why>"]]...)
 #
 # Paths begin in the checkout. The program is scfa_<name>_tests, or PROGRAM. ENGINE none compiles SOURCES with the
 # engine's options and links nothing of it. What each engine is, scfa_engine_for_tests says for the build. MAIN own: the
 # program has a `main` of its own, else GoogleTest's. NEEDS is built before it, BESIDE is copied next to it. EACH_BUILD
-# is for the few that every build makes and runs.
+# is for the few that every build makes and runs. FIRST starts a test before the others: one that lasts long and starts last
+# keeps the whole run waiting.
 #
 # <word> is a system (windows, linux, macos, android; others for all but windows) or a part of the build that
 # scfa_build_has names. A row with ONLY is there on any of its systems, when the build has all of its parts. ON adds its
@@ -26,12 +28,16 @@ include_guard(GLOBAL)
 #
 # One more test of the program of a row. It fails when its words choose none: cmake/programs/test-programs.cmake.
 #
-#   scfa_test_file(<name of the row> FILE <file> INCLUDES <folder>...)       one file of it reads folders of its own
+#   scfa_test_file(<name of the row> FILE <file> [INCLUDES <folder>...] [DEFINES <name>=<value>...])
+#                                                                            one file of it has these of its own
 #   scfa_test_module(<target> FOR "<what it stands for>" SOURCES <file>...)  a library that a test loads
 #   scfa_test_script(<name> PYTHON <file> BREAKS "<...>" [LABEL <label>])    a script, where there is a Python
 #   scfa_first_test(<name> BREAKS "<...>" BEFORE <folder>... COMMAND <program> <arg>...)
 #
 # One that every test of these folders needs: when it fails, none of them runs, also when only one was asked for.
+#
+# A path of the build folder belongs into scfa_test_file, not into DEFINES of the row: it is part of the command of each
+# file that gets it, and no build in another folder can take such an object from the compiler cache.
 include("${CMAKE_CURRENT_LIST_DIR}/target.cmake")
 define_property(TEST PROPERTY SCFA_BREAKS BRIEF_DOCS "What breaks when the test fails")
 define_property(TEST PROPERTY SCFA_ALONE BRIEF_DOCS "Why the test has a program of its own")
@@ -116,7 +122,7 @@ function(_scfa_run_with_each_build program comment)
 endfunction()
 
 function(scfa_test name)
-  set(one PROGRAM MAIN ENGINE BREAKS LABEL EACH_BUILD ALONE BECAUSE)
+  set(one PROGRAM MAIN ENGINE BREAKS LABEL EACH_BUILD ALONE FIRST BECAUSE)
   set(many SOURCES LIBRARIES INCLUDES DEFINES NEEDS BESIDE ARGUMENTS ENVIRONMENT LINK_OPTIONS ONLY)
   # ---- The words of the row, and behind each ON those for some systems ----
   set(last 0)
@@ -222,6 +228,9 @@ function(scfa_test name)
   if(DEFINED it_ALONE)
     set_tests_properties(${name} PROPERTIES SCFA_ALONE "${it_ALONE}")
   endif()
+  if(DEFINED it_FIRST)
+    set_tests_properties(${name} PROPERTIES COST 1000) # the parts of tests/launch, long too, have 100
+  endif()
 endfunction()
 
 # Gives the test <name> its marks.
@@ -261,7 +270,7 @@ function(scfa_test_again name)
 endfunction()
 
 function(scfa_test_file name)
-  cmake_parse_arguments(PARSE_ARGV 1 it "" "FILE" "INCLUDES")
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "FILE" "INCLUDES;DEFINES")
   _scfa_program_of_test(program "${name}")
   if(program STREQUAL "")
     return()
@@ -269,6 +278,7 @@ function(scfa_test_file name)
   _scfa_in_checkout(file "${it_FILE}")
   _scfa_in_checkout(includes ${it_INCLUDES})
   set_property(SOURCE "${file}" TARGET_DIRECTORY ${program} APPEND PROPERTY INCLUDE_DIRECTORIES ${includes})
+  set_property(SOURCE "${file}" TARGET_DIRECTORY ${program} APPEND PROPERTY COMPILE_DEFINITIONS ${it_DEFINES})
 endfunction()
 
 function(scfa_test_module name)

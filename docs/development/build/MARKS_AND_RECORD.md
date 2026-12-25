@@ -77,6 +77,7 @@ flowchart LR
 | It cannot run somewhere | `ONLY <system or part>`, and `BECAUSE` for a system: whoever adds a system sees whether the reason holds there too |
 | It differs somewhere | `ON <system or part>` adds sources, libraries or another engine to the row |
 | One program, several tests | `scfa_test_again` with the words for that run; a run that chooses no case fails |
+| It lasts long | `FIRST "<what it waits for>"` starts it before the others, else all wait for it at the end |
 | Which job runs it? | It follows from what its program links or waits for, at any distance. With the engine it gets the label `Engine`. An `add_test` beside the rows says its program with `scfa_test_starts` |
 
 **Fails loudly:** a row without what breaks, a system without a reason, a word or part that nobody knows, an engine that the

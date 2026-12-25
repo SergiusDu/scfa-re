@@ -54,7 +54,10 @@ target_compile_features(scfa_launch_tests PRIVATE cxx_std_23)
 
 # Every file here reads the checkout, so none of them has an object that another checkout could use.
 target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
-  "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"" "SCFA_TEST_BUILD=\"${PROJECT_BINARY_DIR}\"")
+  "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"")
+# Each job of the workflows has a build folder of its own. Only the files that ask it are compiled again for another one.
+set_property(SOURCE CheckRules.cpp CompilerCacheRules.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+  "SCFA_TEST_BUILD=\"${PROJECT_BINARY_DIR}\"")
 
 # The list with which CompilerCacheRules.cpp compiles a few sources as the cache does, also in a build without it.
 if(NOT SCFA_PLATFORM_WINDOWS)
@@ -65,7 +68,7 @@ if(NOT SCFA_PLATFORM_WINDOWS)
   endif()
   scfa_write_compile_files("${PROJECT_BINARY_DIR}/CMakeFiles/ScfaCompileFilesOfTests.json" "${_scfa_profile}"
     "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}")
-  target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_TEST_PROFILE=\"${_scfa_profile}\""
+  set_property(SOURCE CompilerCacheRules.cpp APPEND PROPERTY COMPILE_DEFINITIONS "SCFA_TEST_PROFILE=\"${_scfa_profile}\""
     "SCFA_TEST_COMPILE_FILES=\"${PROJECT_BINARY_DIR}/CMakeFiles/ScfaCompileFilesOfTests.json\"")
 endif()
 
