@@ -183,6 +183,7 @@ Each command and each cache, for each system and processor that the engine is bu
 | compiler cache of `profile` | no: a recorded profile names each source by its whole path there ([why](../../cmake/options/pgo-names.cmake)) | yes | yes | - | - | - |
 | linker cache | yes | yes | yes | - | - | - |
 | downloads | yes | yes | yes | yes | yes | yes |
+| program of the rules | yes | yes | yes | yes | yes | yes |
 | interface pictures | yes | yes | yes | yes | yes | yes |
 | recorded profile | yes | yes | yes | - | - | - |
 | saved points | yes | yes | yes | - | - | - |

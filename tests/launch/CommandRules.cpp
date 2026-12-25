@@ -1684,6 +1684,7 @@ namespace
       has["compiler cache of `profile`"].push_back(builds("RECORD"));
       has["linker cache"].push_back(there ? yes(cached.contains(presets.Value(preset, "SCFA_MODE"))) : "-");
       has["downloads"].push_back("yes"); // scfa_download has no other way
+      has["program of the rules"].push_back("yes"); // each configure asks it, whatever it builds for
       systems.insert(pair.system);
     }
 
@@ -1716,6 +1717,7 @@ namespace
       {"cmake/cache/downloads.cmake", "downloads"},
       {"cmake/cache/known-checks.cmake", "configure checks"},
       {"cmake/cache/link-cache.cmake", "linker cache"},
+      {"cmake/cache/once/rules-program.cmake", "program of the rules"},
       {"cmake/launch/profiles.cmake", "recorded profile"},
       {"cmake/launch/stretch.cmake", "saved points"}
     };
