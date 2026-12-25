@@ -6,7 +6,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 
 | Home | It sees | Cannot see | When |
 |---|---|---|---|
-| **CMake** | unset variables, old commands, options of a whole folder; unused arguments, by the presets; all of them errors | what is never run | each configure |
+| **CMake** | unset variables, old commands, options of a whole folder; unused arguments, asked for by presets and by `scfa`; all of them end the configure | what is never run | each configure |
 | **targets** (phase 5) | targets, their marks and links | finished commands | each configure |
 | **gate** (phase 7) | finished commands of compiler, archiver, linker | what tests do | a plan that changed |
 | **text** | every file, for all systems at once | what a variable holds | in the gate, when a file of the build changed; the first job of a pull request |
@@ -25,6 +25,9 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `engine` | other commands for the simulation than `master` has, without a row | run | one option of one source |
 | `programs`, `launch` | a package that lacks a file of its row, or has another; symbols of another program; a release without one of its packages | run | each |
 | `launch` | jobs that together need more memory than there is | run | a large link beside a build inside a step |
+| `launch` | a job that may read a secret, sign, publish or write a store, with a checkout or a file that a pull request made | text, run | each |
+| `base/tools`, `deps` | a program for the target where one for this computer belongs, and the other way round; a step inside whose input changed | gate, run | each |
+| `tests` | a test that runs from a plan that is not valid | run | a failed configure with the old program still there |
 | `deps`, `cache` | something fetched without a digest, or after phase 3; a store of `master` written by a pull request | text, run | each |
 | all | a computer and a workflow that make other commands of one commit | run | one option added on one side |
 | all | a file that breaks its [form](#form-of-a-file): name, head, kind, constants, length | text | each |
@@ -71,13 +74,14 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `CMAKE_SOURCE_DIR`, `CMAKE_BINARY_DIR` | `PROJECT_*_DIR`, the file's own folder | text |
 | `macro` | `function`; a macro only where it has to act for its caller, with the reason | text |
 | `find_*` without its end | CMake stops by itself (`CMAKE_FIND_REQUIRED`); `OPTIONAL` with `scfa_instead` | CMake, text |
-| own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR` | CMake, gate |
+| `if("${x}" ...)` | `if(x ...)`; text in quotes only as the other side of a comparison | text |
+| own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work | text, gate |
 | `cmake_policy(SET ... OLD)`, a diagnostic made weaker | nothing: the cause is cured | text |
 | list of files by pattern | rows; a pattern only for data, with `CONFIGURE_DEPENDS` | text |
 | links without `PRIVATE`, `PUBLIC` or `INTERFACE` | with it | text |
 | building all tests for one | `test_prep/<test>` | text |
 
-The files of a library are not ours: `deps/` alone relaxes the diagnostics around them (`cmake_diagnostic(PUSH)`, `POP`).
+The files of a library are not ours: `deps/` alone relaxes the diagnostics around them (`block(SCOPE_FOR DIAGNOSTICS)`).
 The same line in a file of ours still stops, which a planted fault shows.
 
 ## Newer versions

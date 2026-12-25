@@ -14,8 +14,9 @@ Nobody writes what can be derived: the owner and the layer come from the folder,
 
 Each thing that is declared has a **number that stays**: layer, kind and name, `engine/target/scfa_engine`. What CMake
 records is joined with it by the target and output, for a test by its name, for a step of ours by this number in its
-command. A record that finds no mark, or two, says so and is a hole of the record; the missing mark itself has stopped the
-build before, in phase 5 or in the gate. What happens before phase 5 writes its mark before it starts.
+command. All eight words are given or derived where the thing is declared, and checked there; the gate compares every
+step of the plan with its mark. So a missing or doubtful mark always stops. Only a record that was not collected does not:
+it is told as missing. What happens before phase 5 writes its mark before it starts.
 
 | Thing | Marks that it must have | Carried by |
 |---|---|---|
@@ -38,7 +39,7 @@ The functions, and where each mark goes. A word in capitals must be given; what 
 
 | Function | Given | Derived | Kept in |
 |---|---|---|---|
-| `scfa_target(<name> ...)` | `FOR` purpose | (owner, layer, part from the folder; inputs, outputs from CMake) | `SCFA_FOR` of the target, record |
+| `scfa_target(<name> ...)` | `FOR` purpose | (owner, layer, part from the folder; inputs, outputs from CMake; cause: who links it; next step: the one of its rule) | `SCFA_FOR` of the target, record |
 | `scfa_step(<name> ...)` | `DOES`, `BECAUSE`, `IN`, `OUT` or `AFTER` a target | (owner, layer, part) | `DOES` in `COMMENT`, `IN` and `OUT` in `DEPENDS`, `OUTPUT` or `BYPRODUCTS`, all in the record |
 | `scfa_test(<name> ...)` | `SOURCES`, `ENGINE` kind, `BREAKS`; `ALONE` with its reason; `NEEDS` | (part from the file, labels, what to build first) | `LABELS`, `SCFA_BREAKS`, record |
 | `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers | (who asks: file and line) | log of the configure, record |
@@ -50,6 +51,8 @@ The functions, and where each mark goes. A word in capitals must be given; what 
 - **No empty mark.** "test", "misc" or the name said again is refused. What a step does and what breaks with a test is
   said of that one alone; layer, part and owner are shared.
 - **Never in a mark:** a user's name, a path of somebody's computer, a key.
+- **`AFTER` is for a step whose only changing input is the program that was linked.** One with an input of its own says `IN`
+  and `OUT`, else a changed input is never seen.
 - Nothing is made with CMake's bare command where one of these functions stands for it ([check](CHECKS.md#checks)).
 
 ## Failing: first, loud, seen
@@ -77,10 +80,10 @@ CMake's own instrumentation joined with the marks, so a failed build is explaine
 | who held the lock, how long? | the note beside the lock | always, when it waited |
 | what took long: work or something else? | length beside processor time | `--times`, GitHub |
 | were the processors busy, what did the rest hang on? | begin and end of the steps, order of the plan | `--times`, GitHub, timeline |
-| was memory short? | memory of the host at each step; the sum of the steps that ran side by side, called "at most" | `--times`, GitHub |
+| was memory short? | the highest use and the pressure of the host over the whole build; beside it the most that each step took; never added up | `--times`, GitHub |
 | what came from a cache, what not and why, was it worth it? | [Caches](#caches) | one line always; the rest `--times`, GitHub |
 | why did this step run, which input changed? | Ninja's reason: `scfa` starts it with `-d explain` and keeps what it says; for Ninja alone "not known" | `--times` |
-| why did the configure run, what did it start? | its log, `scfa_ask` | `--times` |
+| who asked for the configure and why, what did it start? | written by phase 1 when it opens; `scfa_ask` | `--times`; the first line always, when it failed |
 | what grew since `master`? | CMake's list of targets, both; the same system and preset | GitHub |
 | what did the compiler do inside? | `compileTrace` | only when asked for before the build |
 | is the record whole? | steps that this build had to do beside steps recorded | always, when not |

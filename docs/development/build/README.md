@@ -39,6 +39,8 @@ Each fact stands in one row, and everybody reads it there: CMake, `scfa`, workfl
 
 - **What can be made from a row is made from it, never kept by hand:** presets, lists of jobs, `CODEOWNERS`, tables of the
   documents. A made file says of which row it is, and a check makes it anew and compares.
+- **Only `settings/` is written by people.** A file made from rows may hold their values: it names its rows, and is refused
+  when it is not byte for byte what they give.
 - **A fact said a second time is refused:** a version, digest, address or option outside `settings/`, in any file that git
   knows, a workflow, script, container or document too.
 - **A row says all of itself:** value, reason, source, for which systems, since when. A row that nobody reads is refused.
@@ -126,12 +128,16 @@ Files that serve two layers are cut before they move:
 | 7. gate | plan and commands are judged, as a step of the build | the gate's script | its verdict |
 | 8. work | compiling, linking, tests | all | objects, results, record |
 
-- **An include defines, a call works.** `CMakeLists.txt` calls one function for each step, on every system in this order;
+- **An include defines, a call works.** `CMakeLists.txt` calls one function for each step up to phase 5, on every system in
+  this order; writing the plan is CMake's, the order of steps Ninja's, running tests CTest's;
   systems differ in rows, never in order. A step that finds the one before it not done stops.
 - **A library is its release and our patches.** Both have their digest in its row, the patches lie in `deps/<name>/` and go
   on in the order of the row. The copy is made beside its place, patched, marked with both digests and put there whole. A
   repeated configure compares the mark and asks nobody. Another release or patch makes it anew; a change that somebody
   made by hand in it is named, and never overwritten without being asked for.
+- **A build inside the build** (a tool for this computer while the game is for a phone, DXC) is a step like another. It says
+  which computer builds it and which runs what it makes, with which tools, inputs and outputs, and shares jobs and memory.
+- **A test asks the gate too:** a first step of CTest, which every test needs, refuses a plan that is not valid.
 - **What costs is asked last and once.** Everything that can be refused without a program or the network is refused in
   phase 1. A trial, a library and a verdict are kept by the digest of what they hang on.
 - **A failed configure leaves no plan that looks good:**
@@ -177,7 +183,8 @@ Files that serve two layers are cut before they move:
 Each step is a pull request of its own, leaves everything working, and is of use without the next.
 
 1. The rows of rules, owners and exceptions; the least CMake is the released one; the functions of the marks; the rules of
-   layers, form and marks, with today's exceptions as rows.
+   layers, form and marks, with today's exceptions as rows. The program of the rules has a start of its own, by `scfa` and
+   as the first job of a pull request; step 2 lets the gate call the same.
 2. Phases 1, 5 and 7: the plan that proves itself, the two locks.
 3. CMake's diagnostics as errors; the ban of old ways, each with today's exceptions.
 4. The archive for the tests.
