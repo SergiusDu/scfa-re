@@ -7,7 +7,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#one-source
 #
 #   cmake "-DTOOL=LINUX llvm RELEASE" -P cmake/base/tools/tool-of.cmake             prints one value
-#   cmake -DOUTPUTS=<file> [-DCOMMIT=<commit>] -P cmake/base/tools/tool-of.cmake    for .github/actions/tools: writes
+#   cmake -DOUTPUTS=<file> [-DCOMMIT=<commit> [-DCHECKOUT=<folder>]] -P cmake/base/tools/tool-of.cmake    for .github/actions/tools: writes
 #                                                                          every RELEASE as <system>-<name>=<value>
 #   cmake "-DPACKAGES=ninja numpy" -DREQUIREMENTS=<file> -P cmake/base/tools/tool-of.cmake    for pip, with this
 #                                                                          system's digests
@@ -36,34 +36,37 @@ function(_scfa_prove_plain)
   endforeach()
 endfunction()
 
-# Sets <out> to this file's rows in <commit>, "" when it has no such file yet. Anything else that gives no text stops: the
+# Sets <out> to this file's rows in <commit> of the repository in <checkout>, "" when it has no such file yet. Anything else that gives no text stops: the
 # versions of another commit would be taken for its own.
-function(_scfa_rows_of_commit out git commit)
+function(_scfa_rows_of_commit out git commit checkout)
   set(file cmake/settings/tools.cmake)
   scfa_run(WHY "looks for the file of the versions in the commit" COMMAND "${git}" ls-tree --full-tree --name-only
-    "${commit}" -- "${file}" OUTPUT_VARIABLE there)
+    "${commit}" -- "${file}" WORKING_DIRECTORY "${checkout}" OUTPUT_VARIABLE there)
   set(text "")
   if(there)
-    scfa_run(WHY "reads the versions of the commit" COMMAND "${git}" show "${commit}:${file}" OUTPUT_VARIABLE text)
+    scfa_run(WHY "reads the versions of the commit" COMMAND "${git}" show "${commit}:${file}"
+      WORKING_DIRECTORY "${checkout}" OUTPUT_VARIABLE text)
   endif()
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
 # For a workflow: every RELEASE as an output, of <commit> when one is given. One from before the file gets this one's.
-function(_scfa_tools_for_workflow file commit)
+function(_scfa_tools_for_workflow file commit checkout)
   _scfa_prove_plain()
   file(READ "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../settings/tools.cmake" text)
   if(commit)
     find_program(git git REQUIRED)
+    file(TO_CMAKE_PATH "${checkout}" checkout)
     if(NOT commit MATCHES "^[0-9a-f]+$")
       message(FATAL_ERROR "Not a commit: ${commit}")
     endif()
     scfa_ask(there WHY "whether the checkout has the commit" ENDS 0 1 128
-      COMMAND "${git}" cat-file -e "${commit}^{commit}" ERROR_QUIET)
+      COMMAND "${git}" cat-file -e "${commit}^{commit}" WORKING_DIRECTORY "${checkout}" ERROR_QUIET)
     if(NOT there_END EQUAL 0)
-      scfa_run(WHY "fetches the commit whose tools are asked" COMMAND "${git}" fetch --quiet --depth=1 origin "${commit}")
+      scfa_run(WHY "fetches the commit whose tools are asked" COMMAND "${git}" fetch --quiet --depth=1 origin "${commit}"
+        WORKING_DIRECTORY "${checkout}")
     endif()
-    _scfa_rows_of_commit(theirs "${git}" "${commit}")
+    _scfa_rows_of_commit(theirs "${git}" "${commit}" "${checkout}")
     if(theirs)
       set(text "${theirs}")
     endif()
@@ -133,7 +136,12 @@ if(NOT CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE) # tests/launch/t
 endif()
 
 if(OUTPUTS)
-  _scfa_tools_for_workflow("${OUTPUTS}" "${COMMIT}")
+  foreach(word IN ITEMS COMMIT CHECKOUT)
+    if(NOT DEFINED ${word})
+      set(${word} "")
+    endif()
+  endforeach()
+  _scfa_tools_for_workflow("${OUTPUTS}" "${COMMIT}" "${CHECKOUT}")
 elseif(REQUIREMENTS)
   scfa_tools_for_pip("${REQUIREMENTS}" "${PACKAGES}")
 elseif(TOOL)

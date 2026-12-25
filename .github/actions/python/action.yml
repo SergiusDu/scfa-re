@@ -15,12 +15,15 @@ runs:
       with:
         python-version: ${{ steps.tools.outputs.python }}
     - shell: bash
-      run: cmake -DUSED=python -P "$GITHUB_ACTION_PATH/../../../cmake/launch/job-tools.cmake"
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake -DUSED=python -P cmake/launch/job-tools.cmake
     - if: inputs.packages != ''
       shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
       run: |-
         wanted="$RUNNER_TEMP/packages.txt"
-        cmake "-DPACKAGES=$PACKAGES" "-DREQUIREMENTS=$wanted" -P "$GITHUB_ACTION_PATH/../../../cmake/base/tools/tool-of.cmake"
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DPACKAGES=$PACKAGES" "-DREQUIREMENTS=$wanted" -P cmake/base/tools/tool-of.cmake
         python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --requirement "$wanted"

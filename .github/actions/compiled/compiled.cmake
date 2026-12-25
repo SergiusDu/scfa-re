@@ -19,7 +19,8 @@ scfa_environment(saves SAVES)
 scfa_environment(compiled COMPILED)
 scfa_environment(since COMPILED_SINCE)
 scfa_environment(its_version COMPILED_VERSION)
-set(folder "${CMAKE_CURRENT_SOURCE_DIR}/tmp/compiled")
+scfa_environment(workspace GITHUB_WORKSPACE) # the job's checkout; this script starts in the action's own
+file(TO_CMAKE_PATH "${workspace}/tmp/compiled" folder)
 set(options "${folder}.cmake") # not in the entry
 
 # How large the rest of the entry is, what the linker keeps and what is built once (cmake/cache/build-once.cmake), and in
