@@ -150,6 +150,35 @@ namespace
     ExpectEachIsFound(kNevers, "cmake/launch/change.cmake");
   }
 
+  const std::vector<Never> kPastTheArchive{
+    {R"((tests|tools)/.*)",
+     "set|target_link_libraries",
+     "(^| )scfa_engine( |$)",
+     "",
+     "scfa_engine_whole also loads Direct3D 9 late. Without it a program under AddressSanitizer or for coverage asks "
+     "for a "
+     "DLL that Windows does not have, and ends without a word",
+     "Link scfa_engine_whole, as the other tests do",
+     "target_link_libraries(x PRIVATE scfa_engine)"},
+  };
+
+  TEST(
+    ScriptRules,
+    ATestTakesTheEngineAsOneArchive
+  )
+  {
+    const Breaches breaches = Found(Checkout(), kPastTheArchive);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    ScriptRules,
+    ATestTakesTheEngineAsOneArchive_FindsTheOther
+  )
+  {
+    ExpectEachIsFound(kPastTheArchive, "tests/CMakeLists.txt");
+  }
+
   const std::vector<Need> kNeeds{
     {kSteps,
      "",

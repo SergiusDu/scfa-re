@@ -606,7 +606,7 @@ set_target_properties(scfa_terrain_check PROPERTIES FOLDER "Tests/Terrain")
 
 # Added in our engine implementation (dedicated-server plan WPR.21): the
 # difffuzz targets on the engine's objects.
-set(SCFA_MATH_DUMP_ENGINE scfa_engine)
+set(SCFA_MATH_DUMP_ENGINE scfa_engine_whole)
 include("${PROJECT_SOURCE_DIR}/tools/difffuzz/dump.cmake")
 add_subdirectory(remote)
 
