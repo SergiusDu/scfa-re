@@ -59,6 +59,7 @@ foreach(name SCFA_WITH SCFA_COMMAND SCFA_INSIDE GITHUB_ACTIONS)
   unset(ENV{${name}})
 endforeach()
 set(ENV{SCFA_OUTPUT} quiet)
+set(ENV{SCFA_TOOLS_READY} given) # its commands are to fetch nothing
 set(ENV{SCFA_TEST_VALUE} one)
 set(ENV{CMAKE_BUILD_PARALLEL_LEVEL} 2)
 # A folder of PATH in which a program can appear.

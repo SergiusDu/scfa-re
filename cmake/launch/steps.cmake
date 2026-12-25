@@ -714,12 +714,10 @@ function(scfa_configure profile out)
   if(configure MATCHES "-(dev|debug)$" AND NOT SCFA_DRY_RUN)
     set(keyed ON)
     scfa_checkout_digest(checkout)
-    if(NOT SCFA_CONFIGURE_ANYWAY)
+    # A folder with a compiler or a Ninja that is not to build any more is configured in any case.
+    if(NOT SCFA_CONFIGURE_ANYWAY AND NOT fresh AND NOT other_ninja)
       scfa_configure_key(key "${folder}" "${configure}" "${checkout}" ${settings} ${ARGN})
       scfa_is_configured(configured "${folder}" "${key}")
-    endif()
-    if(fresh OR other_ninja) # the folder has a compiler or a Ninja that is not to build any more
-      set(configured FALSE)
     endif()
     # A configure that fails or is stopped leaves no key. Emptied, as only `clean` deletes.
     if(NOT configured AND EXISTS "${SCFA_ROOT}/${folder}/scfa-configured.txt")
