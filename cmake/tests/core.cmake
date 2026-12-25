@@ -83,6 +83,10 @@ scfa_test_again(core_first_wait_handles OF core LABEL Core
   BREAKS "two threads that start to wait for files at once wait for different ones, and one hangs"
   ARGUMENTS --gtest_filter=FirstUseSettings.EveryThreadGetsTheSameWaitHandleSet)
 
+scfa_test_again(core_first_report_name OF core LABEL Core
+  BREAKS "a thread that asks for the newest crash report during the first use gets half its name, or none"
+  ARGUMENTS --gtest_filter=FirstUseSettings.EveryThreadGetsTheWholeNewestReportName)
+
 scfa_test(frame_sampler LABEL Core ENGINE client
   BREAKS "the sampler that explains a slow frame shows nothing, or stops the game"
   SOURCES tests/diagnostics/FrameSamplerTests.cpp
