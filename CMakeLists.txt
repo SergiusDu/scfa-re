@@ -144,16 +144,7 @@ option(SCFA_SERVER_MODE "Build the client side of server-authoritative sessions 
 # --plan --same <off>=<on>` compares two build folders in exactly that, and nothing turns this on by itself.
 option(SCFA_SIM_ALONE "A build folder for headless and the server alone: they wait for the objects they link only" OFF)
 
-# The game starts only from inside itself: `/gpgnet` on the real command line is refused, so no outside program can
-# start it and drive its lobby (moho/misc/StartupHelpers.cpp). Test builds for the multiplayer test rigs turn it on
-# (build.ps1 -Name). Only that one file sees the define, so switching it rebuilds one object.
-option(SCFA_EXTERNAL_LAUNCH_LINK "Test builds only: take the launcher link (/gpgnet) from the command line" OFF)
-function(scfa_apply_external_launch_link)
-  if(SCFA_EXTERNAL_LAUNCH_LINK)
-    set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/moho/misc/StartupHelpers.cpp"
-      APPEND PROPERTY COMPILE_DEFINITIONS SCFA_EXTERNAL_LAUNCH_LINK=1)
-  endif()
-endfunction()
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/programs/launch-link.cmake")
 
 # --- Dependencies (built here, /MT, read-only sources) ----------------------------------
 add_subdirectory(cmake/deps/libjuice)

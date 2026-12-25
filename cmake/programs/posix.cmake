@@ -16,13 +16,8 @@
 #
 #   cmake --preset android-arm64-release && cmake --build --preset android-arm64-release
 
-# The game starts only from inside itself: `/gpgnet` on the real command line is refused (moho/misc/StartupHelpers.cpp).
-# Test builds for the multiplayer test rigs turn it on.
-option(SCFA_EXTERNAL_LAUNCH_LINK "Test builds only: take the launcher link (/gpgnet) from the command line" OFF)
-if(SCFA_EXTERNAL_LAUNCH_LINK)
-  set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/moho/misc/StartupHelpers.cpp"
-    APPEND PROPERTY COMPILE_DEFINITIONS SCFA_EXTERNAL_LAUNCH_LINK=1)
-endif()
+include("${PROJECT_SOURCE_DIR}/cmake/programs/launch-link.cmake")
+scfa_apply_external_launch_link()
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
 # Every option of the compiler and the linker, before the first target: cmake/settings has them.
@@ -49,7 +44,8 @@ add_test(NAME linux_toolchain COMMAND scfa-linux-toolchain-check)
 
 include("${PROJECT_SOURCE_DIR}/cmake/deps/of-posix.cmake")
 scfa_add_libraries_of_posix()
-add_subdirectory("${PROJECT_SOURCE_DIR}/src/remote/net" "${PROJECT_BINARY_DIR}/remote/net")
+include("${PROJECT_SOURCE_DIR}/cmake/engine/objects/net.cmake")
+scfa_add_net_objects()
 add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/NetChannelTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/remote/net/CarryTunnelTests.cpp")
@@ -91,11 +87,6 @@ endif()
 # Without the Mbed TLS download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out;
 # the client links scfa_online, so there cmake/deps/mbedtls stops with what to fetch.
 if(TARGET scfa_mbedtls)
-  add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${PROJECT_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
-  # What the launcher and scfa-re-setup share (issue #648), and scfa-re-setup itself.
-  add_subdirectory("${PROJECT_SOURCE_DIR}/src/update" "${PROJECT_BINARY_DIR}/update" EXCLUDE_FROM_ALL)
-  add_subdirectory("${PROJECT_SOURCE_DIR}/tools/setup" "${PROJECT_BINARY_DIR}/setup")
-  add_subdirectory("${PROJECT_SOURCE_DIR}/tools/release-sign" "${PROJECT_BINARY_DIR}/release-sign")
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LauncherHandoffTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/DiscordPresenceTests.cpp"
@@ -124,8 +115,6 @@ if(TARGET scfa_mbedtls)
   add_test(NAME online COMMAND scfa_online_tests)
   # scfa-re-setup and scfa_update (issue #648).
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/setup" "${PROJECT_BINARY_DIR}/setup-tests")
-else()
-  message(STATUS "scfa_online: left out, no Mbed TLS in ${SCFA_DEPENDENCIES_DIR}/mbedtls (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 # --- scfa_sim_math_tests (plan WPL.23) ---------------------------------------------------
@@ -181,50 +170,15 @@ if(NOT SCFA_PLATFORM_ANDROID OR _scfa_emulator)
 endif()
 add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
 
-# --- scfa_math_dump (plan WPR.21) --------------------------------------------------------
-# The difffuzz targets on every scfa_sim object, as Windows builds them on scfa_engine.
-set(SCFA_MATH_DUMP_ENGINE scfa_sim)
-include("${PROJECT_SOURCE_DIR}/tools/difffuzz/dump.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/programs/tools.cmake")
+scfa_add_simulation_tools()
 
-# --- scfa-sim-link -----------------------------------------------------------------------
-# Every scfa_sim object linked into one executable with no entry point of its
-# own, to list what the simulation references outside itself (plan WPL.3):
-# `cmake --build ... --target scfa-sim-link` fails with that list until it is
-# empty.
-add_executable(scfa-sim-link "${PROJECT_SOURCE_DIR}/tests/linux/SimLinkMain.cpp")
-target_link_libraries(scfa-sim-link PRIVATE scfa_sim)
+include("${PROJECT_SOURCE_DIR}/cmake/programs/setup.cmake")
+scfa_add_setup()
+include("${PROJECT_SOURCE_DIR}/cmake/programs/headless.cmake")
+scfa_add_headless()
 
-# --- headless (plan WPL.7) --------------------------------------------------------------
-# The headless replay runner on Linux: headless/sources.cmake on every scfa_sim object, as on
-# Windows (a plain Lua state for sync packets and launch configs, no window-shell entry, no
-# userInit.lua). Linux has one architecture, so the file is `headless`, without the
-# Windows x64 build's `_x64`.
-include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
-set(_scfa_headless_files "")
-foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
-  list(APPEND _scfa_headless_files "${PROJECT_SOURCE_DIR}/src/${_src}")
-endforeach()
-add_executable(headless ${_scfa_headless_files}
-  "${PROJECT_SOURCE_DIR}/src/headless/ReplayTargetAudit.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/SeatIntake.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
-)
-target_compile_definitions(headless PRIVATE SCFA_HEADLESS_NET=1)
-target_link_libraries(headless PRIVATE scfa_netchannel scfa_monocypher)
-target_link_libraries(headless PRIVATE scfa_sim)
-scfa_check_start_order(headless)
-scfa_check_memory_functions(headless)
-target_compile_definitions(headless PRIVATE SCFA_SERVER_MODE=1)
-scfa_check_nan_sign(headless)
 if(SCFA_HEADLESS_LIVE)
-  if(NOT TARGET scfa_netlink)
-    add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${PROJECT_BINARY_DIR}/netlink")
-  endif()
-  target_link_libraries(headless PRIVATE scfa_netlink)
   # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
   add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
@@ -234,45 +188,10 @@ if(SCFA_HEADLESS_LIVE)
     INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   add_test(NAME netlink COMMAND scfa_netlink_tests)
-  target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
-  # The game looks for the simulating program beside itself under this name (moho/app/SimulateStart.cpp).
-  add_custom_command(TARGET headless POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:headless>" "$<TARGET_FILE_DIR:headless>/headless_live"
-    VERBATIM)
 endif()
 
-# --- server (plan WP1.1) --------------------------------------------------------------------
-# The dedicated server, Linux only (plan D2): the sim, and what `headless` shares for loading a game.
-add_executable(server
-  "${PROJECT_SOURCE_DIR}/src/server/ServerMain.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ControlChannel.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ControlListener.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RestListener.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ArmyBoard.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ReplayLog.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ObserverListener.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/LiveReplaySender.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/SeatIntake.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomRelay.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/HostedLaunch.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/EffectOpRouter.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
-  "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
-  "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp"
-  "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
-)
-target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
-scfa_check_nan_sign(server)
-scfa_check_start_order(server)
-scfa_check_memory_functions(server)
-target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
+include("${PROJECT_SOURCE_DIR}/cmake/programs/server.cmake")
+scfa_add_server()
 
 add_executable(scfa_server_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/server/SpeedWatchTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/NftablesTests.cpp")
@@ -304,21 +223,6 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
 target_link_libraries(scfa_seat_tests PRIVATE scfa_sim_whole scfa_netchannel scfa_monocypher gtest_main)
 target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
 add_test(NAME server_seat COMMAND scfa_seat_tests)
-
-# Plan WP17.2: a client of the control API, for operators and tests.
-add_executable(scfa_server_control EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/server-control/ControlMain.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/ControlChannel.cpp")
-target_include_directories(scfa_server_control PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_link_libraries(scfa_server_control PRIVATE scfa_netchannel scfa_monocypher)
-scfa_ours(scfa_server_control)
-
-add_executable(scfa_server_probe EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/server-probe/ProbeMain.cpp"
-  "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
-  "${PROJECT_SOURCE_DIR}/tools/server-probe/ProbeRebuild.cpp"
-  "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
-  "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp")
-target_link_libraries(scfa_server_probe PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
-target_compile_definitions(scfa_server_probe PRIVATE SCFA_SERVER_MODE=1)
 
 # --- scfa_remote_tests -------------------------------------------------------------------
 # The wire format's tests (tests/remote/WireTests.cpp) on the Linux objects, as Windows'
@@ -481,10 +385,6 @@ add_executable(scfa_udp_connector_lifetime_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/net/UdpConnectorLifetimeTests.cpp")
 target_link_libraries(scfa_udp_connector_lifetime_tests PRIVATE scfa_sim_whole gtest_main)
 add_test(NAME net_udp_connector_lifetime COMMAND scfa_udp_connector_lifetime_tests)
-# The network bench (tests/net/NetBench.cpp, tools/netbench): not a test, as on Windows.
-add_executable(scfa_netbench EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/NetBench.cpp")
-target_link_libraries(scfa_netbench PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
-target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 
 include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/libm.cmake")
 include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/x87-calls.cmake")
@@ -493,13 +393,6 @@ scfa_add_x87_calls_gate(headless scfa_client)
 
 # How it was compiled: the tests and checks that keep its options and its fast paths' machine code.
 scfa_x87_codegen_guards()
-
-# --- scfa_registration_dump_sim (plan WPL.4) ----------------------------------------------
-# What the static initialisers of the Linux scfa_sim objects registered (tests/registry): its
-# sections must equal Windows' scfa_registration_dump_sim (src/CMakeLists.txt).
-add_executable(scfa_registration_dump_sim EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/registry/RegistrationDump.cpp")
-target_link_libraries(scfa_registration_dump_sim PRIVATE scfa_sim)
-scfa_check_memory_functions(scfa_registration_dump_sim)
 
 # Memory between C++'s library and the engine. The release for macOS runs it (cmake/launch/release/macos.cmake).
 add_executable(scfa_library_memory_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/core/LibraryMemoryTests.cpp")

@@ -40,7 +40,6 @@ scfa_entry(src/ LAYER engine KIND entry FOR "the engine's sources and libraries"
 scfa_entry(src/CMakeLists.txt LAYER programs KIND entry FOR "the engine and all its programs on Windows")
 scfa_entry(src/editor/ LAYER programs KIND entry FOR "the map editor")
 scfa_entry(src/headless/ LAYER programs KIND entry FOR "the game without a window")
-scfa_entry(src/netlink/ LAYER programs KIND entry FOR "the relay of a game's connections")
 scfa_entry(tests/ LAYER tests KIND entry FOR "the test programs of a folder")
 scfa_entry(tests/launch/ LAYER launch KIND script FOR "the tests of the commands and what they start")
 scfa_entry(tools/ LAYER programs KIND entry FOR "programs for people who work on the engine, each a project of its own")

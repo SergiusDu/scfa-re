@@ -78,9 +78,6 @@ add_executable(scfa_ui_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/u
 target_link_libraries(scfa_ui_lua_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME ui_lua COMMAND scfa_ui_lua_tests)
 
-# The in-engine peer links (src/netlink, issue #233).
-add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${PROJECT_BINARY_DIR}/netlink")
-
 # BC1 to BC3 decoded on the CPU for a Vulkan device without BC textures (BlockCompression.cpp), as Windows
 # runs it in scfa_image_codec_tests: the decode alone, on the DXGI format numbers of DirectX-Headers.
 add_executable(scfa_block_compression_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/image_codec/BlockCompressionTests.cpp"
@@ -133,35 +130,9 @@ target_include_directories(scfa_vulkan_attachment_tests PRIVATE
 target_link_libraries(scfa_vulkan_attachment_tests PRIVATE gtest_main)
 add_test(NAME vulkan_attachment_barriers COMMAND scfa_vulkan_attachment_tests)
 
-# The Linux client executable (issue #256): its entry point (src/platform/posix/ClientMainPosix.cpp,
-# WinMain's place), the client objects and the simulation. Not built by default until it links;
-# `--target scfa_client` lists what is still unresolved.
-if(SCFA_PLATFORM_ANDROID)
-  # On Android a shared library, libscfa_client.so: SDL's activity (org.libsdl.app.SDLActivity) loads it into the
-  # app's process and calls its entry point, SDL_main, on a thread of its own.
-  add_library(scfa_client SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientMainPosix.cpp")
-else()
-  add_executable(scfa_client EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientMainPosix.cpp")
-endif()
-# The replay player, as the Windows game has it (src/CMakeLists.txt): the replay viewer starts this
-# program again with `/replaykeyframes` to prepare keyframes ahead, with no window
-# (moho/sim/ReplayTimeline.cpp). headless/sources.cmake without headless's own entry point.
-include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
-foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
-  if(NOT _src STREQUAL "headless/HeadlessEntry.cpp")
-    target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/${_src}")
-  endif()
-endforeach()
-target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.cpp")
-# The simulation's objects first: their static initializers run in link order, and the client's
-# register factories for the sim's reflected types (SBatchTextureDataFactory.cpp looks up
-# SBatchTextureData, whose type info scfa_sim registers). The sim's never need the client's, as
-# headless links scfa_sim alone. Each optimized link looks whether they do run in that order:
-# https://github.com/Draiget/scfa-re/blob/master/cmake/engine/start-order.cmake
-target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
-scfa_check_nan_sign(scfa_client SHARED_WITH_DRAWING)
-# hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
-target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
+include("${PROJECT_SOURCE_DIR}/cmake/programs/client.cmake")
+scfa_add_client()
+
 if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # glibc's symbol versions
   add_executable(scfa_glibc_hypot_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/GlibcHypotTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
@@ -169,12 +140,10 @@ if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # glibc's symbol versions
   target_link_libraries(scfa_glibc_hypot_tests PRIVATE gtest_main)
   add_test(NAME glibc_hypot COMMAND scfa_glibc_hypot_tests)
 endif()
-scfa_check_start_order(scfa_client)
-scfa_check_memory_functions(scfa_client)
-
 # The interface's 32-bit picture atlas (moho/render/d3d/CD3DTextureBatcher.cpp, ren_UiRgbaAtlas), linked as the client is,
 # with no device: its pixels and UV rectangles on the CPU.
 add_executable(scfa_ui_atlas_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiRgbaAtlasTests.cpp")
+include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
 foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
   if(NOT _src STREQUAL "headless/HeadlessEntry.cpp")
     target_sources(scfa_ui_atlas_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/${_src}")
@@ -188,24 +157,6 @@ add_test(NAME ui_atlas COMMAND scfa_ui_atlas_tests)
 add_executable(scfa_prim_clip_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/PrimClipTests.cpp")
 target_link_libraries(scfa_prim_clip_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME prim_clip COMMAND scfa_prim_clip_tests)
-
-if(SCFA_PLATFORM_ANDROID)
-  # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
-  # libarchive with XZ Utils' decoders for 7z's LZMA, in a library of its own, libscfa_import.so, which the page loads
-  # without the game's. The app packs both, so building scfa_client builds it too (android-client.yml, the app's build).
-  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/xz" "${PROJECT_BINARY_DIR}/deps/xz" EXCLUDE_FROM_ALL)
-  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libarchive" "${PROJECT_BINARY_DIR}/deps/libarchive" EXCLUDE_FROM_ALL)
-  add_library(scfa_import SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/update/FaArchiveAndroid.cpp"
-    "${PROJECT_SOURCE_DIR}/src/update/FaArchive.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
-  target_include_directories(scfa_import PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_link_libraries(scfa_import PRIVATE scfa_archive scfa_codegen)
-  scfa_ours(scfa_import)
-  # Only its Java entry point shows: its own copy of libc++, libarchive's and liblzma's names stay inside, where the
-  # game's library, in the same process once a game starts, can't bind to them.
-  set_target_properties(scfa_import PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-  target_link_options(scfa_import PRIVATE -Wl,--exclude-libs,ALL)
-  add_dependencies(scfa_client scfa_import)
-endif()
 
 # Whether the POSIX SetFocus raises a window and records it (src/platform/sdl/SetFocusRaise.h, issue #594): the Win32
 # shim's window calls, no window.
@@ -279,23 +230,6 @@ target_link_libraries(scfa_water_body_tracker_tests PRIVATE gtest_main)
 set_target_properties(scfa_water_body_tracker_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME water_body_tracker COMMAND scfa_water_body_tracker_tests)
 set_tests_properties(water_body_tracker PROPERTIES LABELS "Render")
-# The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
-# the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
-add_custom_command(TARGET scfa_client POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:scfa_client>/scfa"
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
-          "$<TARGET_FILE_DIR:scfa_client>/scfa"
-  VERBATIM)
-# scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/assets/lua-archive.cmake).
-include("${PROJECT_SOURCE_DIR}/cmake/assets/lua-archive.cmake")
-scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
-# scfa-ui.nx2, the textures of the engine's own interface (cmake/assets/ui-textures.cmake).
-include("${PROJECT_SOURCE_DIR}/cmake/assets/ui-textures.cmake")
-scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
-scfa_link_after_dxc(scfa_client)
-if(SCFA_PLATFORM_MACOS)
-  add_dependencies(scfa_client scfa_moltenvk)
-endif()
 # What a Vulkan swap chain is made with on a surface (VulkanSwapChain.h), as Windows runs it (tests/vulkan):
 # header-only, on the Vulkan headers alone.
 add_executable(scfa_vulkan_swapchain_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/SwapChainTests.cpp")
