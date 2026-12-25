@@ -10,6 +10,8 @@ explain each step afterwards. It never goes on after a fault in silence and neve
 
 | Question | Section |
 |---|---|
+| Where does a fact stand? | [One source](#one-source) |
+| Where does it run? | [One way, everywhere](#one-way-everywhere) |
 | Who may use whom? | [Layers](#layers) |
 | What runs when? | [Phases](#phases) |
 | What does each thing say about itself? | [Marks](#marks) |
@@ -19,6 +21,48 @@ explain each step afterwards. It never goes on after a fault in silence and neve
 **Only the newest CMake:** the least version is the released one of [`tools.cmake`](../../cmake/settings/tools.cmake), and
 Ninja is the generator. An older one or another generator is refused in the first line, with the command that brings the
 right one; a newer CMake passes. After that line no file asks which CMake runs.
+
+## One source
+
+Each fact stands in one row, and everybody reads it there: CMake, `scfa`, workflows, containers, editors, documents.
+
+| Fact | Its row in `settings/` | Who gets it, and how |
+|---|---|---|
+| version, digest and address of a tool or library | `tools.cmake`, `libraries.cmake` | configure, `scfa health`, workflows and containers through one reader |
+| option of compiler, archiver, linker, with its reason | one file for each purpose | targets, by `options/apply` |
+| mode of a build and what it means | `modes.cmake` | presets name it, nothing else |
+| system, architecture, processor, support | `support.cmake`, `processors.cmake` | presets, toolchains, the list of jobs of a workflow |
+| part of the engine, its tests, its words for `scfa` | `parts.cmake` | tests, `scfa`, the plan of a workflow |
+| limits and exceptions | `limits.cmake` | checks |
+| rules: name, border, home, reason | `rules.cmake` | checks, faults, this page |
+| who answers for what | `owners.cmake` | issues for new versions, `CODEOWNERS` |
+
+- **What can be made from a row is made from it, never kept by hand:** presets, lists of jobs, `CODEOWNERS`, tables of the
+  documents. A made file says of which row it is, and a check makes it anew and compares.
+- **A fact said a second time is refused:** a version, digest, address or option outside `settings/`, in any file that git
+  knows, a workflow, script, container or document too.
+- **A row says all of itself:** value, reason, source, for which systems, since when. A row that nobody reads is refused.
+- A person changes a fact for one build only by the command, and the record says so.
+
+## One way, everywhere
+
+A person's computer, a workflow, a container and an editor run the same phases of the same files.
+
+| | Computer | Workflow, container |
+|---|---|---|
+| start | `scfa <do> <how> <part>` | the same words, in one step |
+| tools | from the rows, by `scfa` | the same |
+| options, targets, checks, marks | the same | the same |
+| record | kept here, shown when asked | the same record, shown on the page of the run |
+| what differs | | who may read secrets; where a cache is kept; which systems run side by side |
+
+1. **A workflow says when, where and with which rights. It never says how.** It starts `scfa` and nothing else that
+   builds or tests: no `cmake`, `ctest`, `ninja` or compiler, no option and no version.
+2. **The list of its jobs comes from the rows,** so a new system or part appears there by itself.
+3. **What a workflow did can be done here:** each run names the one command that repeats it on a computer of that system.
+4. **What passes here passes there:** the same checks in the same order. A check that only a workflow can do says why, by
+   its mark.
+5. An editor takes the presets, which are made from the rows, and gets the same gate.
 
 ## Layers
 
@@ -208,6 +252,9 @@ A step ends right, and says nothing; or wrong, and stops with a fault; or right 
 | all | work, or a variable that others read, at file level | text | each |
 | all | a missing or empty mark | text, targets | each mark of each thing, taken away |
 | all | a bare command where a function of `base/` stands for it | text | each |
+| `settings` | a fact said a second time; a row that nobody reads; a made file that is not as its row | text | each kind of fact, in a workflow, a script, a container, a document |
+| `launch` | a workflow that builds or tests by another command than `scfa`; a step without the command that repeats it | text | `cmake`, `ctest`, `ninja`, an option, a version |
+| all | a computer and a workflow that make other commands of one commit | run | one option added on one side |
 | all | a file that breaks its [form](#form-of-a-file): name, head, kind, constants, length | text | each |
 | all | an unset variable; an old way ([below](#old-ways)); a diagnostic made weaker outside `deps/` | CMake, text | each row |
 | all | an answer of a program that is taken and not judged | text | none read, one branch only, first of a chain fails |
@@ -300,7 +347,8 @@ Each step is a pull request of its own, leaves everything working, and is of use
 3. CMake's diagnostics as errors; the ban of old ways, each with today's exceptions.
 4. The archive for the tests.
 5. The record and its views; the caches.
-6. Delete what is double, cut what serves two layers, move. The lists of exceptions end here.
+6. Workflows start `scfa` only: of 51 direct starts of CMake, CTest and Ninja today none stays; made files from rows.
+7. Delete what is double, cut what serves two layers, move. The lists of exceptions end here.
 
 ## Adding something
 
