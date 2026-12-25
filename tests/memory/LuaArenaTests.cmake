@@ -37,7 +37,7 @@ if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     set_target_properties(${target} PROPERTIES FOLDER "Tests/Memory")
     foreach(_case IN LISTS ARGN)
       add_test(NAME ${suite}_${_case} COMMAND ${target} --gtest_filter=${suite}.${_case})
-      set_tests_properties(${suite}_${_case} PROPERTIES LABELS "LuaArenaHost" TIMEOUT 120)
+      set_tests_properties(${suite}_${_case} PROPERTIES LABELS "LuaArenaHost")
     endforeach()
   endfunction()
 

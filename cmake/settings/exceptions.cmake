@@ -199,7 +199,7 @@ scfa_exception(form-kind
     FILE cmake/cache/link-cache.cmake USES guard FILE cmake/options/linux-libcxx.cmake USES guard work=13
     FILE cmake/base/files/lock.cmake USES guard work=7 FILE cmake/assets/lua-archive.cmake USES work=18
     FILE cmake/programs/macos-app.cmake USES guard work=70 FILE cmake/engine/gates/math-check.cmake USES guard
-    FILE cmake/base/platform.cmake USES guard work=29 FILE cmake/programs/posix.cmake USES guard work=465
+    FILE cmake/base/platform.cmake USES guard work=29 FILE cmake/programs/posix.cmake USES guard work=464
     FILE cmake/programs/posix-client.cmake USES guard work=323 FILE cmake/engine/precompiled-headers.cmake USES guard
     FILE cmake/options/settings.cmake USES work=42 FILE cmake/programs/test-programs.cmake USES guard
     FILE cmake/options/try-settings.cmake USES guard work=5 FILE cmake/assets/ui-fonts.cmake USES guard

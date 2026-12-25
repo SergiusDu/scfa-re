@@ -47,6 +47,4 @@ if(SCFA_SFD_ASSET_DIR)
   # The main menu's movie: 1824x1024, the game's largest pictures. Half a second of them nears the player's queue limit.
   add_test(NAME large-playback COMMAND sfd-inspect --play "${SCFA_SFD_ASSET_DIR}/main_menu.sfd")
   add_test(NAME special-composition-rejected COMMAND sfd-inspect --reject "${SCFA_SFD_ASSET_DIR}/FMV_loading02.sfd")
-  set_tests_properties(portrait-playback embedded-audio-playback embedded-audio-nosound large-playback
-    PROPERTIES TIMEOUT 45)
 endif()

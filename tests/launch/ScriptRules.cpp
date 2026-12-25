@@ -32,6 +32,13 @@ namespace
      "a slow computer, a cold cache or a sanitizer needs many times as long, and work that was nearly done is lost",
      "Leave the time out. Show progress instead, so that people see whether it still works",
      "execute_process(COMMAND x TIMEOUT 600)"},
+    {R"((cmake|src|tests|tools)/.*|CMakeLists\.txt)",
+     "set_tests_properties|set_property|scfa_test|gtest_discover_tests|add_test",
+     "(^| )(TEST_)?TIMEOUT( |$)",
+     "",
+     "with a sanitizer a test needs a hundred times as long: one that found nothing wrong was ended and failed",
+     "Leave the time out. scfa_test_watch names the test that stands",
+     "set_tests_properties(x PROPERTIES TIMEOUT 60)"},
     // A server's silence is no work that takes long: nothing arrives. That one limit has one value, in one place.
     {kOurScripts.c_str(),
      ".*",
