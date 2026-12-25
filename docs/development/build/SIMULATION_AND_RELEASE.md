@@ -12,6 +12,11 @@ How the build keeps the simulation equal, whom it trusts, and what a player gets
    sources. There is one way on every system: a list of the objects in a response file
    ([#1146](https://github.com/Draiget/scfa-re/pull/1146)) spares CMake the same work on Windows; the archive takes its
    place, as one way serves all systems.
+   **On Windows the archive is thin:** it names the objects and copies none (10 MB, a full one 426 MB). Measured on 16 of
+   GitHub's Windows machines, each with all forms in an order by chance, 95 % intervals: the links of all tests take
+   0.953 [0.943, 0.962] of the time with a full archive, one changed source of the engine and one test 0.954 [0.911,
+   1.000]. Against the objects one by one no difference is shown. Apple's linker takes no thin archive, and on Linux it is
+   not measured, so both have a full one. The step that compares the order refuses a full one on Windows (`engine-thin`).
 3. The archive holds objects that are there. Options of the final program (sanitizers, delayed loading, link-time
    optimization) stay on the program.
 4. CMake is asked whether the linker can do it (`CMAKE_<LANG>_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED`, then the same

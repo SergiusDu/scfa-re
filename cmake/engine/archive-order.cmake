@@ -6,7 +6,7 @@
 # static object is made first, so a test would try another engine than the one that plays.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
 #
-#   cmake -DAR=<ar or llvm-ar; not llvm-lib, whose list hides the order> -DARCHIVE=<file> -DOBJECTS=<file with a line for each object> -P archive-order.cmake
+#   cmake -DAR=<ar or llvm-ar; not llvm-lib, whose list hides the order> -DARCHIVE=<file> -DOBJECTS=<file with a line for each object> -DTHIN=<whether the archive has to be thin> -P archive-order.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 
@@ -40,4 +40,11 @@ if(NOT there_names STREQUAL wanted_names)
   endforeach()
   scfa_fault(engine-order FOUND "from object ${at} on, ${ARCHIVE} has ${there} where the engine has ${needed}"
     NEEDED "the order of the shipped program" NEXT "Look at how cmake/engine/archive.cmake hands the objects to the archiver")
+endif()
+if(THIN)
+  file(READ "${ARCHIVE}" kind LIMIT 7)
+  if(NOT "${kind}" MATCHES "^!<thin>") # file(READ) adds the end of the line
+    scfa_fault(engine-thin FOUND "the archive ${ARCHIVE} holds a copy of each object" NEEDED "a thin archive, which names them"
+      NEXT "Look at STATIC_LIBRARY_OPTIONS in cmake/engine/archive.cmake")
+  endif()
 endif()

@@ -84,6 +84,8 @@ scfa_rule(mark-private BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
 
 scfa_rule(engine-order BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#tests-and-the-engine"
   REASON "a test with another order of static objects tries another engine than the one that plays")
+scfa_rule(engine-thin BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#tests-and-the-engine"
+  REASON "each link of a test on Windows reads a second copy of all objects, and nobody sees why it takes longer")
 scfa_rule(engine-whole BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#tests-and-the-engine"
   REASON "an object that nothing names is left out of the program, and what it registers is missing without a word")
 scfa_rule(plan-old BORDER all HOME run PAGE "README.md#phases"

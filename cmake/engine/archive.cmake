@@ -31,6 +31,16 @@ function(scfa_engine_archive name)
   endif()
   scfa_target(${name}_archive KIND STATIC FOR "${it_FOR}" SOURCES "${members}" EXCLUDE_FROM_ALL)
   set_target_properties(${name}_archive PROPERTIES LINKER_LANGUAGE CXX)
+  # GUARDED(speed): on Windows the archive is thin, it names the objects and holds no copy of them.
+  #   Why: a full one is a file of 426 MB that each link reads again: the links of all tests take 5 % longer.
+  #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
+  #   Guard: the rule engine-thin in cmake/engine/archive-order.cmake, which each build with this archive runs
+  #   To change it: measure the links of all tests again, on several machines
+  set(thin OFF) # Apple's linker takes no thin archive, and on Linux nobody has measured one
+  if(MSVC)
+    set(thin ON)
+    set_target_properties(${name}_archive PROPERTIES STATIC_LIBRARY_OPTIONS /llvmlibthin)
+  endif()
   set(objects "${CMAKE_CURRENT_BINARY_DIR}/${name}-objects-$<CONFIG>.txt")
   file(GENERATE OUTPUT "${objects}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${it_OF}>,\n>\n")
   set(lister "${CMAKE_AR}")
@@ -42,7 +52,7 @@ function(scfa_engine_archive name)
     BECAUSE "another order makes the engine's static objects in another order than in the game"
     IN ${name}_archive "${objects}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
     OUT "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp"
-    COMMAND "${CMAKE_COMMAND}" "-DAR=${lister}" "-DARCHIVE=$<TARGET_FILE:${name}_archive>" "-DOBJECTS=${objects}"
+    COMMAND "${CMAKE_COMMAND}" "-DAR=${lister}" "-DARCHIVE=$<TARGET_FILE:${name}_archive>" "-DOBJECTS=${objects}" -DTHIN=${thin}
       -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
     COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp")
   scfa_target(${name} KIND INTERFACE FOR "${it_FOR}")
