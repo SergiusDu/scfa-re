@@ -45,6 +45,9 @@ function(scfa_judge_cache_use hits misses name statistics)
     endif()
   endforeach()
   list(JOIN told ", " told)
+  if(told STREQUAL "")
+    set(told "nothing")
+  endif()
   get_property(rows GLOBAL PROPERTY SCFA_UNCACHED)
   set(past "")
   foreach(record IN LISTS ARGN)
@@ -80,7 +83,7 @@ function(scfa_judge_cache_use hits misses name statistics)
     list(LENGTH past count)
     list(SUBLIST past 0 10 past)
     list(JOIN past "\n    " past)
-    scfa_fault(cache-used FOUND "${name} compiled past its cache in ${count} ways, by its counters ${told}\n    ${past}"
+    scfa_fault(cache-used FOUND "${name} compiled past its cache in ${count} ways. ccache counted ${told}\n    ${past}"
       NEEDED "each object taken from the cache or kept in it, or a row with the reason in cmake/settings/uncached.cmake"
       NEXT "Look in ccache's manual what the counter means, and cure what makes ccache refuse this compile")
   endif()

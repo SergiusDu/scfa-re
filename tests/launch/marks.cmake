@@ -176,6 +176,16 @@ elseif(CASE MATCHES "^cache with ([a-z-]+) (.*)$") # the record of that name in 
   scfa_judge_cache_use(hits misses linux-x64-test "cache_miss\t3\ndirect_cache_hit\t0\npreprocessed_cache_hit\t1400\n\
 ${counters}" "${record}")
   message("${hits} taken, ${misses} compiled")
+elseif(CASE MATCHES "^compiles beside the calls (ON|OFF)$") # of a build folder /b, with the cache or without
+  set(uses ${CMAKE_MATCH_1})
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/record/caches.cmake")
+  function(_scfa_uses_ccache out folder)
+    set(${out} ${uses} PARENT_SCOPE)
+  endfunction()
+  # one.cpp was asked for, two.cpp is of two targets, and three.c never came to ccache.
+  _scfa_cache_missed(missed "${CMAKE_CURRENT_LIST_DIR}/records/handed/asked.txt" /b "7 /b/one.cpp" "9 /src/two.cpp"
+    "8 /src/two.cpp" "5 /src/three.c")
+  message("missed: ${missed}")
 elseif(CASE STREQUAL "cache of a build") # asks the ccache of CCACHE; RECORD is that of the build folder
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
   scfa_ask(statistics WHY "the counters of the cache of the test" ENDS 0 COMMAND "${CCACHE}" --print-stats)

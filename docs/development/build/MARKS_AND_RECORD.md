@@ -119,7 +119,8 @@ named in the report.
 **Is it used, by each source?** In a job of GitHub with the cache of compiled code each object is taken from it or kept in
 it. ccache has a counter for every reason to let a compile go past it, and each build folder keeps which source it was
 (`record/refused.txt`). One that has no row in [`uncached.cmake`](../../../cmake/settings/uncached.cmake) stops the job
-with its name, and so does a call that ccache counted and no build folder knows
+with its name, and so does a call that ccache counted and no build folder knows. A compile that never came to ccache has no
+counter there: CMake measures each compile, by its role and source, and each has to stand among ccache's calls too
 ([`judge-use.cmake`](../../../cmake/cache/judge-use.cmake)). A path that ccache could not start once made each compiler go
 past it, and every job stayed green.
 
