@@ -44,6 +44,17 @@ Each fact stands in one row, and everybody reads it there: CMake, `scfa`, workfl
 - **A row says all of itself:** value, reason, source, for which systems, since when. A row that nobody reads is refused.
 - A person changes a fact for one build only by the command, and the record says so.
 
+Exceptions are rows too, the only place where a rule may be broken:
+
+```cmake
+scfa_exception(layer-upwards FILE cmake/ScfaTests.cmake USES cmake/launch/parts.cmake
+  BECAUSE "the reader of the parts lies in launch still" ENDS "with the step that cuts launch/parts.cmake")
+```
+
+A rule asks the rows and knows no file of today by itself. A row without `BECAUSE` or `ENDS`, and one that nothing breaks
+any more, stop. To turn a rule off in haste is a row for the whole rule, with `UNTIL` a day: it is told in each build, and
+after that day it stops by itself.
+
 ## One way, everywhere
 
 A person's computer, a workflow, a container and an editor run the same phases of the same files.
@@ -146,8 +157,8 @@ Nobody writes what can be derived: the owner and the layer come from the folder,
 
 | Thing | Marks that it must have | Carried by |
 |---|---|---|
-| file | duty, layer, section here | its head |
-| target | layer, part, what it is for | properties of `define_property` |
+| file | duty, section here | its head |
+| target | what it is for | properties of `define_property` |
 | compile, archive, link | those of its target, its source, its output; whether it was taken from the cache ([below](#caches)) | joined by target and output; nothing to write |
 | own step of the build | what it does in words, inputs, outputs, why it cannot be left out | `scfa_step`: `COMMENT`, `DEPENDS`, `OUTPUT` |
 | step tied to a program (after its link) | the same; its input is the program | `scfa_step(AFTER ...)`: `BYPRODUCTS` |
@@ -161,7 +172,19 @@ Nobody writes what can be derived: the owner and the layer come from the folder,
 | download | address, digest, size, from where it came | its row, the configure's log |
 | build, run | number, commit, changed or not, preset (each preset says its name), system, processors, tools | the head of the record |
 
-- **No mark, no step.** A thing without one of its marks stops: in phase 5, a file in the gate.
+The functions, and where each mark goes. A word in capitals must be given; what stands in brackets is derived.
+
+| Function | Given | Derived | Kept in |
+|---|---|---|---|
+| `scfa_target(<name> ...)` | `FOR` purpose | (owner, layer, part from the folder; inputs, outputs from CMake) | `SCFA_FOR` of the target, record |
+| `scfa_step(<name> ...)` | `DOES`, `BECAUSE`, `IN`, `OUT` or `AFTER` a target | (owner, layer, part) | `COMMENT`, record |
+| `scfa_test(<name> ...)` | `SOURCES`, `ENGINE` kind, `BREAKS`; `ALONE` with its reason; `NEEDS` | (part from the file, labels, what to build first) | `LABELS`, `SCFA_BREAKS`, record |
+| `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers | (who asks: file and line) | log of the configure, record |
+| `scfa_write(<file> ...)`, `scfa_delete(<file> ...)` | `WHY` | (who, digest) | log, record |
+| `scfa_instead(...)` | `WANTED`, `TAKEN`, `RIGHT_BECAUSE` | (who) | screen, record |
+| `scfa_fault(<rule> ...)` | `FOUND`, `NEEDED`, `NEXT` | (reason and page from the rule's row; file and line) | screen, record, SARIF |
+
+- **No mark, no step.** A target, step or test without one of its marks stops in phase 5; a file in the gate, phase 7.
 - **No empty mark.** "test", "misc" or the name said again is refused. What a step does and what breaks with a test is
   said of that one alone; layer, part and owner are shared.
 - **Never in a mark:** a user's name, a path of somebody's computer, a key.
@@ -254,6 +277,8 @@ A step ends right, and says nothing; or wrong, and stops with a fault; or right 
 | all | a bare command where a function of `base/` stands for it | text | each |
 | `settings` | a fact said a second time; a row that nobody reads; a made file that is not as its row | text | each kind of fact, in a workflow, a script, a container, a document |
 | `launch` | a workflow that builds or tests by another command than `scfa`; a step without the command that repeats it | text | `cmake`, `ctest`, `ninja`, an option, a version |
+| `engine` | other commands for the simulation than `master` has, without a row | run | one option of one source |
+| `deps`, `cache` | something fetched without a digest, or after phase 3; a store of `master` written by a pull request | text, run | each |
 | all | a computer and a workflow that make other commands of one commit | run | one option added on one side |
 | all | a file that breaks its [form](#form-of-a-file): name, head, kind, constants, length | text | each |
 | all | an unset variable; an old way ([below](#old-ways)); a diagnostic made weaker outside `deps/` | CMake, text | each row |
@@ -313,6 +338,38 @@ A newer release of a tool or library stops nothing. It becomes work that somebod
 4. The issue closes when each line has its answer. What was taken gets its row in [Old ways](#old-ways): what it replaces
    is refused from then on.
 
+## What changed for the simulation
+
+A changed option looks harmless in a row and can change the game. So each pull request shows what it does to the commands:
+
+1. The commands of `master` and of the change are compared for each system, by target: compiler, options, order of objects.
+2. For the simulation every difference is named with the row that made it. One without a row stops.
+3. A difference that can change results asks for recorded games, by the same rule as a change of its code.
+4. No difference is said too: "the simulation is built by the same commands on seven systems".
+
+## Trust
+
+| Who | May | May not |
+|---|---|---|
+| a person's own checkout | everything below | |
+| a workflow of `master` | write the shared stores, sign, publish | build what a pull request brings while it holds a secret |
+| a pull request, everybody's | read the stores, use its own part of them | secrets, writing what others read |
+
+- Everything that is fetched has its digest in a row, is checked before it is unpacked or started, and comes in phase 3
+  or before. From phase 4 on the build asks no network.
+- What is kept for the next build carries the digest of what made it, and what a pull request made is never given to
+  `master`.
+
+## Small, slow or alone
+
+| Situation | What happens |
+|---|---|
+| nothing installed | `scfa` fetches CMake and Ninja itself, by the digests of the rows, for every system; then the phases begin |
+| no network | everything that was fetched once is enough; what is missing is named in phase 3, all at once |
+| little memory | jobs follow memory: a row says what a compile and a link of each kind need; the record shows what they took |
+| little room on the disk | asked before phase 3 and before the first compile; the fault names what can go and the command |
+| what a build leaves | folders have a mark with their owner; records and caches have a limit in bytes |
+
 ## Tests and the engine
 
 1. The game, headless and server link the engine's objects one by one, in their order. Their commands and objects stay
@@ -342,7 +399,8 @@ A newer release of a tool or library stops nothing. It becomes work that somebod
 
 Each step is a pull request of its own, leaves everything working, and is of use without the next.
 
-1. Marks, `scfa_run`, `scfa_ask`, `scfa_fault`; the rules of layers, form and marks in the gate, with today's exceptions.
+1. The rows of rules, owners and exceptions; the least CMake is the released one; the functions of the marks; the rules of
+   layers, form and marks, with today's exceptions as rows.
 2. Phases 1, 5 and 7: the plan that proves itself, the two locks.
 3. CMake's diagnostics as errors; the ban of old ways, each with today's exceptions.
 4. The archive for the tests.
