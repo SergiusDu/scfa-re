@@ -117,30 +117,34 @@ function(_scfa_add_tests_by_part)
   file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/tests-by-part.txt" CONTENT "${lines}" @ONLY)
 endfunction()
 
-# Sets <out> to whether building <target> takes the whole engine: it, or something that it links or waits for, is one of
-# the engine's object libraries (scfa_engine_archive).
+# Sets <out> to whether building <target> takes the whole engine: it, or something that it links or waits for, however far
+# away, is one of the engine's object libraries (scfa_engine_archive).
+# Guard: `quick_tests`, https://github.com/Draiget/scfa-re/blob/master/tests/launch/quick-tests.cmake
 function(_scfa_takes_engine out target)
-  get_property(takes GLOBAL PROPERTY "SCFA_TAKES_ENGINE_${target}")
-  if("${takes}" STREQUAL "")
-    set_property(GLOBAL PROPERTY "SCFA_TAKES_ENGINE_${target}" OFF) # two static libraries may name each other
-    get_property(engines GLOBAL PROPERTY SCFA_ENGINES)
-    set(takes OFF)
-    if(target IN_LIST engines)
+  get_property(engines GLOBAL PROPERTY SCFA_ENGINES)
+  set(seen ${target})
+  set(open ${target})
+  set(takes OFF)
+  while(open)
+    list(POP_FRONT open each)
+    if(each IN_LIST engines)
       set(takes ON)
+      break()
     endif()
     foreach(property IN ITEMS LINK_LIBRARIES INTERFACE_LINK_LIBRARIES MANUALLY_ADDED_DEPENDENCIES)
-      get_target_property(links ${target} ${property})
-      # The names inside generator expressions count too: a test that takes the engine in one configuration waits for it.
-      string(REGEX MATCHALL "[A-Za-z0-9_][A-Za-z0-9_:.+-]*" names "${links}")
-      list(REMOVE_DUPLICATES names)
+      get_target_property(links ${each} ${property})
+      # The names inside $<LINK_ONLY:...> and $<$<CONFIG:...>:...> count too: such a program waits for them as well.
+      string(REPLACE "::" "@@" links "${links}")
+      string(REGEX MATCHALL "[A-Za-z0-9_@.+-]+" names "${links}")
+      list(TRANSFORM names REPLACE "@@" "::")
       foreach(name IN LISTS names)
-        if(NOT takes AND TARGET "${name}" AND NOT name STREQUAL target)
-          _scfa_takes_engine(takes "${name}")
+        if(TARGET "${name}" AND NOT name IN_LIST seen)
+          list(APPEND seen "${name}")
+          list(APPEND open "${name}")
         endif()
       endforeach()
     endforeach()
-    set_property(GLOBAL PROPERTY "SCFA_TAKES_ENGINE_${target}" ${takes})
-  endif()
+  endwhile()
   set(${out} ${takes} PARENT_SCOPE)
 endfunction()
 
@@ -149,6 +153,11 @@ endfunction()
 # `ctest -LE "^Engine$"` there and `ctest -L "^Engine$"` after the long build are all tests, each once.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#tests
 function(_scfa_part_quick_tests)
+  get_property(engines GLOBAL PROPERTY SCFA_ENGINES)
+  if(NOT engines)
+    scfa_fault(engine-known FOUND "no library is known as the engine's, so each test would count as one without it"
+      NEEDED "scfa_engine_archive before the tests" NEXT "Call it for the engine's object library (cmake/engine/archive.cmake)")
+  endif()
   set(quick "")
   foreach(target IN LISTS ARGN)
     _scfa_takes_engine(takes ${target})

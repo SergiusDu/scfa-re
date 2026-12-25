@@ -171,6 +171,12 @@ add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DI
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
+# Which tests wait for the engine, with the real function and a project of one file. It writes a few kB.
+add_test(NAME quick_tests COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}"
+  "-DWORK=${PROJECT_BINARY_DIR}/quick-tests-test" -P "${CMAKE_CURRENT_LIST_DIR}/quick-tests.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(quick_tests PROPERTIES LABELS "Launch")
+
 # What the job of each night makes of the answers of servers.
 add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
