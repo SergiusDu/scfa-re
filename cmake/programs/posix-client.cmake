@@ -782,6 +782,8 @@ elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for 
       "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools" "${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers"
       "${PROJECT_SOURCE_DIR}/cmake/base/toolchains" "${SCFA_ANDROID_NDK}/source.properties"
     ASK "${CMAKE_COMMAND}" -E echo "for Android ${SCFA_ANDROID_API_LEVEL}"
+    ASK cc --version # the build machine's own compilers, which make the table generators
+    ASK c++ --version
     ASK "${CMAKE_COMMAND}" --version)
   set(_scfa_dxc_library "${_scfa_dxc_prefix}/result/libdxcompiler.so")
 endif()
