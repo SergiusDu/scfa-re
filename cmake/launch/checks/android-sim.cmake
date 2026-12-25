@@ -1,5 +1,6 @@
 # The simulation's arithmetic built for Android. Its programs run on a Linux with the same processor.
-scfa_check_only_on_github("the build for x64 runs there after a merge, not for a pull request" "build/android-x64-release/")
+scfa_check_only_on_github("the build for x64 runs there after a merge, not for a pull request" "build/android-x64-release/"
+  "--preset android-x64-release")
 scfa_check_needs(ANDROID)
 scfa_check_configure(android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON)
 scfa_check_build(android-arm64-release)

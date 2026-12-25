@@ -186,7 +186,7 @@ Each command and each cache, for each system and processor that the engine is bu
 | recorded profile | yes | yes | yes | - | - | - |
 | saved points | yes | yes | yes | - | - | - |
 | FFmpeg | no: there it is compiled with the engine, and comes from the compiler cache ([the movies](../graphics/SCFA_SFD_COMPATIBILITY.md)) | yes | yes | no: as Windows x64 | no: only packages are built for Android, each in a folder of its own ([where](../../cmake/ScfaPosixClient.cmake)) | no: as Android ARM64 |
-| DXC | no: Microsoft's release is downloaded ([its entry](../../cmake/ScfaDependencies.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | no: only packages are built for Android, each in a folder of its own ([where](../../cmake/ScfaPosixClient.cmake)) | no: as Android ARM64 |
+| DXC | no: Microsoft's release is downloaded ([its entry](../../cmake/ScfaDependencies.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | yes | yes |
 | configure checks | no: only Apple's SDK is one version of all that a check reads ([why](../../cmake/ScfaKnownChecks.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | no: as Windows x64 | no: as Windows x64 |
 
 - **`-`:** the commands build for the computer that you work on, and none but `package` builds for another pair. Android x64 is for emulators. `build.ps1` builds Windows x86, and [README.md](../../README.md#android) says how Android is built.
@@ -304,7 +304,7 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 
 ## GitHub's cache
 
-It has 10 GB for the whole repository, and what was not read for longest goes first. [`cache-downloads.yml`](../../.github/workflows/cache-downloads.yml) fills it with what the builds download.
+It has 10 GB for the whole repository, and what was not read for longest goes first. [`cache-downloads.yml`](../../.github/workflows/cache-downloads.yml) fills it with what the builds download, and the checks with [compiled code](WORKFLOWS.md). What each kind may take stands in [`stores.txt`](../../.github/actions/stores.txt).
 
 | Decision | Reason | To change it |
 |---|---|---|
@@ -313,6 +313,8 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | **One content has one key** | it is saved twice, and each job finds only one of them | the same rule compares the formulas |
 | **An entry goes when a newer one of its kind is there,** in the last job of `cache-downloads.yml` | three replaced ones of LLVM's installer took 3.4 GB, and the maps of the replay checks were gone | the same rule compares the keys that the job keeps with those that are saved, and asks for the same line ends on Linux and Windows |
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
+| **All kinds of entries fit into the 10 GB together,** each at its largest | above it GitHub deletes what was not read for longest, also what the next check needs | a new kind gets a row in [`stores.txt`](../../.github/actions/stores.txt): `ActionsCacheRules.WhatIsKeptHasARowAndAllRowsFit` |
+| **A job takes and keeps compiled code in one order:** the entry before the configure, the save behind the last check | the cache does nothing, or keeps what no check has seen | [WORKFLOWS.md](WORKFLOWS.md#giving-a-job-the-compiled-code), `ActionsCacheRules.CompiledCodeIsTakenAndKeptInOrder` |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
 
 ## Cleaning

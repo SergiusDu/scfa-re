@@ -1,0 +1,65 @@
+name: Compiled code of master
+description: >-
+  Gives a job what the same job compiled on master, so that it compiles only what its change reaches. Goes before the
+  configure, which takes tmp/compiled.cmake with -C, and with `done` once more behind the build.
+  docs/development/WORKFLOWS.md
+inputs:
+  part:
+    description: Which entry, <system>-<processor>-<what>, a row of .github/actions/stores.txt
+    required: true
+  done:
+    description: Whether the build is over. Then it says how much came from the cache and drops what this build did not use
+    default: "false"
+outputs:
+  save:
+    description: Whether there is something new to save, and this run may
+    value: ${{ steps.after.outputs.save }}
+  version:
+    description: The end of the key to save under
+    value: ${{ steps.after.outputs.version }}
+  # Not all of shared/: a configure puts every download there, which the entries deps- and windows-downloads- hold.
+  path:
+    description: What to save, the same that is restored below
+    value: |-
+      tmp/compiled/objects
+      tmp/compiled/shared/CACHEDIR.TAG
+      tmp/compiled/shared/built/thinlto-*
+      tmp/compiled/shared/built/dxc-*
+      tmp/compiled/shared/built/ui-textures-*
+runs:
+  using: composite
+  steps:
+    - if: inputs.done != 'true'
+      id: before
+      shell: bash
+      env:
+        PART: ${{ inputs.part }}
+      run: cmake -DWHEN=before -P "$GITHUB_ACTION_PATH/compiled.cmake"
+    # The newest one of this compiler. ccache decides for each object whether it fits.
+    - if: inputs.done != 'true'
+      id: entry
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |-
+          tmp/compiled/objects
+          tmp/compiled/shared/CACHEDIR.TAG
+          tmp/compiled/shared/built/thinlto-*
+          tmp/compiled/shared/built/dxc-*
+          tmp/compiled/shared/built/ui-textures-*
+        key: compiled-${{ inputs.part }}-${{ steps.before.outputs.version }}
+        restore-keys: compiled-${{ inputs.part }}-${{ steps.before.outputs.compiler }}-
+    - if: inputs.done != 'true'
+      shell: bash
+      env:
+        PART: ${{ inputs.part }}
+        # The condition of save-cache: only what master compiled is read by others.
+        SAVES: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) }}
+        ENTRY: ${{ steps.entry.outputs.cache-matched-key }}
+      run: cmake -DWHEN=taken -P "$GITHUB_ACTION_PATH/compiled.cmake"
+    - if: inputs.done == 'true'
+      id: after
+      shell: bash
+      env:
+        PART: ${{ inputs.part }}
+        SAVES: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) }}
+      run: cmake -DWHEN=after -P "$GITHUB_ACTION_PATH/compiled.cmake"

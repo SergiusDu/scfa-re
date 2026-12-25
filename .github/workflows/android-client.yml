@@ -58,11 +58,19 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
+      - uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-client
       # The app's interface (the remastered look, the Modern launcher's faces) is in scfa-ui.nx2: without its tools the
       # configure stops instead of making an APK without it.
-      - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_UI_TEXTURES=ON
+      - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_UI_TEXTURES=ON -C tmp/compiled.cmake
       # libscfa_client.so, libdxcompiler.so, the scfa folder, scfa-lua.nx2 and scfa-ui.nx2: what the app packages.
       - run: cmake --build --preset android-arm64-release --target scfa_client
+      - id: compiled
+        uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-client
+          done: "true"
       # Gradle's downloads (the wrapper's Gradle, the plugins and libraries): without them every run asks Maven Central
       # for all of them, which answers 429 Too Many Requests often enough to fail the job. Master pushes save them.
       # Gradle itself has an entry of its own, and never one of another gradle-wrapper.properties: the wrapper compares the
@@ -121,3 +129,22 @@ jobs:
           name: scfa-re-android-arm64
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 7
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-android-arm64-client-${{ steps.compiled.outputs.version }}
+
+  # What the entries above have replaced goes, or they would push the maps of the replay checks out of the cache.
+  tidy:
+    needs: build
+    if: ${{ !cancelled() && github.repository == 'Draiget/scfa-re' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # the checkout
+      actions: write # deletes entries
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/tidy-compiled

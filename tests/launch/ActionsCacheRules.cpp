@@ -714,3 +714,203 @@ TEST(
   );
   expect(".github/workflows/net-compat.yml", "      - \"CMakePresets.json\"\n", "", "leaves out CMakePresets.json");
 }
+
+namespace
+{
+  constexpr const char* kStores = ".github/actions/stores.txt";
+  constexpr const char* kLinux = ".github/workflows/linux-client.yml";
+
+  /** The list of what is kept, against the steps that save it. */
+  Breaches StoresThatDoNotFit(
+    const Texts& checkout
+  )
+  {
+    constexpr const char* kFull = "above 10 GB GitHub deletes what was not read for longest, also what a check needs";
+    static const std::regex row(R"(^([a-z0-9-]+-) \| (\d+) \| (\d+)$)");
+    Breaches breaches;
+    std::map<std::string, int> rows;
+    int sum = 0;
+    int number = 0;
+    const auto found = checkout.find(kStores);
+    std::istringstream list(found == checkout.end() ? "" : found->second);
+    for (std::string line; std::getline(list, line);) {
+      ++number;
+      std::smatch part;
+      if (line.empty() || line.starts_with("#")) {
+        continue;
+      }
+      if (!std::regex_match(line, part, row) || !rows.try_emplace(part[1], number).second) {
+        breaches.push_back({kStores, number, "not a row of its own: " + line, kFull, "Write it as the others."});
+        continue;
+      }
+      // Compiled code counts twice: the new entry lies beside the old one until tidy-compiled has deleted that.
+      sum += std::stoi(part[2]) * std::stoi(part[3]) * (line.starts_with("compiled-") ? 2 : 1);
+    }
+    if (sum > 10240) {
+      breaches.push_back({kStores, 0, "its rows take " + std::to_string(sum) + " MB", kFull, "Keep less."});
+    }
+    std::set<std::string> saved;
+    for (const Entry& entry : Entries(checkout)) {
+      const std::string kind = entry.key.substr(0, entry.key.find("${{"));
+      if (!entry.uses.contains("actions/save-cache")) {
+        continue;
+      }
+      saved.insert(kind);
+      if (!rows.contains(kind)) {
+        breaches.push_back({entry.file, entry.line, kind + " has no row", kFull, std::string("Add it to ") + kStores});
+      }
+    }
+    for (const auto& [kind, line] : rows) {
+      if (!saved.contains(kind)) {
+        breaches.push_back({kStores, line, "no step saves " + kind, kFull, "Take the row out."});
+      }
+    }
+    return breaches;
+  }
+
+  /**
+   * Each job that takes the compiled code of master, from its first step to its last.
+   *
+   * GUARDED(parity): what is released, and the programs that play recorded games, are compiled from nothing.
+   *   Why: they ship or prove the very code that they compile, so no fault of a cache may reach them.
+   *   To change it: docs/development/WORKFLOWS.md.
+   */
+  Breaches CompiledCodeOutOfOrder(
+    const Texts& checkout
+  )
+  {
+    constexpr const char* kUse = "uses: $/.github/actions/compiled\n";
+    constexpr const char* kHarm = "the cache does nothing, or keeps what it must not";
+    static const std::regex part(R"(^ +with:\n +part: ([a-z0-9-]+)\n( +done: "true"\n)?)");
+    static const std::regex job(R"(\n  [A-Za-z0-9_-]+:\n)");
+    static const std::regex own(R"(/(nightly|replay|parity|x87)[a-z0-9-]*\.yml$)");
+    const std::string use = kUse;
+    Breaches breaches;
+    int jobs = 0;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/")) {
+        continue;
+      }
+      bool saves = false;
+      std::vector<std::size_t> starts;
+      for (std::sregex_iterator it(text.begin(), text.end(), job), end; it != end; ++it) {
+        starts.push_back(static_cast<std::size_t>(it->position()) + 1);
+      }
+      starts.push_back(text.size());
+      for (std::size_t at = 0; at + 1 < starts.size(); ++at) {
+        const std::string body = text.substr(starts[at], starts[at + 1] - starts[at]);
+        const std::size_t first = body.find(use);
+        if (first == std::string::npos) {
+          continue;
+        }
+        ++jobs;
+        const auto line = 1 + std::count(text.begin(), text.begin() + static_cast<long>(starts[at]), '\n');
+        const auto tell = [&](const std::string& what, const std::string& todo) {
+          breaches.push_back({file, static_cast<int>(line), what, kHarm, todo});
+        };
+        if (std::regex_search(file, own)) {
+          tell("it ships or proves what it compiles", "Compile all of it here.");
+        }
+        const std::size_t second = body.find(use, first + 1);
+        const std::string before = body.substr(first + use.size());
+        const std::string after = second == std::string::npos ? "" : body.substr(second + use.size());
+        std::smatch one;
+        std::smatch two;
+        if (
+          !std::regex_search(before, one, part) || one[2].matched || !std::regex_search(after, two, part) ||
+          !two[2].matched || one[1] != two[1]
+        ) {
+          tell("it takes compiled code and does not end it", "Name the same part again behind the build, with done.");
+          continue;
+        }
+        int configures = 0;
+        int with = 0;
+        std::istringstream lines(body.substr(first, second - first));
+        for (std::string step; std::getline(lines, step);) {
+          if (step.contains("cmake --preset ")) {
+            ++configures;
+            with += step.contains("-C tmp/compiled.cmake") ? 1 : 0;
+          }
+        }
+        if (configures == 0 || configures != with) {
+          tell("a configure does not turn the cache on", "Give it -C tmp/compiled.cmake.");
+        }
+        const std::size_t save = body.find("key: compiled-");
+        if (save == std::string::npos) {
+          continue; // it only reads
+        }
+        saves = true;
+        const std::string key = "key: compiled-" + one[1].str() + "-${{ steps.compiled.outputs.version }}";
+        if (!body.substr(save).starts_with(key)) {
+          tell("it saves under another name than it reads", "Name the part in the key.");
+        }
+        if (!body.contains("path: ${{ steps.compiled.outputs.path }}\n")) {
+          tell("it saves other files than it reads", "Write path: ${{ steps.compiled.outputs.path }}.");
+        }
+        if (body.find("- run:", save) != std::string::npos || body.find("- name:", save) != std::string::npos) {
+          tell("it saves before its last check", "Save behind it.");
+        }
+      }
+      if (saves && !text.contains("uses: $/.github/actions/tidy-compiled")) {
+        breaches.push_back({file, 0, "nothing deletes the entries that it replaces", kWhy, "Give it the job tidy."});
+      }
+    }
+    if (jobs < 5) {
+      breaches.push_back({kLinux, 0, "this rule no longer sees the jobs with compiled code", kWhy, "Mend this rule."});
+    }
+    return breaches;
+  }
+} // namespace
+
+TEST(
+  ActionsCacheRules,
+  WhatIsKeptHasARowAndAllRowsFit
+)
+{
+  ExpectKept(StoresThatDoNotFit);
+}
+
+TEST(
+  ActionsCacheRules,
+  WhatIsKeptHasARowAndAllRowsFit_FindsEach
+)
+{
+  const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+    SCOPED_TRACE(part);
+    ExpectFound(StoresThatDoNotFit, Planted(Checkout(), file, from, to), file, part);
+  };
+  expect(kStores, "\ndeps- | 200 | 1\n", "\ndeps- | 9200 | 1\n", "its rows take ");
+  expect(kStores, "\ndeps- | 200 | 1\n", "\ndeps- | 200\n", "not a row of its own");
+  expect(kStores, "\ndeps- | 200 | 1\n", "\ndeps- | 200 | 1\nold- | 1 | 1\n", "no step saves old-");
+  expect(kLinux, "key: compiled-linux-x64-test-", "key: compiled-linux-x64-tests-", "linux-x64-tests- has no row");
+}
+
+TEST(
+  ActionsCacheRules,
+  CompiledCodeIsTakenAndKeptInOrder
+)
+{
+  ExpectKept(CompiledCodeOutOfOrder);
+}
+
+TEST(
+  ActionsCacheRules,
+  CompiledCodeIsTakenAndKeptInOrder_FindsEachWay
+)
+{
+  const auto expect = [](const std::string& from, const std::string& to, const std::string& part) {
+    SCOPED_TRACE(part);
+    ExpectFound(CompiledCodeOutOfOrder, Planted(Checkout(), kLinux, from, to), kLinux, part);
+  };
+  const std::string key = "          key: compiled-linux-x64-test-${{ steps.compiled.outputs.version }}\n";
+  expect("          done: \"true\"\n", "", "does not end it");
+  expect(" -C tmp/compiled.cmake", "", "a configure does not turn the cache on");
+  expect("key: compiled-linux-x64-test-", "key: compiled-linux-x64-release-", "another name than it reads");
+  expect("path: ${{ steps.compiled.outputs.path }}", "path: tmp/compiled", "other files than it reads");
+  expect("uses: $/.github/actions/tidy-compiled", "run: true", "nothing deletes the entries");
+  expect(key, key + "      - run: ctest --test-dir a\n", "it saves before its last check");
+  constexpr const char* kNightly = ".github/workflows/nightly-release.yml";
+  Texts nightly = Checkout();
+  nightly[kNightly] += "\n  more:\n    steps:\n      - uses: $/.github/actions/compiled\n";
+  ExpectFound(CompiledCodeOutOfOrder, nightly, kNightly, "it ships or proves what it compiles");
+}
