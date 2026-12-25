@@ -54,4 +54,4 @@ runs:
       shell: bash
       env:
         COMMIT: ${{ inputs.commit }}
-      run: cmake "-DCOMMIT=$COMMIT" "-DOUTPUTS=$GITHUB_OUTPUT" -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaTools.cmake"
+      run: cmake "-DCOMMIT=$COMMIT" "-DOUTPUTS=$GITHUB_OUTPUT" -P "$GITHUB_ACTION_PATH/../../../cmake/base/tools/tool-of.cmake"

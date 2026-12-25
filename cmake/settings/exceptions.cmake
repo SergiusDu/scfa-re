@@ -159,19 +159,19 @@ scfa_exception(form-head
     cmake/ScfaMemoryFunctions.cmake cmake/ScfaNetwork.cmake cmake/ScfaPgoNames.cmake cmake/ScfaPgoShare.cmake
     cmake/ScfaPlatform.cmake cmake/ScfaPosix.cmake cmake/ScfaPosixClient.cmake cmake/ScfaPrecompiledHeaders.cmake
     cmake/ScfaPreprocess.sh cmake/ScfaSettings.cmake cmake/ScfaStartOrder.cmake cmake/ScfaStrict.cmake
-    cmake/ScfaSubmoduleState.cmake cmake/ScfaTests.cmake cmake/ScfaTools.cmake cmake/ScfaToolUpdates.cmake
-    cmake/ScfaTrySettings.cmake cmake/ScfaUiFonts.cmake cmake/ScfaUiTextures.cmake cmake/ScfaWriteFile.cmake
-    cmake/ScfaX87.cmake cmake/ScfaX87Codegen.cmake cmake/ScfaX87Registers.cmake cmake/ScfaXcode.cmake
-    cmake/settings/compatible.cmake cmake/settings/diagnose.cmake cmake/settings/dimensions.cmake
-    cmake/settings/exact.cmake cmake/settings/fast.cmake cmake/settings/flags.cmake cmake/settings/language.cmake
-    cmake/settings/modes.cmake cmake/settings/never.cmake cmake/settings/parts.cmake cmake/settings/points.cmake
-    cmake/settings/processors.cmake cmake/settings/released.cmake cmake/settings/strict.cmake
-    cmake/settings/support.cmake cmake/settings/tools.cmake cmake/toolchains/android-arm64.cmake
-    cmake/toolchains/android-common.cmake cmake/toolchains/android-x64.cmake cmake/toolchains/clang-cl-common.cmake
-    cmake/toolchains/clang-cl-x64.cmake cmake/toolchains/clang-cl-x86.cmake cmake/toolchains/linux-clang-tools.cmake
-    cmake/toolchains/linux-clang-x64.cmake cmake/toolchains/macos-clang-arm64.cmake cmake/toolchains/ndk.cmake
-    cmake/toolchains/scfa-legacy-names.cmake cmake/try/Call.cpp cmake/try/First.cpp cmake/try/Second.cpp
-    cmake/try/Shape.h cmake/try/Square.cpp cmake/try/Start.h
+    cmake/ScfaSubmoduleState.cmake cmake/ScfaTests.cmake cmake/ScfaToolUpdates.cmake cmake/ScfaTrySettings.cmake
+    cmake/ScfaUiFonts.cmake cmake/ScfaUiTextures.cmake cmake/ScfaWriteFile.cmake cmake/ScfaX87.cmake
+    cmake/ScfaX87Codegen.cmake cmake/ScfaX87Registers.cmake cmake/ScfaXcode.cmake cmake/settings/compatible.cmake
+    cmake/settings/diagnose.cmake cmake/settings/dimensions.cmake cmake/settings/exact.cmake cmake/settings/fast.cmake
+    cmake/settings/flags.cmake cmake/settings/language.cmake cmake/settings/modes.cmake cmake/settings/never.cmake
+    cmake/settings/parts.cmake cmake/settings/points.cmake cmake/settings/processors.cmake
+    cmake/settings/released.cmake cmake/settings/strict.cmake cmake/settings/support.cmake cmake/settings/tools.cmake
+    cmake/toolchains/android-arm64.cmake cmake/toolchains/android-common.cmake cmake/toolchains/android-x64.cmake
+    cmake/toolchains/clang-cl-common.cmake cmake/toolchains/clang-cl-x64.cmake cmake/toolchains/clang-cl-x86.cmake
+    cmake/toolchains/linux-clang-tools.cmake cmake/toolchains/linux-clang-x64.cmake
+    cmake/toolchains/macos-clang-arm64.cmake cmake/toolchains/ndk.cmake cmake/toolchains/scfa-legacy-names.cmake
+    cmake/try/Call.cpp cmake/try/First.cpp cmake/try/Second.cpp cmake/try/Shape.h cmake/try/Square.cpp
+    cmake/try/Start.h
   BECAUSE "its head is older than the pages of the design"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(form-head
@@ -364,11 +364,10 @@ scfa_exception(form-length
     FILE cmake/ScfaCheckSettings.cmake USES lines=600 FILE cmake/ScfaCompile.cpp USES lines=700
     FILE cmake/ScfaCompile.h USES lines=900 FILE cmake/ScfaDependencies.cmake USES lines=800
     FILE cmake/ScfaPosix.cmake USES lines=1200 FILE cmake/ScfaPosixClient.cmake USES lines=900
-    FILE cmake/ScfaSettings.cmake USES lines=900 FILE cmake/ScfaTools.cmake USES lines=500
-    FILE cmake/ScfaToolUpdates.cmake USES lines=600 FILE cmake/settings/exceptions.cmake USES lines=700
-    FILE cmake/settings/tools.cmake USES lines=900 FILE src/CMakeLists.txt USES lines
-    FILE src/sources.cmake USES lines FILE tests/CMakeLists.txt USES lines FILE tests/launch/programs.cmake USES lines
-    FILE tests/launch/with.cmake USES lines
+    FILE cmake/ScfaSettings.cmake USES lines=900 FILE cmake/ScfaToolUpdates.cmake USES lines=600
+    FILE cmake/settings/exceptions.cmake USES lines=700 FILE cmake/settings/tools.cmake USES lines=900
+    FILE src/CMakeLists.txt USES lines FILE src/sources.cmake USES lines FILE tests/CMakeLists.txt USES lines
+    FILE tests/launch/programs.cmake USES lines FILE tests/launch/with.cmake USES lines
   BECAUSE "the file answers for more than one thing"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 
@@ -442,6 +441,7 @@ scfa_exception(mark-private
 # ---- Bare commands ----
 scfa_exception(bare-command
   FILE cmake/base/record/times.cmake USES file:APPEND=1
+    FILE cmake/base/tools/tool-of.cmake USES file:APPEND=1 message:FATAL_ERROR=6
     FILE cmake/deps/directxtex/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/ffmpeg/CMakeLists.txt USES add_library=3 configure_file=1 file:CONFIGURE=1 message:FATAL_ERROR=2
     FILE cmake/deps/ffmpeg/Generate.cmake USES execute_process=1 file:CONFIGURE=2 file:REMOVE_RECURSE=2 file:WRITE=1 message:FATAL_ERROR=4
@@ -534,7 +534,7 @@ scfa_exception(bare-command
     FILE cmake/ScfaTests.cmake USES add_custom_target=2 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
     FILE cmake/ScfaToolAdvisories.cmake USES execute_process=4 file:WRITE=2 message:FATAL_ERROR=1 message:SEND_ERROR=2
     FILE cmake/ScfaToolRaise.cmake USES execute_process=2 file:WRITE=4 message:FATAL_ERROR=7
-    FILE cmake/ScfaTools.cmake USES execute_process=6 file:APPEND=1 file:WRITE=1 message:FATAL_ERROR=13
+    FILE cmake/ScfaTools.cmake USES execute_process=2 file:WRITE=1 message:FATAL_ERROR=7
     FILE cmake/ScfaToolUpdates.cmake USES execute_process=1 file:REMOVE=4 file:WRITE=2 message:FATAL_ERROR=2
     FILE cmake/ScfaTracyProfiler.cmake USES file:REMOVE_RECURSE=1 file:WRITE=1 message:FATAL_ERROR=1
     FILE cmake/ScfaTrySettings.cmake USES execute_process=1 file:REMOVE_RECURSE=1 message:FATAL_ERROR=6

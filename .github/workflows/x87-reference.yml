@@ -182,8 +182,8 @@ jobs:
         run: |
           parts=$("$X64/scfa_x87_soft_digest" --parts)
           ndk() {
-            cmake "-DTOOL=ANDROID ndk RELEASE" -P cmake/ScfaTools.cmake
-            cmake "-DTOOL=ANDROID ndk SHA256 linux-x64" -P cmake/ScfaTools.cmake
+            cmake "-DTOOL=ANDROID ndk RELEASE" -P cmake/base/tools/tool-of.cmake
+            cmake "-DTOOL=ANDROID ndk SHA256 linux-x64" -P cmake/base/tools/tool-of.cmake
           }
           ours=$(ndk)
           base=

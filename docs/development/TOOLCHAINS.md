@@ -31,7 +31,7 @@ Every version stands once, in [`cmake/settings/tools.cmake`](../../cmake/setting
 | [the Android app](../../android/app/build.gradle.kts), [`map_java.py`](../../android/map_java.py), [`website.py`](../../tools/docs/website.py) | read the row as text | the SDK, Java, and the library that draws diagrams |
 | [`tools/linux/toolchain.sh`](../../tools/linux/toolchain.sh) | read the row as text | installs what is missing or too old |
 | the workflows | the actions in [`.github/actions`](../../.github/actions) | install what a build needs and name the caches |
-| a script | `cmake "-DTOOL=LINUX llvm RELEASE" -P cmake/ScfaTools.cmake` | prints one value |
+| a script | `cmake "-DTOOL=LINUX llvm RELEASE" -P cmake/base/tools/tool-of.cmake` | prints one value |
 
 ### The tools of a workflow
 

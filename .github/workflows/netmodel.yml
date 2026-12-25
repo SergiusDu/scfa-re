@@ -34,7 +34,7 @@ jobs:
       - uses: $/.github/actions/tools
       - name: Toolchain
         run: |
-          release=$(cmake "-DTOOL=ALL rust RELEASE" -P cmake/ScfaTools.cmake)
+          release=$(cmake "-DTOOL=ALL rust RELEASE" -P cmake/base/tools/tool-of.cmake)
           rustup toolchain install "$release" --profile minimal
           rustup default "$release"
           cargo --version
