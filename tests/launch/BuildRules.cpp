@@ -945,9 +945,9 @@ namespace
     ABuildThatGoesPastItsCacheStops
   )
   {
-    KeepsRule("cache-used", Said("compiled 1400 3 3 called_for_link"));
-    KeepsRule("cache-used", Said("compiled 1403 0 0 called_for_link"));    // all of it was there
-    KeepsRule("cache-used", Said("compiled 0 1403 1403 called_for_link")); // the first one with this compiler
+    KeepsRule("cache-used", Said("compiled 1400 3 3 stats_updated_timestamp"));
+    KeepsRule("cache-used", Said("compiled 1403 0 0 stats_updated_timestamp"));    // all of it was there
+    KeepsRule("cache-used", Said("compiled 0 1403 1403 stats_updated_timestamp")); // the first one with this compiler
     // It asked for nothing, it was refused each time, nothing that it compiled was kept, and nobody can tell.
     for (const char* const build :
          {"compiled 0 0 0 stats_updated_timestamp",
@@ -958,6 +958,21 @@ namespace
       RefusedBy("cache-used", Said(build));
     }
     EXPECT_TRUE(Said("compiled 0 0 0 internal_error").contains("internal_error 1441"));
+    // Most of it used the cache, and a part did not: each such compile has a row, or stops with its source.
+    KeepsRule("cache-used", Said("cache with known local_storage_write 6 recache 3"));
+    for (const auto& [build, named] : std::initializer_list<std::pair<const char*, const char*>>{
+           {"cache with past local_storage_write 4 recache 1 unsupported_compiler_option 2",
+            "/src/moho/sim/Sim.cpp: unsupported_compiler_option"},
+           {"cache with known local_storage_write 6 recache 3 a_reason_of_a_newer_ccache 1",
+            "a_reason_of_a_newer_ccache: ccache counted 1, the records of the build folders have 0"},
+           {"cache with known local_storage_write 6 recache 4", "recache: ccache counted 4"},
+           {"cache with known local_storage_write 2 recache 3", "3 objects for its cache"}
+         }) {
+      SCOPED_TRACE(build);
+      const std::string said = Said(build);
+      RefusedBy("cache-used", said);
+      EXPECT_TRUE(said.contains(named)) << said;
+    }
     const std::string& script = Real().texts.at(".github/actions/compiled/compiled.cmake");
     EXPECT_TRUE(script.contains("\nscfa_judge_cache_use(")) << "the jobs with a cache do not ask it";
   }

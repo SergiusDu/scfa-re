@@ -207,7 +207,7 @@ scfa_exception(form-kind
     FILE cmake/launch/systems/linux.cmake USES guard work=4 FILE cmake/launch/systems/macos.cmake USES guard work=15
     FILE cmake/launch/systems/windows.cmake USES guard work=8 FILE cmake/launch/upgrade.cmake USES guard
     FILE cmake/launch/with.cmake USES guard work=2 FILE cmake/launch/workflows.cmake USES guard work=3
-    FILE cmake/launch/wsl.cmake USES work=1 FILE cmake/options/address-sanitizer.cmake USES guard work=12
+    FILE cmake/launch/wsl.cmake USES work=1 FILE cmake/options/address-sanitizer.cmake USES guard work=11
     FILE cmake/options/apply-settings.cmake USES guard work=153
     FILE cmake/options/compile/compile-files.cmake USES guard
     FILE cmake/options/compile/compiler-cache-windows.cmake USES guard work=17
@@ -275,7 +275,7 @@ scfa_exception(form-constant
     FILE cmake/launch/steps.cmake USES constant=12 FILE cmake/launch/stretch.cmake USES constant=2
     FILE cmake/launch/systems/linux.cmake USES constant=22 FILE cmake/launch/systems/macos.cmake USES constant=18
     FILE cmake/launch/systems/windows.cmake USES constant=33 FILE cmake/launch/with.cmake USES constant=2
-    FILE cmake/launch/wsl.cmake USES constant=5 FILE cmake/options/address-sanitizer.cmake USES constant=6
+    FILE cmake/launch/wsl.cmake USES constant=5 FILE cmake/options/address-sanitizer.cmake USES constant=7
     FILE cmake/options/apply-settings.cmake USES constant=48
     FILE cmake/options/compile/compiler-cache-windows.cmake USES constant=10
     FILE cmake/options/compile/compiler-cache.cmake USES constant=29

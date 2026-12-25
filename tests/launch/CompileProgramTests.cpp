@@ -998,10 +998,25 @@ namespace
     ASSERT_EQ(Build(computer, {"-fprofile-use=C:/tree/build/x/pgo/profile-12.profdata"}), 0);
     EXPECT_EQ(computer.cache.size(), 1u) << "the profile of the build has a name that says what is in it";
     for (const char* const line :
-         {"#embed \"a\"", "const char* built = __DATE__;", "  #  embed <a>", "#/**/embed <a>"}) {
+         {"#embed \"a\"",
+          "const char* built = __"
+          "DATE__;",
+          "  #  embed <a>",
+          "#/**/embed <a>",
+          "#if __has_embed(<a>)",
+          "asm(\"."
+          "incbin a\");"}) {
       computer.Write(kSourceFile, std::string(line) + "\n");
       ASSERT_EQ(Build(computer), 0);
       EXPECT_EQ(computer.cache.size(), 1u) << line;
+    }
+    // A word that only holds one of these hides nothing.
+    for (const char* const line :
+         {"#define M_NOFREE 0x40000 /* do not free mbuf - it is embedded in the cluster */", "// list.includesText"}) {
+      const std::size_t before = computer.cache.size();
+      computer.Write(kSourceFile, std::string(line) + "\n");
+      ASSERT_EQ(Build(computer), 0);
+      EXPECT_EQ(computer.cache.size(), before + 1) << line;
     }
   }
 

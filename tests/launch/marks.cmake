@@ -205,6 +205,18 @@ elseif(CASE MATCHES "^compiled ([0-9]+) ([0-9]+) ([0-9]+) ([a-z_]+)$") # hits, m
 direct_cache_hit\t${CMAKE_MATCH_1}\nlocal_storage_write\t${CMAKE_MATCH_3}\nmax_cache_size_kibibyte\t625000\n\
 preprocessed_cache_hit\t0\n${CMAKE_MATCH_4}\t1441\n")
   message("${hits} taken, ${misses} compiled")
+elseif(CASE MATCHES "^cache with ([a-z-]+) (.*)$") # the record of that name in tests/launch/records; what ccache counted
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
+  set(record "${CMAKE_CURRENT_LIST_DIR}/records/${CMAKE_MATCH_1}")
+  string(REGEX REPLACE "([a-z_]+) ([0-9]+) ?" "\\1\t\\2\n" counters "${CMAKE_MATCH_2}")
+  scfa_judge_cache_use(hits misses linux-x64-test "cache_miss\t3\ndirect_cache_hit\t0\npreprocessed_cache_hit\t1400\n\
+${counters}" "${record}")
+  message("${hits} taken, ${misses} compiled")
+elseif(CASE STREQUAL "cache of a build") # asks the ccache of CCACHE; RECORD is that of the build folder
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
+  scfa_ask(statistics WHY "the counters of the cache of the test" ENDS 0 COMMAND "${CCACHE}" --print-stats)
+  scfa_judge_cache_use(hits misses one "${statistics}" "${RECORD}")
+  message("${hits} taken, ${misses} compiled")
 elseif(CASE STREQUAL "compiled without counters")
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
   scfa_judge_cache_use(hits misses linux-x64-test "cache_miss\t5\n")

@@ -105,19 +105,36 @@ namespace scfa::compile
       letter == '_';
   }
 
-  /** Whether <line> has what the text does not show: a file that the compiler reads for #embed, or for .incbin and
-   * .include of the assembler, or the time of the compile. A source with such a line is compiled every time. */
+  /** Whether <line> has <word>, and not only as a part of a longer one. */
+  inline bool HasWord(
+    std::string_view line,
+    std::string_view word
+  )
+  {
+    for (std::size_t at = line.find(word); at != std::string_view::npos; at = line.find(word, at + 1)) {
+      const std::size_t end = at + word.size();
+      if ((at == 0 || !IsWord(line[at - 1])) && (end == line.size() || !IsWord(line[end]))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Whether <line> has what the text does not show: a file that the compiler reads for #embed, or for incbin and include
+   * of the assembler, or the time of the compile. A source with such a line is compiled every time. The texts here do not
+   * spell such a word, as the sources that include this file go through the same look. */
   inline bool HidesSomething(
     std::string_view line
   )
   {
     const std::size_t hash = line.find_first_not_of(" \t");
     if (hash != std::string_view::npos && line[hash] == '#') {
-      if (line.contains("embed")) { // a comment may stand between the two
+      // A comment may stand between the two. "Embedded" in one behind a macro is no reason: usrsctp has that in a header.
+      if (HasWord(line, "embed") || HasWord(line, "__has_embed")) {
         return true;
       }
     }
-    for (const std::string_view name : {"__DATE__", "__TIME__", "__TIMESTAMP__"}) {
+    for (const std::string_view name : {"__" "DATE__", "__" "TIME__", "__" "TIMESTAMP__"}) {
       if (line.contains(name)) {
         return true;
       }

@@ -93,6 +93,8 @@ function(_scfa_build_dxc_for_android)
       "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools" "${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers"
       "${PROJECT_SOURCE_DIR}/cmake/base/toolchains" "${SCFA_ANDROID_NDK}/source.properties"
     ASK "${CMAKE_COMMAND}" -E echo "for Android ${SCFA_ANDROID_API_LEVEL}"
+    ASK cc --version # the build machine's own compilers, which make the table generators
+    ASK c++ --version
     ASK "${CMAKE_COMMAND}" --version)
 endfunction()
 

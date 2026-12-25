@@ -14,9 +14,9 @@
 #     ASK <program> <arg>...)     prints what else decides it, such as a version; ASK can be repeated
 #
 # The digest covers this call, so also every option of the commands; the content of the INPUTS; the answers; and the
-# computer's system. Paths of this checkout, of its build folder and of dependencies/ count as names, so that another
-# checkout gets the same digest. A result that holds one of these paths is not shared, because it would name a checkout
-# to others that is not theirs.
+# computer's system, on Linux without its kernel. Paths of this checkout, of its build folder and of dependencies/ count
+# as names, so that another checkout gets the same digest. A result that holds one of these paths is not shared, because
+# it would name a checkout to others that is not theirs.
 #
 # The step runs once in every build folder, and again when the call, a file of the INPUTS, the pinned version of a folder
 # of the INPUTS or a file in a submodule there changes. It says whether it made the files or took them, and leaves in FOLDER:

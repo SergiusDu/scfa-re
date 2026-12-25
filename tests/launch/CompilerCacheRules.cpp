@@ -824,7 +824,9 @@ namespace
         "half a text:\n" + got + "int a;\nnot kept\n" +              //
         "a mistake:\nnot kept\n" +                                   // the compiler of the files says what is wrong
         "a word like it:\n" + got + "// list.includesText\nkept\n" + //
-        "an embedded file:\n" + got + "asm(\".incbin x\");\nnot kept\n"
+        "an embedded file:\n" + got +
+        "asm(\"."
+        "incbin x\");\nnot kept\n" // in two parts, or this file is never kept
     ) << "In the simulation an object of other code than its name says is a desync with every other player "
          "(docs/reference/SWITCHES.md, \"A file that is saved during a compile\").";
   }

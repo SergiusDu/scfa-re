@@ -204,6 +204,19 @@ TEST(
   EXPECT_EQ(Case("notes"), "1380 notes of checkouts that are gone, needed: \"\", not read: \"\"\n");
 }
 
+// A machine of the same distribution takes what another one made, whatever kernel it runs.
+TEST(
+  Programs,
+  NameTheSystemOfTheCacheWithoutLinuxsKernel
+)
+{
+  EXPECT_EQ(
+    Case("system"),
+    "Linux;ubuntu;24.04;x86_64\nLinux;ubuntu;24.04;x86_64\nLinux;ubuntu;26.04;x86_64\n"
+    "Darwin;7.0.0-1018-aws;#19;x86_64\nDarwin;7.0.0-1020-azure;#19;x86_64\nDarwin;7.0.0-1018-aws;#19;x86_64\n"
+  );
+}
+
 TEST(
   Programs,
   PrintALongList

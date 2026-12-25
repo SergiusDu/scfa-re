@@ -681,3 +681,15 @@ function(scfa_cache_forget)
     scfa_delete_made(kept "${dir}" ${old})
   endif()
 endfunction()
+
+# Sets <out> to the system whose programs and libraries take part when something is made for the cache. On Linux that is
+# the distribution and its release. The kernel makes no file: GitHub's machines of one image run kernels of two clouds, and
+# with the kernel in the digest each change of machine made the shader compiler anew, for ten minutes.
+function(scfa_cache_system out)
+  set(asked OS_NAME OS_RELEASE OS_VERSION OS_PLATFORM)
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    set(asked OS_NAME DISTRIB_ID DISTRIB_VERSION_ID OS_PLATFORM)
+  endif()
+  cmake_host_system_information(RESULT system QUERY ${asked})
+  set(${out} "${system}" PARENT_SCOPE)
+endfunction()

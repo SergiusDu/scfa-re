@@ -160,11 +160,7 @@ namespace
     // ---- Built once: what counts ----
     {kOnce, "make_key", "file", {"READ", "${RECIPE}"}, "another option of the commands must make the files anew"},
     {kOnce, "make_key", "run_recipe", {"failed", "ASK"}, "another version of a tool must make the files anew"},
-    {kOnce,
-     "make_key",
-     "cmake_host_system_information",
-     {"OS_NAME", "OS_RELEASE", "OS_VERSION", "OS_PLATFORM"},
-     "the tools and libraries of another system make other files"},
+    {kOnce, "make_key", "scfa_cache_system", {"system"}, "the tools and libraries of another system make other files"},
     {kOnce,
      "make_key",
      "foreach",
