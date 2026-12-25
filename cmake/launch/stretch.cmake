@@ -222,7 +222,7 @@ endfunction()
 
 # A point is an entry of the shared cache, built/replay-point-<digest>-<beat>. The digest is of all that decides its
 # content: the recording, the program, the game's files, the map, the mods and the options (tools/parity-data/stretch.py),
-# so a point of another program or game is never found. cmake/ScfaCache.cmake makes, copies and deletes it under a lock,
+# so a point of another program or game is never found. cmake/cache/cache.cmake makes, copies and deletes it under a lock,
 # gives it its name when it is whole, and checks the digests of its files at every copy.
 
 # What a person set instead of cmake/settings/points.cmake. Refuses for <command> what is no such number.

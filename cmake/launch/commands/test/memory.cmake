@@ -28,7 +28,7 @@ function(scfa_test_memory)
   scfa_build_tests("test memory" memory failure ${ARGV})
   scfa_build_folder(memory folder)
   if(EXISTS "${SCFA_ROOT}/${folder}/CMakeCache.txt")
-    scfa_cached("${folder}" SCFA_ASAN_NOT_SEEN not_seen) # by cmake/ScfaAddressSanitizer.cmake
+    scfa_cached("${folder}" SCFA_ASAN_NOT_SEEN not_seen) # by cmake/options/address-sanitizer.cmake
     if(not_seen)
       scfa_print("Not seen on this computer: ${not_seen}")
     endif()

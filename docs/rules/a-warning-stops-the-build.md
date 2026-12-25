@@ -26,7 +26,7 @@ scfa_setting(warnings-off compile "what the engine cannot follow yet" FOR ours .
 
 ## Guard
 
-[`ScfaCheckSettings.cmake`](../../cmake/ScfaCheckSettings.cmake) stops a build whose commands let warnings pass. [`OptimizeRules.EachPresetStopsAtAWarningOfCMake`](../../tests/launch/OptimizeRules.cpp) finds a preset that lets one of CMake pass. [`ScriptRules.NoWarningOfOursStopsNothing`](../../tests/launch/ScriptRules.cpp) finds a `message(WARNING)`. The commands refuse an option that no file reads, where [CMake can tell](../../cmake/launch/steps.cmake).
+[`cmake/options/check-settings.cmake`](../../cmake/options/check-settings.cmake) stops a build whose commands let warnings pass. [`OptimizeRules.EachPresetStopsAtAWarningOfCMake`](../../tests/launch/OptimizeRules.cpp) finds a preset that lets one of CMake pass. [`ScriptRules.NoWarningOfOursStopsNothing`](../../tests/launch/ScriptRules.cpp) finds a `message(WARNING)`. The commands refuse an option that no file reads, where [CMake can tell](../../cmake/launch/steps.cmake).
 
 ## Exception
 

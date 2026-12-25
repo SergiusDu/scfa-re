@@ -523,7 +523,7 @@ namespace
     for (const auto& [file, text] : Checkout()) {
       if (
         file == "scfa" || (file.starts_with("launch/") && file.ends_with(".command")) ||
-        file == "cmake/ScfaCompile.sh" || file == "cmake/ScfaPreprocess.sh"
+        file == "cmake/options/compile/compile.sh" || file == "cmake/options/compile/preprocess.sh"
       ) {
         const auto rights = std::filesystem::status(kSource / file).permissions();
         EXPECT_NE(rights & std::filesystem::perms::owner_exec, std::filesystem::perms::none)
@@ -539,7 +539,7 @@ namespace
      R"(\b(macos|darwin|linux|windows|android|WIN32|APPLE|brew|xcrun|xcode-select|apt|lldb|gdb)\b)",
      // scfa.cmake finds out which system it is; a check says for which one its workflow builds, a linter for which
      // one its authors have a file; and the game for each system is packed in its own way, on whatever system
-     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-(files|jobs)\.cmake|linters/.*|release/.*) \w*)",
+     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-(files|jobs|presets)\.cmake|linters/.*|release/.*) \w*)",
      "a command is the same on every system. What differs is in cmake/launch/systems/<system>.cmake",
      "Put the program or the path into a variable there",
      "scfa_run_shown(\"\" xcrun lldb)"},
@@ -658,12 +658,12 @@ namespace
   }
 
   const std::vector<Need> kNeeds{
-    {"cmake/ScfaPosix.cmake",
+    {"cmake/programs/posix.cmake",
      "",
      "if",
      {"EXISTS", "${PROJECT_SOURCE_DIR}/cmakelists.TXT"},
      "in WSL, on a disk of Windows, `test races` would stop at <windows.h>, which finds Windows.h there"},
-    {"cmake/ScfaPosixClient.cmake",
+    {"cmake/programs/posix-client.cmake",
      "",
      "if",
      {"SCFA_DISK_IGNORES_CASE"},
@@ -789,12 +789,12 @@ namespace
      "scfa_play_replays",
      {"extended", "${game}", "1"},
      "two games at once disturb each other, and a computer with little memory cannot hold them with counters"},
-    {"cmake/ScfaCache.cmake",
+    {"cmake/cache/cache.cmake",
      "scfa_cache_entries",
      "if",
      {"NOT", "entry", "MATCHES", "-profile-"},
      "`clean unused` would delete what took hours to record, as soon as the checkout that recorded it is gone"},
-    {"cmake/ScfaPgoShare.cmake",
+    {"cmake/options/pgo-share.cmake",
      "",
      "string",
      {"MATCHALL", "!prof ![0-9]+( ![A-Za-z]+ ![0-9]+)* {*", "found"},
@@ -879,7 +879,7 @@ namespace
      "scfa_android_ndk_revision",
      {"revision", "${ndk}"},
      "with another release of the NDK the build would start and fail, instead of saying how to install the pinned one"},
-    {"cmake/toolchains/android-common.cmake",
+    {"cmake/base/toolchains/android-common.cmake",
      "",
      "scfa_android_ndk_revision",
      {"_scfa_ndk_revision", "${SCFA_ANDROID_NDK}"},
@@ -1454,7 +1454,7 @@ namespace
     const Texts& texts,
     const std::set<std::string>& systems,
     const std::string& command,
-    const std::string& files = R"((CMakeLists\.txt|cmake/[^/]*\.cmake))",
+    const std::string& files = R"((CMakeLists\.txt|cmake/(?!launch/|settings/|deps/[^/]+/).*\.cmake))",
     const bool inFunctions = false
   )
   {
@@ -1526,7 +1526,7 @@ namespace
         std::set<std::string>& there = calls[at.At(0)];
         for (const std::string& system : systems) {
           // The files of the client of the other systems, which Windows does not read.
-          const bool read = system != "WINDOWS" || !file.contains("Posix");
+          const bool read = system != "WINDOWS" || !file.contains("/posix");
           if (read && reads(system)) {
             there.insert(system);
           }
@@ -1594,12 +1594,12 @@ namespace
     }
     const std::string mode = presets.Value(preset, "SCFA_MODE");
     if (pair.system == "WINDOWS") {
-      const auto its = texts.find("cmake/ScfaCompilerCacheWindows.cmake");
+      const auto its = texts.find("cmake/options/compile/compiler-cache-windows.cmake");
       const std::regex leftOut("SCFA_MODE (STREQUAL|MATCHES) \"[^\"\n]*\\b" + (mode.empty() ? "NONE" : mode) + "\\b");
       return its != texts.end() && !std::regex_search(its->second, leftOut);
     }
     if (mode == "COVERAGE") {
-      const auto its = texts.find("cmake/ScfaCompile.sh");
+      const auto its = texts.find("cmake/options/compile/compile.sh");
       return its != texts.end() && !its->second.contains("-fcoverage-mapping");
     }
     // Where counts are written ccache asks for the folder, unless an option names another one.
@@ -1710,12 +1710,12 @@ namespace
     // All that is in the shared cache is asked for with scfa_cache_use. A file that does so is known here with the row
     // that answers for it; one that somebody adds gets a row by its own name, which the table does not have.
     const std::map<std::string, std::string> rowsOfFiles{
-      {"cmake/ScfaBringTools.cmake", "downloads"},
-      {"cmake/ScfaBuildOnceRun.cmake", "each step above"},
-      {"cmake/ScfaDependencies.cmake", "downloads"},
-      {"cmake/ScfaDownloads.cmake", "downloads"},
-      {"cmake/ScfaKnownChecks.cmake", "configure checks"},
-      {"cmake/ScfaLinkCache.cmake", "linker cache"},
+      {"cmake/cache/bring-tools.cmake", "downloads"},
+      {"cmake/cache/build-once-run.cmake", "each step above"},
+      {"cmake/deps/dependencies.cmake", "downloads"},
+      {"cmake/cache/downloads.cmake", "downloads"},
+      {"cmake/cache/known-checks.cmake", "configure checks"},
+      {"cmake/cache/link-cache.cmake", "linker cache"},
       {"cmake/launch/profiles.cmake", "recorded profile"},
       {"cmake/launch/stretch.cmake", "saved points"}
     };
@@ -1724,7 +1724,7 @@ namespace
       {"recorded profile", "`profile`"}, {"saved points", "`test replays`"}
     };
     std::set<std::string> files;
-    for (const Command& at : CommandsOf(texts, R"(cmake/(.*/)?\w+\.cmake)")) {
+    for (const Command& at : CommandsOf(texts, R"(cmake/(.*/)?[\w-]+\.cmake)")) {
       if (at.name == "scfa_cache_use") {
         files.insert(at.file);
       }
@@ -1746,7 +1746,7 @@ namespace
       }
     }
     if (!SystemsOfCalls(texts, systems, "scfa_keep_checks").empty()) {
-      for (const Pair& pair : pairs) { // kept only with Apple's SDK: cmake/ScfaKnownChecks.cmake
+      for (const Pair& pair : pairs) { // kept only with Apple's SDK: cmake/cache/known-checks.cmake
         has["configure checks"].push_back(yes(pair.system == "MACOS"));
       }
     }
@@ -1947,9 +1947,9 @@ namespace
       "\nset(SCFA_NOT_HERE_test_races \"nothing\")\n",
       "`test races` on Windows x64"
     );
-    plant(kGuide, "([why](../../cmake/ScfaPgoNames.cmake))", "", "`profile` on Windows x64: the reason has no proof");
+    plant(kGuide, "([why](../../cmake/options/pgo-names.cmake))", "", "`profile` on Windows x64: the reason has no proof");
     plant(
-      kGuide, "([why](../../cmake/ScfaKnownChecks.cmake))", "", "configure checks on Linux x64: the reason has no proof"
+      kGuide, "([why](../../cmake/cache/known-checks.cmake))", "", "configure checks on Linux x64: the reason has no proof"
     );
     plant(
       kGuide,
@@ -1987,7 +1987,7 @@ namespace
     plant(fast, "  LINUX -fprofile-generate -fcov", "  LINUX -fprofile-generate -fold", "`profile` on Linux x64");
     plant(fast, "  MACOS -fprofile-generate -fcov", "  MACOS -fprofile-generate -fold", "`profile` on macOS ARM64");
     // The shared step for some systems only, and something in the cache that nobody has written down.
-    const char* const pictures = "cmake/ScfaUiTextures.cmake";
+    const char* const pictures = "cmake/assets/ui-textures.cmake";
     plant(pictures, "  scfa_build_once(", "  if(NOT WIN32)\n  scfa_build_once(", "interface pictures on Windows x64");
     const char* const points = "cmake/launch/stretch.cmake";
     const std::string start = "function(scfa_store_points folder)\n";
@@ -1996,7 +1996,7 @@ namespace
     kept["cmake/ScfaShaders.cmake"] = "scfa_cache_use(shaders \"built/shaders\")\n";
     ExpectFound(SystemsThatDiffer, kept, kGuide, "no row for the entries of cmake/ScfaShaders.cmake");
     plant("cmake/launch/systems/linux.cmake", "", "\nset(SCFA_NOT_HERE_perf \"no profiler\")\n", "`perf` on Linux x64");
-    const char* const client = "cmake/ScfaPosixClient.cmake";
+    const char* const client = "cmake/programs/posix-client.cmake";
     plant(client, "", "\nscfa_build_once(scfa_mesa_build NAME mesa)\n", "no row for `scfa_mesa_build`");
     plant(
       client,

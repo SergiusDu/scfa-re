@@ -10,7 +10,7 @@ programs run at once as this computer has threads.
 DIR gets textures/ui/remaster/<faction>/..., textures/ui/launcher/logo_<size>.dds and vec/scfa-vec.bin (the vector
 pictures the GPU draws, tools/ui-vec/vecpack.py, from the launcher's icon table). With --archive, they are also
 packed into FILE, scfa-ui.nx2, which the build puts next to the executable and the engine mounts at /scfa
-(cmake/ScfaUiTextures.cmake). Nothing made here is kept in the repository.
+(cmake/assets/ui-textures.cmake). Nothing made here is kept in the repository.
 
 For each faction the design is drawn as whole-screen layers (render.py: every button in one state, faces without
 icons, icons alone, bars empty or full) at twice the design's size. Each texture of the map (maps/<screen>.json)

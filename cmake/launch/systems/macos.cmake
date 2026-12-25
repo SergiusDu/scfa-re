@@ -54,7 +54,7 @@ scfa_environment(env_home HOME)
 set(SCFA_GAME_SETTINGS "${env_home}/Library/Application Support/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
 
 # The debugger, with what stands between it and the program. <folder> is the build's, whose lldbinit tells it where the
-# sources are (cmake/ScfaCompilerCache.cmake).
+# sources are (cmake/options/compile/compiler-cache.cmake).
 set(SCFA_DEBUGGER lldb -S <folder>/lldbinit --)
 
 # Starts a program and samples it until it ends; the report's name comes first.

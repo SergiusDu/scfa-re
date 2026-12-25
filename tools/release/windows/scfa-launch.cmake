@@ -14,7 +14,7 @@
 # files and the game data change together, also when the game installs an update and starts again: a copy would be old.
 # The exit status is the program's.
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
-include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/ScfaDelete.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/files/delete.cmake")
 
 function(fail)
   list(JOIN ARGN "\n  " text)

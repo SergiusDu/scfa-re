@@ -15,7 +15,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGN
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
 cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/help.cmake")
 
 set(page "# Each command, with all its arguments

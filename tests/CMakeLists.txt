@@ -5,7 +5,7 @@
 #   cmake --build --preset clang-x64-release --target scfa_tests
 #   ctest --test-dir build/clang-x64-release --output-on-failure
 #
-# scfa_tests builds every executable here that links gtest (cmake/ScfaTests.cmake).
+# scfa_tests builds every executable here that links gtest (cmake/programs/test-programs.cmake).
 
 include("${PROJECT_SOURCE_DIR}/cmake/engine/archive.cmake")
 scfa_engine_archive(scfa_engine_whole OF scfa_engine FOR "the tests that take the whole engine")
@@ -34,7 +34,7 @@ add_test(NAME net_peer_transport COMMAND scfa_peer_transport_tests)
 set_tests_properties(net_peer_transport PROPERTIES LABELS "Existing")
 
 # One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), checked against
-# CommandLineToArgvW itself; Linux and macOS run the same file on GetCommandLine (cmake/ScfaPosix.cmake).
+# CommandLineToArgvW itself; Linux and macOS run the same file on GetCommandLine (cmake/programs/posix.cmake).
 add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL platform/CommandLineQuoteTests.cpp)
 target_include_directories(scfa_command_line_quote_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(scfa_command_line_quote_tests PRIVATE gtest_main shell32)
@@ -43,7 +43,7 @@ add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
 set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
 
 # The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978), and nothing in the engine goes
-# round that; Linux, macOS and Android run the same file (cmake/ScfaPosix.cmake).
+# round that; Linux, macOS and Android run the same file (cmake/programs/posix.cmake).
 add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp)
 target_include_directories(scfa_nan_sign_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
@@ -53,7 +53,7 @@ add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
 set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
 
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
-# waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
+# waits on; Linux runs the same file on NetPosix.cpp (cmake/programs/posix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
 target_link_libraries(scfa_platform_net_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_platform_net_tests PROPERTIES FOLDER "Tests/Net")
@@ -61,7 +61,7 @@ add_test(NAME platform_net COMMAND scfa_platform_net_tests)
 set_tests_properties(platform_net PROPERTIES LABELS "Net")
 
 # What the lobby puts on the wire for another player (LOBMSG_NewPeer): the Windows game's
-# bytes; Linux runs the same file (cmake/ScfaPosix.cmake).
+# bytes; Linux runs the same file (cmake/programs/posix.cmake).
 add_executable(scfa_lobby_wire_tests EXCLUDE_FROM_ALL net/MatchLobbyWireTests.cpp)
 target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
@@ -85,7 +85,7 @@ add_test(NAME session_save_transfer COMMAND scfa_session_save_transfer_tests)
 set_tests_properties(session_save_transfer PROPERTIES LABELS "Net")
 
 # The game's TCP stream (moho/net/CNetTCPBuf.cpp), launcher link's link and a live replay's stream: what
-# a read takes straight from the socket counts; Linux runs the same file (cmake/ScfaPosix.cmake).
+# a read takes straight from the socket counts; Linux runs the same file (cmake/programs/posix.cmake).
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL net/TcpStreamTests.cpp)
 target_link_libraries(scfa_tcp_stream_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_tcp_stream_tests PROPERTIES FOLDER "Tests/Net")
@@ -113,7 +113,7 @@ target_link_libraries(scfa_netbench PRIVATE scfa_engine_whole)
 set_target_properties(scfa_netbench PROPERTIES FOLDER "Tools")
 
 # The end of a UDP connector: Destroy, its thread's goodbyes, then the connector deleted with its
-# socket and event; Linux runs the same file (cmake/ScfaPosix.cmake).
+# socket and event; Linux runs the same file (cmake/programs/posix.cmake).
 add_executable(scfa_udp_connector_lifetime_tests EXCLUDE_FROM_ALL net/UdpConnectorLifetimeTests.cpp)
 target_link_libraries(scfa_udp_connector_lifetime_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_udp_connector_lifetime_tests PROPERTIES FOLDER "Tests/Net")
@@ -471,7 +471,7 @@ endif()
 # The x87 blocks of the 32-bit engine, inlined between SSE instructions (src/legacy/math/X87Block.h). A program of its own,
 # which takes the engine's mathematics alone, so that each pull request can build it for x86 in a short time
 # (.github/workflows/windows-commands.yml). A processor passes the tests in any case; the look at the finished program
-# (cmake/ScfaX87Registers.cmake) is what finds a block that lets a value live on, on every computer.
+# (cmake/engine/gates/x87-registers.cmake) is what finds a block that lets a value live on, on every computer.
 if(SCFA_ARCH_X86)
   add_executable(scfa_x87_block_tests sim_math/X87BlockTests.cpp "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.cpp"
     "${PROJECT_SOURCE_DIR}/src/legacy/math/Libm.cpp")
@@ -526,7 +526,7 @@ add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
 set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
 
 # docs/servers/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
-# channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
+# channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/programs/posix.cmake).
 if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
     server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
@@ -560,7 +560,7 @@ set_tests_properties(zip_offset PROPERTIES LABELS "Existing")
 add_executable(scfa_fa_lua_tests EXCLUDE_FROM_ALL zip/ScfaLuaOverridesTests.cpp)
 target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_engine_whole gtest_main)
 # The archive the build ships, which the engine's zip reader must be able to read whole.
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/assets/lua-archive.cmake")
 add_dependencies(scfa_fa_lua_tests scfa_fa_lua_archive)
 target_compile_definitions(scfa_fa_lua_tests PRIVATE
   "SCFA_FA_LUA_ARCHIVE=\"${SCFA_FA_LUA_ARCHIVE}\"" "SCFA_FA_LUA_SOURCE=\"${SCFA_FA_LUA_DIR}\"")
@@ -947,7 +947,7 @@ set_tests_properties(water_banks PROPERTIES LABELS "Render")
 
 # The wave simulation's patch of the detailed water (PatchWaterDetail, WaterSimulation.cpp) on the shipped water_hd.fx:
 # the relief's share of the bend (issue #658) and the ocean patch after it. The engine's objects; the Linux client's in
-# cmake/ScfaPosixClient.cmake, so CI's Linux job runs it.
+# cmake/programs/posix-client.cmake, so CI's Linux job runs it.
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_detail_patch_tests
 add_executable(scfa_water_detail_patch_tests EXCLUDE_FROM_ALL water/WaterDetailPatchTests.cpp)
@@ -1389,7 +1389,7 @@ endif()
 
 # scfa_online (src/online, .plans/ingame-launcher WP1): JSON, URL encoding, the sealed token store, a WebSocket echo on
 # 127.0.0.1, and FAF's sign-in against canned answers (no network). Linux and macOS build the same file in
-# cmake/ScfaPosixClient.cmake.
+# cmake/programs/posix-client.cmake.
 if(SCFA_PLATFORM_WINDOWS)
   # With the launcher's paths as text (issue #522); Linux and macOS: scfa_win32_shim_tests.
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
@@ -1479,7 +1479,7 @@ set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 
 # Where a building may be placed over another unit, with Queue Over Dying Structures (ui_QueueOverDying) on and off, and
 # where one goes whose place is taken, with Snap Blocked Buildings (ui_SnapBlockedBuildings, BuildSnapTests.cpp). Linux
-# and macOS build the same file in cmake/ScfaPosixClient.cmake.
+# and macOS build the same file in cmake/programs/posix-client.cmake.
 add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp sim/BuildSnapTests.cpp)
 target_link_libraries(scfa_build_placement_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
@@ -1487,7 +1487,7 @@ add_test(NAME build_placement COMMAND scfa_build_placement_tests)
 set_tests_properties(build_placement PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: a released command issue helper on a unit's command queue (server mode). Linux
-# and macOS build the same file in cmake/ScfaPosixClient.cmake.
+# and macOS build the same file in cmake/programs/posix-client.cmake.
 add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL sim/UserCommandQueueTests.cpp)
 target_link_libraries(scfa_user_command_queue_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_user_command_queue_tests PROPERTIES FOLDER "Tests/Sim")
@@ -1585,5 +1585,5 @@ set_tests_properties(geometry_debug_text PROPERTIES LABELS "Render")
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest
 # reports it as Not Run.
-include(ScfaTests)
+include("${PROJECT_SOURCE_DIR}/cmake/programs/test-programs.cmake")
 scfa_add_tests_target("${CMAKE_CURRENT_SOURCE_DIR}")

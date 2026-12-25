@@ -178,7 +178,7 @@ namespace moho
 
 #if SCFA_PLATFORM_WINDOWS
     /// WinHTTP, loaded at the first post: the import table stays as it is, so the headless exe's
-    /// allowed-DLL check (cmake/HeadlessImports.cmake) still holds.
+    /// allowed-DLL check (cmake/programs/headless-imports.cmake) still holds.
     struct SWinHttp
     {
       decltype(&::WinHttpOpen) Open = nullptr;

@@ -4,7 +4,7 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1076
 #
 # Shows that the two scripts that bring the right CMake still run in the oldest one that has to do it, the package of the
-# system in LINUX image of cmake/settings/tools.cmake: cmake/ScfaJobTools.cmake, with which each job begins, and `scfa`.
+# system in LINUX image of cmake/settings/tools.cmake: cmake/launch/job-tools.cmake, with which each job begins, and `scfa`.
 # A word of a newer CMake in anything that these two reach is seen by no other check.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#states
 #
@@ -33,13 +33,13 @@ fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-echo "CMake $old runs cmake/ScfaJobTools.cmake"
+echo "CMake $old runs cmake/launch/job-tools.cmake"
 cmake "-DTOOLS=cmake ninja" "-DFOLDER=$work/tools" "-DPATHS=$work/paths" "-DVARIABLES=$work/variables" \
-  -P "$root/cmake/ScfaJobTools.cmake"
+  -P "$root/cmake/launch/job-tools.cmake"
 folder=$(head -n 1 "$work/paths")
 banner=$("$folder/cmake" --version)
 if [ "${banner%%$'\n'*}" != "cmake version $right" ]; then
-  echo "oldest-cmake.sh: ScfaJobTools.cmake brought \"${banner%%$'\n'*}\", not $right" >&2
+  echo "oldest-cmake.sh: cmake/launch/job-tools.cmake brought \"${banner%%$'\n'*}\", not $right" >&2
   exit 1
 fi
 

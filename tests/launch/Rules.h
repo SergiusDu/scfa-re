@@ -241,7 +241,7 @@ namespace rules
     return found != kept.end() ? found->second : kept.emplace(key, look(file, text)).first->second;
   }
 
-  /** The commands of the CMake files and of ScfaCompile.sh whose path matches `which`. */
+  /** The commands of the CMake files and of cmake/options/compile/compile.sh whose path matches `which`. */
   inline Commands CommandsOf(
     const Texts& texts,
     const std::string& which

@@ -71,7 +71,7 @@ scfa_answer_for_build(SergiusDu Draiget)
 
 scfa_owner("*" Draiget)
 scfa_owner(/android/ Draiget M3RT1N99)
-scfa_owner(/cmake/toolchains/android-*.cmake Draiget M3RT1N99)
+scfa_owner(/cmake/base/toolchains/android-*.cmake Draiget M3RT1N99)
 scfa_owner(/.github/workflows/android-*.yml Draiget M3RT1N99)
 scfa_owner(/src/update/FaArchiveAndroid.cpp Draiget M3RT1N99)
 scfa_owner(/tests/sim_math/known_android-*.txt Draiget M3RT1N99)

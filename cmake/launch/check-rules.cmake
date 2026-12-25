@@ -9,8 +9,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGN
 #
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
 cmake_path(SET root NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(SCFA_ROOT "${root}") # whose files may be deleted: cmake/ScfaDelete.cmake
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGitVariables.cmake")
+set(SCFA_ROOT "${root}") # whose files may be deleted: cmake/base/files/delete.cmake
+include("${CMAKE_CURRENT_LIST_DIR}/../base/git-variables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/rules.cmake")
 scfa_ask_rules(broken "${root}" "")
 if(broken)

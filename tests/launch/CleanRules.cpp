@@ -12,13 +12,13 @@ namespace
   constexpr const char* kDisk = "cmake/launch/disk.cmake";
   constexpr const char* kClean = "cmake/launch/commands/clean.cmake";
   constexpr const char* kReplays = "cmake/launch/replays.cmake";
-  constexpr const char* kDelete = "cmake/ScfaDelete.cmake";
+  constexpr const char* kDelete = "cmake/base/files/delete.cmake";
   constexpr const char* kCommands =
-    R"(cmake/(launch/.*|Scfa(Cache|CacheStore|Delete|Downloads|Lock))\.cmake|tools/release/windows/scfa-launch\.cmake)";
-  constexpr const char* kOnePlace = R"(cmake/ScfaDelete\.cmake .*)";
+    R"(cmake/(launch/.*|cache/(cache|store|downloads)|base/files/(delete|lock))\.cmake|tools/release/windows/scfa-launch\.cmake)";
+  constexpr const char* kOnePlace = R"(cmake/base/files/delete\.cmake .*)";
   constexpr const char* kNoProof = "a name proves nothing: the file can be somebody's own, or behind a link";
   constexpr const char* kGoThere =
-    "Delete with scfa_delete_made (cmake/ScfaDelete.cmake), or in a command with scfa_remove";
+    "Delete with scfa_delete_made (cmake/base/files/delete.cmake), or in a command with scfa_remove";
 
   const std::vector<Need> kNeeds{
     // ---- Only what is ours ----

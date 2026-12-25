@@ -1,5 +1,5 @@
 # A library that the build makes once comes again when a file of it is gone that Ninja does not know: with the real
-# Ninja and the functions of cmake/ScfaBuildOnce.cmake, in both ways in which FFmpeg is made. ctest runs it as
+# Ninja and the functions of cmake/cache/build-once.cmake, in both ways in which FFmpeg is made. ctest runs it as
 # `lost_files`:
 #
 #   cmake -DBUILD=<a configured build folder> -DWORK=<a folder of its own> -P tests/launch/lost-files.cmake
@@ -20,7 +20,7 @@ file(WRITE "${TO}/include/inner/other one.h" "12\n")
 file(APPEND "${COUNT}" "x")
 ]])
 file(WRITE "${WORK}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\nproject(LostFiles LANGUAGES NONE)\n"
-  "include(\"${SOURCE}/cmake/ScfaBuildOnce.cmake\")\nset(SCFA_CACHE_DIR OFF)\n" [[
+  "include(\"${SOURCE}/cmake/cache/build-once.cmake\")\nset(SCFA_CACHE_DIR OFF)\n" [[
 include(ExternalProject)
 scfa_build_once(once NAME once TITLE "The library" FOLDER "${PROJECT_BINARY_DIR}/once" FILES include/named.h
   COMMAND "${CMAKE_COMMAND}" "-DCOUNT=${PROJECT_BINARY_DIR}/once.txt" -DTO=<RESULT> -P "${PROJECT_SOURCE_DIR}/make.cmake"

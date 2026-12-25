@@ -9,7 +9,7 @@ include_guard(GLOBAL)
 #   scfa_write(<file> CONTENT "<text>" WHY "<why>")
 #   scfa_delete(<file or folder> WHY "<why>" [IN <folder>])
 include("${CMAKE_CURRENT_LIST_DIR}/../marks/given.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaDelete.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/delete.cmake")
 
 # Gives <file> this text. A file that has it already stays as it is, so that nothing behind it runs again.
 function(scfa_write file)
@@ -52,7 +52,7 @@ function(scfa_write file)
 endfunction()
 
 # Deletes <file> below <folder>, the build folder when none is named. Only what is provably of these commands may go
-# (cmake/ScfaDelete.cmake); what has to stay is a fault. One that is not there is right.
+# (cmake/base/files/delete.cmake); what has to stay is a fault. One that is not there is right.
 function(scfa_delete file)
   cmake_parse_arguments(PARSE_ARGV 1 it "" "WHY;IN" "")
   cmake_path(GET file FILENAME name)

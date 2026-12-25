@@ -26,8 +26,8 @@ Every version stands once, in [`cmake/settings/tools.cmake`](../../cmake/setting
 
 | Reader | How | What it does with it |
 |---|---|---|
-| the toolchain files, `ccache`, the linters, `format` | `scfa_tool_of` in [`ScfaTools.cmake`](../../cmake/ScfaTools.cmake) | configure refuses a compiler, glibc or NDK that is older than `RELEASE` |
-| [`ScfaDependencies.cmake`](../../cmake/ScfaDependencies.cmake) and others that fetch a library | `scfa_library_of` in [`ScfaTools.cmake`](../../cmake/ScfaTools.cmake) | fetches, compares the digest, unpacks and patches |
+| the toolchain files, `ccache`, the linters, `format` | `scfa_tool_of` in [`cmake/base/tools/versions.cmake`](../../cmake/base/tools/versions.cmake) | configure refuses a compiler, glibc or NDK that is older than `RELEASE` |
+| [`cmake/deps/dependencies.cmake`](../../cmake/deps/dependencies.cmake) and others that fetch a library | `scfa_library_of` in [`cmake/base/tools/versions.cmake`](../../cmake/base/tools/versions.cmake) | fetches, compares the digest, unpacks and patches |
 | [the Android app](../../android/app/build.gradle.kts), [`map_java.py`](../../android/map_java.py), [`website.py`](../../tools/docs/website.py) | read the row as text | the SDK, Java, and the library that draws diagrams |
 | [`tools/linux/toolchain.sh`](../../tools/linux/toolchain.sh) | read the row as text | installs what is missing or too old |
 | the workflows | the actions in [`.github/actions`](../../.github/actions) | install what a build needs and name the caches |
@@ -35,13 +35,13 @@ Every version stands once, in [`cmake/settings/tools.cmake`](../../cmake/setting
 
 ### The tools of a workflow
 
-**A job uses no CMake, Ninja, ccache or Python that GitHub's computer brings.** That one is older, and it changes from one day to the next. [`ScfaJobTools.cmake`](../../cmake/ScfaJobTools.cmake) installs those of the rows, as `scfa` does on a contributor's computer, prints which ones the job then finds, and stops when one is older than `RELEASE`. In a container [`toolchain.sh`](../../tools/linux/toolchain.sh) does the same. The CMake of the computer runs this first step, and nothing else.
+**A job uses no CMake, Ninja, ccache or Python that GitHub's computer brings.** That one is older, and it changes from one day to the next. [`cmake/launch/job-tools.cmake`](../../cmake/launch/job-tools.cmake) installs those of the rows, as `scfa` does on a contributor's computer, prints which ones the job then finds, and stops when one is older than `RELEASE`. In a container [`toolchain.sh`](../../tools/linux/toolchain.sh) does the same. The CMake of the computer runs this first step, and nothing else.
 
 Git, `gh`, `jq`, `curl`, Docker, `zstd` and the shells come with GitHub's computer or from the archive of its system. Nothing that a build makes depends on them.
 
 | Action | Gives a job |
 |---|---|
-| [`tools`](../../.github/actions/tools/action.yml) | CMake and Ninja, ccache if it asks, LLVM for a Mac if it asks, and the versions as outputs. It chooses no Xcode: the configure takes one with the SDK of the row `MACOS sdk`, by [`ScfaXcode.cmake`](../../cmake/ScfaXcode.cmake), or stops |
+| [`tools`](../../.github/actions/tools/action.yml) | CMake and Ninja, ccache if it asks, LLVM for a Mac if it asks, and the versions as outputs. It chooses no Xcode: the configure takes one with the SDK of the row `MACOS sdk`, by [`cmake/base/xcode.cmake`](../../cmake/base/xcode.cmake), or stops |
 | [`python`](../../.github/actions/python/action.yml) | what `tools` gives, Python, and packages in the versions of the file |
 | [`windows-build`](../../.github/actions/windows-build/action.yml) | LLVM, checked against its digest, what `python` gives, and the downloads in the cache |
 | [`android-build`](../../.github/actions/android-build/action.yml) | the NDK, and what `python` gives |
@@ -67,7 +67,7 @@ flowchart LR
   F -- "no network, other bytes" --> S[Stop, and say what is needed]
 ```
 
-[`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa check <part> --job <job>` brings only those that the commands of this job need. `scfa upgrade` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
+[`cmake/cache/bring-tools.cmake`](../../cmake/cache/bring-tools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa check <part> --job <job>` brings only those that the commands of this job need. `scfa upgrade` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
 
 | State or event | What happens | What proves it |
 |---|---|---|
@@ -79,7 +79,7 @@ flowchart LR
 | the CMake that runs `scfa` is itself too old | it only fetches the right one, which then runs the command. That works from the CMake on that [`base/any-cmake.cmake`](../../cmake/base/any-cmake.cmake) names first | a step of [`build-settings.yml`](../../.github/workflows/build-settings.yml) |
 | a build folder of another LLVM | it is configured anew, with `--fresh`, and compiled anew | `scfa_other_compiler` in [`steps.cmake`](../../cmake/launch/steps.cmake) |
 | LLVM's archives for Windows and Linux | the small one is packed with a window of 1 GB, which CMake does not open. A computer with the program `zstd` takes that one, every other the larger `.tar.xz` | `bring_tools` |
-| Xcode is too old | nobody but Apple's installer brings one: the configure stops and says where the newest is, or for a package with the version of a release, which SDK its Xcode has to have | [`macos-clang-arm64.cmake`](../../cmake/toolchains/macos-clang-arm64.cmake) |
+| Xcode is too old | nobody but Apple's installer brings one: the configure stops and says where the newest is, or for a package with the version of a release, which SDK its Xcode has to have | [`macos-clang-arm64.cmake`](../../cmake/base/toolchains/macos-clang-arm64.cmake) |
 | Visual Studio is too old | the configure stops; `scfa upgrade` in a terminal offers to start its installer, which asks for an administrator | [`windows.cmake`](../../cmake/launch/systems/windows.cmake) |
 | `cmake --preset ...` without `scfa` | an older CMake or compiler stops the configure. `scfa upgrade` prints the folders of the right ones | the first `CMakeLists.txt` |
 
@@ -90,17 +90,17 @@ LLVM compiles the game on every system, so on macOS too: one compiler for all pl
 | State or event | What happens | What proves it |
 |---|---|---|
 | any build | LLVM, the row `MACOS llvm`. No clang of Xcode or Homebrew is taken, also when it is newer in PATH | `Programs.ABuildFindsTheXcodeWithItsCompiler` |
-| a processor that this LLVM does not know yet | the game is built for the newest one that it knows, and the configure says so | [`ScfaApplySettings.cmake`](../../cmake/ScfaApplySettings.cmake) |
+| a processor that this LLVM does not know yet | the game is built for the newest one that it knows, and the configure says so | [`cmake/options/apply-settings.cmake`](../../cmake/options/apply-settings.cmake) |
 | a build folder of Xcode's clang, or of an older LLVM | `scfa` configures it anew; without `scfa` the configure stops | `Programs.ABuildFolderKeepsOneCompiler` |
 | a build folder whose Ninja is too old by now, or gone | `scfa` gives it the one of PATH; without `scfa` the configure stops | `Programs.ABuildFolderGetsTheNewNinja` |
 
-The archive is Homebrew's, by its digest, as LLVM has none for each release. The libraries that it loads are put beside it, and nothing of Homebrew has to be there: [`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake).
+The archive is Homebrew's, by its digest, as LLVM has none for each release. The libraries that it loads are put beside it, and nothing of Homebrew has to be there: [`cmake/cache/bring-tools.cmake`](../../cmake/cache/bring-tools.cmake).
 
 ## Changing a version
 
 1. **A newer release is taken at once.** That something newer is out, or that a vulnerability is known, is reason enough; only a red check holds a raise, and then that check is the next work.
 2. [`tool-updates.yml`](../../.github/workflows/tool-updates.yml) does the work each night: it finds what is behind, downloads the files for their digests and never runs them, and brings two pull requests up to date, one for the rows with `FREE` and one for those with `PROOF`. A maintainer approves their workflows to run, as GitHub starts none by itself for a pull request of a workflow, and merges them like any other.
-3. By hand it is the same: change the row, or let [`ScfaToolUpdates.cmake`](../../cmake/ScfaToolUpdates.cmake) and [`ScfaToolRaise.cmake`](../../cmake/ScfaToolRaise.cmake) do it, whose heads have the commands. `LINUX image` goes up with `LINUX glibc`. A stored profile that a new compiler does not read is recorded again (`scfa profile`).
+3. By hand it is the same: change the row, or let [`cmake/base/tools/updates.cmake`](../../cmake/base/tools/updates.cmake) and [`cmake/base/tools/raise.cmake`](../../cmake/base/tools/raise.cmake) do it, whose heads have the commands. `LINUX image` goes up with `LINUX glibc`. A stored profile that a new compiler does not read is recorded again (`scfa profile`).
 4. The patches of a library have to apply to the new release. One that its project has taken in goes.
 5. **A raise brings its new abilities along.** Whoever does it reads what the maker says of every release between the old and the new one. What makes the game, the builds or the tests better, even a little, is taken in, shown by a measurement; what is not gets its reason. The pull request has the links and two open points for it, and the issue names one where nobody has filled them.
 6. What cannot go up gets `HELD` with the reason. It stands in the issue of that workflow until it can.

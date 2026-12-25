@@ -1,14 +1,14 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-# A build tool that is missing or older than its row is fetched, and nothing else is (cmake/ScfaBringTools.cmake): with a
+# A build tool that is missing or older than its row is fetched, and nothing else is (cmake/cache/bring-tools.cmake): with a
 # tool of the test's own, whose archive lies in a folder in place of a server. ctest runs it as `bring_tools`:
 #
 #   cmake -DWORK=<a folder of its own> -P tests/launch/bring-tools.cmake
 #
 # It uses no network and writes some kB, on Windows some MB, all of them into WORK.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaBringTools.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/bring-tools.cmake")
 
 scfa_this_computer(computer)
 _scfa_tool_program(program scfa-try)
@@ -214,9 +214,9 @@ if(zstd AND NOT CMAKE_HOST_WIN32)
   set(WITHOUT_ZSTD OFF)
 endif()
 
-# What a job says of its tools (cmake/ScfaJobTools.cmake). It has to find the ones in PATH, and to stop at an old or missing one.
+# What a job says of its tools (cmake/launch/job-tools.cmake). It has to find the ones in PATH, and to stop at an old or missing one.
 function(expect_used what name status_wanted part)
-  execute_process(COMMAND "${CMAKE_COMMAND}" "-DUSED=${name}" -P "${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaJobTools.cmake"
+  execute_process(COMMAND "${CMAKE_COMMAND}" "-DUSED=${name}" -P "${CMAKE_CURRENT_LIST_DIR}/../../cmake/launch/job-tools.cmake"
     RESULT_VARIABLE status OUTPUT_VARIABLE said ERROR_VARIABLE said)
   string(REGEX REPLACE "[ \n]+" " " said "${said}")
   if(NOT status EQUAL status_wanted OR NOT "${said}" MATCHES "${part}")

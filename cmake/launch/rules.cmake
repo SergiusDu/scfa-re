@@ -6,8 +6,8 @@ include_guard(GLOBAL)
 # Asks the rules of the build of this checkout: each configure, `scfa test dev scripts` and check-rules.cmake beside it.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
 include("${CMAKE_CURRENT_LIST_DIR}/../cache/once/rules-program.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGitVariables.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaLock.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/git-variables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/lock.cmake")
 
 # Sets <broken> to ON when a file breaks a rule, after the program has said which and why. It asks all files that git knows,
 # and new ones that it does not ignore. <toolchain> as for scfa_rules_program.

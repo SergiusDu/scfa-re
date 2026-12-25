@@ -380,17 +380,17 @@ namespace
 {
   /** What makes ctest fail a program of GoogleTest that ran nothing. */
   const std::vector<rules::Need> kEmptyFails{
-    {"cmake/ScfaTests.cmake",
+    {"cmake/programs/test-programs.cmake",
      "_scfa_tests_fail_when_empty",
      "file",
      {"CONFIGURE", "*GTEST_FAIL_IF_NO_TEST_LINKED} 1*", "*GTEST_FAIL_IF_NO_TEST_SELECTED} 1*"},
      "a test whose file is no longer linked, or that a filter no longer finds by its name, passes without having run"},
-    {"cmake/ScfaTests.cmake",
+    {"cmake/programs/test-programs.cmake",
      "_scfa_tests_fail_when_empty",
      "set_property",
      {"DIRECTORY", "${PROJECT_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
      "ctest never reads the file"},
-    {"cmake/ScfaTests.cmake", "scfa_add_tests_target", "_scfa_tests_fail_when_empty", {}, "nobody writes the file"},
+    {"cmake/programs/test-programs.cmake", "scfa_add_tests_target", "_scfa_tests_fail_when_empty", {}, "nobody writes the file"},
   };
 } // namespace
 

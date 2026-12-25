@@ -4,7 +4,7 @@
 # GUARDED(speed): each `yes`.
 #   Why: nobody sees that a package is slower than it could be. Until 2026 only Windows x64 had a profile and ThinLTO.
 #   Evidence: docs/reference/SWITCHES.md, "What a released game is built with"
-#   Guard: cmake/ScfaCheckSettings.cmake stops the build, and OptimizeRules looks at the presets.
+#   Guard: cmake/options/check-settings.cmake stops the build, and OptimizeRules looks at the presets.
 #   To change it: a measurement that shows no gain, in the pull request. With a fault both stay, the switch and the
 #     right result: docs/rules/every-gain-stays-and-the-cause-is-cured.md
 

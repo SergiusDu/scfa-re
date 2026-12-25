@@ -50,7 +50,7 @@ def fetch_mod_info(branch):
     """The branch's mod_info.lua from GitHub, or None when the branch or file doesn't exist.
 
     A server that refuses for the moment, or a connection that breaks, is asked again, with the waits of
-    cmake/ScfaNetwork.cmake.
+    cmake/base/network.cmake.
     """
     url = RAW_URL.format(repository=REPOSITORY, branch=branch)
     for wait in (1, 2, 4, 8, 16, None):

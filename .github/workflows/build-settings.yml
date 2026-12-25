@@ -1,7 +1,7 @@
 name: Build settings
 
 # Whether the engine still builds with its settings on each system: optimized, with equal results on every computer, strict
-# (cmake/ScfaCheckSettings.cmake). It only configures and reads the commands, so it answers within minutes, where the
+# (cmake/options/check-settings.cmake). It only configures and reads the commands, so it answers within minutes, where the
 # workflows that build take many times that. A pull request's code runs here with a read-only token and no secrets.
 on:
   push:
@@ -70,7 +70,7 @@ jobs:
 
   macos:
     if: github.repository == 'Draiget/scfa-re'
-    # Its Xcode has the SDK that cmake/toolchains/macos-clang-arm64.cmake asks for.
+    # Its Xcode has the SDK that cmake/base/toolchains/macos-clang-arm64.cmake asks for.
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

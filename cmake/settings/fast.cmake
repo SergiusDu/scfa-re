@@ -2,7 +2,7 @@
 # goes without has a fact for its reason, with the place where it was seen: a page, or a file of this repository. docs/reference/SWITCHES.md, "What a released game is built with", has the
 # measurements. The form of a row is explained in docs/development/BUILDING.md, "Settings".
 
-# ---- Which stored profile a system takes: files in cmake/pgo, recorded with `scfa profile` ----
+# ---- Which stored profile a system takes: files in cmake/options/pgo, recorded with `scfa profile` ----
 # A row of cmake/settings/processors.cmake can name one of its own. A file that is not there yet: the build goes without
 # and says so, and cmake/settings/released.cmake decides whether people get it.
 scfa_stored_profile(
@@ -56,7 +56,7 @@ scfa_setting(profile compile "optimized for what recorded games ran" FOR everyth
   ANDROID -fprofile-use=<profile>)
 
 # GUARDED(speed): a function that only its own file sees is found in the profile without the folder of that file.
-#   Why, evidence, guard: cmake/ScfaPgoNames.cmake
+#   Why, evidence, guard: cmake/options/pgo-names.cmake
 scfa_setting(profile-names compile "a profile fits every checkout" FOR everything WHEN PROFILE_NAMES
   WINDOWS "-mllvm -static-func-full-module-prefix=false"
   LINUX "-mllvm -static-func-full-module-prefix=false"
@@ -65,9 +65,9 @@ scfa_setting(profile-names compile "a profile fits every checkout" FOR everythin
 
 scfa_setting(profile-of-another-library compile "names of Apple's C++ library are found as the NDK writes them"
   FOR everything WHEN PROFILE PROFILE_OF_APPLE
-  WINDOWS "-- it has a profile of its own (cmake/pgo/headless-windows-x64.profdata)"
-  LINUX "-- it has a profile of its own (cmake/pgo/headless-linux-x64.profdata)"
-  MACOS "-- the profile is its own (cmake/pgo)"
+  WINDOWS "-- it has a profile of its own (cmake/options/pgo/headless-windows-x64.profdata)"
+  LINUX "-- it has a profile of its own (cmake/options/pgo/headless-linux-x64.profdata)"
+  MACOS "-- the profile is its own (cmake/options/pgo)"
   ANDROID -fprofile-remapping-file=<profile-names>)
 
 scfa_setting(profile-quiet compile "code that changed since the recording is no fault" FOR everything WHEN PROFILE
@@ -91,9 +91,9 @@ scfa_setting(cold-code-link link "the same, for what is compiled in the linker" 
 # __set_errno_internal, which has to lie within 1 MB. With a profile the linker lays functions by who calls whom, and moved
 # the calls 2.8 MB away from it. What people get takes bionic from the phone and keeps that order.
 scfa_setting(static-libc-together link "the static C library reaches its own functions" FOR everything WHEN STATIC_LIBC PROFILE
-  WINDOWS "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
-  LINUX "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
-  MACOS "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
+  WINDOWS "-- only Android's programs for the checks have a static C library (cmake/programs/posix.cmake)"
+  LINUX "-- only Android's programs for the checks have a static C library (cmake/programs/posix.cmake)"
+  MACOS "-- only Android's programs for the checks have a static C library (cmake/programs/posix.cmake)"
   ANDROID -Wl,--call-graph-profile-sort=none)
 
 # The second option changes no byte of an object. ccache takes its value for the place of the counts, in place of the build
@@ -150,11 +150,11 @@ scfa_setting(direct-calls-link link "the same" FOR everything WHEN THINLTO VTABL
 #   Why: a file with a class table and no name that other files see can't be split. The linker makes one object of all such
 #     files and puts it before the others, so their static initializers run first, those of the client before those of the
 #     simulation. The registrations then have another order than on a system without the split, and the client can ask for
-#     a type that is not there yet: https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaPosixClient.cmake
+#     a type that is not there yet: https://github.com/Draiget/scfa-re/blob/master/cmake/programs/posix-client.cmake
 #   Evidence: with split objects each configure for Android stops at the look named here. A virtual call becomes a direct one
 #     without the split as well.
-#   Guard: https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaTrySettings.cmake looks at both in each configure,
-#     and https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaStartOrder.cmake at the order of each program.
+#   Guard: https://github.com/Draiget/scfa-re/blob/master/cmake/options/try-settings.cmake looks at both in each configure,
+#     and https://github.com/Draiget/scfa-re/blob/master/cmake/engine/start-order.cmake at the order of each program.
 #   To change it: every object needs the same form, or the linker refuses to mix them.
 scfa_setting(split-units compile "static initializers run in the order of the link" FOR everything
   WHEN THINLTO VTABLES
@@ -190,7 +190,7 @@ scfa_setting(drop-unused-release link "the same, for Windows" FOR everything WHE
 scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
   WINDOWS /OPT:ICF
   LINUX -Wl,--icf=safe
-  LINUX+RECORD "-- it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/ScfaLinuxLibcxx.cmake)"
+  LINUX+RECORD "-- it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/options/linux-libcxx.cmake)"
   MACOS "-- Apple's linker does it by itself (https://keith.github.io/xcode-man-pages/ld.1.html#no_deduplicate)"
   ANDROID -Wl,--icf=safe)
 
@@ -201,7 +201,7 @@ scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIM
 #     target that compiles the files gets the same: the game, its tests and the comparison with an Intel CPU.
 #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
 #   Guard: x87_compile_commands names each option in its own list and reads the final command of every target:
-#     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Commands.cmake
+#     https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-commands.cmake
 #   To change it: compare the bits (scfa_x87_soft_digest, scfa_x87_fast_proof) and the time of every routine, then
 #     update this file, the doc entry and the guard together.
 

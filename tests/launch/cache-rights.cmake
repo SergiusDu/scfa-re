@@ -6,7 +6,7 @@
 #
 # It writes a few empty folders and files, into WORK.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaCache.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/cache.cmake")
 
 # CMake keeps its own command as _execute_process. A macro, so that the variables of the call are the caller's.
 macro(execute_process)

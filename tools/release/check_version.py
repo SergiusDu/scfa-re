@@ -4,7 +4,7 @@ usage: check_version.py --tag 2026.11.017 zips/scfa-engine-*.zip zips/scfa-engin
 
 Opens each package and reads the game's program in it (main_x64.exe, main.exe, ForgedAlliance, the Mac app's
 scfa_client and the Android app's libscfa_client.so), or takes a program given by itself. The version the program
-reports (scfa::diag::BuildVersion, cmake/ScfaBuildInfo.cmake) must be the tag itself. Any "-dirty" or "<tag>-<commit>"
+reports (scfa::diag::BuildVersion, cmake/engine/build-info.cmake) must be the tag itself. Any "-dirty" or "<tag>-<commit>"
 in it fails: such an exe counts as a development build, so it never updates itself
 (src/moho/app/LauncherUpdates.cpp, issue #525). A package with no program in it fails too, so a renamed exe can't pass
 unread.

@@ -10,7 +10,7 @@ function(scfa_release_pack package build folder version suffix)
   if(machine STREQUAL "x64")
     set(program main_x64)
   endif()
-  # The engine's own data is inside the program (cmake/ScfaDataArchive.cmake), so no loose copy lies beside it.
+  # The engine's own data is inside the program (cmake/assets/data-archive.cmake), so no loose copy lies beside it.
   set(files "${program}.exe" "${program}.pdb" dxcompiler.dll dxil.dll scfa-lua.nx2)
   if(machine STREQUAL "x64")
     list(APPEND files server_x64.exe) # with which a player's game hosts its own server games

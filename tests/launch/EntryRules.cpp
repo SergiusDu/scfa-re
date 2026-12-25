@@ -377,7 +377,7 @@ namespace
     for (const auto& [file, text] : texts) {
       if (
         file.starts_with("tests/launch/") || file == ".github/scripts/pr-guards.js" ||
-        file == "cmake/ScfaCommandName.cmake"
+        file == "cmake/base/command-name.cmake"
       ) {
         continue; // they plant such mistakes, and the last one knows the earlier names
       }
@@ -435,7 +435,7 @@ namespace
     for (const auto& [file, text] : std::map<std::string, std::string>{
            {".github/workflows/nightly-release.yml", "          sh launch/scfa-re release --list\n"},
            {"docs/development/BUILDING.md", "`launch\\scfa-re play`\n"},
-           {"cmake/ScfaCache.cmake", "# launch\\\\scfa.cmd clean\n"},
+           {"cmake/cache/cache.cmake", "# launch\\\\scfa.cmd clean\n"},
            {"docs/playing/MACOS.md", "`scfa-re play` starts it\n"},
            {"tools/perf/perf.sh", "./scfa-re build play\n"},
            {"tools/linux/toolchain.sh", "scfa-re.cmd\n"},

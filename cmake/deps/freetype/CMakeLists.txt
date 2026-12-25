@@ -5,12 +5,12 @@
 # SCFA_FREETYPE_DIR, as a variable or in the environment, is for a tree that can't write to its
 # dependencies folder.
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLibraryFolder.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../library-folder.cmake")
 scfa_library_folder(SCFA_FREETYPE_DIR _scfa_ours freetype SCFA_FREETYPE_DIR)
 if(NOT EXISTS "${SCFA_FREETYPE_DIR}/include/ft2build.h")
   message(FATAL_ERROR "Dependencies: FreeType not found in ${SCFA_FREETYPE_DIR}")
 endif()
-# A tree from SCFA_FREETYPE_DIR isn't patched by cmake/ScfaDependencies.cmake, and without this patch a
+# A tree from SCFA_FREETYPE_DIR isn't patched by cmake/deps/dependencies.cmake, and without this patch a
 # mod's font that runs FreeType out of its capped memory crashes the game (dependencies/patches/freetype_scfa_oom.md).
 file(READ "${SCFA_FREETYPE_DIR}/src/base/fthash.c" _scfa_fthash)
 string(FIND "${_scfa_fthash}" "The free function walks `size` buckets" _scfa_fthash_patched)

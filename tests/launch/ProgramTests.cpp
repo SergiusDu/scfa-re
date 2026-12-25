@@ -190,7 +190,7 @@ TEST(
   EXPECT_EQ(
     rules::Prints(
       "-DRUN=ASK -DPLACE=tests -DJOBS=7 \"-DRECIPE=" + (rules::kSource / "tests/launch/recipe.cmake").generic_string() +
-      "\" -P \"" + (rules::kSource / "cmake/ScfaBuildOnceRun.cmake").generic_string() + "\""
+      "\" -P \"" + (rules::kSource / "cmake/cache/build-once-run.cmake").generic_string() + "\""
     ),
     "a;b  x]======]y $q \"w\" \\z 7\n"
   );
@@ -1134,7 +1134,7 @@ TEST(
     expected += "<" + linker +
       ">\n  STATUS: headless: the static initializers of 3 early and 3 ordinary files run in the order of the link\n" +
       wrong + "B.cpp before A.cpp\n" + wrong +
-      "C.cpp before B.cpp\n  FATAL_ERROR: headless: cmake/ScfaStartOrder.cmake no longer sees the order of the early "
+      "C.cpp before B.cpp\n  FATAL_ERROR: headless: cmake/engine/start-order.cmake no longer sees the order of the early "
       "static initializers: it knows 0 of 0\n";
   }
   EXPECT_EQ(Case("starts"), expected);

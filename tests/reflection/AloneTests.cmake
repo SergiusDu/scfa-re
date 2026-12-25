@@ -4,7 +4,7 @@
 # Tests that once passed only when others ran before them (https://github.com/Draiget/scfa-re/issues/923), each in a
 # process of its own: the whole program passes also without the step of its set-up that they need.
 # Included behind the program's entry on Windows (CMakeLists.txt beside this file) and on the other systems
-# (cmake/ScfaPosix.cmake).
+# (cmake/programs/posix.cmake).
 foreach(_test IN ITEMS
         ReflectionRefAdapters.NullObjectsKeepTheDeclaredType
         ReflectionRegistry.OldBoostPointerNamesBecomeTheCurrentOnes

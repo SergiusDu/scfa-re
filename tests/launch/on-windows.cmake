@@ -80,7 +80,7 @@ file(COPY "${WORK}/else/logs" DESTINATION "${WORK}/else/marked")
 file(WRITE "${WORK}/else/logs/.scfa-re-made" "of another checkout")
 file(WRITE "${CHECKOUT}/tmp/perf/mine" "mine")
 set(SCFA_ROOT "${CHECKOUT}")
-include("${SOURCE}/cmake/ScfaDelete.cmake")
+include("${SOURCE}/cmake/base/files/delete.cmake")
 file(WRITE "${CHECKOUT}/tmp/release/made" "by a command")
 scfa_mark(failed "${CHECKOUT}/tmp/release")
 file(COPY "${CHECKOUT}/tmp/release/" DESTINATION "${CHECKOUT}/tmp/coverage")
@@ -233,7 +233,7 @@ set(cache "${folder}/the cache")
 function(link_cached what pattern)
   file(REMOVE "${folder}/game.exe")
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_LINK_CACHE=${cache}" -DSCFA_LINK_SYSTEM=Windows
-    -DSCFA_STARTS_ELSEWHERE=paths-of-the-link -P "${SOURCE}/cmake/ScfaLinkCached.cmake" --
+    -DSCFA_STARTS_ELSEWHERE=paths-of-the-link -P "${SOURCE}/cmake/cache/link-cached.cmake" --
     ${link} ${ARGN} WORKING_DIRECTORY "${folder}" RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE text)
   set(game "no program")
   if(EXISTS "${folder}/game.exe")

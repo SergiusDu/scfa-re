@@ -6,7 +6,7 @@ set(_monocypher_src "${SCFA_DEPENDENCIES_DIR}/monocypher/src")
 if(NOT EXISTS "${_monocypher_src}/monocypher.c")
   # Every build links it (scfa_engine on Windows, scfa_sim on Linux and macOS), so stop here
   # rather than at the link.
-  message(FATAL_ERROR "Dependencies: Monocypher not found in ${_monocypher_src} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "Dependencies: Monocypher not found in ${_monocypher_src} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 # The optional Ed25519 (SHA-512) signatures too: the game checks a release's signed release.json

@@ -87,9 +87,9 @@ flowchart LR
   made --> windows
 ```
 
-- **Source**: the archive that [FFmpeg releases](https://ffmpeg.org/releases/), unchanged. The release and its digest stand in the row `LIBRARY ffmpeg` of [`tools.cmake`](../../cmake/settings/tools.cmake), and `cmake/ScfaDependencies.cmake` unpacks it into the [cache that your checkouts share](../reference/SWITCHES.md#shared-cache), once for all of them. No copy of it is in a repository.
+- **Source**: the archive that [FFmpeg releases](https://ffmpeg.org/releases/), unchanged. The release and its digest stand in the row `LIBRARY ffmpeg` of [`tools.cmake`](../../cmake/settings/tools.cmake), and `cmake/deps/dependencies.cmake` unpacks it into the [cache that your checkouts share](../reference/SWITCHES.md#shared-cache), once for all of them. No copy of it is in a repository.
 - **Which parts**: [`Options.cmake`](../../cmake/deps/ffmpeg/Options.cmake), for all systems: MPEG-1 and MPEG-2 video, ADX and MP1 to MP3 sound, MPEG-PS, files. No network, no encoder, no library of the computer that builds. The demuxers beside MPEG-PS are there because FFmpeg finds out with them what a stream is.
-- **Linux, macOS, Android**: FFmpeg's own configure script and makefiles run in the build ([`ScfaPosixClient.cmake`](../../cmake/ScfaPosixClient.cmake)).
+- **Linux, macOS, Android**: FFmpeg's own configure script and makefiles run in the build ([`cmake/programs/posix-client.cmake`](../../cmake/programs/posix-client.cmake)).
 - **Windows**: these need a shell and make, so their answers for x64 and x86 are kept in [`generated/`](../../cmake/deps/ffmpeg/generated), and [`CMakeLists.txt`](../../cmake/deps/ffmpeg/CMakeLists.txt) there compiles five static libraries with clang-cl, FFmpeg's own flags, and the engine's `scfa_codegen` rules.
 - **No binaries**: there are no FFmpeg DLLs, import libraries or prebuilt packages.
 - **License**: LGPL v2.1 or later; nothing from `--enable-gpl` or `--enable-nonfree` is enabled. The engine links FFmpeg statically, which LGPL v2.1 section 6 allows because scfa-re's complete source and the FFmpeg source, which the build fetches, let anyone relink the engine against a modified FFmpeg. Distributing a build requires FFmpeg's notices; see [FFmpeg's license checklist](https://ffmpeg.org/legal.html).

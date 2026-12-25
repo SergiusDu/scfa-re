@@ -18,7 +18,7 @@ The 2007 game computed parts of its simulation on the x87 floating-point unit, a
 | Routine interface | The names and signatures the simulation calls | [`X87Routines.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Routines.h) |
 | Hardware routines | The retail instruction sequences on an x87 unit | [`X87Math64.S`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math64.S), and [`X87Math64.asm`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math64.asm) on Windows |
 | Software routines | The same sequences, instruction by instruction, without the unit | [`x87`](https://github.com/Draiget/scfa-re/tree/master/src/legacy/math/x87), behind [`X87Soft.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Soft.h) |
-| Selection | One of the two per build: software where the target has no x87 unit, or with `SCFA_SOFT_X87` | [`ScfaX87.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87.cmake) |
+| Selection | One of the two per build: software where the target has no x87 unit, or with `SCFA_SOFT_X87` | [`cmake/engine/x87.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/x87.cmake) |
 | Entry points | The conditions around the routines: domain errors, signs, conversions to integers | [`X87Math.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math.cpp) |
 
 Inside the software routines:
@@ -34,7 +34,7 @@ Inside the software routines:
 | | The routines in a few operations of the processor. Each gives the model's bits or declines | `TrigAttempt.h`, `AnglesAttempt.h`, `LogExpAttempt.h`, `ArithmeticAttempt.h` |
 | [`x87`](https://github.com/Draiget/scfa-re/tree/master/src/legacy/math/x87) | The entry points: the fast routine first, then the model | `X87SoftTrig.cpp`, `X87SoftAngles.cpp`, `X87SoftLogExp.cpp`, `X87SoftArithmetic.cpp` |
 
-`fast` and the two folders of the model never include each other, so an error in one side cannot hide in the other, which it is compared with. [`X87Includes.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/gates/X87Includes.h) checks it, and that each file is included only where it belongs. The tests also compile each header alone.
+`fast` and the two folders of the model never include each other, so an error in one side cannot hide in the other, which it is compared with. [`X87Includes.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/X87Includes.h) checks it, and that each file is included only where it belongs. The tests also compile each header alone.
 
 ## Reference: Intel
 
@@ -292,7 +292,7 @@ Measured on an Apple M4 with `scfa_x87_stage_bench`, whose rows named `model` ca
 
 The settings below exist for speed. None changes a stored bit, and none needs an instruction that a supported processor lacks. Those with the effect "none" stay on for compilers, processors and callers not measured here.
 
-The rows `FOR x87` in [`cmake/settings`](https://github.com/Draiget/scfa-re/blob/master/cmake/settings/fast.cmake) are the only place of the options that these files have for themselves. [`cmake/ScfaX87Codegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87Codegen.cmake) gives them to the entry files, as properties. They follow the options of the target and the directory, so they win over them, and every target that compiles them gets the same ones.
+The rows `FOR x87` in [`cmake/settings`](https://github.com/Draiget/scfa-re/blob/master/cmake/settings/fast.cmake) are the only place of the options that these files have for themselves. [`cmake/engine/x87-codegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/x87-codegen.cmake) gives them to the entry files, as properties. They follow the options of the target and the directory, so they win over them, and every target that compiles them gets the same ones.
 
 **Nothing to pass.** The build sets these options itself, in every configuration and with every preset. It stops when one is missing or cancelled, also by `CMAKE_CXX_FLAGS` of your own.
 
@@ -300,9 +300,9 @@ The rows `FOR x87` in [`cmake/settings`](https://github.com/Draiget/scfa-re/blob
 |---|---|
 | macOS and Android on ARM64 | The software, with its fast paths |
 | Windows, Linux and Android on x86 | The processor's x87 unit |
-| Linux and Android on x86-64 with `SCFA_SOFT_X87=ON` ([`ScfaX87.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87.cmake)) | The software without its fast paths, because baseline x86-64 has no fused multiply-add. For comparisons, not for play |
+| Linux and Android on x86-64 with `SCFA_SOFT_X87=ON` ([`cmake/engine/x87.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/x87.cmake)) | The software without its fast paths, because baseline x86-64 has no fused multiply-add. For comparisons, not for play |
 
-The Windows build has no software x87, so it refuses `SCFA_SOFT_X87`. Options that change floating-point results stop the configuration of every other build: [`ScfaCodegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCodegen.cmake).
+The Windows build has no software x87, so it refuses `SCFA_SOFT_X87`. Options that change floating-point results stop the configuration of every other build: [`cmake/engine/codegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/codegen.cmake).
 
 Measured on an Apple M4 with the best of repeated, interleaved runs, on the fast paths of [`43069fd`](https://github.com/Draiget/scfa-re/commit/43069fdbb9536a6ea7d38a00575184da957fb011). The kernels that replaced those take about half the time, so the share a setting saves can differ now. "None" means that the machine code is the same or the time differs by less than the noise of about 2 %.
 
@@ -336,13 +336,13 @@ Settings that keep the bits, not the speed:
 | No fast-math option | The kernels split numbers into exact sums, which such an option cancels | `#error` in `HostFp.h`, commands |
 | No kernel reads the processor's floating-point flags | The compiler may fold the operation that sets a flag: with its body visible, a `VectorLengthZYX` that read the flags gave infinity for {2^65, 0, 0} | layers, `x87_visible`, `x87_thinlto` |
 | A fused multiply-add on every ARM64 build | Without its macro the results stay right and every call takes the exact model | `static_assert` in `HostFp.h`, `X87Fast.UndecidedCallsStayWithinBudget` |
-| A product that a minus follows goes through `platform::Product` ([`NanSign.h`](https://github.com/Draiget/scfa-re/blob/master/src/platform/NanSign.h)) | On ARM64 the compiler would else make one `fnmul` of both. With a recorded profile it copies `Atan2f` and `Acosf` into their callers, and there [the check for a NaN's sign](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckNanSign.cmake) cannot tell it from a wrong minus. The bits and the count of instructions stay | that check, with every optimized ARM64 build of `headless`, the server and the game client |
+| A product that a minus follows goes through `platform::Product` ([`NanSign.h`](https://github.com/Draiget/scfa-re/blob/master/src/platform/NanSign.h)) | On ARM64 the compiler would else make one `fnmul` of both. With a recorded profile it copies `Atan2f` and `Acosf` into their callers, and there [the check for a NaN's sign](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-nan-sign.cmake) cannot tell it from a wrong minus. The bits and the count of instructions stay | that check, with every optimized ARM64 build of `headless`, the server and the game client |
 
 The guards run with the other tests. **commands** and **layers** also run before the simulation is compiled, so with every program that contains it. **shape** also runs with every optimized ARM64 build of `headless` and of the game client.
 
-- **commands**: `x87_compile_commands` ([`ScfaCheckX87Commands.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Commands.cmake)) reads the final command of every target that compiles the kernels. A missing option fails, and so does a later one that cancels it, any other option in the command of a file the simulation links, a processor option for these files alone, and an option set in a file whose change does not start [the workflow](#the-workflow).
-- **layers**: `x87_includes` ([`X87Includes.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/gates/X87Includes.h)) checks which files include the kernels, and `x87_layers` ([`ScfaCheckX87Layers.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Layers.cmake)) the marks in the sources.
-- **shape**: `x87_codegen_shape` ([`ScfaCheckX87Shape.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Shape.cmake), ARM64, optimized builds) reads the machine code. Each routine has a budget of instructions and of constants built from integers, calls nothing but cold functions, and has no stack frame unless it is listed. With a recorded profile an ELF compiler lays a fallback that a game runs often enough beside the hot code, so there its mark in the sources counts: `RedoBoxRadii` runs once in 500 calls of `BoxRadiiOnAxes`, and still 8.5 million times in the six games of the profile. The exact logarithm calls no division of the compiler's runtime. With link-time optimization it compiles the bitcode of each file as the linker does. `x87_codegen_shape_thinlto` does the same with the files of `x87_thinlto`, so a build without link-time optimization checks that code too. A routine with fewer than half of its budget fails too: its common path has moved into the function for rare inputs.
+- **commands**: `x87_compile_commands` ([`cmake/engine/gates/check-x87-commands.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-commands.cmake)) reads the final command of every target that compiles the kernels. A missing option fails, and so does a later one that cancels it, any other option in the command of a file the simulation links, a processor option for these files alone, and an option set in a file whose change does not start [the workflow](#the-workflow).
+- **layers**: `x87_includes` ([`X87Includes.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/X87Includes.h)) checks which files include the kernels, and `x87_layers` ([`cmake/engine/gates/check-x87-layers.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-layers.cmake)) the marks in the sources.
+- **shape**: `x87_codegen_shape` ([`cmake/engine/gates/check-x87-shape.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-shape.cmake), ARM64, optimized builds) reads the machine code. Each routine has a budget of instructions and of constants built from integers, calls nothing but cold functions, and has no stack frame unless it is listed. With a recorded profile an ELF compiler lays a fallback that a game runs often enough beside the hot code, so there its mark in the sources counts: `RedoBoxRadii` runs once in 500 calls of `BoxRadiiOnAxes`, and still 8.5 million times in the six games of the profile. The exact logarithm calls no division of the compiler's runtime. With link-time optimization it compiles the bitcode of each file as the linker does. `x87_codegen_shape_thinlto` does the same with the files of `x87_thinlto`, so a build without link-time optimization checks that code too. A routine with fewer than half of its budget fails too: its common path has moved into the function for rare inputs.
 - **bits**: `x87_visible` and `x87_thinlto` compare the routines with the exact model where the compiler sees their bodies and constant operands.
 
 ### Left out
@@ -401,7 +401,7 @@ The checks compare the software with stored results of an Intel processor, so th
 | `x87_visible`, `x87_thinlto` | The fast paths against the exact routines where the compiler sees bodies and constants together | with the simulation's other tests |
 | `x87_compile_commands`, `x87_layers`, `x87_includes`, `x87_codegen_shape`, `x87_codegen_shape_thinlto` | How the software is compiled: [Compiler settings](#compiler-settings) | with those tests, and when the engine is built |
 | `scfa_x87_soft_calls_gate` | The software routines' object calls no math library | at each build of the engine in which that object changed |
-| `scfa_sim_libm_gate` ([`MathCalls.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/gates/MathCalls.h)) | The simulation's object files call no `sin`, `cos`, `pow` and the like of the system, neither in a function, in code that runs at start-up, nor by an address in data. Reviewed calls stand in [`libm_allowlist.txt`](../../tests/linux/libm_allowlist.txt). It first has to refuse the calls of [`LibmGatePlanted.cpp`](../../tests/linux/LibmGatePlanted.cpp), so a check that sees nothing stops the build too | before each program with the simulation is linked, but in a debug build and one that records a profile |
+| `scfa_sim_libm_gate` ([`MathCalls.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/MathCalls.h)) | The simulation's object files call no `sin`, `cos`, `pow` and the like of the system, neither in a function, in code that runs at start-up, nor by an address in data. Reviewed calls stand in [`libm_allowlist.txt`](../../tests/linux/libm_allowlist.txt). It first has to refuse the calls of [`LibmGatePlanted.cpp`](../../tests/linux/LibmGatePlanted.cpp), so a check that sees nothing stops the build too | before each program with the simulation is linked, but in a debug build and one that records a profile |
 | `scfa_x87_fast_proof` | Fast paths against exact routines: all 2^32 floats for one-argument routines; for the rest random operands and operands close to a rounding midpoint | by hand, after a change of a fast path or a margin |
 | `scfa_x87_helper_sweep` | The helpers of `scfa_x87_fast_tests` over their whole domain | by hand, after a change of one |
 | `scfa_math_dump --check tests/math_dump/golden.txt` | Block hashes of the simulation's math against retail's | with `ctest`, where it is built; a shorter check with each build of `scfa_math_dump` |
@@ -422,10 +422,10 @@ flowchart LR
 
 | Part | What it alone answers for |
 |---|---|
-| [`ScfaGates.cmake`](../../cmake/ScfaGates.cmake), `scfa_gate()` | When a gate runs: its inputs, its command, its stamp |
-| [`MathCalls.cpp`](../../cmake/gates/MathCalls.cpp) | What an object calls, and what it may |
-| [`X87Includes.cpp`](../../cmake/gates/X87Includes.cpp) | Which source includes the software |
-| [`Gates.cpp`](../../cmake/gates/Gates.cpp) | Files, processes and threads. On Android's builds it is compiled for the machine that builds |
+| [`cmake/engine/gates/gates.cmake`](../../cmake/engine/gates/gates.cmake), `scfa_gate()` | When a gate runs: its inputs, its command, its stamp |
+| [`MathCalls.cpp`](../../cmake/engine/gates/MathCalls.cpp) | What an object calls, and what it may |
+| [`X87Includes.cpp`](../../cmake/engine/gates/X87Includes.cpp) | Which source includes the software |
+| [`Gates.cpp`](../../cmake/engine/gates/Gates.cpp) | Files, processes and threads. On Android's builds it is compiled for the machine that builds |
 
 | Case | What happens | Shown by |
 |---|---|---|
@@ -526,7 +526,7 @@ Each is a fixed sample of 67,108,864 inputs unless stated, the same on every mac
 
 In the workflow the rule that the files of `scfa_x87_soft` are compiled once reads the ARM64 build it compares, where the simulation must run the software and not the x87 unit.
 
-**`ScfaPosix.cmake` is not in `paths`.** It changes often, and rarely the x87 math. A flag it adds to the software, even a known one such as `-O3` behind `-O2`, stops every build that compiles it, before the compiler runs: the software has the options of `ScfaCodegen.cmake`, the toolchain and `ScfaX87Codegen.cmake` only, in their order ([Compiler settings](#compiler-settings), **commands**).
+**`cmake/programs/posix.cmake` is not in `paths`.** It changes often, and rarely the x87 math. A flag it adds to the software, even a known one such as `-O3` behind `-O2`, stops every build that compiles it, before the compiler runs: the software has the options of `cmake/engine/codegen.cmake`, the toolchain and `cmake/engine/x87-codegen.cmake` only, in their order ([Compiler settings](#compiler-settings), **commands**).
 
 **`X87Math.cpp` is not in `paths`.** Without an x87 unit it calls the routines above, and what it adds to them is comparisons, sign changes and operations with one correct result: products, sums, `nearbyint`. Its calls of the C library are not x87 math. `scfa_sim_math_tests` checks samples through this file. Code there that computes an x87 result in another way needs a check of its own.
 

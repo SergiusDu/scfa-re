@@ -5,9 +5,9 @@
 # that can't write to its dependencies folder.
 #
 # Not optional: scfa_sim_math_tests links gtest and is part of every build (tests/CMakeLists.txt,
-# cmake/ScfaPosix.cmake), so a missing tree stops the configure here instead of the link later.
+# cmake/programs/posix.cmake), so a missing tree stops the configure here instead of the link later.
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLibraryFolder.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../library-folder.cmake")
 scfa_library_folder(SCFA_GTEST_DIR _scfa_ours googletest SCFA_GTEST_DIR)
 if(NOT EXISTS "${SCFA_GTEST_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Dependencies: googletest not found in ${SCFA_GTEST_DIR}")

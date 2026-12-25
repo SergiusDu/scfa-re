@@ -35,7 +35,7 @@ set(SCFA_OUTPUT_NAME "${_scfa_default_name}" CACHE STRING "Engine executable nam
 add_library(scfa_engine OBJECT ${SCFA_ENGINE_SOURCES})
 
 # The git commit for scfa/core/diagnostics/BuildInfo.cpp, read on every build.
-include(ScfaBuildInfo)
+include("${PROJECT_SOURCE_DIR}/cmake/engine/build-info.cmake")
 scfa_build_info(scfa_engine ${SCFA_TARGET_ARCH})
 
 add_executable(scfa_main WIN32)
@@ -82,10 +82,10 @@ scfa_build_info(scfa_main ${SCFA_TARGET_ARCH})
 
 # Files the exe carries as resources (issue #315, scfa/core/utils/EmbeddedFiles.h): FAF Develop
 # delivers one file. DXC's two DLLs, as one zstd-compressed tar, and the engine's own data, scfa.nx2
-# (issue #700, cmake/ScfaDataArchive.cmake). Fixed file times keep them byte-identical from build to
+# (issue #700, cmake/assets/data-archive.cmake). Fixed file times keep them byte-identical from build to
 # build, so players keep their unpacked copy.
 set(_scfa_embed_dir "${PROJECT_BINARY_DIR}/generated/faf")
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaDataArchive.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/assets/data-archive.cmake")
 scfa_pack_data_archive("${_scfa_embed_dir}" _scfa_data_tar)
 set(_scfa_dxc_bin "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}")
 add_custom_command(OUTPUT "${_scfa_embed_dir}/dxc.tar.zst"
@@ -194,7 +194,7 @@ set_property(SOURCE ${_fx11_sources} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_opt
 
 
 set_property(SOURCE moho/movie/sfd/FfmpegSfdDecoder.cpp APPEND PROPERTY COMPILE_OPTIONS -Wno-everything)
-include(ScfaPrecompiledHeaders)
+include("${PROJECT_SOURCE_DIR}/cmake/engine/precompiled-headers.cmake")
 scfa_precompile(scfa_engine)
 
 # --- Link -----------------------------------------------------------------------------
@@ -303,16 +303,16 @@ add_custom_command(TARGET scfa_main POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${_scfa_dxc_bin}/dxcompiler.dll"
           "${_scfa_dxc_bin}/dxil.dll" "$<TARGET_FILE_DIR:scfa_main>"
   VERBATIM)
-# scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
+# scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/assets/lua-archive.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/assets/lua-archive.cmake")
 scfa_stage_fa_lua_archive(scfa_main "${CMAKE_CURRENT_BINARY_DIR}")
-# scfa-ui.nx2, the textures of the engine's own interface (cmake/ScfaUiTextures.cmake).
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
+# scfa-ui.nx2, the textures of the engine's own interface (cmake/assets/ui-textures.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/assets/ui-textures.cmake")
 scfa_stage_ui_archive(scfa_main "${CMAKE_CURRENT_BINARY_DIR}")
 
 # --- scfa_sim: the simulation ------------------------------------------------------------
 # scfa_sim (plan WPR.11) is the simulation as programs without the client link it
-# (headless here, headless and the game server on Linux, cmake/ScfaPosix.cmake): the
+# (headless here, headless and the game server on Linux, cmake/programs/posix.cmake): the
 # objects of the translation units in sim_sources.cmake, scfa::gal::Math without D3DX
 # (scfa/gal/MatrixPortable.cpp, which scfa_main links too), and what linking them takes,
 # with no window-library, Direct3D, D3DX, XACT, DirectSound or FFmpeg library.
@@ -332,7 +332,7 @@ if(SCFA_SERVER_MODE)
   # The oracle's golden test reads the client world (CWldSession): scfa_main's alone.
   list(APPEND _scfa_client_sources remote/client/OracleGolden.cpp)
   # The client's channel to the server and its lobby connector (/connectserver): headless has no use for them, and
-  # their socket and crypto imports aren't allowed there (cmake/HeadlessImports.cmake).
+  # their socket and crypto imports aren't allowed there (cmake/programs/headless-imports.cmake).
   list(APPEND _scfa_client_sources remote/client/ServerConnect.cpp remote/client/ServerRelayConnector.cpp
     remote/client/ServerViewClient.cpp remote/client/NetworkSimDriver.cpp)
 endif()
@@ -407,7 +407,7 @@ if(SCFA_SIM_ALONE)
   set_source_files_properties(${_scfa_sim_objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 endif()
 
-# scfa_engine's compile settings, without its libraries (as cmake/ScfaPosix.cmake's).
+# scfa_engine's compile settings, without its libraries (as cmake/programs/posix.cmake's).
 add_library(scfa_sim_settings INTERFACE)
 target_compile_definitions(scfa_sim_settings INTERFACE
   $<TARGET_PROPERTY:scfa_engine,INTERFACE_COMPILE_DEFINITIONS>)
@@ -490,7 +490,7 @@ if(SCFA_SERVER_MODE)
 endif()
 # --- server (docs/servers/CLIENT_SERVER.md "The master server") --------------------------------------
 # server_x64.exe / server.exe: the server program on Windows as well, for server games a player's own game hosts ("On my
-# PC" in the launcher starts it from the game's folder). The same sources as the Linux server (cmake/ScfaPosix.cmake), on
+# PC" in the launcher starts it from the game's folder). The same sources as the Linux server (cmake/programs/posix.cmake), on
 # scfa_sim. Built by default on x64 (build.ps1 copies it beside the game); on x86 only when asked for by name.
 if(SCFA_SERVER_MODE)
   add_executable(server EXCLUDE_FROM_ALL
@@ -552,16 +552,16 @@ if(SCFA_SERVER_MODE)
   endif()
 endif()
 
-# No UI, graphics or audio import (cmake/HeadlessImports.cmake): the link fails otherwise.
+# No UI, graphics or audio import (cmake/programs/headless-imports.cmake): the link fails otherwise.
 add_custom_command(TARGET headless POST_BUILD
   COMMAND "${CMAKE_COMMAND}" "-DREADOBJ=${SCFA_LLVM_ROOT}/bin/llvm-readobj.exe"
           "-DEXE=$<TARGET_FILE:headless>" "-DTRACY=$<BOOL:${SCFA_ENABLE_TRACY}>"
-          "-DASAN=$<BOOL:${SCFA_ASAN}>" -P "${PROJECT_SOURCE_DIR}/cmake/HeadlessImports.cmake"
+          "-DASAN=$<BOOL:${SCFA_ASAN}>" -P "${PROJECT_SOURCE_DIR}/cmake/programs/headless-imports.cmake"
   COMMENT "Checking headless's imports: no UI, graphics or audio"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
 
 if(SCFA_ARCH_X86)
-  include("${PROJECT_SOURCE_DIR}/cmake/ScfaX87Registers.cmake")
+  include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/x87-registers.cmake")
   scfa_check_x87_registers(headless)
   scfa_check_x87_registers(scfa_main)
 endif()

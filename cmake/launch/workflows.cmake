@@ -1,6 +1,6 @@
 # Which workflows GitHub has, for `check` and for cmake/launch/check-files.cmake, so that both see the same ones.
 
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_WORKFLOWS)
 cmake_path(GET SCFA_WORKFLOWS PARENT_PATH SCFA_WORKFLOWS)
 cmake_path(APPEND SCFA_WORKFLOWS ".github/workflows")

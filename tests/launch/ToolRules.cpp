@@ -110,7 +110,7 @@ namespace
       {"a list of dependencies",
        std::regex(R"(SCFA_DEPENDENCIES_ONLY)"),
        "the configure, which fetches what its preset needs",
-       "      - run: cmake -DSCFA_DEPENDENCIES_ONLY=\"zstd\" -P cmake/ScfaDependencies.cmake",
+       "      - run: cmake -DSCFA_DEPENDENCIES_ONLY=\"zstd\" -P cmake/deps/dependencies.cmake",
        true},
       {"an action without the commit of its release",
        std::regex(R"(uses: (?!\$/|[\w./-]+@[0-9a-f]{40}$).)"),
@@ -508,19 +508,19 @@ namespace
   const std::vector<NoLimit>& NoLimits()
   {
     static const std::vector<NoLimit> all{
-      {"cmake/ScfaBuildInfo.cmake", "SCFA_EXPECT_VERSION", "the version of the game that is being released"},
-      {"cmake/ScfaToolUpdates.cmake", "VERSION_GREATER", "finds the newest of a list"},
-      {"cmake/ScfaToolAdvisories.cmake", "fix VERSION_GREATER release", "finds the first release with a cure"},
-      {"cmake/ScfaTools.cmake",
+      {"cmake/engine/build-info.cmake", "SCFA_EXPECT_VERSION", "the version of the game that is being released"},
+      {"cmake/base/tools/updates.cmake", "VERSION_GREATER", "finds the newest of a list"},
+      {"cmake/base/tools/advisories.cmake", "fix VERSION_GREATER release", "finds the first release with a cure"},
+      {"cmake/base/tools/versions.cmake",
        "early AND NOT number VERSION_GREATER release",
        "a release candidate comes before its release"},
-      {"cmake/ScfaTools.cmake", "number VERSION_GREATER release", "a line for `scfa health`; it stops nothing"},
-      {"cmake/ScfaXcode.cmake",
+      {"cmake/base/tools/versions.cmake", "number VERSION_GREATER release", "a line for `scfa health`; it stops nothing"},
+      {"cmake/base/xcode.cmake",
        "has VERSION_EQUAL version OR (NOT exact",
        "with RELEASED, for a package that is released"},
       {"cmake/launch/commands/package.cmake", "option STREQUAL \"version\"", "the word of an option"},
       {"cmake/launch/commands/update.cmake", "version", "the version of a mod"},
-      {"cmake/toolchains/clang-cl-common.cmake", "VERSION_GREATER SCFA_WINSDK_VERSION", "takes the newest SDK"},
+      {"cmake/base/toolchains/clang-cl-common.cmake", "VERSION_GREATER SCFA_WINSDK_VERSION", "takes the newest SDK"},
       {"tools/linux/toolchain.sh", "${VERSION_ID:?}", "which system it is; the others get packages too"},
       {"src/CMakeLists.txt", "SCFA_UCRT_LIB_VERSION", "a note on the C library that is linked; it stops nothing"},
     };
@@ -725,7 +725,7 @@ namespace
            std::string("includes ") + kTools,
            "Replay check and Nightly release take the file of the commit that they build. Included, it runs what the "
            "author of that commit wrote, beside the secrets of the workflow",
-           "Read it with scfa_tool_of (cmake/ScfaTools.cmake)"}
+           "Read it with scfa_tool_of (cmake/base/tools/versions.cmake)"}
         );
       }
     }
@@ -757,7 +757,7 @@ namespace
   )
   {
     const std::string llvm = ValueOf(ToolsOf(Checkout()), "WINDOWS llvm");
-    ExpectFoundAtTheEnd(VersionsElsewhere, "cmake/ScfaTools.cmake", "set(V " + llvm + ")", llvm);
+    ExpectFoundAtTheEnd(VersionsElsewhere, "cmake/base/tools/versions.cmake", "set(V " + llvm + ")", llvm);
     ExpectFoundAtTheEnd(VersionsElsewhere, "README.md", "It needs LLVM " + llvm + ".", llvm);
     ExpectFoundAtTheEnd(VersionsElsewhere, "README.md", "It needs clang 77.1.", "a compiler's version");
     ExpectFoundAtTheEnd(VersionsElsewhere, "scfa", "# /usr/lib/llvm-77/bin", "a compiler's version");
@@ -845,14 +845,14 @@ namespace
   )
   {
     const std::string part = "one exact version";
-    const std::string toolchain = "cmake/toolchains/clang-cl-common.cmake";
+    const std::string toolchain = "cmake/base/toolchains/clang-cl-common.cmake";
     for (const std::string line :
          {"if(NOT found_version STREQUAL \"1.2\")",
           "if(clang VERSION_LESS_EQUAL 22)",
           "if(NOT \"${revision}\" STREQUAL SCFA_PINNED)",
           "if(CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 23)",
           "find_package(Python3 3.12 EXACT)"}) {
-      ExpectFoundAtTheEnd(ExactVersions, "cmake/ScfaPosix.cmake", line, part);
+      ExpectFoundAtTheEnd(ExactVersions, "cmake/programs/posix.cmake", line, part);
     }
     ExpectFoundAtTheEnd(ExactVersions, "tools/linux/toolchain.sh", "if [ \"$installed\" != \"$ninja\" ]; then", part);
     ExpectFoundAtTheEnd(ExactVersions, kCheck, "        run: '[ \"$LLVM_VERSION\" = 22.1.7 ]'", part);
@@ -948,7 +948,7 @@ namespace
   {
     ExpectFoundAtTheEnd(
       IncludesOfTheFile,
-      "cmake/ScfaTools.cmake",
+      "cmake/base/tools/versions.cmake",
       "include(\"${CMAKE_CURRENT_LIST_DIR}/settings/tools.cmake\")",
       "includes"
     );

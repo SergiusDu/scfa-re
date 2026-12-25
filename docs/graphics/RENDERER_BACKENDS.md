@@ -44,7 +44,7 @@ Vulkan: ready (...)
 
 The options entry comes from the engine's own Lua, never from edits to FAF's gamedata:
 
-- **Source:** `data/scfa/` holds engine-owned scripts that extend gamedata scripts. The build packs it with the interface textures into `scfa.nx2`, which the Windows executables carry inside them (issue #700, `cmake/ScfaDataArchive.cmake`), and also copies it next to the executable (`src/CMakeLists.txt`); `build.ps1` copies it into the run folder.
+- **Source:** `data/scfa/` holds engine-owned scripts that extend gamedata scripts. The build packs it with the interface textures into `scfa.nx2`, which the Windows executables carry inside them (issue #700, `cmake/assets/data-archive.cmake`), and also copies it next to the executable (`src/CMakeLists.txt`); `build.ps1` copies it into the run folder.
 - **Mount:** at startup the engine mounts the `scfa.nx2` it carries (unpacked once under `%LOCALAPPDATA%\scfa-re`) at `/scfa` and registers it as a hook directory. In a development build a `<exe folder>/scfa` folder replaces it, so an edited script is used without building again; a release build always uses its own data and logs a warning when a folder is there. Executables without the data (Linux, macOS, Android) mount the folder. This comes after the init file's own `path` and `hook` entries (`AppendEngineHookFolder` in `src/moho/misc/StartupHelpers.cpp`). The engine does this itself because the init files (`init_faf.lua` and the rest) belong to the FAF client.
 - **Hook:** a hook file is appended to the gamedata file of the same path, so `scfa/lua/options/options.lua` runs at the end of `/lua/options/options.lua` and inserts the entry after Vertical Sync. The log says `engine hooks: ... mounted at /scfa` and `Hooked /lua/options/options.lua with /scfa/lua/options/options.lua`.
 - **Modules:** files that only the hooks import (the replay timeline and its controls) lie under `data/scfa/modules/`, a path no gamedata file has. Under `lua/` they would be taken as hooks of a FAF file of the same name and appended to it.
@@ -139,7 +139,7 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 
 ## Toolchain setup
 
-Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
+Configuring the CMake build fetches all three into `dependencies/` (`cmake/deps/dependencies.cmake`):
 
 - **FX11 (Direct3D 11):** git submodule `dependencies/FX11`, of `microsoft/FX11`. The engine compiles FX11's sources directly (C++17, two-phase lookup off).
 - **DXC (Direct3D 12, Vulkan):** the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) (`LIBRARY dxc` of [`tools.cmake`](../../cmake/settings/tools.cmake)), unpacked to `dependencies/dxc`. At run time the game loads `dxcompiler.dll` and `dxil.dll` (the DXIL signer) from its own directory, from `SCFA_DXC_DIR`, or else from the copy the executable carries (issue #315). The build packs both DLLs into the exe (10.4 MB compressed on x64), and the first start of Direct3D 12 or Vulkan unpacks them into `%LOCALAPPDATA%\scfa-re\dxc-<hash>\`. DLLs next to the executable win, so a different DXC can be tried without a rebuild.

@@ -49,11 +49,11 @@ dependencies/googletest/
 dependencies/DirectXTex/
 dependencies/imgui/
 dependencies/SDL3/
-# The interface's SVG drawing and its typeface (cmake/ScfaDependencies.cmake).
+# The interface's SVG drawing and its typeface (cmake/deps/dependencies.cmake).
 dependencies/lunasvg/
 dependencies/meshoptimizer/
 dependencies/exo2/
-# The Linux and macOS clients' downloads (cmake/ScfaDependencies.cmake).
+# The Linux and macOS clients' downloads (cmake/deps/dependencies.cmake).
 dependencies/DirectX-Headers/
 dependencies/DirectXMath/
 dependencies/FAudio/
@@ -64,7 +64,7 @@ dependencies/dxc-source/
 dependencies/dxc-spirv-headers/
 dependencies/dxc-spirv-tools/
 dependencies/dxc-directx-headers/
-# The Android app's (cmake/ScfaDependencies.cmake).
+# The Android app's (cmake/deps/dependencies.cmake).
 dependencies/libarchive/
 dependencies/xz/
 dependencies/*.7z

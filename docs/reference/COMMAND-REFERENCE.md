@@ -687,7 +687,7 @@ Runs:      The build of headless, the game without a window, with counters in
            `build`, `play`, `perf` and `test replays` take it by themselves, as
            long as it fits the code: `health` says which profile they use.
 Arguments: --store     records nothing: puts the profile of this computer into
-                       cmake/pgo, for a pull request
+                       cmake/options/pgo, for a pull request
 Example:   scfa profile
 Time:      The build, then one to several hours: the games run slower with the
            counters, one at a time. The first run also downloads.

@@ -21,7 +21,7 @@ namespace fa::x87
   //     register. What the common path had computed is computed again.
   //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
   //   Guard: x87_codegen_shape fails when an entry sets up a stack frame before its first branch:
-  //     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Shape.cmake
+  //     https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-shape.cmake
   //   To change it: measure the common path and count the rare one, then update this block, its doc entry and its
   //   guard.
   namespace

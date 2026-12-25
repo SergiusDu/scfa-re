@@ -6,7 +6,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 # https://specifications.freedesktop.org/basedir-spec/latest/
 scfa_environment(env_home HOME)
 set(SCFA_LINK_FOLDER "${env_home}/.local/bin")
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaCommandName.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/command-name.cmake")
 scfa_command_name(SCFA_LINK)
 # Ends the line in the start file, which is found again by it.
 set(SCFA_PATH_MARK "# added by ${SCFA_LINK} path")

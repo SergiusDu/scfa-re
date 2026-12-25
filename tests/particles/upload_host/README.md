@@ -12,7 +12,7 @@ the two needed dependencies with the existing repository helper. `scfa-re`
 does not build this project, because it is configured without the engine:
 
 ```sh
-cmake -DSCFA_DEPENDENCIES_ONLY="googletest" -P cmake/ScfaDependencies.cmake
+cmake -DSCFA_DEPENDENCIES_ONLY="googletest" -P cmake/deps/dependencies.cmake
 cmake -S tests/particles/upload_host -B build/particle-upload-host
 cmake --build build/particle-upload-host --parallel 2
 ctest --test-dir build/particle-upload-host -L ParticlesHost --output-on-failure

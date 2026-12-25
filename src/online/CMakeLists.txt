@@ -37,7 +37,7 @@ set_source_files_properties("${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" PROP
   COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 target_include_directories(scfa_online PUBLIC "${PROJECT_SOURCE_DIR}/src")
 # FAF's public key for the lobby's unique_id, read from FAF's faf-uid program at configure time (issue #542).
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaFafUidKey.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/deps/faf-uid-key.cmake")
 scfa_faf_uid_key("${CMAKE_CURRENT_BINARY_DIR}/generated/online/FafUidKey.h")
 target_include_directories(scfa_online PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 if(SCFA_PLATFORM_WINDOWS)

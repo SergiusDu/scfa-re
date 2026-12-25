@@ -20,7 +20,7 @@ set(_plog "${SCFA_DEPENDENCIES_DIR}/plog")
 foreach(_probe "${_dc}/src/peerconnection.cpp" "${_sctp}/user_socket.c" "${_mbed}/library/ssl_tls.c"
                "${_plog}/include/plog/Log.h")
   if(NOT EXISTS "${_probe}")
-    message(FATAL_ERROR "${_probe} not found (cmake -P cmake/ScfaDependencies.cmake)")
+    message(FATAL_ERROR "${_probe} not found (cmake -P cmake/deps/dependencies.cmake)")
   endif()
 endforeach()
 

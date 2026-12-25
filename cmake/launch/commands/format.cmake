@@ -18,7 +18,7 @@
 
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
-include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
 
 function(_scfa_format_fetch status folder python)
   scfa_print("Fetching clang-format")

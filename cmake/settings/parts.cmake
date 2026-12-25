@@ -124,7 +124,7 @@ scfa_cells(package game app server headless editor tools replays scripts
 # ---- The C++ tests of each part ----
 
 # scfa_tests_of(<part>... FOLDERS <folder of tests/>...). A folder that several parts are built of stands behind all of
-# them. One that stands nowhere stops the configure (cmake/ScfaTests.cmake).
+# them. One that stands nowhere stops the configure (cmake/programs/test-programs.cmake).
 scfa_tests_of(game server headless FOLDERS containers core lua memory platform reflection registry resource startup zip)
 # A program without a source in tests/ stands there by its own name.
 scfa_tests_of(server headless FOLDERS scfa_math_dump ai collision_allocator entity math_dump math_types sim sim_math x87_soft)

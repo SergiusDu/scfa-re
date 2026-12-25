@@ -45,14 +45,14 @@ project(x NONE)
 string(RANDOM LENGTH 16 number) # as cmake/base/plan/plan.cmake numbers the plan
 file(WRITE \"\${CMAKE_CURRENT_BINARY_DIR}/plan-wanted\" \"\${number}\\n\")
 set(offline OFF)
-if(EXISTS \"${WORK}/offline\") # as cmake/ScfaFafUidKey.cmake marks a download that failed
+if(EXISTS \"${WORK}/offline\") # as cmake/deps/faf-uid-key.cmake marks a download that failed
   set(offline ON)
 endif()
 set(SCFA_FAF_UID_DOWNLOAD_FAILED \${offline} CACHE INTERNAL \"\")
-if(EXISTS \"${WORK}/find-ccache\") # with the ccache that this file names, as cmake/ScfaCompilerCache.cmake looks for it
+if(EXISTS \"${WORK}/find-ccache\") # with the ccache that this file names, as cmake/options/compile/compiler-cache.cmake looks for it
   file(READ \"${WORK}/find-ccache\" ccache)
   set(SCFA_COMPILER_CACHE ON CACHE BOOL \"\")
-  include(cmake/ScfaFindCcache.cmake)
+  include(cmake/cache/find-ccache.cmake)
   scfa_find_ccache(ccache why)
   message(STATUS \"ccache: \${ccache} \${why}\")
 endif()

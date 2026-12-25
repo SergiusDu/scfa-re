@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens or refreshes the pull request of .github/workflows/tool-updates.yml for the rows of KIND: enters RAISES, a list by
-# cmake/ScfaToolUpdates.cmake, into the files of this checkout, and pushes them as the one commit of BRANCH.
+# cmake/base/tools/updates.cmake, into the files of this checkout, and pushes them as the one commit of BRANCH.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#changing-a-version
 set -euo pipefail
 : "${RAISES?}" "${ANSWERS:?}" "${KIND:?}" "${BRANCH:?}" "${TITLE:?}" "${GITHUB_REPOSITORY:?}" "${GH_TOKEN:?}"
@@ -20,7 +20,7 @@ if [[ -n "$pull" ]]; then
   gh pr view "$pull" --json body --jq .body > "$folder/former.md"
 fi
 cmake "-DRAISES=$folder/raises.txt" "-DKIND=$KIND" "-DBODY=$folder/body.md" "-DFORMER=$folder/former.md" \
-  -P cmake/ScfaToolRaise.cmake
+  -P cmake/base/tools/raise.cmake
 
 if [[ ! -s "$folder/body.md" ]]; then
   echo "Nothing of this kind is behind"

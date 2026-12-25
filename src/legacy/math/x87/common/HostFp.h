@@ -11,7 +11,7 @@
 //     stored bits then differ between players.
 //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
 //   Guard: this block, and x87_compile_commands for the options no macro shows:
-//     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Commands.cmake
+//     https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-commands.cmake
 //   To change it: do not. A faster form must be written in the kernels, where its error is bounded.
 #if defined(__FAST_MATH__) || defined(__ASSOCIATIVE_MATH__) || defined(__RECIPROCAL_MATH__) ||                         \
   defined(__NO_SIGNED_ZEROS__) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__) ||                           \

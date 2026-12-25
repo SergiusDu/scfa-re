@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Engine addition (#262): .github/workflows/x87-reference.yml compares every result with Intel's, and must start on
 // each change that can alter one, and on no other. These hold its path filter equal to what the x87 targets are
-// built from (the sources cmake/ScfaX87.cmake lists, what the compiler read for them, and the toolchain files CMake
+// built from (the sources cmake/engine/x87.cmake lists, what the compiler read for them, and the toolchain files CMake
 // read), its jobs to all parts of all sets, the stored digests to the sets there are, and the compared object to the
-// one the simulation links. The object's compile options: cmake/ScfaCheckX87Commands.cmake.
+// one the simulation links. The object's compile options: cmake/engine/gates/check-x87-commands.cmake.
 //
 // The workflow runs them too, with SCFA_X87_CHECKED_BUILD naming the build whose checks it compares with Intel. The
 // test of the whole path filter runs only there, by tests/x87_soft/workflow.cmake, which has Ninja say what the
@@ -75,7 +75,7 @@ namespace
     return other != nullptr ? fs::absolute(other).lexically_normal() : fs::path(SCFA_BUILD_DIR);
   }
 
-  /// The files of cmake/toolchains a build was configured with. Ninja's rule for build.ninja names all that CMake read.
+  /// The files of cmake/base/toolchains a build was configured with. Ninja's rule for build.ninja names all that CMake read.
   std::set<std::string> ToolchainFiles(
     const fs::path& build
   )
@@ -89,7 +89,7 @@ namespace
       std::istringstream names(line.substr(rule));
       for (std::string name; names >> name;) {
         const std::string path = Relative(build / name);
-        if (path.starts_with("cmake/toolchains/")) {
+        if (path.starts_with("cmake/base/toolchains/")) {
           files.insert(path);
         }
       }
@@ -98,7 +98,7 @@ namespace
     return files;
   }
 
-  /// The project's files the checks are built from: those cmake/ScfaX87.cmake names, all the compiler read for them,
+  /// The project's files the checks are built from: those cmake/engine/x87.cmake names, all the compiler read for them,
   /// and the toolchain files.
   std::set<std::string> BuildInputs()
   {

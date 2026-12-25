@@ -265,20 +265,20 @@ if (require.main === module) {
   const stranger = (files, more = {}) => decide({ association: 'CONTRIBUTOR', labels: [], action: 'opened', files, ...more }).stops;
   const wrong = [];
   const expect = (what, is, should) => { if (is !== should) wrong.push(`${what}: ${is ? 'stops' : 'passes'}`); };
-  for (const path of ['.github/workflows/linux-client.yml', '.github/CODEOWNERS', 'CMakePresets.json', 'cmake/ScfaCheckSettings.cmake',
-    'cmake/ScfaCodegen.cmake', 'cmake/ScfaSettings.cmake', 'cmake/ScfaApplySettings.cmake', 'cmake/ScfaTools.cmake', '.github/actions/tools/action.yml', 'cmake/settings/exact.cmake', 'cmake/settings/a-new-one.cmake', 'cmake/toolchains/linux-clang-x64.cmake', 'cmake/pgo/headless-linux-x64.profdata',
+  for (const path of ['.github/workflows/linux-client.yml', '.github/CODEOWNERS', 'CMakePresets.json', 'cmake/options/check-settings.cmake',
+    'cmake/engine/codegen.cmake', 'cmake/options/settings.cmake', 'cmake/options/apply-settings.cmake', 'cmake/base/tools/versions.cmake', '.github/actions/tools/action.yml', 'cmake/settings/exact.cmake', 'cmake/settings/a-new-one.cmake', 'cmake/base/toolchains/linux-clang-x64.cmake', 'cmake/options/pgo/headless-linux-x64.profdata',
     'cmake/launch/check-files.cmake', 'cmake/launch/checks/linux-client.cmake', 'cmake/launch/linters/shellcheck.cmake',
     'docs/rules/a-warning-stops-the-build.md',
-    'tests/launch/ScriptRules.cpp', 'cmake/gates/MathCalls.cpp', 'cmake/gates/Gates.cpp', 'cmake/ScfaGates.cmake', 'tests/x87_reference/hard-cases.txt', '.clang-tidy', '.shellcheckrc']) {
+    'tests/launch/ScriptRules.cpp', 'cmake/engine/gates/MathCalls.cpp', 'cmake/engine/gates/Gates.cpp', 'cmake/engine/gates/gates.cmake', 'tests/x87_reference/hard-cases.txt', '.clang-tidy', '.shellcheckrc']) {
     expect(`${path} modified`, stranger([from(path, 'modified', 'x')]), true);
     expect(`${path} removed`, stranger([{ filename: path, status: 'removed', changes: 1, patch: '-x' }]), true);
     expect(`${path} renamed away`, stranger([{ filename: 'x.txt', previous_filename: path, status: 'renamed', changes: 0 }]), true);
   }
   // Files of these kinds are not named anywhere above: one that comes later is guarded too.
-  for (const path of ['cmake/ScfaNew.cmake', 'cmake/ScfaCompile.sh', 'cmake/launch/commands/new.cmake', 'cmake/launch/systems/linux.cmake', 'launch/linux/new.sh',
+  for (const path of ['cmake/ScfaNew.cmake', 'cmake/options/compile/compile.sh', 'cmake/launch/commands/new.cmake', 'cmake/launch/systems/linux.cmake', 'launch/linux/new.sh',
     'cmake/settings/new.cmake', 'CMakeLists.txt', 'tests/launch/new.sh', 'tests/linux/ToolchainCheck.cpp', 'tests/sim_math/known_macos-arm64.txt',
     'tests/sim_math/golden.txt', 'tests/math_types/golden.txt', 'tests/math_dump/retail_values.txt', 'tests/linux/libm_allowlist.txt', 'tests/replay/zoo/golden_26930624.txt',
-    'tests/replay_sets/26881085.tsv', 'tools/parity-data/desynced/3841.txt', 'tools/sync-routing/policy/3841.tsv', 'tools/linux/toolchain.sh', 'cmake/ScfaCompilerCache.cmake',
+    'tests/replay_sets/26881085.tsv', 'tools/parity-data/desynced/3841.txt', 'tools/sync-routing/policy/3841.tsv', 'tools/linux/toolchain.sh', 'cmake/options/compile/compiler-cache.cmake',
     'tools/plan/policy.json', 'tools/plan/Plan.cpp', 'tests/plan/PlanTests.cpp']) {
     expect(`${path} modified`, stranger([from(path, 'modified', 'x')]), true);
   }
@@ -309,7 +309,7 @@ if (require.main === module) {
   expect('no check of the settings', change('CMakeLists.txt', '-scfa_check_settings()'), true);
   expect('no options for equal results', change('src/netlink/CMakeLists.txt', '-target_link_libraries(scfa_netlink PRIVATE scfa_codegen)', '+target_link_libraries(scfa_netlink PRIVATE)'), true);
   expect('a rule out of its program', change('tests/launch/CMakeLists.txt', '-  "${CMAKE_CURRENT_LIST_DIR}/OptimizeRules.cpp"'), true);
-  expect('a cache that ignores the compiler', change('cmake/ScfaCompilerCache.cmake', '-  compiler_check=content', '+  compiler_check=none'), true);
+  expect('a cache that ignores the compiler', change('cmake/options/compile/compiler-cache.cmake', '-  compiler_check=content', '+  compiler_check=none'), true);
   expect('a source more and one less', change('src/CMakeLists.txt', '+  "moho/sim/New.cpp"', '-  "${SRC}/moho/sim/Old.cpp")', '+)', '+  # a note', '+'), false);
   // The files that name the tests: what is added passes, what goes or narrows stops.
   for (const path of ['tests/CMakeLists.txt', 'tests/core/CMakeLists.txt']) {

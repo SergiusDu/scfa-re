@@ -1,5 +1,5 @@
 // The game client's app. The engine isn't built here: the Android build of the engine
-// (cmake/toolchains/android-*.cmake, SCFA_POSIX_CLIENT) makes libscfa_client.so, libdxcompiler.so,
+// (cmake/base/toolchains/android-*.cmake, SCFA_POSIX_CLIENT) makes libscfa_client.so, libdxcompiler.so,
 // the scfa folder, scfa-lua.nx2 and scfa-ui.nx2 in one build folder (gradle.properties scfaBuildDir), and this
 // packages them: the libraries as the app's native libraries, the rest as assets, which the app
 // copies next to the program path it names (GameFiles.java). SDL's Java half comes from the SDL
@@ -143,7 +143,7 @@ val stageScfaAssets by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("scfaAssets/engine"))
     from(scfaBuildDir.resolve("scfa")) { into("scfa") }
     from(scfaBuildDir.resolve("scfa-lua.nx2"))
-    // The remastered interface's textures and the launcher's Exo 2 faces (cmake/ScfaUiTextures.cmake), which the app
+    // The remastered interface's textures and the launcher's Exo 2 faces (cmake/assets/ui-textures.cmake), which the app
     // draws its interface with; the engine's build makes the archive when it can, and without it the app still runs.
     from(scfaBuildDir) { include("scfa-ui.nx2") }
     doFirst { requireBuilt(scfaEngineFiles) }

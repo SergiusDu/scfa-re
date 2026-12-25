@@ -38,7 +38,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
-include("${SCFA_ROOT}/cmake/ScfaNetwork.cmake")
+include("${SCFA_ROOT}/cmake/base/network.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 # The engine's part replaces these files while they run. CMake has read each one whole: include nothing later.

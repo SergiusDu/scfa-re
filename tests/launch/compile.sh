@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs cmake/ScfaCompile.sh in the place of the compiler, as ccache does, with this file for the compiler and for ccache.
+# Runs cmake/options/compile/compile.sh in the place of the compiler, as ccache does, with this file for the compiler and for ccache.
 # CompilerCacheRules.cpp compares what it prints: for each case what the compiler got, and whether ccache may keep the
 # object. Everything goes through pipes, so nothing is written.
 #   sh tests/launch/compile.sh
@@ -39,7 +39,7 @@ try() {
   echo "$2" | digest |
     STANDIN_TEXT=$3 STANDIN_READ=${4:-0} STANDIN_COMPILED=${5:-0} \
       SCFA_COMPILE_TEXT=/dev/stdin SCFA_COMPILE_FILES=the-list SCFA_COMPILE_CCACHE=$here/compile.sh \
-      sh "$here/../../cmake/ScfaCompile.sh" "$here/compile.sh" -include all.h -MD -MF list -o object -c source.cpp 2>&1 &&
+      sh "$here/../../cmake/options/compile/compile.sh" "$here/compile.sh" -include all.h -MD -MF list -o object -c source.cpp 2>&1 &&
     echo "kept" || echo "not kept"
 }
 

@@ -27,7 +27,7 @@
     {"name": "simulation threads", "replay": "extended", "paths": ["SimWorkerPool", "SimThreadRole"]},
     {"name": "registration order", "replay": "extended",
      "paths": ["^src/(sources|sim_sources)\\.cmake$", "^src/(remote|headless)/sources\\.cmake$",
-               "^cmake/ScfaStartOrder\\.cmake$", "^tests/registry/"]},
+               "^cmake/engine/start-order\\.cmake$", "^tests/registry/"]},
     {"name": "simulation",
      "paths": ["^src/moho/(sim|unit|entity|command|collision|projectile|vision|script)/"]},
     {"name": "replay runtime", "paths": ["^src/headless/", "^tests/replay", "^tools/replay-parity/"]},
@@ -62,7 +62,7 @@
               "^\\.github/scripts/pr-(sim-impact|labels|guards)\\.js$", "^\\.github/workflows/change-plan\\.yml$"],
   "ties": [
     {"paths": ["^docs/reference/SWITCHES\\.md$"], "makes": ["generated/faf/EngineSwitchesGenerated.h"],
-     "why": "each build writes the engine's switch names from its tables, cmake/ScfaBuildInfo.cmake"},
+     "why": "each build writes the engine's switch names from its tables, cmake/engine/build-info.cmake"},
     {"paths": ["^src/editor/terrain/gpu/[^/]+\\.hlsli?$"], "makes": ["src/editor/terrain/gpu/EdGpuShaders.generated.h"],
      "why": "the header holds the text of these shaders, written from them by hand and checked in"}
   ]

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the checkouts of a user share (cmake/ScfaCache.cmake): it never gives a wrong file, never stops a build, and is
+// What the checkouts of a user share (cmake/cache/cache.cmake): it never gives a wrong file, never stops a build, and is
 // never deleted under a build that uses it. The downloads and the parts that are built once are kept in it.
 #include "Rules.h"
 
@@ -9,16 +9,16 @@ namespace
 {
   using namespace rules;
 
-  constexpr const char* kShared = "cmake/ScfaCache.cmake";
-  constexpr const char* kStore = "cmake/ScfaCacheStore.cmake";
-  constexpr const char* kDownloads = "cmake/ScfaDownloads.cmake";
-  constexpr const char* kDependencies = "cmake/ScfaDependencies.cmake";
-  constexpr const char* kOnce = "cmake/ScfaBuildOnceRun.cmake";
-  constexpr const char* kChecks = "cmake/ScfaKnownChecks.cmake";
-  constexpr const char* kLock = "cmake/ScfaLock.cmake";
-  constexpr const char* kWrite = "cmake/ScfaWriteFile.cmake";
-  constexpr const char* kClient = "cmake/ScfaPosixClient.cmake";
-  constexpr const char* kPictures = "cmake/ScfaUiTextures.cmake";
+  constexpr const char* kShared = "cmake/cache/cache.cmake";
+  constexpr const char* kStore = "cmake/cache/store.cmake";
+  constexpr const char* kDownloads = "cmake/cache/downloads.cmake";
+  constexpr const char* kDependencies = "cmake/deps/dependencies.cmake";
+  constexpr const char* kOnce = "cmake/cache/build-once-run.cmake";
+  constexpr const char* kChecks = "cmake/cache/known-checks.cmake";
+  constexpr const char* kLock = "cmake/base/files/lock.cmake";
+  constexpr const char* kWrite = "cmake/base/files/write-file.cmake";
+  constexpr const char* kClient = "cmake/programs/posix-client.cmake";
+  constexpr const char* kPictures = "cmake/assets/ui-textures.cmake";
 
   const std::vector<Need> kNeeds{
     // ---- An entry is what it says ----
@@ -60,33 +60,33 @@ namespace
      {"RENAME", "${dir}", "${_old}"},
      "a configure that is ended while it deletes would leave half a tree, without the record of its archive: that one "
      "is taken for somebody's own and kept"},
-    {"cmake/ScfaBuildOnce.cmake",
+    {"cmake/cache/build-once.cmake",
      "scfa_build_once",
      "list",
      {"APPEND", "watched", "${state}"},
      "an edit in the sources of a submodule would not be built: its commit stays the same"},
-    {"cmake/ScfaPosixClient.cmake",
+    {"cmake/programs/posix-client.cmake",
      "",
      "externalproject_add_stepdependencies",
      {"scfa_ffmpeg_build", "configure", "${_scfa_ffmpeg_pin}"},
      "another release of FFmpeg would not be built on Linux and Android in a folder that was kept"},
-    {"cmake/ScfaPosixClient.cmake",
+    {"cmake/programs/posix-client.cmake",
      "",
      "add_custom_command",
      {"OUTPUT", "${_scfa_dxc_copy}", "DEPENDS", "${_scfa_dxc_library}"},
      "a new DXC would not come beside the client on Android and macOS until something else links the client: the app "
      "keeps the old one"},
-    {"cmake/ScfaPosixClient.cmake",
+    {"cmake/programs/posix-client.cmake",
      "",
      "set_property",
      {"scfa_client", "LINK_DEPENDS", "${_scfa_dxc_copy}"},
      "whoever builds the client would get no DXC beside it, or an old one"},
-    {"cmake/ScfaBuildOnce.cmake",
+    {"cmake/cache/build-once.cmake",
      "scfa_submodule_state",
      "add_custom_target",
      {"${target}_state_${name}", "-DOUT=${state}"},
      "nobody would look for such an edit"},
-    {"cmake/ScfaBuildOnce.cmake",
+    {"cmake/cache/build-once.cmake",
      "scfa_build_once",
      "add_custom_command",
      {"COMMENT", "*waits while another build makes it*"},
@@ -253,7 +253,7 @@ namespace
      {"tar", "xf", "${_own}", "OUTPUT_VARIABLE", "_said", "ERROR_VARIABLE", "_said"},
      "file(ARCHIVE_EXTRACT) ends the configure at the first complaint, before anybody looks at the files, #874"},
 
-    {"cmake/ScfaBringTools.cmake",
+    {"cmake/cache/bring-tools.cmake",
      "_scfa_unpack_tool",
      "file",
      {"TOUCH_NOCREATE", "${files}"},
@@ -296,9 +296,9 @@ namespace
      "^execute_process COMMAND \\$\\{_from_cache\\}",
      "^scfa_end_download_commit",
      "`clean cache` in another checkout would delete the repository while Git copies it"},
-    {"cmake/ScfaCompilerCache.cmake",
+    {"cmake/options/compile/compiler-cache.cmake",
      "",
-     "^include .*ScfaGlob\\.cmake",
+     "^include .*glob\\.cmake",
      "^scfa_glob_pattern",
      "the function would be there only when another file included it before"},
     {kDependencies,
@@ -411,37 +411,37 @@ namespace
   }
 
   const std::vector<Never> kInCache{
-    {R"(cmake/ScfaCache\.cmake)",
+    {R"(cmake/cache/cache\.cmake)",
      "file",
      R"(^(READ|STRINGS|SHA256|WRITE|APPEND|TOUCH|COPY|MAKE_DIRECTORY|SIZE|INSTALL) )",
      "",
      "file() ends the build when the file is closed to this user, or when somebody deletes it in this moment",
      "Let a process of its own do it, execute_process with `cmake -E`, or scfa_write_file, and look at its result",
      "file(READ \"${dir}/CACHEDIR.TAG\" tag)"},
-    {R"(cmake/ScfaCache\.cmake)",
+    {R"(cmake/cache/cache\.cmake)",
      "file",
      "^RENAME (?!.*RESULT)",
      "",
      "without RESULT a rename that fails ends the build",
      "Give it RESULT <variable> and go on without the cache",
      "file(RENAME \"${made}\" \"${path}\")"},
-    {R"(cmake/Scfa(Cache|Lock)\.cmake)",
+    {R"(cmake/(base/files/lock\.cmake|cache/cache\.cmake))",
      "message",
      "^(FATAL_ERROR|SEND_ERROR)",
      // Mistakes in the call, not in the cache. And a lock that nobody can ever have: scfa_cache_lock asks for that
      // before.
-     R"(cmake/ScfaCache\.cmake scfa_cache_(dir|path)|cmake/ScfaLock\.cmake scfa_wait_for_lock)",
+     R"(cmake/cache/cache\.cmake scfa_cache_(dir|path)|cmake/base/files/lock\.cmake scfa_wait_for_lock)",
      "a cache that is full, closed, damaged or gone only costs time: it must never stop a build",
      "Say it with message(NOTICE ...) and go on as without a cache",
      "message(FATAL_ERROR \"The cache is full\")"},
-    {R"(cmake/Scfa(Cache|Lock)\.cmake)",
+    {R"(cmake/(base/files/lock\.cmake|cache/cache\.cmake))",
      "execute_process",
      "COMMAND_ERROR_IS_FATAL",
      "",
      "a cache that is full, closed, damaged or gone only costs time: it must never stop a build",
      "Take the RESULT_VARIABLE and go on as without a cache",
      "execute_process(COMMAND x COMMAND_ERROR_IS_FATAL ANY)"},
-    {R"(cmake/ScfaCache\.cmake)",
+    {R"(cmake/cache/cache\.cmake)",
      "scfa_delete_made|file|execute_process",
      R"((^kept \$\{dir\}|REMOVE|REMOVE_RECURSE|RENAME|-E rm)( .*)? \$\{dir\}(/(downloads|built|locks|used-by)|/CACHEDIR\.TAG)?( |$))",
      "",
@@ -452,30 +452,30 @@ namespace
   };
 
   const std::vector<Never> kElsewhere{
-    {R"(cmake/ScfaDependencies\.cmake)",
+    {R"(cmake/deps/dependencies\.cmake)",
      "file",
      R"(^REMOVE_RECURSE .*(\$\{_?dir\}|\$\{SCFA_DEPENDENCIES_DIR\}))",
      "",
      "a configure that is ended while it deletes leaves half a tree, which the next one takes for somebody's own",
      "Call _scfa_delete_tree",
      "file(REMOVE_RECURSE \"${_dir}\")"},
-    {R"(cmake/ScfaDependencies\.cmake)",
+    {R"(cmake/deps/dependencies\.cmake)",
      "if",
      "SCFA_(FREETYPE|MSDFGEN|ZSTD|GTEST)_DIR",
      "",
      "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
      "its "
      "old release for good, and nothing says so, #884",
-     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
+     "Ask scfa_library_folder (cmake/deps/library-folder.cmake), which tells the two apart",
      "if(NOT SCFA_ZSTD_DIR)"},
-    {R"(cmake/(ScfaDependencies\.cmake|deps/.*))",
+    {R"(cmake/(dependencies\.cmake|deps/.*))",
      "set",
      "SCFA_(FREETYPE|MSDFGEN|ZSTD|GTEST)_DIR",
      "",
      "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
      "its "
      "old release for good, and nothing says so, #884",
-     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
+     "Ask scfa_library_folder (cmake/deps/library-folder.cmake), which tells the two apart",
      "set(SCFA_ZSTD_DIR x CACHE PATH y)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "file",
@@ -483,16 +483,16 @@ namespace
      // The versions of a mod, which its author makes: nobody can know their digests here. The pages that name the
      // newest releases of the tools change with each release, and no build reads them. So does what GitHub says about a
      // pull request.
-     R"(cmake/ScfaDownloads\.cmake _scfa_get_file|cmake/launch/commands/update\.cmake scfa_(ask_for_mod|replace_mod|mod_is_edited))"
-     R"(|cmake/ScfaToolUpdates\.cmake (_scfa_read_page|scfa_image_digest|_scfa_named_digests|scfa_raise_lines)|cmake/launch/with\.cmake _scfa_with_ask)",
+     R"(cmake/cache/downloads\.cmake _scfa_get_file|cmake/launch/commands/update\.cmake scfa_(ask_for_mod|replace_mod|mod_is_edited))"
+     R"(|cmake/base/tools/updates\.cmake (_scfa_read_page|scfa_image_digest|_scfa_named_digests|scfa_raise_lines)|cmake/launch/with\.cmake _scfa_with_ask)",
      "a file that is fetched here has no digest that somebody compares, and every checkout fetches it again",
-     "Call scfa_download with the file's SHA-256 (cmake/ScfaDownloads.cmake)",
+     "Call scfa_download with the file's SHA-256 (cmake/cache/downloads.cmake)",
      "file(DOWNLOAD https://a.b/c d)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "file",
      R"(^ARCHIVE_EXTRACT (?!.* TOUCH( |$)))",
      // Programs and packages, which nothing compiles; and the tools, whose files get their time by TOUCH_NOCREATE.
-     R"(cmake/launch/.*|cmake/ScfaBringTools\.cmake _scfa_unpack_tool)",
+     R"(cmake/launch/.*|cmake/cache/bring-tools\.cmake _scfa_unpack_tool)",
      "files as old as in their archive look older than the objects of the version before, which then stay in the game",
      "Add TOUCH before PATTERNS",
      "file(ARCHIVE_EXTRACT INPUT a.zip DESTINATION b)"},
@@ -500,7 +500,7 @@ namespace
      "execute_process|add_custom_command",
      R"(-E tar -?x\w* (?!.* --touch( |$)))",
      // Programs and packages, which nothing compiles; and the tools, whose files get their time by TOUCH_NOCREATE.
-     R"(cmake/launch/.*|cmake/ScfaBringTools\.cmake _scfa_unpack_tool)",
+     R"(cmake/launch/.*|cmake/cache/bring-tools\.cmake _scfa_unpack_tool)",
      "files as old as in their archive look older than the objects of the version before, which then stay in the game",
      "Add --touch behind the name of the archive",
      "execute_process(COMMAND x -E tar xf a.zip)"},
@@ -509,16 +509,16 @@ namespace
      "(^| )(URL|GIT_REPOSITORY)( |$)",
      R"(CMakeLists\.txt )", // Tracy, which nobody has without asking for it
      "these modules fetch past the digests and the shared cache",
-     "Call scfa_download or scfa_download_commit (cmake/ScfaDownloads.cmake)",
+     "Call scfa_download or scfa_download_commit (cmake/cache/downloads.cmake)",
      "externalproject_add(x URL https://a.b/c)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "execute_process|add_custom_command",
      R"((^| )(curl|wget|clone|fetch|pull|ls-remote)( |$))",
      // A commit of this repository by its full name, and what is known of a release: no file.
-     R"(cmake/ScfaDownloads\.cmake scfa_download_commit|cmake/base/tools/tool-of\.cmake _scfa_tools_for_workflow)"
-     R"(|cmake/ScfaToolAdvisories\.cmake _scfa_ask_osv)",
+     R"(cmake/cache/downloads\.cmake scfa_download_commit|cmake/base/tools/tool-of\.cmake _scfa_tools_for_workflow)"
+     R"(|cmake/base/tools/advisories\.cmake _scfa_ask_osv)",
      "what is fetched here has no digest that somebody compares, and every checkout fetches it again",
-     "Call scfa_download or scfa_download_commit (cmake/ScfaDownloads.cmake)",
+     "Call scfa_download or scfa_download_commit (cmake/cache/downloads.cmake)",
      "execute_process(COMMAND git clone https://a.b/c)"},
   };
 
@@ -545,7 +545,7 @@ namespace
     ExpectEachIsFound(kElsewhere, kDependencies);
   }
 
-  /** Only the functions of ScfaCache.cmake change what is in the shared folder. */
+  /** Only the functions of cmake/cache/cache.cmake change what is in the shared folder. */
   Breaches WritesFromOutside(
     const Texts& texts
   )
@@ -557,7 +557,7 @@ namespace
     static const std::regex changes(R"((^| )(-E (rm|rename|copy\S*|touch\S*|make_directory|remove\S*)|rm|mv|cp|ln) )");
     Breaches breaches;
     std::map<std::string, std::set<std::string>> paths; // by function: the variables with a path in the shared folder
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/ScfaCache).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command : CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
       std::set<std::string>& ours = paths[command.file + " " + command.function];
       if (std::regex_match(command.name, gives)) {
         ours.insert(command.At(0));
@@ -579,7 +579,7 @@ namespace
             {command.file,
              command.line,
              command.name + "(" + line.substr(0, 60) + " ...) changes the shared cache",
-             "other checkouts use it at this moment. Only the functions of cmake/ScfaCache.cmake take "
+             "other checkouts use it at this moment. Only the functions of cmake/cache/cache.cmake take "
              "the lock, keep half an entry from having a name, and go on when the disk is full",
              "Use scfa_cache_store, or scfa_cache_begin and scfa_cache_finish"}
           );
@@ -629,7 +629,7 @@ namespace
   {
     static const std::regex work("scfa_cache_(fetch|store|begin|finish|delete|without)");
     std::map<std::string, std::vector<Command>> functions;
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/ScfaCache).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command : CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
       functions[command.file + " " + command.function].push_back(command);
     }
     std::map<std::string, std::vector<bool>> calls;    // of a function, with the lock or without it
@@ -793,7 +793,7 @@ namespace
     static const std::regex entry(R"(^(downloads|built)/)");
     static const std::regex digest(R"(\$\{_?(digest|sha256|commit|want)\})");
     Breaches breaches;
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/ScfaCache|cmake/launch).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command : CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake|cmake/launch).*(\.cmake|CMakeLists\.txt))")) {
       for (const Word& word : command.words) {
         if (std::regex_search(word.text, entry) && !std::regex_search(word.text, digest)) {
           breaches.push_back(
@@ -837,7 +837,7 @@ namespace
       {"scfa_download_commit", "scfa_cache_use"}
     };
     std::map<std::string, std::set<std::string>> called;
-    const Commands commands = CommandsOf(texts, R"((?!cmake/Scfa(Cache|Downloads)\.cmake).*(\.cmake|CMakeLists\.txt))");
+    const Commands commands = CommandsOf(texts, R"((?!cmake/(cache/cache\.cmake|cache/downloads\.cmake)).*(\.cmake|CMakeLists\.txt))");
     for (const Command& command : commands) {
       called[command.file].insert(command.name);
     }
@@ -1006,7 +1006,7 @@ namespace
     );
   }
 
-  /** Git leaves out each folder that the configure makes for a download (cmake/ScfaDependencies.cmake). */
+  /** Git leaves out each folder that the configure makes for a download (cmake/deps/dependencies.cmake). */
   Breaches DownloadsThatGitShows(
     const Texts& texts
   )
@@ -1018,7 +1018,7 @@ namespace
       }
     }
     Breaches breaches;
-    for (const Command& command : CommandsOf(texts, R"(cmake/ScfaDependencies\.cmake)")) {
+    for (const Command& command : CommandsOf(texts, R"(cmake/deps/dependencies\.cmake)")) {
       if (command.name != "scfa_dependency_download") {
         continue;
       }
@@ -1231,7 +1231,7 @@ namespace
     plant("\"${CMAKE_NM}\")\nforeach", "\"${CMAKE_STRIP_EXECUTABLE}\")\nforeach", "${CMAKE_STRIP_EXECUTABLE}");
   }
 
-  /** Each file that draws the interface textures is one of the inputs that ScfaUiTextures.cmake lists. */
+  /** Each file that draws the interface textures is one of the inputs that cmake/assets/ui-textures.cmake lists. */
   Breaches PicturesFilesThatDoNotCount(
     const Texts& texts
   )
@@ -1239,7 +1239,7 @@ namespace
     const std::string folder = "tools/ui-textures/";
     std::vector<std::regex> counted;
     int line = 1;
-    for (const Command& command : CommandsOf(texts, R"(cmake/ScfaUiTextures\.cmake)")) {
+    for (const Command& command : CommandsOf(texts, R"(cmake/assets/ui-textures\.cmake)")) {
       if (command.name == "file" && command.At(0) == "GLOB" && command.At(1) == "_scfa_ui_inputs") {
         line = command.line;
         for (const Word& word : command.words) {

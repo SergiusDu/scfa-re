@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compiles one source twice: from its files, and through cmake/ScfaPreprocess.sh and cmake/ScfaCompile.sh, as ccache
+# Compiles one source twice: from its files, and through cmake/options/compile/preprocess.sh and cmake/options/compile/compile.sh, as ccache
 # does. Prints whether the objects are the same and whether ccache may keep it. The objects go through pipes, so nothing
 # is written. CompilerCacheRules.cpp runs it in the build folder with the options of the build.
 #   SCFA_COMPILE_FILES=<list of files> sh tests/launch/same-object.sh <compiler> <option>... <source>
@@ -29,10 +29,10 @@ while [ "$left" -gt 0 ]; do
 done
 shift
 
-named=$(SCFA_COMPILE_TEXT=/dev/null sh "$here/../../cmake/ScfaPreprocess.sh" "$@" -E "$source" 2> /dev/null)
+named=$(SCFA_COMPILE_TEXT=/dev/null sh "$here/../../cmake/options/compile/preprocess.sh" "$@" -E "$source" 2> /dev/null)
 files=$(digest_of "$@" -o /dev/fd/9 -c "$source")
 text=$(
-  echo "$named" | SCFA_COMPILE_TEXT=/dev/stdin digest_of sh "$here/../../cmake/ScfaCompile.sh" "$@" \
+  echo "$named" | SCFA_COMPILE_TEXT=/dev/stdin digest_of sh "$here/../../cmake/options/compile/compile.sh" "$@" \
     -MD -MF /dev/null -MT object -o /dev/fd/9 -c "$source"
 )
 case $files in "$nothing" | "$failed")

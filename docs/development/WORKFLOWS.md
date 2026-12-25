@@ -45,7 +45,7 @@ flowchart LR
 |---|---|
 | [`SCFA_COMPILER_CACHE`](../reference/SWITCHES.md#compiler-cache) | which object of the compiler fits: the same as on a developer's computer |
 | [`SCFA_LINKER_CACHE`](../reference/SWITCHES.md#linker-cache) | the same for what ThinLTO compiles in the linker, which is most of a released form |
-| [`ScfaBuildOnce.cmake`](../../cmake/ScfaBuildOnce.cmake) | what is made once by a digest of all that it is made of: the shader compiler of Android, the interface's textures |
+| [`cmake/cache/build-once.cmake`](../../cmake/cache/build-once.cmake) | what is made once by a digest of all that it is made of: the shader compiler of Android, the interface's textures |
 | [`compiled`](../../.github/actions/compiled/action.yml) | brings `ccache` and the newest entry; behind the build says the share of hits and drops what the build did not use |
 | [`save-cache`](../../.github/actions/save-cache/action.yml) | the only step that saves, for `master` alone |
 | [`tidy-compiled`](../../.github/actions/tidy-compiled/action.yml) | deletes what a newer entry has replaced |
@@ -58,7 +58,7 @@ flowchart LR
 | no entry, or GitHub's cache does not answer | on `master` everything is compiled and saved; elsewhere the build runs without the caches, as nothing would come of them | `compiled.cmake` |
 | a source, header, macro or option is another, or a new header hides an old one | what reads it is compiled | [`compiler-cache.cmake`](../../tests/launch/compiler-cache.cmake), `CompilerCacheRules` |
 | the compiler, one of its libraries or the SDK is another | everything is compiled: `ccache` compares their content | the same |
-| a file of the entry is damaged | that object is compiled: `ccache` compares its checksum. A link that fails with the cache runs again without it | [`ScfaLinkCached.cmake`](../../cmake/ScfaLinkCached.cmake) |
+| a file of the entry is damaged | that object is compiled: `ccache` compares its checksum. A link that fails with the cache runs again without it | [`cmake/cache/link-cached.cmake`](../../cmake/cache/link-cached.cmake) |
 | the entry is full | what was not used for longest goes first, and the next build compiles it | `ccache` |
 | a check fails, or the run is stopped | nothing is saved | the save is the last step: `ActionsCacheRules.CompiledCodeIsTakenAndKeptInOrder` |
 | a new entry was saved | the older ones of its kind go; what cannot be deleted waits for the next run | `tidy.cmake` |

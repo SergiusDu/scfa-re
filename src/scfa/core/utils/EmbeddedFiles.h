@@ -23,7 +23,7 @@ namespace scfa
   [[nodiscard]] std::wstring EmbeddedDxcDirectory();
 
   /**
-   * scfa.nx2, the engine's own data (cmake/ScfaDataArchive.cmake), unpacked from the executable's SCFA_DATA resource
+   * scfa.nx2, the engine's own data (cmake/assets/data-archive.cmake), unpacked from the executable's SCFA_DATA resource
    * and held open until exit; empty without the resource or when it can't be written.
    */
   [[nodiscard]] std::wstring EmbeddedDataArchive();

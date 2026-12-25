@@ -5,8 +5,8 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
-include("${SCFA_ROOT}/cmake/ScfaPgoShare.cmake")
-include("${SCFA_ROOT}/cmake/ScfaSettings.cmake")
+include("${SCFA_ROOT}/cmake/options/pgo-share.cmake")
+include("${SCFA_ROOT}/cmake/options/settings.cmake")
 
 # Sets <system> and <arch> to this computer's in the words of cmake/settings, and <row> to its row in the table of
 # processors.
@@ -22,7 +22,7 @@ function(scfa_profile_place system arch row)
 endfunction()
 
 # Sets <out> to the lines that match <regex> in what CMake wrote down about the compiler of the build folder <folder>,
-# and to "" before its first configure. The cache does not have it: each toolchain file of cmake/toolchains sets it.
+# and to "" before its first configure. The cache does not have it: each toolchain file of cmake/base/toolchains sets it.
 function(_scfa_compiler_lines out folder regex)
   set(${out} "" PARENT_SCOPE)
   scfa_glob_pattern(pattern "${SCFA_ROOT}/${folder}/CMakeFiles")

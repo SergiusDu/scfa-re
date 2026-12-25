@@ -184,7 +184,7 @@ fi
 if [ "${GITHUB_ACTIONS:-}" == true ]; then
   used="cmake ninja"
   [ "$client" == 0 ] || used="$used ccache"
-  cmake "-DUSED=$used" -P "${tools%/settings/tools.cmake}/ScfaJobTools.cmake"
+  cmake "-DUSED=$used" -P "${tools%/settings/tools.cmake}/launch/job-tools.cmake"
 fi
 "/usr/lib/llvm-$llvm/bin/clang" --version | head -n 1
 getconf GNU_LIBC_VERSION

@@ -6,7 +6,7 @@
 # of each time. The cache exists only in memory; no file is written.
 # ProgramTests.cpp runs it: cmake -P mode.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaSettings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/options/settings.cmake")
 
 # One configure of a folder on Windows.
 function(configure)

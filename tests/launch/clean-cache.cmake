@@ -19,7 +19,7 @@ set(ENV{SCFA_CACHE_DIR} "${WORK}/cache")
 set(ENV{CCACHE_DIR} "${WORK}/ccache") # never the compiled code of whoever runs this
 unset(ENV{SCFA_DOUBLE_CLICK})
 set(ENV{SCFA_INSIDE} ON) # no advice behind the output
-include("${ROOT}/cmake/ScfaCache.cmake")
+include("${ROOT}/cmake/cache/cache.cmake")
 
 set(digest 0123456789abcdef0123456789abcdef)
 set(downloads "downloads/${digest}")

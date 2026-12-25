@@ -6,7 +6,7 @@ include_guard(GLOBAL)
 # Which tables of cmake/settings decide a command of the compiler or linker. A step that hangs on them runs again when one
 # changes; the tables for the rules of the text decide none, and change more often than all others.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#one-source
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../files/glob.cmake")
 
 # Sets <out> to the files of those tables in the checkout <root>. A new table counts, unless it is named here.
 function(scfa_command_settings out root)

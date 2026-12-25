@@ -1,5 +1,5 @@
 #!/bin/bash
-# The macOS app's program (Contents/MacOS/ForgedAlliance, cmake/ScfaMacosApp.cmake): what runs when "Forged Alliance
+# The macOS app's program (Contents/MacOS/ForgedAlliance, cmake/programs/macos-app.cmake): what runs when "Forged Alliance
 # (scfa-re)" is opened. It does what tools/release/linux/scfa-launch does on Linux, with dialogs instead of a terminal:
 #
 #   1. Finds Forged Alliance: the folder chosen before, FAF's fa_path.lua, ~/Games/scfa/ForgedAlliance, Steam, and

@@ -24,7 +24,7 @@ function(scfa_find_forged_alliance out)
   endif()
 endfunction()
 
-include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
 include("${SCFA_ROOT}/cmake/launch/stretch.cmake")
 
 # Stops when there is no python3 of the row: since 3.14 it unpacks FAF's replays, which are packed with zstd, by itself.

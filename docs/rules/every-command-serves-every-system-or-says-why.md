@@ -19,7 +19,7 @@ Each system had its own setup and commands ([#610](https://github.com/Draiget/sc
 |---|---|
 | wrong | `no` |
 | wrong | `no: the path of each source is in the profile` |
-| right | `no: a recorded profile names each source by its whole path there ([why](../../cmake/ScfaPgoNames.cmake))` |
+| right | `no: a recorded profile names each source by its whole path there ([why](../../cmake/options/pgo-names.cmake))` |
 
 ## Guard
 

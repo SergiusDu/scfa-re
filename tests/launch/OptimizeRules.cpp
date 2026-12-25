@@ -4,7 +4,7 @@
 //
 // The options of the compiler and the linker: that they stand in cmake/settings alone and reach each build, that a
 // preset names what it is for and decides nothing else, and that a direct virtual call cannot reach the wrong class.
-// That the commands of a build really hold the options is looked at in each build, by cmake/ScfaCheckSettings.cmake.
+// That the commands of a build really hold the options is looked at in each build, by cmake/options/check-settings.cmake.
 #include "Rules.h"
 
 #include <array>
@@ -13,8 +13,8 @@ namespace
 {
   using namespace rules;
 
-  constexpr const char* kApply = "cmake/ScfaApplySettings.cmake";
-  constexpr const char* kCheck = "cmake/ScfaCheckSettings.cmake";
+  constexpr const char* kApply = "cmake/options/apply-settings.cmake";
+  constexpr const char* kCheck = "cmake/options/check-settings.cmake";
 
   const std::vector<Need> kNeeds{
     {"CMakeLists.txt",
@@ -41,12 +41,12 @@ namespace
      "add_compile_definitions",
      {"SCFA_PGO_PROFILE_ID=*"},
      "a new profile would leave every object as it was"},
-    {"cmake/ScfaCodegen.cmake",
+    {"cmake/engine/codegen.cmake",
      "",
      "target_compile_options",
      {"scfa_codegen", "${_scfa_options}"},
      "the engine's libraries would lose the options for equal results"},
-    {"cmake/ScfaCodegen.cmake",
+    {"cmake/engine/codegen.cmake",
      "scfa_check_settings",
      "add_dependencies",
      {"engine_check"},
@@ -162,28 +162,28 @@ namespace
   {
     static const std::vector<Elsewhere> all = [] {
       const std::vector<std::array<const char*, 3>> rows{
-        {R"(cmake/toolchains/.*)",
+        {R"(cmake/base/toolchains/.*)",
          R"(.*)",
          "CMake asks for the system, its libraries and the linker before the first setting"},
-        {R"(cmake/deps/.*|cmake/ScfaDependencies\.cmake)",
+        {R"(cmake/deps/.*|cmake/deps/dependencies\.cmake)",
          R"(.*)",
          "third-party code is compiled as its own project does"},
-        {R"(cmake/Scfa(Compiler|Link)Cached?\.cmake)", R"(.*)", "for the cache alone: they change no code"},
-        {R"(cmake/ScfaPgo(Names|Share)\.cmake)", R"(.*)", "looks what the compiler writes, and builds nothing"},
-        {R"(cmake/ScfaPrecompiledHeaders\.cmake)", R"(.*)", "for the precompiled header alone: they change no code"},
-        {R"(cmake/Scfa(Settings|(Apply|Check|Try)Settings)\.cmake)", R"(.*)", "reads, tries and compares the rows"},
-        {R"(cmake/ScfaAddressSanitizer\.cmake)",
+        {R"(cmake/(cache/link-cache\.cmake|cache/link-cached\.cmake|options/compile/compiler-cache\.cmake))", R"(.*)", "for the cache alone: they change no code"},
+        {R"(cmake/(options/pgo-names\.cmake|options/pgo-share\.cmake))", R"(.*)", "looks what the compiler writes, and builds nothing"},
+        {R"(cmake/engine/precompiled-headers\.cmake)", R"(.*)", "for the precompiled header alone: they change no code"},
+        {R"(cmake/(options/apply-settings\.cmake|options/check-settings\.cmake|options/settings\.cmake|options/try-settings\.cmake))", R"(.*)", "reads, tries and compares the rows"},
+        {R"(cmake/options/address-sanitizer\.cmake)",
          R"(/WHOLEARCHIVE:.*)",
          "a library of the compiler, by its path on this computer"},
-        {R"(cmake/ScfaStartOrder\.cmake)",
+        {R"(cmake/engine/start-order\.cmake)",
          R"(-Wl,-Map=.*)",
          "the linker's own list of what it did, which changes no code"},
-        {R"(cmake/ScfaLock\.cmake)", R"(-w)", "a word of lockf, not of a compiler"},
-        {R"(cmake/ScfaPosix(Client)?\.cmake)", R"(-Wl,--(wrap|exclude-libs)[=,].*)", "names symbols of one program"},
-        {R"(cmake/ScfaPosixClient\.cmake)",
+        {R"(cmake/base/files/lock\.cmake)", R"(-w)", "a word of lockf, not of a compiler"},
+        {R"(cmake/(programs/posix\.cmake|programs/posix-client\.cmake))", R"(-Wl,--(wrap|exclude-libs)[=,].*)", "names symbols of one program"},
+        {R"(cmake/programs/posix-client\.cmake)",
          R"(-w|-mmacosx-version-min=.*|-ffile-(prefix-map|compilation-dir)=.*)",
          "for the third-party code that is built there, by its own project"},
-        {R"(cmake/ScfaPosixClient\.cmake)",
+        {R"(cmake/programs/posix-client\.cmake)",
          R"(-Wall|-W(undef-prefix|error=undef-prefix).*|-Wno-nonportable-include-path)",
          "for the two libraries that read Microsoft's headers, which the strict rows stop at"},
         {R"(src/CMakeLists\.txt)", R"(-Wno-everything)", "one file reads FFmpeg's headers, which are full of warnings"},
@@ -208,7 +208,7 @@ namespace
     const std::string& text
   )
   {
-    static const std::regex check(R"(cmake/ScfaCheck[A-Za-z0-9]+\.cmake)");
+    static const std::regex check(R"(cmake/(options/check-settings\.cmake|engine/gates/check-nan-sign\.cmake|engine/gates/check-object-calls\.cmake|engine/gates/check-x87-commands\.cmake|engine/gates/check-x87-layers\.cmake|engine/gates/check-x87-shape\.cmake|launch/check-presets\.cmake))");
     static const std::regex gives(
       R"(\b(target_|add_)(compile|link)_(options|definitions)\b|\badd_(executable|library|definitions)\b|\b(COMPILE|LINK)_(OPTIONS|FLAGS)\b|\bset\s*\(\s*CMAKE_\w*FLAGS)"
     );
@@ -269,7 +269,7 @@ namespace
   // on a clean Windows with LLVM, Visual Studio's libraries, ninja, pillow and numpy. They learn of a new name only
   // when their release fails, and of a setting that moved out of the preset never.
   const std::vector<Need> kCallOfOthers{
-    {"cmake/ScfaBuildInfo.cmake",
+    {"cmake/engine/build-info.cmake",
      "",
      "if",
      {"SCFA_EXPECT_VERSION", "NOT"},
@@ -881,7 +881,7 @@ namespace
   {
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      if (file == "cmake/ScfaPlatform.cmake" || (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt"))) {
+      if (file == "cmake/base/platform.cmake" || (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt"))) {
         continue;
       }
       for (std::size_t at = text.find("SCFA_PLATFORM_LINUX"); at != std::string::npos;
@@ -910,7 +910,7 @@ namespace
   )
   {
     ExpectKept(LinuxThatForgetsAndroid);
-    const char* const posix = "cmake/ScfaPosix.cmake";
+    const char* const posix = "cmake/programs/posix.cmake";
     ExpectFound(
       LinuxThatForgetsAndroid, Planted(Checkout(), posix, "", "if(SCFA_PLATFORM_LINUX)\nendif()\n"), posix, "Android"
     );
@@ -972,7 +972,7 @@ namespace
       ExpectFound(OptionsInOtherPlaces, planted, engine, option);
     }
     // A check that looks for an option names it. One that gives an option is no such check, whatever its name.
-    const char* const check = "cmake/ScfaCheckX87Commands.cmake";
+    const char* const check = "cmake/engine/gates/check-x87-commands.cmake";
     ASSERT_TRUE(OnlyLooks(check, texts.at(check)));
     for (const char* const line :
          {"target_compile_options(scfa_sim PRIVATE -O2)\n",
@@ -995,7 +995,7 @@ namespace
     EXPECT_NE(said.find("cmake/settings is right"), std::string::npos) << said;
   }
 
-  /** Each profile in cmake/pgo without the file that says what the compiler found in it when it was recorded. */
+  /** Each profile in cmake/options/pgo without the file that says what the compiler found in it when it was recorded. */
   Breaches ProfilesNobodyCanCompare(
     const Texts& texts
   )
@@ -1027,11 +1027,11 @@ namespace
   )
   {
     Texts texts;
-    Read(texts, "cmake/pgo");
+    Read(texts, "cmake/options/pgo");
     const Breaches breaches = ProfilesNobodyCanCompare(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
-    const std::string profile = "cmake/pgo/headless-linux-x64.profdata";
-    const std::string beside = "cmake/pgo/headless-linux-x64.matches";
+    const std::string profile = "cmake/options/pgo/headless-linux-x64.profdata";
+    const std::string beside = "cmake/options/pgo/headless-linux-x64.matches";
     texts[beside] = "# Recorded\n";
     ExpectFound(ProfilesNobodyCanCompare, texts, profile, beside);
     texts.erase(beside);
@@ -1287,7 +1287,7 @@ namespace
     const Texts& texts
   )
   {
-    constexpr const char* kRuntime = "cmake/ScfaAddressSanitizer.cmake";
+    constexpr const char* kRuntime = "cmake/options/address-sanitizer.cmake";
     std::string all;
     for (const Command& command : ReadCommands(kRuntime, texts.at(kRuntime))) {
       all += command.name + "(" + Line(command) + ")\n";
@@ -1320,7 +1320,7 @@ namespace
     const Texts texts = Checkout();
     const Breaches breaches = RuntimeInTheWrongPlace(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
-    const char* const file = "cmake/ScfaAddressSanitizer.cmake";
+    const char* const file = "cmake/options/address-sanitizer.cmake";
     for (const auto& [from, to] : std::initializer_list<std::pair<const char*, const char*>>{
            {"IN ITEMS LINK_EXECUTABLE ", "IN ITEMS "},
            {"${_scfa_asan_thunk}\\\" <OBJECTS>", "${_scfa_asan_import}\\\" <OBJECTS>"},

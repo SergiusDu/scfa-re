@@ -2202,7 +2202,7 @@ extern "C" void __cdecl free_crt(
 // GUARDED(crash): on a Mac no linker drops one of these operators.
 //   Why: C++'s library is a file of the system there and calls them too, which the linker does not see. Without the
 //     mark it dropped `operator delete` from the released headless and kept `operator new`.
-//   Guard: cmake/ScfaMemoryFunctions.cmake looks at each optimized program after its link.
+//   Guard: cmake/engine/memory-functions.cmake looks at each optimized program after its link.
 //   To change it: a new form of the operators takes the mark as well. On the other systems C++'s library is inside the
 //     program, and an operator that is dropped there has no caller.
 #if SCFA_PLATFORM_MACOS // the library of C++ is a file of the system on macOS only

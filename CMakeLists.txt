@@ -2,12 +2,12 @@
 #
 # The engine and every library it uses, built from source with clang-cl, with
 # the C/C++ runtime linked statically (/MT), so the executables import no MSVC
-# runtime DLL. Configure fetches and patches dependencies/ (ScfaDependencies).
+# runtime DLL. Configure fetches and patches dependencies/ (cmake/deps/dependencies.cmake).
 #
 #   cmake --preset clang-x64-release && cmake --build --preset clang-x64-release
 #   cmake --preset clang-x86-release && cmake --build --preset clang-x86-release
 #
-# See CMakePresets.json and cmake/toolchains/ for the toolchain setup; build.ps1
+# See CMakePresets.json and cmake/base/toolchains/ for the toolchain setup; build.ps1
 # builds and copies the result into the FAF run folders. Visual Studio 2022
 # (Open Folder) and VS Code (CMake Tools) use the same presets.
 
@@ -17,14 +17,14 @@ cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks 
 # an error. The options of a build are for every target on purpose (cmake/settings), and the dependencies use them too.
 cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaStrict.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/strict.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/plan/plan.cmake")
 scfa_open_plan()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/launch/rules.cmake")
 scfa_judge_files()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/record/record.cmake")
 scfa_record()
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyNames.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/legacy-names.cmake")
 
 # Temporary: branches written before the gpg -> scfa namespace rename still compile. Remove once they have moved over.
 add_compile_definitions(
@@ -42,25 +42,25 @@ if(SCFA_FLOWFIELD_PATHING)
 endif()
 
 # What the build is for, before CMake asks for a configuration: cmake/settings/modes.cmake
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaSettings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/options/settings.cmake")
 scfa_choose_mode()
 
 # Engine addition (dedicated-server plan WPL.2): the Linux and macOS builds, chosen by their
-# toolchain files (cmake/toolchains/linux-clang-*.cmake, macos-clang-*.cmake, read by project())
-# and described in cmake/ScfaPosix.cmake. The Android toolchains (cmake/toolchains/android-*.cmake)
+# toolchain files (cmake/base/toolchains/linux-clang-*.cmake, macos-clang-*.cmake, read by project())
+# and described in cmake/programs/posix.cmake. The Android toolchains (cmake/base/toolchains/android-*.cmake)
 # build the Linux project against bionic. Nothing below this block runs for them.
 if(CMAKE_TOOLCHAIN_FILE MATCHES "/((linux|macos)-clang|android)-[^/]*\\.cmake$")
   project(scfa_engine LANGUAGES C CXX)
-  include(cmake/ScfaPlatform.cmake)
-  include(cmake/ScfaPosix.cmake)
-  include(cmake/ScfaLegacyTargets.cmake)
+  include(cmake/base/platform.cmake)
+  include(cmake/programs/posix.cmake)
+  include(cmake/programs/legacy-targets.cmake)
   scfa_check_settings()
   scfa_close_plan()
   return()
 endif()
 
 project(scfa_engine LANGUAGES C CXX RC)
-include(cmake/ScfaPlatform.cmake)
+include(cmake/base/platform.cmake)
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
   message(FATAL_ERROR "This build expects clang-cl: use a preset from CMakePresets.json.")
@@ -70,7 +70,7 @@ if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
   message(FATAL_ERROR "The Windows build runs the x87 math on the x87 unit: it targets x86 and x64, without SCFA_SOFT_X87.")
 endif()
 
-# SCFA_TARGET_ARCH (x86 or x64) comes from cmake/ScfaPlatform.cmake.
+# SCFA_TARGET_ARCH (x86 or x64) comes from cmake/base/platform.cmake.
 if(SCFA_TARGET_ARCH STREQUAL "x64")
   enable_language(ASM_MASM)
   # CMake maps the Embedded debug format to ml64's -Zi, which llvm-ml64 does
@@ -78,7 +78,6 @@ if(SCFA_TARGET_ARCH STREQUAL "x64")
   set(CMAKE_ASM_MASM_COMPILE_OPTIONS_MSVC_DEBUG_INFORMATION_FORMAT_Embedded "")
 endif()
 
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 # --- Build-wide settings ------------------------------------------------------------
 set(CMAKE_CXX_STANDARD 23)
@@ -108,10 +107,10 @@ string(REGEX REPLACE "/W[0-4]" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 # --- Locations ------------------------------------------------------------------------
 set(SCFA_DEPENDENCIES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dependencies" CACHE PATH
     "Third-party tree (dependencies/ in the repository)")
-# Submodules, pinned downloads and patches: see cmake/ScfaDependencies.cmake.
+# Submodules, pinned downloads and patches: see cmake/deps/dependencies.cmake.
 option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  include(ScfaDependencies)
+  include("${PROJECT_SOURCE_DIR}/cmake/deps/dependencies.cmake")
 endif()
 if(DEFINED ENV{DXSDK_DIR})
   file(TO_CMAKE_PATH "$ENV{DXSDK_DIR}" _scfa_dxsdk_default)
@@ -125,9 +124,9 @@ if(NOT EXISTS "${SCFA_DXSDK_DIR}/Include/d3dx9.h")
 endif()
 
 # Every option of the compiler and the linker, before the first target: cmake/settings has them.
-include(ScfaCompilerCache) # before them: it decides how a source is named, and the stored profile has these names
-include(ScfaApplySettings)
-include(ScfaCodegen)
+include("${PROJECT_SOURCE_DIR}/cmake/options/compile/compiler-cache.cmake") # before them: it decides how a source is named, and the stored profile has these names
+include("${PROJECT_SOURCE_DIR}/cmake/options/apply-settings.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/engine/codegen.cmake")
 
 # Server-authoritative sessions (docs/reference/SWITCHES.md, "Server mode"): the client's side of games
 # on our servers (the launcher's, `/connectserver`). On by default: it runs only in such a game,
@@ -169,7 +168,7 @@ add_subdirectory(cmake/deps/sdl3)
 # --- Profiler (optional Tracy integration) --------------------------------------------
 if(SCFA_ENABLE_TRACY)
   include(FetchContent)
-  include(ScfaTools)
+  include("${PROJECT_SOURCE_DIR}/cmake/base/tools/versions.cmake")
   scfa_library_of(_scfa_tracy tracy)
   # A folder that is not there: FetchContent only brings the files, and they are added as those of each library are.
   FetchContent_Declare(tracy URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256} SOURCE_SUBDIR only-fetched)
@@ -205,7 +204,7 @@ enable_testing()
 add_subdirectory(tests)
 
 # Old target names (faf_<name>) for scripts written before 2026-12-08.
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/programs/legacy-targets.cmake")
 
 scfa_check_settings()
 scfa_close_plan()

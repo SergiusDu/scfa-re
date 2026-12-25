@@ -1,7 +1,7 @@
 # The rules of the launch commands (launch/, cmake/launch/) and of what builds keep for the next one
-# (cmake/ScfaCache.cmake, cmake/ScfaCompilerCache.cmake), and what the short output of the commands says of three logs.
+# (cmake/cache/cache.cmake, cmake/options/compile/compiler-cache.cmake), and what the short output of the commands says of three logs.
 # All of it reads and writes nothing; Rules.h says how to add a rule. Added from tests/CMakeLists.txt (Windows) and
-# cmake/ScfaPosix.cmake (Linux and macOS).
+# cmake/programs/posix.cmake (Linux and macOS).
 
 add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ActionsCacheRules.cpp"
@@ -32,8 +32,8 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
-  "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
-  "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/engine/gates/MathCalls.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/engine/gates/X87Includes.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp"
   # The rules of the build, as their own program compiles them.
@@ -59,10 +59,10 @@ target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJEC
 
 # The list with which CompilerCacheRules.cpp compiles a few sources as the cache does, also in a build without it.
 if(NOT SCFA_PLATFORM_WINDOWS)
-  include(ScfaCompileFiles)
+  include("${PROJECT_SOURCE_DIR}/cmake/options/compile/compile-files.cmake")
   set(_scfa_profile "${SCFA_PGO_PROFILE_USED}") # the commands of a build with a profile name this one
   if(NOT _scfa_profile)
-    set(_scfa_profile "${PROJECT_SOURCE_DIR}/cmake/pgo/headless-linux-x64.profdata")
+    set(_scfa_profile "${PROJECT_SOURCE_DIR}/cmake/options/pgo/headless-linux-x64.profdata")
   endif()
   scfa_write_compile_files("${PROJECT_BINARY_DIR}/CMakeFiles/ScfaCompileFilesOfTests.json" "${_scfa_profile}"
     "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}")
@@ -76,7 +76,7 @@ if(SCFA_PLATFORM_WINDOWS)
 endif()
 set_target_properties(scfa_launch_tests PROPERTIES FOLDER "Tests/Toolchain")
 # In a build that looks for wrong memory only these, which run code of this program: the compiler's launcher
-# (cmake/ScfaCompile.h), the gates of a build (cmake/gates), the reader of x87 registers and that of JSON. The others
+# (cmake/options/compile/compile.h), the gates of a build (cmake/engine/gates), the reader of x87 registers and that of JSON. The others
 # start CMake's scripts, which a sanitizer does not see: 970 s there. OptimizeRules.TheNativeCasesHaveTheirNames compares
 # the names with the sources.
 set(_scfa_native

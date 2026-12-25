@@ -7,14 +7,14 @@ include_guard(GLOBAL)
 # nothing of it changed. In doubt CMake runs: what cannot be read or asked gives no key.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#phases
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/write.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/change.cmake")
 
 # Sets <out> to what configure does not read, or only lists by name, as git's pathspecs. Not cmake/: configure hashes
-# cmake/ScfaCompile.cpp. Not tests/launch: the rules of the build, which each configure asks first, read their tests.
+# cmake/options/compile/compile.cpp. Not tests/launch: the rules of the build, which each configure asks first, read their tests.
 # Everything else counts, docs too: a kind of file nobody thought of must count.
 function(_scfa_not_read out)
   scfa_glob_pattern(pattern "${SCFA_ROOT}")
@@ -117,7 +117,7 @@ endfunction()
 
 # Sets <out> to one line for each environment variable that is set and that configure may read: those behind ENV, those
 # that scfa_environment is asked for, and each word SCFA_... of a build file, as some are read through another function that is
-# given the name (cmake/ScfaLibraryFolder.cmake).
+# given the name (cmake/deps/library-folder.cmake).
 function(_scfa_key_environment out)
   set(${out} "" PARENT_SCOPE)
   # git ends with 1 when it finds none, which here only a broken checkout does.
@@ -134,7 +134,7 @@ function(_scfa_key_environment out)
   # The compiler and CMake read these themselves, so no build file has to name them.
   list(APPEND found CC CXX CFLAGS CXXFLAGS OBJCFLAGS LDFLAGS CL _CL_ INCLUDE LIB CPATH C_INCLUDE_PATH
     CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH LIBRARY_PATH COMPILER_PATH CCC_OVERRIDE_OPTIONS SDKROOT MACOSX_DEPLOYMENT_TARGET)
-  # cmake/ScfaLegacyNames.cmake still takes the old spelling.
+  # cmake/base/legacy-names.cmake still takes the old spelling.
   set(old ${found})
   list(FILTER old INCLUDE REGEX "^SCFA_")
   list(TRANSFORM old REPLACE "^SCFA_" "FAF_")
@@ -165,7 +165,7 @@ function(_scfa_key_programs out)
     file(TIMESTAMP "${program}" time "%s%f" UTC)
     string(APPEND text "program ${program} ${size} ${time}\n")
   endforeach()
-  # The questions of cmake/ScfaUiTextures.cmake: the version, NumPy, Pillow, Chrome and CHROME.
+  # The questions of cmake/assets/ui-textures.cmake: the version, NumPy, Pillow, Chrome and CHROME.
   find_package(Python3 OPTIONAL COMPONENTS Interpreter QUIET)
   set(textures "no Python")
   if(Python3_Interpreter_FOUND)
@@ -323,9 +323,9 @@ function(scfa_note_configured folder key)
     return()
   endif()
   file(READ "${top}/build.ninja" text)
-  # cmake/ScfaFafUidKey.cmake: the next configure tries the download again.
+  # cmake/deps/faf-uid-key.cmake: the next configure tries the download again.
   scfa_cached("${folder}" SCFA_FAF_UID_DOWNLOAD_FAILED offline)
-  # cmake/ScfaFindCcache.cmake: the next configure tries the cache again.
+  # cmake/cache/find-ccache.cmake: the next configure tries the cache again.
   scfa_cached("${folder}" SCFA_COMPILER_CACHE cache)
   scfa_cached("${folder}" SCFA_CCACHE_FAILED failed)
   if(offline OR (cache AND failed))

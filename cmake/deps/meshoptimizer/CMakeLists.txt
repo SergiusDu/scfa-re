@@ -11,7 +11,7 @@ else()
 endif()
 set(_meshopt_src "${SCFA_MESHOPTIMIZER_DIR}/src")
 if(NOT EXISTS "${_meshopt_src}/meshoptimizer.h")
-  message(FATAL_ERROR "Dependencies: meshoptimizer not found in ${SCFA_MESHOPTIMIZER_DIR} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "Dependencies: meshoptimizer not found in ${SCFA_MESHOPTIMIZER_DIR} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 add_library(scfa_meshoptimizer STATIC

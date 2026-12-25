@@ -14,7 +14,7 @@ on:
       - "cmake/**"
       - "data/**"
       - "tools/fa-lua/**"
-      - "tools/ui-textures/**" # scfa-ui.nx2, which the app packages (cmake/ScfaUiTextures.cmake)
+      - "tools/ui-textures/**" # scfa-ui.nx2, which the app packages (cmake/assets/ui-textures.cmake)
       - "tools/ui-vec/**"
       - "docs/images/logo.png"
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from

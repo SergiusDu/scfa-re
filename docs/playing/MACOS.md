@@ -126,7 +126,7 @@ A build takes the active Xcode when its SDK is new enough: `RELEASE` of `MACOS s
 
 ## What the app holds
 
-The build makes it with `cmake/ScfaMacosApp.cmake`:
+The build makes it with `cmake/programs/macos-app.cmake`:
 
 | In `Contents/` | What |
 |---|---|

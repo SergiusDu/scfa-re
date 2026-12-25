@@ -1,6 +1,6 @@
 name: What a build for Android needs
 description: >-
-  The NDK of cmake/settings/tools.cmake under $ANDROID_HOME, where cmake/toolchains/android-common.cmake and the app's
+  The NDK of cmake/settings/tools.cmake under $ANDROID_HOME, where cmake/base/toolchains/android-common.cmake and the app's
   build look first, and Ninja.
 inputs:
   commit:

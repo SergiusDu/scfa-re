@@ -67,7 +67,7 @@ set(SCFA_NEEDED_FOR_du "needed by `clean`, which shows no sizes without it")
 
 # Sets <out> to the version of LLVM that a build here would take, "" without one.
 function(scfa_system_llvm out)
-  set(root "C:/Program Files/LLVM") # as in cmake/toolchains/clang-cl-common.cmake
+  set(root "C:/Program Files/LLVM") # as in cmake/base/toolchains/clang-cl-common.cmake
   if(DEFINED ENV{LLVM_ROOT})
     set(root "$ENV{LLVM_ROOT}")
   endif()
@@ -106,7 +106,7 @@ if(CMAKE_HOST_WIN32)
   if(DEFINED ENV{LLVM_ROOT})
     file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}" SCFA_LLVM)
   else()
-    set(SCFA_LLVM "C:/Program Files/LLVM") # as in cmake/toolchains/clang-cl-common.cmake
+    set(SCFA_LLVM "C:/Program Files/LLVM") # as in cmake/base/toolchains/clang-cl-common.cmake
   endif()
   file(TO_NATIVE_PATH "${SCFA_LLVM}/bin" _folder)
   set(ENV{PATH} "$ENV{PATH};${_folder}")
@@ -240,7 +240,7 @@ function(scfa_system_health)
     scfa_report(ERROR "the Windows build is for x86-64 processors, and this machine is ${SCFA_HOST}")
   endif()
   if(NOT EXISTS "${SCFA_LLVM}/bin/clang-cl.exe")
-    include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+    include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
     scfa_tool_of(version WINDOWS llvm RELEASE)
     scfa_report(note "the compiler comes with LLVM ${version}"
       "winget install --exact --id LLVM.LLVM --version ${version}")

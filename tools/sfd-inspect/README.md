@@ -4,15 +4,15 @@ Standalone diagnostics and tests for the independent SFD movie backend and its c
 
 ## Build and test
 
-A project of its own, which `scfa` does not build. Build with clang-cl and Ninja from the repository root, using the engine's toolchain files (an absolute path: CMake resolves a relative one against the build directory); FFmpeg is compiled from its sources, which `cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/ScfaDependencies.cmake` brings (see [the compatibility profile](../../docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build)):
+A project of its own, which `scfa` does not build. Build with clang-cl and Ninja from the repository root, using the engine's toolchain files (an absolute path: CMake resolves a relative one against the build directory); FFmpeg is compiled from its sources, which `cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/deps/dependencies.cmake` brings (see [the compatibility profile](../../docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build)):
 
 ```bat
-cmake -S tools/sfd-inspect -B .tmp/sfd-tests -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE=%CD%/cmake/toolchains/clang-cl-x86.cmake -DSCFA_SFD_ASSET_DIR="path/to/game/movies"
+cmake -S tools/sfd-inspect -B .tmp/sfd-tests -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE=%CD%/cmake/base/toolchains/clang-cl-x86.cmake -DSCFA_SFD_ASSET_DIR="path/to/game/movies"
 cmake --build .tmp/sfd-tests
 ctest --test-dir .tmp/sfd-tests --output-on-failure
 ```
 
-- **x64**: use a separate build directory with `cmake/toolchains/clang-cl-x64.cmake`. Release is supported too.
+- **x64**: use a separate build directory with `cmake/base/toolchains/clang-cl-x64.cmake`. Release is supported too.
 - **ASan**: add `-DSCFA_SFD_ASAN=ON` to instrument backend and test code; run from the developer shell so the ASan runtime DLL is found.
 - **Assets**: the asset directory is optional. Without it this project registers no tests; the synthetic parser tests are GoogleTest in the engine build (`tests/movie/SfdHeaderParserTests.cpp`, ctest `sfd_header_parser`). No game assets are copied or redistributed.
 - **Sound**: the DirectSound test needs an available audio device. `--play-sound` audibly plays part of the selected movie; `--play` exercises the same player with no sound device.

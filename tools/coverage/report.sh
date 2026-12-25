@@ -97,7 +97,7 @@ fi
 printf '"%s"\n' "${OBJECTS[@]}" > "$OUT/objects.txt"
 
 # The source root as llvm-cov spells it. Objects that checkouts share
-# name their files without it (cmake/ScfaCompilerCache.cmake), and -compilation-dir puts this checkout before them.
+# name their files without it (cmake/options/compile/compiler-cache.cmake), and -compilation-dir puts this checkout before them.
 ROOT=$(folder "$HERE/../..")
 # Only the engine's own code: no dependencies, tests or generated files. The last are folders of the build folder, whose
 # files such an object names from there on, so that they seem to be in the source root.

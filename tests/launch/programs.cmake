@@ -7,7 +7,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
 cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)
-include("${SCFA_ROOT}/cmake/ScfaCache.cmake")
+include("${SCFA_ROOT}/cmake/cache/cache.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 
 include("${SCFA_ROOT}/cmake/base/run/environment.cmake")
@@ -193,7 +193,7 @@ elseif(CASE STREQUAL "profiles") # one's own and the stored one fit so many of a
   try_release(/stored 49)
 
 elseif(CASE STREQUAL "share") # how much of a profile counts, and the command that shows it
-  include("${SCFA_ROOT}/cmake/ScfaPgoShare.cmake")
+  include("${SCFA_ROOT}/cmake/options/pgo-share.cmake")
   set(then "10 src/a.cpp;30 src/b.cpp;5 src/gone.cpp;0 src/c.cpp")
   scfa_pgo_compare(share "${then}" "10 src/a.cpp;30 src/b.cpp;0 src/c.cpp;99 src/new.cpp")
   message("${share}")
@@ -201,7 +201,7 @@ elseif(CASE STREQUAL "share") # how much of a profile counts, and the command th
   message("${share}")
   scfa_pgo_compare(share "${then}" "")
   message("${share}")
-  foreach(line "/r/cmake/ScfaCompile.sh /r/build /f.json ccache namespace=scfa-re clang++ -DA=\"b c\" -O2 -o a.o -c /r/a.cpp"
+  foreach(line "/r/cmake/options/compile/compile.sh /r/build /f.json ccache namespace=scfa-re clang++ -DA=\"b c\" -O2 -o a.o -c /r/a.cpp"
       "clang++ -Winvalid-pch -Xclang -include-pch -Xclang /p.pch -Xclang -include -Xclang /p.hxx -O2 -MD -MF a.d -MT a.o -o a.o -c a.cpp"
       "clang++ -mllvm -static-func-full-module-prefix=false -fprofile-use=/old -O2 -o a.o -c a.cpp"
       "clang-cl /nologo -fprofile-generate /O2 /Yucmake_pch.hxx /Fpcmake_pch.pch /Foa.obj /Fda.pdb -c -- a.cpp")
@@ -298,7 +298,7 @@ elseif(CASE STREQUAL "silence") # a server at PORT of this computer accepts and 
 
 elseif(CASE STREQUAL "refused") # what a server answers, one answer for each try, and what becomes of the download
   set(SCFA_DEPENDENCIES_DIR /downloads)
-  include("${SCFA_ROOT}/cmake/ScfaDownloads.cmake")
+  include("${SCFA_ROOT}/cmake/cache/downloads.cmake")
   function(message)
   endfunction()
   function(scfa_has_sha256 out)
@@ -1113,7 +1113,7 @@ elseif(CASE STREQUAL "old-python") # what a command and a part of `check` say of
   endforeach()
 
 elseif(CASE STREQUAL "profile") # its names in each checkout, whole ones and wrong ones
-  include("${SCFA_ROOT}/cmake/ScfaPgoNames.cmake")
+  include("${SCFA_ROOT}/cmake/options/pgo-names.cmake")
   # The first is a name in the Windows profile that was recorded in that folder; the others are what xxhsum -H3 prints.
   string(REPEAT "0123456789" 10 path_100)
   string(REPEAT "0123456789" 14 path_140)
@@ -1137,7 +1137,7 @@ elseif(CASE STREQUAL "profile") # its names in each checkout, whole ones and wro
 elseif(CASE STREQUAL "order") # which builds look at the order of the static initializers
   set(PROJECT_SOURCE_DIR "${SCFA_ROOT}")
   set(PROJECT_BINARY_DIR /build)
-  include("${SCFA_ROOT}/cmake/ScfaStartOrder.cmake")
+  include("${SCFA_ROOT}/cmake/engine/start-order.cmake")
   function(add_custom_command)
     _message("  looks")
   endfunction()
@@ -1160,7 +1160,7 @@ elseif(CASE STREQUAL "order") # which builds look at the order of the static ini
   endforeach()
 
 elseif(CASE STREQUAL "starts") # maps of the linkers, with the lines as they write them, and what the look says of each
-  include("${SCFA_ROOT}/cmake/ScfaStartOrder.cmake")
+  include("${SCFA_ROOT}/cmake/engine/start-order.cmake")
   set(CMAKE_HOST_APPLE OFF)
   function(message kind) # the first of a link: CMake itself stops at an error
     get_property(said GLOBAL PROPERTY SAID)
@@ -1210,7 +1210,7 @@ elseif(CASE STREQUAL "starts") # maps of the linkers, with the lines as they wri
   endforeach()
 
 elseif(CASE STREQUAL "xcodes") # which Xcode a build takes, and that LLVM compiles on a Mac, by the toolchain file itself
-  include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+  include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
   scfa_tool_of(PIN MACOS sdk RELEASE)
   scfa_tool_of(LLVM MACOS llvm RELEASE)
   set(SCFA_MACOS_LLVM_ROOT /llvm)
@@ -1243,7 +1243,7 @@ elseif(CASE STREQUAL "xcodes") # which Xcode a build takes, and that LLVM compil
     endif()
     set(${out} "${folder}" PARENT_SCOPE)
   endfunction()
-  include("${SCFA_ROOT}/cmake/ScfaXcode.cmake")
+  include("${SCFA_ROOT}/cmake/base/xcode.cmake")
   function(scfa_sdk_version out sdk) # the folder of an Xcode stands for the SDK in it
     if(sdk STREQUAL "its-own")
       answer(sdk status)
@@ -1262,7 +1262,7 @@ elseif(CASE STREQUAL "xcodes") # which Xcode a build takes, and that LLVM compil
     set(ACTIVE "${active}")
     set(RIGHT "${right}")
     set(CMAKE_OSX_SYSROOT its-own)
-    include("${SCFA_ROOT}/cmake/toolchains/macos-clang-arm64.cmake")
+    include("${SCFA_ROOT}/cmake/base/toolchains/macos-clang-arm64.cmake")
     list(GET CMAKE_CXX_COMPILER 0 compiler)
     scfa_environment(xcode DEVELOPER_DIR)
     _message("  ${compiler}, DEVELOPER_DIR=${xcode}")
@@ -1428,7 +1428,7 @@ elseif(CASE STREQUAL "recorder") # the compiler of a build folder, and llvm-prof
 elseif(CASE STREQUAL "math") # which builds wait for the check of the math functions
   set(SCFA_MODE "")
   set(SCFA_PGO_GENERATE OFF)
-  include("${SCFA_ROOT}/cmake/ScfaMathCheck.cmake")
+  include("${SCFA_ROOT}/cmake/engine/gates/math-check.cmake")
   function(add_dependencies)
     _message("  ${ARGV}")
   endfunction()
@@ -1451,7 +1451,7 @@ elseif(CASE STREQUAL "math") # which builds wait for the check of the math funct
   endforeach()
 
 elseif(CASE STREQUAL "minimums") # which versions are new enough, and which of several folders a build takes
-  include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+  include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
   macro(scfa_tool_of out system name key) # so that no version of ours stands in the test
     set(${out} 5.2.0)
   endmacro()

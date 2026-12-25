@@ -72,7 +72,7 @@ file(REAL_PATH "${SCFA_ROOT}" root)
 set(program "")
 # An older CMake only fetches the right one, which then runs the command.
 if(CMAKE_VERSION VERSION_LESS _scfa_release AND NOT ready STREQUAL "given")
-  include("${CMAKE_CURRENT_LIST_DIR}/../ScfaBringTools.cmake")
+  include("${CMAKE_CURRENT_LIST_DIR}/../cache/bring-tools.cmake")
   scfa_bring_tools(folders wrong OFF "ALL cmake")
   scfa_environment(before SCFA_CMAKE_OF)
   if(wrong OR before STREQUAL "${folders}")
@@ -111,8 +111,8 @@ if(program)
 endif()
 cmake_diagnostic(SET CMD_UNINITIALIZED SEND_ERROR) # from here on it is the right one, which knows this
 
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
-include("${SCFA_ROOT}/cmake/ScfaGitVariables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
+include("${SCFA_ROOT}/cmake/base/git-variables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/steps.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/line.cmake")
 

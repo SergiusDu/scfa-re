@@ -21,7 +21,7 @@ namespace
   // ---- The forms of a declaration ----
 
   constexpr const char* kLibraryRow =
-    "Give it a row and read it from there with scfa_library_of (cmake/ScfaTools.cmake):\n"
+    "Give it a row and read it from there with scfa_library_of (cmake/base/tools/versions.cmake):\n"
     "    scfa_library(<name> RELEASE <version>\n"
     "      NEWEST github:<owner>/<name>\n"
     "      LICENSE \"<licence>\"\n"
@@ -29,7 +29,7 @@ namespace
     "      URL <address, with <release> in place of the version>\n"
     "      SHA256 any <digest>)\n"
     "   ";
-  constexpr const char* kToolRow = "Give it a row and read it from there with scfa_tool_of (cmake/ScfaTools.cmake):\n"
+  constexpr const char* kToolRow = "Give it a row and read it from there with scfa_tool_of (cmake/base/tools/versions.cmake):\n"
                                    "    scfa_tool(<system, or ALL> <name> RELEASE <version>\n"
                                    "      FREE|PROOF \"<how it may be raised>\"\n"
                                    "      NEWEST <where to ask>\n"
@@ -106,7 +106,7 @@ namespace
        {"GIT_TAG", "SVN_REVISION", "URL_HASH", "URL_MD5"},
        std::regex(R"re(\b((?:GIT_TAG|SVN_REVISION) +["']?(?!\$)[^\s"')]+|URL_(?:HASH|MD5) +["']?\w+=[0-9a-f]{8,}))re"),
        kLibraryRow,
-       "cmake/ScfaPosix.cmake",
+       "cmake/programs/posix.cmake",
        "  GIT_TAG v1.2.3"},
       {"the number of an SDK or of a language",
        std::regex(R"((.*/)?(.*\.(gradle|kts|cmake|toml)|CMakeLists\.txt|go\.mod))"),
@@ -176,7 +176,7 @@ namespace
        {kDigest},
        "what tools/fa-lua/refresh.py took from FAF's branches, file by file",
        ""},
-      {R"(cmake/Scfa(PgoNames|FafUidKey)\.cmake)",
+      {R"(cmake/(options/pgo-names\.cmake|deps/faf-uid-key\.cmake))",
        {kDigest},
        "of bytes that are made or read here, not of a download",
        ""},
@@ -198,8 +198,8 @@ namespace
   const std::vector<Fetcher>& Fetchers()
   {
     static const std::vector<Fetcher> fetchers{
-      {R"(cmake/ScfaDownloads\.cmake)", "every download of a build, compared with the digest of its row"},
-      {R"(cmake/ScfaTool(Updates|Advisories)\.cmake)", "asks for the newest releases and for known vulnerabilities"},
+      {R"(cmake/cache/downloads\.cmake)", "every download of a build, compared with the digest of its row"},
+      {R"(cmake/(base/tools/advisories\.cmake|base/tools/updates\.cmake))", "asks for the newest releases and for known vulnerabilities"},
       {R"(CMakeLists\.txt|tests/memory/LuaArenaTests\.cmake)", "FetchContent with address and digest of a row"},
       {R"(cmake/launch/commands/update\.cmake)", "the mods of the player, in the version that their author gives"},
       {R"(cmake/launch/with\.cmake|tests/launch/on-windows\.cmake)", "commits of the project itself"},
@@ -861,7 +861,7 @@ namespace
           todo = std::string("Leave it out and link ") + kTools + ", or the source at that release (/blob/<release>/)";
         } else if (one.form == kFetch) {
           why = "what comes this way can come in any version, without a digest";
-          todo = "Fetch it with scfa_download and a row (cmake/ScfaDownloads.cmake), or name the file in Fetchers with "
+          todo = "Fetch it with scfa_download and a row (cmake/cache/downloads.cmake), or name the file in Fetchers with "
                  "the reason (tests/launch/VersionRules.cpp)";
         } else if (one.form == kAdded) {
           why = "Docker takes whatever bytes the server gives that day";

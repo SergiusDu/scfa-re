@@ -8,13 +8,13 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE
 # that nobody has set stops it, as cmake/base/least.cmake says, so it has to start in the checkout.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#old-ways
 cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-if(CASE STREQUAL "linux") # cmake/ScfaCheckPresets.cmake reads it alone, to learn what a container may use
+if(CASE STREQUAL "linux") # cmake/launch/check-presets.cmake reads it alone, to learn what a container may use
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/launch/systems/linux.cmake")
 else()
   cmake_path(IS_PREFIX CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_LIST_FILE}" NORMALIZE sees)
   message("CMake looks for unset variables of these files: ${sees}")
-  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaGlob.cmake")
-  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/toolchains/ndk.cmake")
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/files/glob.cmake")
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/toolchains/ndk.cmake")
   foreach(name IN ITEMS ANDROID_HOME ANDROID_SDK_ROOT LOCALAPPDATA HOME ANDROID_NDK_ROOT ANDROID_NDK_HOME)
     set(ENV{${name}} "${CMAKE_CURRENT_LIST_DIR}/no-such-folder") # each of them is read, and none has an NDK
   endforeach()

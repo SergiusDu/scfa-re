@@ -11,7 +11,7 @@
 #            `build`, `play`, `perf` and `test replays` take it by themselves, as
 #            long as it fits the code: `health` says which profile they use.
 # Arguments: --store     records nothing: puts the profile of this computer into
-#                        cmake/pgo, for a pull request
+#                        cmake/options/pgo, for a pull request
 # Example:   scfa profile
 # Time:      The build, then one to several hours: the games run slower with the
 #            counters, one at a time. The first run also downloads.
@@ -86,7 +86,7 @@ function(_scfa_profile_make folder tool)
   # The names of its functions without folders, so that every checkout finds them.
   scfa_run_shown("" cmake -E make_directory "${work}/made")
   scfa_run_shown("" cmake "-DSTORE=${work}/made/headless.profdata" "-DPROFDATA=${tool}" "-DRAW=${work}/all.profdata"
-    -P cmake/ScfaPgoNames.cmake)
+    -P cmake/options/pgo-names.cmake)
   if(SCFA_DRY_RUN)
     return()
   endif()
@@ -103,7 +103,7 @@ function(_scfa_profile_make folder tool)
   list(JOIN matches "\n" matches)
   file(WRITE "${made}/headless.matches" "# Recorded by `scfa profile` on ${day}, ${system} ${row}, ${llvm}, commit ${commit}.
 # Games: ${games}
-# How many functions the compiler found in the profile then, for some sources (cmake/ScfaPgoShare.cmake).
+# How many functions the compiler found in the profile then, for some sources (cmake/options/pgo-share.cmake).
 ${matches}\n")
 endfunction()
 
@@ -183,18 +183,18 @@ function(_scfa_profile_store)
   string(REGEX REPLACE "[.]profdata$" "" name "${name}")
   cmake_path(GET own PARENT_PATH copy)
   # The list beside a profile says that it was stored here. Another one can be somebody's own that git does not have.
-  execute_process(COMMAND git status --porcelain --untracked-files=all --ignored -- "cmake/pgo/${name}.profdata"
-    "cmake/pgo/${name}.matches"
+  execute_process(COMMAND git status --porcelain --untracked-files=all --ignored -- "cmake/options/pgo/${name}.profdata"
+    "cmake/options/pgo/${name}.matches"
     WORKING_DIRECTORY "${SCFA_ROOT}" OUTPUT_VARIABLE theirs)
-  scfa_why_it_stays(why "${SCFA_ROOT}/cmake/pgo" "${SCFA_ROOT}/cmake/pgo/${name}.matches")
-  if(theirs AND (why OR NOT EXISTS "${SCFA_ROOT}/cmake/pgo/${name}.matches") AND NOT SCFA_DRY_RUN)
-    message("cmake/pgo has a ${name} that is not in git, and `profile` did not make it. Nothing was changed.")
+  scfa_why_it_stays(why "${SCFA_ROOT}/cmake/options/pgo" "${SCFA_ROOT}/cmake/options/pgo/${name}.matches")
+  if(theirs AND (why OR NOT EXISTS "${SCFA_ROOT}/cmake/options/pgo/${name}.matches") AND NOT SCFA_DRY_RUN)
+    message("cmake/options/pgo has a ${name} that is not in git, and `profile` did not make it. Nothing was changed.")
     scfa_exit(1)
   endif()
   foreach(end profdata matches)
-    scfa_run_shown("" cmake -E copy "${copy}/headless.${end}" "cmake/pgo/${name}.${end}")
+    scfa_run_shown("" cmake -E copy "${copy}/headless.${end}" "cmake/options/pgo/${name}.${end}")
   endforeach()
-  scfa_print("Stored as cmake/pgo/${name}.profdata, with what matched then beside it.
+  scfa_print("Stored as cmake/options/pgo/${name}.profdata, with what matched then beside it.
 A table in cmake/settings names the profile of each processor: docs/development/BUILDING.md.")
 endfunction()
 

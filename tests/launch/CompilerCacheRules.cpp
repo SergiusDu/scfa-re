@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The compiler cache (cmake/ScfaCompilerCache.cmake) never gives an object of other code. In the simulation such an
+// The compiler cache (cmake/options/compile/compiler-cache.cmake) never gives an object of other code. In the simulation such an
 // object is a desync with every other player, and nothing in the build would tell.
 #include "Rules.h"
 
@@ -11,11 +11,11 @@ namespace
 {
   using namespace rules;
 
-  constexpr const char* kCache = "cmake/ScfaCompilerCache.cmake";
-  constexpr const char* kCompile = "cmake/ScfaCompile.sh";
-  constexpr const char* kPreprocess = "cmake/ScfaPreprocess.sh";
-  constexpr const char* kPosix = "cmake/ScfaPosix.cmake";
-  constexpr const char* kWindows = "cmake/ScfaCompilerCacheWindows.cmake";
+  constexpr const char* kCache = "cmake/options/compile/compiler-cache.cmake";
+  constexpr const char* kCompile = "cmake/options/compile/compile.sh";
+  constexpr const char* kPreprocess = "cmake/options/compile/preprocess.sh";
+  constexpr const char* kPosix = "cmake/programs/posix.cmake";
+  constexpr const char* kWindows = "cmake/options/compile/compiler-cache-windows.cmake";
 
   // What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
   // for. https://ccache.dev/manual/latest.html#_configuration_options
@@ -148,12 +148,12 @@ namespace
      "",
      "set",
      {"CMAKE_${_scfa_language}_COMPILER_LAUNCHER",
-      "*/ScfaCompile.sh",
+      "*/compile.sh",
       "${PROJECT_BINARY_DIR}",
       "${_scfa_files}",
       "${SCFA_CCACHE}",
       "${_scfa_ccache_settings}"},
-     "without ScfaCompile.sh a header that is saved during a compile leaves the object of its new text under the name "
+     "without cmake/options/compile/compile.sh a header that is saved during a compile leaves the object of its new text under the name "
      "of the old one. Without the settings the developer's own configuration decides"},
     {kCompile,
      "",
@@ -163,9 +163,9 @@ namespace
     {kCompile,
      "",
      "sh",
-     {"prefix_command_cpp=ScfaPreprocess.sh"},
+     {"prefix_command_cpp=cmake/options/compile/preprocess.sh"},
      "ccache would write the whole text of each source to the drive to compare it, more than 20 GB for one build"},
-    {kCompile, "", "sh", {"SCFA_COMPILE_CCACHE=$3"}, "ScfaPreprocess.sh would have no program for the digest"},
+    {kCompile, "", "sh", {"SCFA_COMPILE_CCACHE=$3"}, "cmake/options/compile/preprocess.sh would have no program for the digest"},
     {kCompile,
      "",
      "sh",
@@ -192,13 +192,13 @@ namespace
      "sh",
      {"*$PWD/pgo/profile-*.profdata)"},
      "somebody may write to another profile while the compiler reads it, and its digest names the object"},
-    {"cmake/ScfaPgoNames.cmake",
+    {"cmake/options/pgo-names.cmake",
      "scfa_pgo_profile",
      "set",
      {"local", "${folder}/profile-${made}.profdata"},
      "a configure during a build would write to the profile that the compiler reads, and an object would be of the new "
      "one under the digest of the old one"},
-    {"cmake/ScfaApplySettings.cmake",
+    {"cmake/options/apply-settings.cmake",
      "",
      "scfa_pgo_profile",
      {"SCFA_PGO_PROFILE_USED"},
@@ -208,17 +208,17 @@ namespace
      "scfa_write_compile_files",
      {"${SCFA_PGO_PROFILE_USED}", "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}"},
      "the compiler could not open the profile, and every object of the game would be compiled without the cache"},
-    {"cmake/ScfaCompileFiles.cmake",
+    {"cmake/options/compile/compile-files.cmake",
      "scfa_write_compile_files",
      "set",
-     {"ignored", "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/settings/memory-ignored.txt"},
+     {"ignored", "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../settings/memory-ignored.txt"},
      "the compiler could not open the list, and every object of the memory tests would be compiled without the cache"},
     {kCompile,
      "",
      "sh",
      {"-fprofile-remapping-file=*)", "--ccache-skip"},
      "ccache refuses the option, and every object of the Android game would be compiled without the cache"},
-    {"cmake/ScfaPgoNames.cmake",
+    {"cmake/options/pgo-names.cmake",
      "scfa_pgo_profile",
      "string",
      {"MD5", "made", "${id} ${rules} ${CMAKE_CXX_COMPILER} ${CMAKE_CXX_COMPILER_VERSION} ${checkout}"},
@@ -237,7 +237,7 @@ namespace
      "",
      "set",
      {"CMAKE_DISABLE_PRECOMPILE_HEADERS", "ON"},
-     "nobody compares what is in a precompiled header, and it would be made for nothing: ScfaCompile.sh gives the "
+     "nobody compares what is in a precompiled header, and it would be made for nothing: cmake/options/compile/compile.sh gives the "
      "compiler the whole text"},
     {kPreprocess,
      "",
@@ -248,7 +248,7 @@ namespace
      "",
      "sh",
      {"$digest", "$SCFA_COMPILE_TEXT"},
-     "ScfaCompile.sh would not know which text names the object, and would keep none"},
+     "cmake/options/compile/compile.sh would not know which text names the object, and would keep none"},
     {kPreprocess,
      "",
      "sh",
@@ -259,7 +259,7 @@ namespace
      "sh",
      {"*0-9a-f*", "${#digest}"},
      "an empty answer, or a message in its place, would be the same digest for every source"},
-    // ---- Windows: the program ScfaCompile.cpp, whose rules CompileProgramTests.cpp asks ----
+    // ---- Windows: the program cmake/options/compile/compile.cpp, whose rules CompileProgramTests.cpp asks ----
     {kCache,
      "",
      "set",
@@ -296,12 +296,12 @@ namespace
      "its new text under the name of the old one"},
 
     // ---- Which ccache ----
-    {"cmake/ScfaFindCcache.cmake",
+    {"cmake/cache/find-ccache.cmake",
      "scfa_find_ccache",
      "if",
      {"_version", "VERSION_LESS", "SCFA_CCACHE_OLDEST"},
      "an older ccache ignores a setting that it does not know, and says nothing"},
-    {"cmake/ScfaFindCcache.cmake",
+    {"cmake/cache/find-ccache.cmake",
      "scfa_find_ccache",
      "_scfa_ask_ccache",
      {"${_settings}", "recache=true", "prefix_command=", "prefix_command_cpp=", "-c"},
@@ -355,10 +355,10 @@ namespace
             {command.file,
              command.line,
              word.text + " in the list",
-             "ccache takes the last value, and this list comes after what cmake/ScfaCompile.sh gives. ccache would "
+             "ccache takes the last value, and this list comes after what cmake/options/compile/compile.sh gives. ccache would "
              "then "
              "start the compiler past the scripts that keep a wrong object out",
-             "Leave this setting to cmake/ScfaCompile.sh"}
+             "Leave this setting to cmake/options/compile/compile.sh"}
           );
         }
         if (word.text.starts_with("sloppiness=") && word.text != "sloppiness=time_macros") {
@@ -405,10 +405,10 @@ namespace
     std::set<std::string> known;
     int line = 0;
     for (const Command& command : CommandsOf(texts, kCache)) {
-      if (command.name == "foreach" && command.Has(std::regex("^ScfaCompile\\.sh$"))) {
+      if (command.name == "foreach" && command.Has(std::regex("^compile\\.sh$"))) {
         line = command.line;
         for (const Word& word : command.words) {
-          known.insert("cmake/" + word.text);
+          known.insert("cmake/options/compile/" + word.text);
         }
       }
     }
@@ -429,14 +429,14 @@ namespace
       if (text == texts.end()) {
         continue;
       }
-      static const std::regex name(R"(Scfa[A-Za-z]+\.(cmake|sh))");
+      static const std::regex name(R"([a-z][a-z-]*\.(cmake|sh)$)");
       for (const Command& command : CommandsOf({*text}, ".*")) {
         for (const Word& word : command.words) {
           if (
             std::smatch match; std::regex_search(word.text, match, name) &&
-            std::ranges::find(scripts, "cmake/" + match.str()) == scripts.end()
+            std::ranges::find(scripts, "cmake/options/compile/" + match.str()) == scripts.end()
           ) {
-            scripts.push_back("cmake/" + match.str());
+            scripts.push_back("cmake/options/compile/" + match.str());
           }
         }
       }
@@ -457,17 +457,17 @@ namespace
     EveryScriptOfACompileCounts_FindsANewOne
   )
   {
-    const Texts planted = Planted(Checkout(), kCompile, "", "\n. \"${0%/*}/ScfaNew.sh\"\n");
-    ExpectFound(ScriptsThatDoNotCount, planted, kCache, "cmake/ScfaNew.sh");
+    const Texts planted = Planted(Checkout(), kCompile, "", "\n. \"${0%/*}/new.sh\"\n");
+    ExpectFound(ScriptsThatDoNotCount, planted, kCache, "cmake/options/compile/new.sh");
   }
 
   const std::vector<Never> kNevers{
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "set|list|set_property|set_target_properties|target_.*",
      "_COMPILER_LAUNCHER|RULE_LAUNCH_COMPILE",
-     R"(cmake/ScfaCompilerCache\.cmake .*)",
-     "a launcher takes the place of ScfaCompile.sh, and with it goes all that keeps a wrong object out",
-     "Set launchers only in cmake/ScfaCompilerCache.cmake",
+     R"(cmake/options/compile/compiler-cache\.cmake .*)",
+     "a launcher takes the place of cmake/options/compile/compile.sh, and with it goes all that keeps a wrong object out",
+     "Set launchers only in cmake/options/compile/compiler-cache.cmake",
      "set_target_properties(scfa_sim PROPERTIES CXX_COMPILER_LAUNCHER ccache)"},
     {R"(cmake/.*|CMakeLists\.txt|launch/.*|scfa(\.cmd)?)",
      ".*",
@@ -475,9 +475,9 @@ namespace
      "",
      "the settings of ccache stand on its command line, where each one is explained. From the environment they would "
      "hold in one terminal and not in the next",
-     "Set it in _scfa_ccache_settings in cmake/ScfaCompilerCache.cmake",
+     "Set it in _scfa_ccache_settings in cmake/options/compile/compiler-cache.cmake",
      "set(ENV{CCACHE_SLOPPINESS} pch_defines)"},
-    {R"(cmake/ScfaPreprocess\.sh)",
+    {R"(cmake/options/compile/preprocess\.sh)",
      "sh",
      R"((^| )(tee|mktemp|sed|grep|head|tail|tr|awk|cut)( |$))",
      "",
@@ -519,9 +519,9 @@ namespace
   )
   {
     static const std::regex target("add_library|add_executable|add_subdirectory|scfa_build_once");
-    const std::string todo = "Keep include(ScfaCompilerCache) above the first target of the file";
+    const std::string todo = "Keep include(cmake/options/compile/compiler-cache.cmake) above the first target of the file";
     for (const Command& command : CommandsOf(texts, kPosix)) {
-      if (command.name == "include" && command.Has(std::regex("ScfaCompilerCache"))) {
+      if (command.name == "include" && command.Has(std::regex(R"(/compiler-cache\.cmake)"))) {
         return {};
       }
       if (std::regex_match(command.name, target)) {
@@ -534,7 +534,7 @@ namespace
         };
       }
     }
-    return {{kPosix, 1, "no include(ScfaCompilerCache)", "nothing is compiled through the cache", todo}};
+    return {{kPosix, 1, "no include(cmake/options/compile/compiler-cache.cmake)", "nothing is compiled through the cache", todo}};
   }
 
   TEST(
@@ -634,7 +634,7 @@ namespace
     }
     const std::regex wrong(names);
     static const std::regex files(
-      R"(\.github/workflows/(nightly|replay|parity)-.*|tools/(release|linux)/.*|cmake/toolchains/.*)"
+      R"(\.github/workflows/(nightly|replay|parity)-.*|tools/(release|linux)/.*|cmake/base/toolchains/.*)"
     );
     Breaches breaches;
     for (const auto& [file, text] : texts) {
@@ -771,7 +771,7 @@ namespace
     ExpectFound(DefinitionsWithAFolder, Planted(Checkout(), kPosix, "", planted), kPosix, "scfa_sim");
   }
 
-#if !SCFA_PLATFORM_WINDOWS // which compiles without ScfaCompile.sh
+#if !SCFA_PLATFORM_WINDOWS // which compiles without cmake/options/compile/compile.sh
   // Whoever goes back to compiling the files themselves loses the first and the second case: the compiler must get the
   // text whose digest names the object, and see no other file.
   TEST(
@@ -779,7 +779,7 @@ namespace
     TheCompilerGetsTheTextThatNamesTheObject
   )
   {
-    std::ifstream list(kSource / "cmake/ScfaCompileFiles.json.in");
+    std::ifstream list(kSource / "cmake/options/compile/compile-files.json.in");
     std::string files;
     for (std::string line; std::getline(list, line);) {
       files += line;
@@ -862,7 +862,7 @@ namespace
     for (Case& one : cases) {
       std::string command = CompileCommand(one.source);
       ASSERT_FALSE(command.empty()) << one.source << " is not in " SCFA_TEST_BUILD "/compile_commands.json";
-      // A build for coverage goes without the cache (cmake/ScfaCompile.sh), as its counters and regions name the text.
+      // A build for coverage goes without the cache (cmake/options/compile/compile.sh), as its counters and regions name the text.
       // Here it stands for the build without them.
       const std::string counters =
         command.contains(" -fcoverage-mapping ") ? "-fno-coverage-mapping -fno-profile-instr-generate " : "";
@@ -880,7 +880,7 @@ namespace
         << "\nccache would hand out an object that the compiler does not make of the "
         << "files (docs/reference/SWITCHES.md, \"A file that is saved during a compile\"). A way to build for which "
            "that cannot "
-        << "be helped goes without the cache, as the one for coverage does in cmake/ScfaCompile.sh.";
+        << "be helped goes without the cache, as the one for coverage does in cmake/options/compile/compile.sh.";
     }
   }
 #endif

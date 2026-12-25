@@ -26,7 +26,7 @@ scfa_setting(address compile "stops at memory that is not the program's" FOR eve
   LINUX -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
   MACOS -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
   ANDROID -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls)
-# lld-link gets the runtime by name (cmake/ScfaAddressSanitizer.cmake), and names lines from the .pdb.
+# lld-link gets the runtime by name (cmake/options/address-sanitizer.cmake), and names lines from the .pdb.
 scfa_setting(address-link link "the same" FOR everything WHEN ASAN
   WINDOWS /DEBUG /INCREMENTAL:NO
   LINUX -fsanitize=address

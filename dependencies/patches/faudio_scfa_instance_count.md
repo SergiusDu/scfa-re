@@ -1,6 +1,6 @@
 # FAF FAudio patch
 
-Baseline: the release archive of FAudio (`dependencies/FAudio`, its row in `cmake/settings/tools.cmake`). `cmake/ScfaDependencies.cmake` applies the patch at configure time, for the Linux client only (the only build that uses FAudio).
+Baseline: the release archive of FAudio (`dependencies/FAudio`, its row in `cmake/settings/tools.cmake`). `cmake/deps/dependencies.cmake` applies the patch at configure time, for the Linux client only (the only build that uses FAudio).
 
 ## Patch scope
 

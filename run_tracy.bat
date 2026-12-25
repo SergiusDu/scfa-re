@@ -7,6 +7,6 @@ where cmake >nul 2>&1 || (
 )
 rem A script of ours starts in the checkout; the words of the caller may be paths from where he stands.
 pushd "%~dp0"
-cmake -P cmake\ScfaTracyProfiler.cmake || (popd & exit /b 1)
+cmake -P cmake\programs\tracy-profiler.cmake || (popd & exit /b 1)
 popd
 start "" "%~dp0tools\tracy\tracy-profiler.exe" %*

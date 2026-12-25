@@ -281,7 +281,7 @@ function(scfa_failures out file)
 endfunction()
 
 if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
-  include("${CMAKE_CURRENT_LIST_DIR}/../ScfaLongLists.cmake")
+  include("${CMAKE_CURRENT_LIST_DIR}/../base/long-lists.cmake")
   scfa_failures(text "${LOG}")
   scfa_print("${text}")
 endif()

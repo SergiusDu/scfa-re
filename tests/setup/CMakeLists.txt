@@ -2,7 +2,7 @@
 # uninstall with their undo, the signed release.json, the FAF sign-in it hands to the game and FAF's game files, against
 # a stand-in server on 127.0.0.1, and the release key. Ported from the Go installer's tests. Also the Android app's
 # import of Forged Alliance's files from an archive (src/update/FaArchive.cpp, compiled in here: only the Android build
-# has it in a library). Added from tests/CMakeLists.txt (Windows) and cmake/ScfaPosix.cmake (Linux and macOS).
+# has it in a library). Added from tests/CMakeLists.txt (Windows) and cmake/programs/posix.cmake (Linux and macOS).
 
 add_executable(scfa_setup_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/FaArchiveTests.cpp"

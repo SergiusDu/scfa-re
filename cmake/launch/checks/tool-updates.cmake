@@ -2,8 +2,8 @@
 scfa_check_job(advisories)
 scfa_check_only_asked("it looks every day by itself")
 scfa_check_run(cmake -DREPORT=tmp/tool-updates/advisories.md -DNOTES=tmp/tool-updates/notes.md
-  -P cmake/ScfaToolAdvisories.cmake)
+  -P cmake/base/tools/advisories.cmake)
 scfa_check_job(releases)
 scfa_check_only_asked("it looks every day by itself")
 scfa_check_run(cmake -DREPORT=tmp/tool-updates/releases.md -DRAISES=tmp/tool-updates/raises.txt
-  -P cmake/ScfaToolUpdates.cmake)
+  -P cmake/base/tools/updates.cmake)

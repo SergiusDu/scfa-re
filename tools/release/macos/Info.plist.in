@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The macOS app's Info.plist; cmake/ScfaMacosApp.cmake fills in the @...@ values. -->
+<!-- The macOS app's Info.plist; cmake/programs/macos-app.cmake fills in the @...@ values. -->
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>

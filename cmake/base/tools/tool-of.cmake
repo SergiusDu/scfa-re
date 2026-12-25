@@ -11,9 +11,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC
 #                                                                          every RELEASE as <system>-<name>=<value>
 #   cmake "-DPACKAGES=ninja numpy" -DREQUIREMENTS=<file> -P cmake/base/tools/tool-of.cmake    for pip, with this
 #                                                                          system's digests
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGitVariables.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaTools.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaXcode.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../git-variables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/versions.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../xcode.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 
 # Whether <value> can go into an address, a cache's name and a container's: a version, or an image with its digest.

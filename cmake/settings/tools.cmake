@@ -5,7 +5,7 @@
 # The rows: tools first, then the libraries (scfa_library), then the images of the servers (scfa_image).
 #
 # scfa_tool(<system, or ALL> <name> RELEASE <what the workflows download and a release is built with>
-#   NEWEST <where tool-updates.yml asks for the newest one each night: cmake/ScfaToolUpdates.cmake has the kinds>
+#   NEWEST <where tool-updates.yml asks for the newest one each night: cmake/base/tools/updates.cmake has the kinds>
 #   NOTES <where its maker tells what each release brings, when that is not the page of releases on GitHub>
 #   HELD "<why RELEASE is not the newest one, or why nobody asks>"
 #   SHA256 <the platform, pypi-<platform> for a package of Python> <the digest of what is
@@ -85,7 +85,7 @@ scfa_tool(ANDROID ndk RELEASE 30.0.16248370
   SHA256 linux-x64 753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2)
 
 # LLVM's, as on the other systems, and not Apple's clang, which comes with Xcode and has numbers of its own. Xcode gives
-# the rest, the row below, and cmake/ScfaXcode.cmake finds one whose SDK is new enough.
+# the rest, the row below, and cmake/base/xcode.cmake finds one whose SDK is new enough.
 scfa_tool(MACOS llvm RELEASE 23.1.7
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
   NEWEST github:llvm/llvm-project
@@ -140,7 +140,7 @@ scfa_tool(ALL ninja RELEASE 1.13.2
   SHA256 macos-arm64 c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b
   SHA256 windows-x64 07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65)
 # An older ccache ignores a setting that it does not know, and says nothing. Before RELEASE is lowered, its source has to
-# show that it knows all that cmake/ScfaCompilerCache.cmake, cmake/ScfaCompile.sh and cmake/ScfaCompile.h set.
+# show that it knows all that cmake/options/compile/compiler-cache.cmake, cmake/options/compile/compile.sh and cmake/options/compile/compile.h set.
 scfa_tool(ALL ccache RELEASE 4.14.4
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:ccache/ccache
@@ -351,7 +351,7 @@ scfa_tool(MACOS runner RELEASE macos-26
 #   SHA256 any <digest>
 #   SUBMODULE <its folder>   COMMIT <the one that git has for it>, in place of an address and a digest)
 #
-# cmake/ScfaDependencies.cmake puts each into dependencies/<name>. One that comes as several downloads has the folder's
+# cmake/deps/dependencies.cmake puts each into dependencies/<name>. One that comes as several downloads has the folder's
 # name as the first word of URL, FOLDER, FILE and SHA256. The last ones in the list have readers of their own.
 
 scfa_library(SDL3 RELEASE 3.4.22
@@ -685,7 +685,7 @@ scfa_library(tracy RELEASE 0.15.1
   URL tracy-profiler https://github.com/wolfpld/tracy/releases/download/v<release>/windows-<release>.zip
   FILE tracy-profiler tracy-profiler-<release>.zip
   SHA256 tracy-profiler 1fd17683dc6b3abe9fab5c61fb9a65d1b752ba642eab4c47fa4096bac9ef6443)
-# cmake/ScfaFafUidKey.cmake reads a key out of this program, at a place that belongs to this release.
+# cmake/deps/faf-uid-key.cmake reads a key out of this program, at a place that belongs to this release.
 scfa_library(faf-uid RELEASE 4.0.7
   FREE "signs in to FAF"
   NEWEST github:FAForever/uid

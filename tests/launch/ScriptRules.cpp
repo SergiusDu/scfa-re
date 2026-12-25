@@ -14,8 +14,8 @@ namespace
   constexpr const char* kSteps = "cmake/launch/steps.cmake";
 
   const std::string kOurScripts =
-    R"((launch|cmake/launch)/.*|cmake/Scfa(Cache\w*|Downloads|Dependencies|KnownChecks|Lock|WriteFile|BuildOnce\w*|)"
-    R"(Compil\w*|FindCcache|LongLists|Network|Preprocess)\.(cmake|sh))";
+    R"((launch|cmake/launch)/.*|cmake/(cache/(?!once/|bring-tools|link-|lost-|submodule-)|deps/dependencies|base/(files/(lock|write-file)|long-lists|network)|)"
+    R"(options/compile/)[a-z0-9-]*\.(cmake|sh))";
 
   const std::vector<Never> kNevers{
     {R"(cmake/launch/.*\.cmake)",
@@ -36,8 +36,8 @@ namespace
     {kOurScripts.c_str(),
      ".*",
      R"((^| )INACTIVITY_TIMEOUT(?! \$\{SCFA_SILENCE\}( |$))|low_?speed|^SCFA_SILENCE )",
-     R"(cmake/ScfaNetwork\.cmake .*)",
-     "a shorter silence than the one of cmake/ScfaNetwork.cmake ends a download that only waits for a slow server",
+     R"(cmake/base/network\.cmake .*)",
+     "a shorter silence than the one of cmake/base/network.cmake ends a download that only waits for a slow server",
      "Use SCFA_SILENCE and SCFA_GIT_SILENCE as they are",
      "file(DOWNLOAD x INACTIVITY_TIMEOUT 5)"},
     {kOurScripts.c_str(),
@@ -745,8 +745,8 @@ namespace
     );
     ExpectFound(
       WarningsThatOnlyScrollBy,
-      Planted(Checkout(), "cmake/ScfaApplySettings.cmake", "set(_scfa_stops NOTICE)", "set(_scfa_stops WARNING)"),
-      "cmake/ScfaApplySettings.cmake",
+      Planted(Checkout(), "cmake/options/apply-settings.cmake", "set(_scfa_stops NOTICE)", "set(_scfa_stops WARNING)"),
+      "cmake/options/apply-settings.cmake",
       "stops nothing"
     );
   }
@@ -763,7 +763,7 @@ namespace
     const std::regex root(R"([^/]+\.(bat|cmd|command|ps1|sh))");
     // What is said and not done, and the one script that only fetches a program that is no part of the project.
     const std::regex harmless(
-      R"(^ *(rem|echo) .*|where cmake\b|\bcmake -P cmake\\ScfaTracyProfiler\.cmake)", std::regex::icase
+      R"(^ *(rem|echo) .*|where cmake\b|\bcmake -P cmake\\programs\\tracy-profiler\.cmake)", std::regex::icase
     );
     Breaches breaches;
     for (const auto& [file, text] : texts) {
@@ -870,16 +870,16 @@ namespace
   // Lists that look as if they grew, and do not. A function that only hands its arguments on is here too: its callers
   // are looked at themselves.
   const std::regex kShortLists{
-    R"(cmake/ScfaBuildOnceRun\.cmake run_recipe (environment|ARGN))" // the few variables that a recipe names
-    R"(|cmake/ScfaApplySettings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake
-    R"(|cmake/ScfaTrySettings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
-    R"(|cmake/ScfaSubmoduleState\.cmake  what)"                      // one command of git
-    R"(|cmake/ScfaBringTools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
-    R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
+    R"(cmake/cache/build-once-run\.cmake run_recipe (environment|ARGN))" // the few variables that a recipe names
+    R"(|cmake/options/apply-settings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake
+    R"(|cmake/options/try-settings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
+    R"(|cmake/cache/submodule-state\.cmake  what)"                      // one command of git
+    R"(|cmake/cache/bring-tools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
+    R"(|cmake/launch/check-presets\.cmake  programs)"                    // one for each processor, with four words
     R"(|cmake/launch/scfa\.cmake  typed)"                            // what somebody typed
-    R"(|cmake/ScfaCache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
-    R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
-    R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"
+    R"(|cmake/cache/cache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
+    R"(|cmake/deps/dependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
+    R"(|cmake/cache/find-ccache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names
     R"(|cmake/launch/disk\.cmake scfa_ask_git_there ARGN)"                           // one command of git
     R"(|cmake/launch/with\.cmake (_scfa_with_merge who|scfa_start_with line))" // six variables; what somebody typed
@@ -888,7 +888,7 @@ namespace
     R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
     R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
-    R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
+    R"(|cmake/options/pgo-share\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)" // one for each process of one game
     R"(|cmake/launch/steps\.cmake scfa_(try|run_shown|run_logged|configure|build_profile|run_tests) ARGN)"
   };
@@ -963,7 +963,7 @@ namespace
   )
   {
     const std::string part = "    scfa_take_part(part rest)\n";
-    for (const char* const file : {"cmake/ScfaCache.cmake", "cmake/launch/disk.cmake"}) {
+    for (const char* const file : {"cmake/cache/cache.cmake", "cmake/launch/disk.cmake"}) {
       ExpectFound(LongCommandLines, Planted(Checkout(), file, part, "    file(GLOB part *)\n"), file, "${part}");
     }
     ExpectFound(
@@ -1008,7 +1008,7 @@ namespace
   }
 
   const std::vector<Need> kSilenceNeeds{
-    {"cmake/ScfaNetwork.cmake",
+    {"cmake/base/network.cmake",
      "scfa_silence",
      "set",
      {"300"},
@@ -1038,9 +1038,9 @@ namespace
   {
     ExpectEveryWordCounts(kSilenceNeeds);
     for (const auto& [file, there] : {
-           std::pair{"cmake/ScfaDownloads.cmake", " INACTIVITY_TIMEOUT ${SCFA_SILENCE}"},
-           std::pair{"cmake/ScfaDownloads.cmake", " ${SCFA_GIT_SILENCE}"},
-           std::pair{"cmake/ScfaDependencies.cmake", " ${SCFA_GIT_SILENCE}"},
+           std::pair{"cmake/cache/downloads.cmake", " INACTIVITY_TIMEOUT ${SCFA_SILENCE}"},
+           std::pair{"cmake/cache/downloads.cmake", " ${SCFA_GIT_SILENCE}"},
+           std::pair{"cmake/deps/dependencies.cmake", " ${SCFA_GIT_SILENCE}"},
          }) {
       ExpectFound(EndlessWaitsForAServer, Planted(Checkout(), file, there, ""), file, "waits for good");
     }
@@ -1049,8 +1049,8 @@ namespace
       [](const Texts& texts) {
       return Found(texts, kNevers);
     },
-      Planted(Checkout(), "cmake/ScfaDownloads.cmake", "INACTIVITY_TIMEOUT", "TIMEOUT 900 INACTIVITY_TIMEOUT"),
-      "cmake/ScfaDownloads.cmake",
+      Planted(Checkout(), "cmake/cache/downloads.cmake", "INACTIVITY_TIMEOUT", "TIMEOUT 900 INACTIVITY_TIMEOUT"),
+      "cmake/cache/downloads.cmake",
       " TIMEOUT "
     );
   }
@@ -1193,7 +1193,7 @@ namespace
   {
     static const std::regex git(R"((^| )(git|\$\{(SCFA_GIT|_?git)\})( |$))");
     const auto clears = [](const Command& command) {
-      return command.name == "include" && command.At(0).ends_with("/ScfaGitVariables.cmake");
+      return command.name == "include" && command.At(0).ends_with("/git-variables.cmake");
     };
     Breaches breaches;
     for (const auto& [file, text] : texts) {
@@ -1215,7 +1215,7 @@ namespace
            starts->line,
            "starts git with the variables of the git that started this",
            "in a hook or `git rebase --exec` git then changes the person's repository, not the one of the folder",
-           "Include cmake/ScfaGitVariables.cmake before it"}
+           "Include cmake/base/git-variables.cmake before it"}
         );
       }
     }
@@ -1223,7 +1223,7 @@ namespace
   }
 
   const std::vector<Need> kGitVariableNeeds{
-    {"cmake/ScfaGitVariables.cmake",
+    {"cmake/base/git-variables.cmake",
      "",
      "foreach",
      {"GIT_ALTERNATE_OBJECT_DIRECTORIES",
@@ -1239,7 +1239,7 @@ namespace
       "GIT_SHALLOW_FILE",
       "GIT_WORK_TREE"},
      "git would take this from the repository that started the script"},
-    {"cmake/ScfaGitVariables.cmake",
+    {"cmake/base/git-variables.cmake",
      "",
      "unset",
      {"ENV{${name}}"},
@@ -1266,13 +1266,13 @@ namespace
     for (const char* const file :
          {"cmake/launch/scfa.cmake",
           "cmake/launch/check-files.cmake",
-          "cmake/ScfaDependencies.cmake",
-          "cmake/ScfaDownloads.cmake",
-          "cmake/ScfaSubmoduleState.cmake",
-          "cmake/ScfaBuildInfo.cmake"}) {
+          "cmake/deps/dependencies.cmake",
+          "cmake/cache/downloads.cmake",
+          "cmake/cache/submodule-state.cmake",
+          "cmake/engine/build-info.cmake"}) {
       ExpectFound(
         GitOfAnotherRepository,
-        Planted(Checkout(), file, "/ScfaGitVariables.cmake\")", "/ScfaCache.cmake\")"),
+        Planted(Checkout(), file, "/git-variables.cmake\")", "/platform.cmake\")"),
         file,
         "starts git"
       );
@@ -1472,7 +1472,7 @@ namespace
         {file, EveryScript().at(file) + "\n" + line + "\n"},
       };
     };
-    const std::string script = "cmake/ScfaCache.cmake";
+    const std::string script = "cmake/cache/cache.cmake";
     for (const char* const said :
          {"# A workaround for the linker",
           "set(a b) # off for now",
@@ -1546,7 +1546,7 @@ namespace
            "it uses the system's trash: " + line,
            "the disk stays full, and the user's trash fills with files that nobody wants back "
            "(docs/rules/a-command-deletes-for-good.md)",
-           "Delete with scfa_delete_made (cmake/ScfaDelete.cmake)"}
+           "Delete with scfa_delete_made (cmake/base/files/delete.cmake)"}
         );
       }
     }
@@ -1573,7 +1573,7 @@ namespace
     const auto with = [](const std::string& file, const std::string& line) {
       return Texts{{file, EveryScript().at(file) + "\n" + line + "\n"}};
     };
-    const std::string script = "cmake/ScfaDelete.cmake";
+    const std::string script = "cmake/base/files/delete.cmake";
     for (const char* const line :
          {"execute_process(COMMAND trash \"${path}\")",
           "execute_process(COMMAND gio trash \"${path}\")",

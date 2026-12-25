@@ -1,11 +1,11 @@
-# Mbed TLS (dependencies/mbedtls, cmake/ScfaDependencies.cmake) as scfa_mbedtls: libdatachannel's DTLS
+# Mbed TLS (dependencies/mbedtls, cmake/deps/dependencies.cmake) as scfa_mbedtls: libdatachannel's DTLS
 # (cmake/deps/libdatachannel) and scfa_online's HTTPS and WebSocket on Linux and macOS (src/platform/posix/HttpPosix.cpp)
 # use it. Built only for what links it.
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/files/glob.cmake")
 set(_mbed "${SCFA_DEPENDENCIES_DIR}/mbedtls")
 if(NOT EXISTS "${_mbed}/library/ssl_tls.c")
-  message(FATAL_ERROR "${_mbed}/library/ssl_tls.c not found (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "${_mbed}/library/ssl_tls.c not found (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 scfa_glob_pattern(_scfa_pattern "${_mbed}")
 file(GLOB _mbed_sources CONFIGURE_DEPENDS "${_scfa_pattern}/library/*.c")

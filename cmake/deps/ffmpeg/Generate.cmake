@@ -25,10 +25,10 @@ include("${CMAKE_CURRENT_LIST_DIR}/Makefiles.cmake")
 
 # ---- FFmpeg, the compiler and the SDK: those of the build ----
 set(SCFA_DEPENDENCIES_ONLY ffmpeg)
-include("${root}/cmake/ScfaDependencies.cmake")
+include("${root}/cmake/deps/dependencies.cmake")
 set(tree "${SCFA_FFMPEG_DIR}")
 set(SCFA_TARGET_ARCH x64)
-include("${root}/cmake/toolchains/clang-cl-common.cmake")
+include("${root}/cmake/base/toolchains/clang-cl-common.cmake")
 cmake_path(GET SCFA_GIT PARENT_PATH git)
 find_program(shell sh PATHS "${git}/../usr/bin" "${git}/../bin" "${git}/../../usr/bin" NO_DEFAULT_PATH OPTIONAL)
 if(NOT shell)

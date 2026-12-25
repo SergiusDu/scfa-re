@@ -1,13 +1,13 @@
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # What each command does before its work: a build tool that is older than its row in cmake/settings/tools.cmake is
-# fetched (cmake/ScfaBringTools.cmake), with one line that says so, and the command goes on with it. When nothing is older
+# fetched (cmake/cache/bring-tools.cmake), with one line that says so, and the command goes on with it. When nothing is older
 # that is a look at the disk, without a network.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#an-older-tool-is-replaced-by-itself
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
-include("${SCFA_ROOT}/cmake/ScfaBringTools.cmake")
+include("${SCFA_ROOT}/cmake/cache/bring-tools.cmake")
 
 # Sets <out> to the rows that this computer builds with, but CMake, which cmake/launch/scfa.cmake replaces before it reads
 # the command. Apple's compiler comes with Xcode, and Microsoft's libraries with Visual Studio: nobody but their own

@@ -22,8 +22,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
 include("${SCFA_ROOT}/cmake/launch/needs.cmake")
-include("${SCFA_ROOT}/cmake/ScfaFindCcache.cmake")
-include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+include("${SCFA_ROOT}/cmake/cache/find-ccache.cmake")
+include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
 
 # Prints one line of the report. <state> is ok, note, warning or ERROR; the arguments after <text> say what to do.
 function(scfa_report state text)
@@ -242,7 +242,7 @@ function(scfa_report_compiled)
 endfunction()
 
 # Reports whether a build can make the textures of the engine's own interface. It asks what configure asks
-# (cmake/ScfaUiTextures.cmake), which goes on without them and says so in one line of many.
+# (cmake/assets/ui-textures.cmake), which goes on without them and says so in one line of many.
 function(scfa_report_interface_textures)
   find_package(Python3 OPTIONAL COMPONENTS Interpreter QUIET)
   if(NOT Python3_Interpreter_FOUND)

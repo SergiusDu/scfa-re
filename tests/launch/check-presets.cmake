@@ -1,13 +1,14 @@
-# cmake/ScfaCheckPresets.cmake with a made-up project of a few lines: cmake -DCASE=<name> -DSCRATCH=<folder> -P
+# cmake/launch/check-presets.cmake with a made-up project of a few lines: cmake -DCASE=<name> -DSCRATCH=<folder> -P
 # check-presets.cmake. For the test CheckRules.TheCheckOfThePresetsDeletesItsOwnFolderAlone.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 set(root "${SCRATCH}/checkout")
 set(work "${SCRATCH}/work")
 file(REMOVE_RECURSE "${SCRATCH}")
-foreach(file IN ITEMS ScfaCheckPresets.cmake ScfaGlob.cmake base/least.cmake settings/tools.cmake)
+file(COPY "${CMAKE_CURRENT_LIST_DIR}/../../cmake/base" DESTINATION "${root}/cmake")
+foreach(file IN ITEMS launch/check-presets.cmake settings/tools.cmake)
   configure_file("${CMAKE_CURRENT_LIST_DIR}/../../cmake/${file}" "${root}/cmake/${file}" COPYONLY)
 endforeach()
-file(WRITE "${root}/cmake/ScfaDependencies.cmake" "")
+file(WRITE "${root}/cmake/deps/dependencies.cmake" "")
 file(WRITE "${root}/cmake/launch/systems/linux.cmake" "")
 file(WRITE "${root}/cmake/launch/steps.cmake" [[
 function(scfa_machine threads memory cores)
@@ -47,7 +48,7 @@ file(WRITE "${root}/CMakePresets.json" "{\"version\": 6, \"configurePresets\": [
 ")
 file(WRITE "${work}/2026-notes/mine.txt" "")
 file(WRITE "${work}/start-earlier1/next.txt" "")
-execute_process(COMMAND "${CMAKE_COMMAND}" "-DWORK=${work}" -P "${root}/cmake/ScfaCheckPresets.cmake")
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DWORK=${work}" -P "${root}/cmake/launch/check-presets.cmake")
 foreach(file IN ITEMS 2026-notes/mine.txt start-earlier1/next.txt)
   if(NOT EXISTS "${work}/${file}")
     message("${file} IS GONE")

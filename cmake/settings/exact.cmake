@@ -4,7 +4,7 @@
 # GUARDED(sim-parity): every row here, and cmake/settings/never.cmake.
 #   Why: another rounding, contraction or library call gives another bit on one player's computer.
 #   Evidence: https://github.com/Draiget/scfa-re/blob/master/CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews
-#   Guard: cmake/ScfaCheckSettings.cmake compares each build's commands with the rows, and takes each row out once.
+#   Guard: cmake/options/check-settings.cmake compares each build's commands with the rows, and takes each row out once.
 #   To change it: recorded games on every system that the row names, in a pull request of its own.
 
 scfa_setting(floating-point compile "each operation is done and rounded as it is written" FOR engine

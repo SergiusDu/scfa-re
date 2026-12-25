@@ -47,7 +47,7 @@ Existing test suites that were converted from legacy custom runners are grouped 
 
 `scfa test release` builds every test and runs them all. On macOS and Linux it runs them again after a change to the code, to find data races and memory errors. `scfa test release -R <regex>` runs only the tests whose name matches ([all commands](../README.md#one-command-for-each-task)).
 
-The command builds the target `scfa_tests`, which collects each executable that links gtest (see `cmake/ScfaTests.cmake`). What follows `test` goes to ctest, so a label chooses a group:
+The command builds the target `scfa_tests`, which collects each executable that links gtest (see `cmake/programs/test-programs.cmake`). What follows `test` goes to ctest, so a label chooses a group:
 
 ```sh
 scfa test release -L Existing

@@ -1,5 +1,5 @@
-# The compiler cache with the real ccache and the real compiler, on one small source: cmake/ScfaCompilerCache.cmake as the
-# builds include it, with ScfaCompile.sh on Linux and macOS and ScfaCompile.h on Windows. The other tests of the cache
+# The compiler cache with the real ccache and the real compiler, on one small source: cmake/options/compile/compiler-cache.cmake as the
+# builds include it, with cmake/options/compile/compile.sh on Linux and macOS and cmake/options/compile/compile.h on Windows. The other tests of the cache
 # read the files or ask the programs in memory; here the parts have to fit together. ctest runs it as `compiler_cache`:
 #
 #   cmake -DBUILD=<a configured build folder> -DWORK=<a folder of its own> -P tests/launch/compiler-cache.cmake
@@ -27,7 +27,7 @@ foreach(checkout first second)
   file(WRITE "${WORK}/${checkout}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\nproject(CompilerCache C CXX)\n"
     "set(SCFA_PGO_PROFILE_USED \"\")\nset(SCFA_PGO_NAMES_USED names.txt)\n"
     "file(TOUCH \"\${PROJECT_BINARY_DIR}/names.txt\")\n"
-    "include(\"${SOURCE}/cmake/ScfaCompilerCache.cmake\")\nadd_library(one OBJECT src/one.cpp)\n"
+    "include(\"${SOURCE}/cmake/options/compile/compiler-cache.cmake\")\nadd_library(one OBJECT src/one.cpp)\n"
     "target_include_directories(one PRIVATE src)\ntarget_compile_options(one PRIVATE \${OPTIONS})\n")
   file(WRITE "${WORK}/${checkout}/src/one.cpp" "#include \"one.h\"\nnamespace\n{\n  int Hidden(int number)\n  {\n"
     "    return number * kFactor;\n  }\n} // namespace\nint One(int number)\n{\n  return Hidden(number) + SCFA_ADDED;\n}\n")
@@ -133,7 +133,7 @@ if(CMAKE_HOST_WIN32) # one that ccache refuses by itself
 endif()
 compile("another option" first miss ${option})
 
-# Above 8,192 letters ccache gives the command to ScfaCompile.h in a file. The other systems have no such limit.
+# Above 8,192 letters ccache gives the command to cmake/options/compile/compile.h in a file. The other systems have no such limit.
 set(many "")
 foreach(number RANGE 400)
   list(APPEND many "-DSCFA_LONG_COMMAND_${number}=1")

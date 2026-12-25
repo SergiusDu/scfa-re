@@ -29,7 +29,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
-include("${SCFA_ROOT}/cmake/ScfaSettings.cmake")
+include("${SCFA_ROOT}/cmake/options/settings.cmake")
 
 set(SCFA_NEEDS python3)
 set(SCFA_RELEASES tmp/release)
@@ -168,7 +168,7 @@ function(scfa_release_has_typeface folder archive)
   if(SCFA_DRY_RUN)
     return()
   endif()
-  include("${SCFA_ROOT}/cmake/ScfaUiFonts.cmake")
+  include("${SCFA_ROOT}/cmake/assets/ui-fonts.cmake")
   execute_process(COMMAND "${CMAKE_COMMAND}" -E tar tf "${SCFA_ROOT}/${folder}/${archive}" OUTPUT_VARIABLE names
     COMMAND_ERROR_IS_FATAL ANY)
   string(REGEX REPLACE "\r?\n" ";" names "${names}")
@@ -302,7 +302,7 @@ function(scfa_package)
     set(version "${tag}")
   else()
     scfa_git(version "" describe --tags --always --dirty)
-    if(version MATCHES "^[0-9][0-9][0-9][0-9][.][0-9][0-9][.][0-9]+(-nightly)?$") # cmake/ScfaBuildInfo.cmake reports it too
+    if(version MATCHES "^[0-9][0-9][0-9][0-9][.][0-9][0-9][.][0-9]+(-nightly)?$") # cmake/engine/build-info.cmake reports it too
       list(APPEND settings -DSCFA_TOOLS_OF_RELEASE=ON)
     endif()
   endif()

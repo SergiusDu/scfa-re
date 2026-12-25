@@ -447,7 +447,7 @@ endfunction()
 set(SCFA_CPP_PARTS game server headless editor tools)
 
 # Writes the names of the tests that belong to the parts <...> into a file of the build folder of <profile>, and sets
-# <out> to it: ctest runs only those. Which program is of which part, configure wrote (cmake/ScfaTests.cmake).
+# <out> to it: ctest runs only those. Which program is of which part, configure wrote (cmake/programs/test-programs.cmake).
 function(scfa_tests_of_parts out profile)
   scfa_build_folder("${profile}" folder)
   set(file "${folder}/tests-asked.txt")

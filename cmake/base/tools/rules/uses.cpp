@@ -23,7 +23,7 @@ namespace rules
       const std::string& file
     )
     {
-      static const std::regex module("[A-Z][A-Za-z0-9]*"); // include(CheckCXXSourceCompiles), one of CMake's own
+      static const std::regex module("(?!Scfa)[A-Z][A-Za-z0-9]*"); // include(CheckCXXSourceCompiles), one of CMake's own
       std::vector<Use> uses;
       for (const Command& command : CommandsIn(tree, file)) {
         for (std::size_t at = 0; at < command.words.size(); ++at) {
@@ -32,10 +32,7 @@ namespace rules
           if (!taken && !(at > 0 && command.At(at - 1) == "-P")) {
             continue;
           }
-          if (
-            command.name == "include" && std::regex_match(word, module) &&
-            !tree.names.contains("cmake/" + word + ".cmake")
-          ) {
+          if (command.name == "include" && std::regex_match(word, module)) {
             continue;
           }
           const int line = command.name == "sh" ? LineAt(tree.texts.at(file), command.words[at].begin) : command.line;

@@ -12,7 +12,7 @@ Copies drifted apart unseen ([#825](https://github.com/Draiget/scfa-re/issues/82
 
    | You need | Take it with |
    |---|---|
-   | a tool | `scfa_tool_of` of [`ScfaTools.cmake`](../../cmake/ScfaTools.cmake), whose head says how a script asks |
+   | a tool | `scfa_tool_of` of [`cmake/base/tools/versions.cmake`](../../cmake/base/tools/versions.cmake), see its head |
    | a library | `scfa_library_of` there; for a build `scfa_dependency_download` |
    | a tool, in a workflow | [this action](../../.github/actions/tools/action.yml) |
    | a number, in Gradle | `releaseOf` |

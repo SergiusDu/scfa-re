@@ -14,7 +14,7 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../marks/fault.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../marks/test.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../files/write.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLock.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../files/lock.cmake")
 
 function(scfa_open_plan)
   scfa_wait_for_lock("${CMAKE_CURRENT_BINARY_DIR}/cmake.lock" "a configure of ${CMAKE_CURRENT_BINARY_DIR}")

@@ -13,7 +13,7 @@
 #
 # It gets what the build needs first: Apple's Command Line Tools (macOS opens their installer), CMake and Ninja (from
 # Homebrew when it is there, else a private copy in ~/Library/Caches/scfa-re/build-tools). When the
-# active Xcode is too old, the build takes a newer one itself (cmake/ScfaXcode.cmake). `scfa package`
+# active Xcode is too old, the build takes a newer one itself (cmake/base/xcode.cmake). `scfa package`
 # makes the app, as it makes that of every release (cmake/launch/release/macos.cmake); the first time also DXC and
 # FFmpeg, which takes a while.
 set -euo pipefail

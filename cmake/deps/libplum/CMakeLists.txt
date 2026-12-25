@@ -1,11 +1,11 @@
 # libplum (MPL-2.0, dependencies/libplum/LICENSE): asks the router to forward a port (PCP, NAT-PMP,
 # UPnP-IGD) for a server game the player hosts (issue #802, src/online/PortMapping.cpp). dependencies/libplum is the
-# unmodified tag archive, see cmake/ScfaDependencies.cmake. Built here as one static library with the engine's code
+# unmodified tag archive, see cmake/deps/dependencies.cmake. Built here as one static library with the engine's code
 # generation; libplum's own CMakeLists.txt is not used.
 
 set(_plum_src "${SCFA_DEPENDENCIES_DIR}/libplum")
 if(NOT EXISTS "${_plum_src}/src/plum.c")
-  message(FATAL_ERROR "libplum sources not found in ${_plum_src} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "libplum sources not found in ${_plum_src} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 add_library(scfa_plum STATIC

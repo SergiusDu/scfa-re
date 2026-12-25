@@ -28,7 +28,7 @@ namespace rules
     const std::string& file
   )
   {
-    return file == "cmake/launch/scfa.cmake" || file == "cmake/ScfaJobTools.cmake";
+    return file == "cmake/launch/scfa.cmake" || file == "cmake/launch/job-tools.cmake";
   }
 
   // ---- What kind of file ----

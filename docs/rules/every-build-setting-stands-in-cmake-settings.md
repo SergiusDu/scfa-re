@@ -29,7 +29,7 @@ scfa_setting(floating-point compile "each operation is rounded as it is written"
 ## Guard
 
 - [`OptimizeRules.TheOptionsStandInOnePlace`](../../tests/launch/OptimizeRules.cpp) finds an option elsewhere.
-- [`ScfaCheckSettings.cmake`](../../cmake/ScfaCheckSettings.cmake) compares each build's real commands with the rows, before it compiles.
+- [`cmake/options/check-settings.cmake`](../../cmake/options/check-settings.cmake) compares each build's real commands with the rows, before it compiles.
 
 ## Exception
 

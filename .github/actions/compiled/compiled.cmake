@@ -2,14 +2,14 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SC
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # The steps of .github/actions/compiled around the restore of the entry. Which object fits is decided by
-# SCFA_COMPILER_CACHE and SCFA_LINKER_CACHE alone (cmake/ScfaCompilerCache.cmake, cmake/ScfaLinkCache.cmake), here as on
+# SCFA_COMPILER_CACHE and SCFA_LINKER_CACHE alone (cmake/options/compile/compiler-cache.cmake, cmake/cache/link-cache.cmake), here as on
 # a developer's computer. tmp/compiled.cmake turns them on: the configure of the job takes it with -C.
 #
 #   PART=<part> SAVES=<true|false> [ENTRY=<key>] cmake -DWHEN=<before|taken|after> -P compiled.cmake
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 set(root "${CMAKE_CURRENT_LIST_DIR}/../../..")
-include("${root}/cmake/ScfaTools.cmake")
+include("${root}/cmake/base/tools/versions.cmake")
 include("${root}/cmake/base/run/environment.cmake")
 # What the job says; each step leaves out some of it.
 scfa_environment(part PART)
@@ -22,7 +22,7 @@ scfa_environment(its_version COMPILED_VERSION)
 set(folder "${CMAKE_CURRENT_SOURCE_DIR}/tmp/compiled")
 set(options "${folder}.cmake") # not in the entry
 
-# How large the rest of the entry is, what the linker keeps and what is built once (cmake/ScfaBuildOnce.cmake), and in
+# How large the rest of the entry is, what the linker keeps and what is built once (cmake/cache/build-once.cmake), and in
 # <folder>/objects/begun.txt how large it was when it began.
 set(begun "${folder}/objects/begun.txt")
 set(rest "${folder}/shared/built/thinlto-*" "${folder}/shared/built/dxc-*" "${folder}/shared/built/ui-textures-*")
@@ -59,7 +59,7 @@ if(WHEN STREQUAL "before")
     "COMPILED_VERSION=${compiler}-$ENV{GITHUB_RUN_ID}-$ENV{GITHUB_RUN_ATTEMPT}\n")
   # The ccache of cmake/settings/tools.cmake, on each system the same way.
   execute_process(COMMAND "${CMAKE_COMMAND}" -DTOOLS=ccache "-DFOLDER=$ENV{RUNNER_TEMP}/build-tools"
-    "-DPATHS=$ENV{GITHUB_PATH}" "-DVARIABLES=$ENV{GITHUB_ENV}" -P "${root}/cmake/ScfaJobTools.cmake"
+    "-DPATHS=$ENV{GITHUB_PATH}" "-DVARIABLES=$ENV{GITHUB_ENV}" -P "${root}/cmake/launch/job-tools.cmake"
     COMMAND_ERROR_IS_FATAL ANY)
   return()
 endif()

@@ -5,7 +5,7 @@ if(CMAKE_SIZEOF_VOID_P EQUAL 8)
   # cmake/settings/tools.cmake.
   if(NOT TARGET gtest_main)
     include(FetchContent)
-    include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaTools.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/tools/versions.cmake")
     scfa_library_of(_library googletest)
     set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)

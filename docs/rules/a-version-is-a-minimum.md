@@ -9,7 +9,7 @@ With an older tool each computer builds a little differently, and a fault that t
 ## How
 
 1. `RELEASE` is the minimum. There is no second number for "still works", and nobody writes one: a file takes CMake's from [`base/least.cmake`](../../cmake/base/least.cmake).
-2. **Fetch before you refuse.** What a row has an address for is brought by [`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake), without administrator rights and without touching the system. Only what cannot be fetched stops a command.
+2. **Fetch before you refuse.** What a row has an address for is brought by [`cmake/cache/bring-tools.cmake`](../../cmake/cache/bring-tools.cmake), without administrator rights and without touching the system. Only what cannot be fetched stops a command.
 3. What stops does so before any work. Code asks `scfa_at_least`, or `scfa_too_old` to say it before a build. The message has the version found, the minimum and the line that installs it.
 4. [Every raise brings its new abilities](every-raise-brings-its-new-abilities.md).
 5. A newer version fails? Cure the code. A limit is never the answer.

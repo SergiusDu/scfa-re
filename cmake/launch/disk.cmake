@@ -5,7 +5,7 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
-include("${SCFA_ROOT}/cmake/ScfaCache.cmake")
+include("${SCFA_ROOT}/cmake/cache/cache.cmake")
 
 # ---- Sizes ----
 
@@ -134,7 +134,7 @@ endfunction()
 
 # ---- The caches ----
 
-# Makes the functions of cmake/ScfaCache.cmake work on the cache of this checkout's builds: a folder that `build release`
+# Makes the functions of cmake/cache/cache.cmake work on the cache of this checkout's builds: a folder that `build release`
 # got counts for every profile, and so for this script.
 function(scfa_find_cache)
   scfa_build_folder(play folder)
@@ -710,7 +710,7 @@ function(scfa_cache_part out entry)
   set(part libraries)
   if(entry MATCHES "^downloads/")
     set(part downloads)
-  elseif(entry MATCHES "^built/thinlto-") # cmake/ScfaLinkCache.cmake
+  elseif(entry MATCHES "^built/thinlto-") # cmake/cache/link-cache.cmake
     set(part linker)
   elseif(entry MATCHES "^built/replay-point-") # cmake/launch/stretch.cmake
     set(part points)

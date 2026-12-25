@@ -458,7 +458,7 @@ namespace
     }
     Breaches breaches;
     if (!docs.contains("docs/reference/SWITCHES.md")) {
-      breaches.push_back({"cmake/ScfaBuildInfo.cmake", 0, "this rule no longer sees SWITCHES.md", kUnseen, "Mend it."});
+      breaches.push_back({"cmake/engine/build-info.cmake", 0, "this rule no longer sees SWITCHES.md", kUnseen, "Mend it."});
     }
     for (const auto& [file, text] : checkout) {
       if (!file.starts_with(".github/workflows/")) {
@@ -484,13 +484,13 @@ namespace
         }
       }
       static const std::regex configures(
-        R"(\bscfa_check_configure\(|ScfaCheckPresets\.cmake|\bscfa(\.cmd)? (build|test)\b)"
+        R"(\bscfa_check_configure\(|check-presets\.cmake|\bscfa(\.cmd)? (build|test)\b)"
       );
       // check-files.yml starts for each pull request.
       const bool builds = std::regex_search(commands + text, configures) && !file.ends_with("/check-files.yml");
       std::set<std::string> folders;
       // x87-reference.yml names each file that its three programs are made of, and scfa_x87_workflow_tests, which it
-      // runs first, compares that list with the build's own (cmake/ScfaX87.cmake).
+      // runs first, compares that list with the build's own (cmake/engine/x87.cmake).
       if (builds && file != ".github/workflows/x87-reference.yml") {
         folders.insert("cmake/");
       }
@@ -523,11 +523,11 @@ namespace
       const bool of_libraries = file == ".github/workflows/net-compat.yml";
       std::set<std::string> wanted{"CMakeLists.txt", "CMakePresets.json"};
       if (!of_libraries) {
-        wanted.insert(docs.begin(), docs.end()); // cmake/ScfaBuildInfo.cmake, a step of nearly every program
+        wanted.insert(docs.begin(), docs.end()); // cmake/engine/build-info.cmake, a step of nearly every program
         wanted.insert({".gitmodules", "dependencies/zlib", "dependencies/patches/x.patch"});
       }
       if (text.contains("runs-on: windows")) {
-        wanted.insert("tests/CMakeLists.txt"); // cmake/ScfaPosix.cmake has the tests of the other systems
+        wanted.insert("tests/CMakeLists.txt"); // cmake/programs/posix.cmake has the tests of the other systems
       }
       if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
         wanted.erase("docs/reference/SWITCHES.md"); // their few programs do without the step
@@ -687,7 +687,7 @@ TEST(
   expect(kNarrow, "    paths: *paths\n", "      paths: *paths\n", "a form that this rule cannot read");
   expect(kNarrow, "    paths: *paths\n", "    paths: ['src/**'] # 'cmake/**'\n", "leaves out a part of cmake/");
   expect(
-    kNarrow, "      - \"cmake/**\"\n", "      - \"cmake/**\"\n      - \"!*/ScfaTools.cmake\"\n", "takes files out again"
+    kNarrow, "      - \"cmake/**\"\n", "      - \"cmake/**\"\n      - \"!*/versions.cmake\"\n", "takes files out again"
   );
   ExpectFound(
     ReadAndNotNamed,

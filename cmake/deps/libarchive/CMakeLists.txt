@@ -8,7 +8,7 @@
 set(SCFA_LIBARCHIVE_DIR "${SCFA_DEPENDENCIES_DIR}/libarchive" CACHE PATH "Where the libarchive release is unpacked")
 set(_la "${SCFA_LIBARCHIVE_DIR}/libarchive")
 if(NOT EXISTS "${_la}/archive.h")
-  message(FATAL_ERROR "Dependencies: libarchive not found in ${SCFA_LIBARCHIVE_DIR} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "Dependencies: libarchive not found in ${SCFA_LIBARCHIVE_DIR} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 set(_la_sources

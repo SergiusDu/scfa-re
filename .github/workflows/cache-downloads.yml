@@ -12,8 +12,8 @@ on:
       - "cmake/launch/checks/cache-downloads.cmake"
       - "cmake/launch/check-part.cmake"
       - "cmake/launch/commands/check.cmake"
-      - "cmake/ScfaDependencies.cmake"
-      - "cmake/ScfaDownloads.cmake"
+      - "cmake/deps/dependencies.cmake"
+      - "cmake/cache/downloads.cmake"
       - "cmake/settings/tools.cmake"
   schedule: # GitHub deletes what nobody read for a week, and the oldest when it is full
     - cron: "47 2 * * *"

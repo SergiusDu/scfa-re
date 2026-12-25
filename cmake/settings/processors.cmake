@@ -16,7 +16,7 @@
 #   Why: a level brings instructions that multiply and add at once. -ffp-contract=off keeps the compiler from them, and one
 #     mistake there is a desync between two players who both have the right version.
 #   Evidence: https://github.com/Draiget/scfa-re/blob/master/CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews
-#   Guard: cmake/ScfaCheckSettings.cmake lets no other -march, -mcpu or /arch into a build, and refuses to release a row
+#   Guard: cmake/options/check-settings.cmake lets no other -march, -mcpu or /arch into a build, and refuses to release a row
 #     that is not proved.
 #   To change it: play the recorded games of docs/development/PR_REPLAY_CHECK.md with the row, and name the run in the pull request.
 #

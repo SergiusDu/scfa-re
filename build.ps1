@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Configures (first run, or after a CMake change) and builds the clang-cl preset for each
-  architecture. Configure fetches and patches every dependency (cmake/ScfaDependencies.cmake),
+  architecture. Configure fetches and patches every dependency (cmake/deps/dependencies.cmake),
   FFmpeg included, so a fresh clone needs nothing else than the tools listed in README.md.
 
   x64 goes to <FafDir>\bin_x64 as main_x64.exe, x86 to <FafDir>\bin as main.exe, each with
@@ -145,7 +145,7 @@ function Invoke-Build([hashtable]$t) {
     $linkArg = "-DSCFA_EXTERNAL_LAUNCH_LINK=$link"
     # Server mode is on by default since 2026-11-28, but a build folder configured before then keeps the old
     # default (off) in its cache and builds a game our servers refuse. Such a folder is configured again with it
-    # on; only the *-noserver presets build without it. The old name goes too, or ScfaLegacyNames.cmake would
+    # on; only the *-noserver presets build without it. The old name goes too, or cmake/base/legacy-names.cmake would
     # carry its OFF over the new value.
     $serverArgs = @()
     if ($t.Preset -notlike '*noserver*' -and (Test-Path $cache) -and
@@ -246,14 +246,14 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
         Copy-Item $hooks $destDir -Recurse -Force
     }
 
-    # scfa-lua.nx2: FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
+    # scfa-lua.nx2: FAF UI Lua that scfa-re ships until FAF releases it (cmake/assets/lua-archive.cmake).
     # A running game keeps it open; the one there stays then.
     $luaArchive = Join-Path $src 'scfa-lua.nx2'
     if (Test-Path $luaArchive) {
         try { Copy-Item $luaArchive $destDir -Force -ErrorAction Stop }
         catch { Write-Warning "$(Join-Path $destDir 'scfa-lua.nx2') not replaced (in use by a running game)." }
     }
-    # scfa-ui.nx2: the engine's interface textures, when the build made them (cmake/ScfaUiTextures.cmake).
+    # scfa-ui.nx2: the engine's interface textures, when the build made them (cmake/assets/ui-textures.cmake).
     $uiArchive = Join-Path $src 'scfa-ui.nx2'
     if (Test-Path $uiArchive) {
         try { Copy-Item $uiArchive $destDir -Force -ErrorAction Stop }

@@ -1,7 +1,7 @@
 name: Versions of the tools
 description: >-
   Installs the CMake and Ninja of cmake/settings/tools.cmake, whatever the computer brings, and gives the other versions
-  there to the steps after this one. It chooses no Xcode: the configure does, by cmake/ScfaXcode.cmake.
+  there to the steps after this one. It chooses no Xcode: the configure does, by cmake/base/xcode.cmake.
   docs/development/TOOLCHAINS.md
 inputs:
   commit:
@@ -48,11 +48,11 @@ runs:
       run: >-
         cmake "-DTOOLS=$TOOLS" "-DFOLDER=$RUNNER_TEMP/build-tools" "-DPATHS=$GITHUB_PATH"
         "-DVARIABLES=$GITHUB_ENV"
-        -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaJobTools.cmake"
+        -P "$GITHUB_ACTION_PATH/../../../cmake/launch/job-tools.cmake"
     - shell: bash
       env:
         USED: cmake ninja ${{ inputs.more }}
-      run: cmake "-DUSED=$USED" -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaJobTools.cmake"
+      run: cmake "-DUSED=$USED" -P "$GITHUB_ACTION_PATH/../../../cmake/launch/job-tools.cmake"
     - id: read
       shell: bash
       env:

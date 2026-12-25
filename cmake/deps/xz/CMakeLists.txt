@@ -7,7 +7,7 @@
 set(SCFA_XZ_DIR "${SCFA_DEPENDENCIES_DIR}/xz" CACHE PATH "Where the XZ Utils release is unpacked")
 set(_xz "${SCFA_XZ_DIR}/src")
 if(NOT EXISTS "${_xz}/liblzma/api/lzma.h")
-  message(FATAL_ERROR "Dependencies: XZ Utils not found in ${SCFA_XZ_DIR} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "Dependencies: XZ Utils not found in ${SCFA_XZ_DIR} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 set(_xz_filters x86 arm armthumb arm64 powerpc ia64 sparc riscv)

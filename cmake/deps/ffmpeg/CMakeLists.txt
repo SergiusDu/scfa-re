@@ -4,7 +4,7 @@
 #
 # FFmpeg for Windows, as static libraries, from its unchanged sources. FFmpeg's own build needs make
 # and a shell, so clang-cl compiles here what its configure script and makefiles have said once (Generate.cmake). The other
-# systems run these themselves (cmake/ScfaPosixClient.cmake). The program takes FFmpeg::FFmpeg; SCFA_FFMPEG_TARGETS names
+# systems run these themselves (cmake/programs/posix-client.cmake). The program takes FFmpeg::FFmpeg; SCFA_FFMPEG_TARGETS names
 # the libraries, for options of the build.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
@@ -12,7 +12,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/Options.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/generated/both/sources.cmake")
 set(tree "${SCFA_FFMPEG_DIR}")
 if(NOT EXISTS "${tree}/FF_VERSION")
-  message(FATAL_ERROR "FFmpeg is not in ${tree}. It comes with: cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/ScfaDependencies.cmake")
+  message(FATAL_ERROR "FFmpeg is not in ${tree}. It comes with: cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/deps/dependencies.cmake")
 endif()
 scfa_ffmpeg_inputs(inputs "${tree}")
 scfa_tool_of(generated LIBRARY ffmpeg SHA256 generated)

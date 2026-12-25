@@ -2,13 +2,13 @@
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1114
 #
-# What of FFmpeg the game takes, for its configure script on each system: cmake/ScfaPosixClient.cmake runs it in the
+# What of FFmpeg the game takes, for its configure script on each system: cmake/programs/posix-client.cmake runs it in the
 # build, and Generate.cmake here once for Windows. The movies of the game need these parts and no others:
 # https://github.com/Draiget/scfa-re/blob/master/docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaSources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/files/glob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../sources.cmake")
 scfa_source_folder(SCFA_FFMPEG_DIR ffmpeg) # its sources
 
 set(SCFA_FFMPEG_OPTIONS

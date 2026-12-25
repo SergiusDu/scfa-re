@@ -3,12 +3,12 @@ scfa_check_setup("install -d" "chmod +x") # Android's folder for temporary files
 scfa_check_job(build-arm64)
 scfa_check_needs(ANDROID)
 scfa_check_configure(android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON)
-# The preset names the targets. headless also has its machine code checked for ARM64: cmake/ScfaCheckX87Shape.cmake,
-# cmake/ScfaCheckNanSign.cmake.
+# The preset names the targets. headless also has its machine code checked for ARM64: cmake/engine/gates/check-x87-shape.cmake,
+# cmake/engine/gates/check-nan-sign.cmake.
 scfa_check_build(android-arm64-release)
 # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/reference/SWITCHES.md, "Your own
 # profile".
-scfa_check_run(cmake "-DBUILD=${SCFA_CHECK_BUILD}" -P cmake/ScfaPgoShare.cmake)
+scfa_check_run(cmake "-DBUILD=${SCFA_CHECK_BUILD}" -P cmake/options/pgo-share.cmake)
 scfa_check_job(test-arm64)
 scfa_check_needs(SYSTEM linux MACHINE arm64)
 scfa_check_built_by(build-arm64)

@@ -477,7 +477,7 @@ ${SCFA_PLAN_FOLDER}/same/first-registrations.txt and second-registrations.txt")
   endif()
 
   # What the program without a window imports. Its own build refuses a window, graphics or sound library already
-  # (cmake/HeadlessImports.cmake); here the two lists are compared with each other.
+  # (cmake/programs/headless-imports.cmake); here the two lists are compared with each other.
   if(SCFA_IMPORTS_READER)
     set(imports "")
     foreach(name IN ITEMS first second)

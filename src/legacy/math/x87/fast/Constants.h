@@ -15,7 +15,7 @@ namespace fa::x87::fast
   //   Evidence: Exp 3.07 to 2.79 ns, Ln 2.21 to 1.94 ns, LnQuotient 3.19 to 2.71 ns on an Apple M4:
   //     https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
   //   Guard: x87_codegen_shape fails on the first constant built from `movk` in a routine:
-  //     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Shape.cmake
+  //     https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-shape.cmake
   //   To change it: measure every routine, then update this block, its doc entry and its guard together.
 
   /// Two cache lines of 64 bytes, one of Apple's: a table that fits starts and ends in one of them.

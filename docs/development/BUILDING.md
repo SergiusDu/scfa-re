@@ -79,7 +79,7 @@ Every option of the compiler and the linker is a row in [`cmake/settings`](../..
 This prints what a build gets, each option with its row:
 
 ```
-cmake -DSYSTEM=linux -DARCH=x64 -DMODE=play -P cmake/ScfaSettings.cmake
+cmake -DSYSTEM=linux -DARCH=x64 -DMODE=play -P cmake/options/settings.cmake
 ```
 
 A row looks like this. `WHEN` names the switches that it needs; `FOR` says who gets it:
@@ -106,10 +106,10 @@ scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIM
 
 Options in another build file stop `scfa check`. The few that cannot be rows, as those of a toolchain file, are listed with their reasons in [`OptimizeRules.cpp`](../../tests/launch/OptimizeRules.cpp).
 
-**What each configure tries** ([`ScfaTrySettings.cmake`](../../cmake/ScfaTrySettings.cmake), a fraction of a second, again only when an option or the compiler changed):
+**What each configure tries** ([`cmake/options/try-settings.cmake`](../../cmake/options/try-settings.cmake), a fraction of a second, again only when an option or the compiler changed):
 
 - Your compiler and linker take every option without a warning. Else configure stops and names the row and its file.
-- In an optimized game the options do what they are for. Small files in [`cmake/try`](../../cmake/try) have a virtual call with one target and a function that nobody calls: the call has to become a direct one, the function has to be gone. It also builds them without the row `direct-calls`, and stops when it sees no difference then.
+- In an optimized game the options do what they are for. Small files in [`cmake/options/try`](../../cmake/options/try) have a virtual call with one target and a function that nobody calls: the call has to become a direct one, the function has to be gone. It also builds them without the row `direct-calls`, and stops when it sees no difference then.
 - In an optimized game the static initializers run in the order of the link: the simulation registers its types and functions before the client asks for them, in the same order on each system. Two more files are linked in one order and in the other, and configure stops when the initializers do not follow.
 
 [`EffectRules.cpp`](../../tests/launch/EffectRules.cpp) keeps them in place (`EffectRules.TheSettingsAreTriedAtEachConfigure`).

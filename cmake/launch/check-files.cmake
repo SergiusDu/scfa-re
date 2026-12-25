@@ -31,8 +31,8 @@ set(INTERFACE scfa_check_needs scfa_check_setup scfa_check_configure scfa_check_
 # so that PROVE can change them.
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
-include("${ROOT}/cmake/ScfaGitVariables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
+include("${ROOT}/cmake/base/git-variables.cmake")
 include("${ROOT}/cmake/launch/workflows.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/check-jobs.cmake")
 scfa_workflow_names(WORKFLOWS)
@@ -56,7 +56,7 @@ file(READ "${ROOT}/cmake/launch/change.cmake" CHANGE)
 string(REGEX REPLACE "\n *#[^\n]*" "" CHANGE "\n${CHANGE}")
 file(READ "${ROOT}/tests/launch/CMakeLists.txt" TESTS)
 file(READ "${ROOT}/tests/CMakeLists.txt" TESTS_OF_WINDOWS)
-file(READ "${ROOT}/cmake/ScfaPosix.cmake" TESTS_OF_POSIX)
+file(READ "${ROOT}/cmake/programs/posix.cmake" TESTS_OF_POSIX)
 scfa_glob_pattern(_scfa_pattern "${ROOT}")
 file(GLOB TEST_SOURCES RELATIVE "${ROOT}/tests/launch" "${_scfa_pattern}/tests/launch/*.cpp")
 set(TEST_TEXTS "")
@@ -143,7 +143,7 @@ function(note_command line)
     list(APPEND uses SYSTEM:windows)
   elseif(line MATCHES " -DX64=<FOLDER> ") # it starts what the part built for this processor
     list(APPEND uses SYSTEM:linux MACHINE:x64)
-  elseif(line MATCHES " -P cmake/ScfaCheckPresets\\.cmake$") # the presets of this system
+  elseif(line MATCHES " -P cmake/launch/check-presets\\.cmake$") # the presets of this system
     list(APPEND uses TOOLCHAIN)
   endif()
   get_property(needs GLOBAL PROPERTY NEEDS)

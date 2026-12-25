@@ -46,7 +46,7 @@ set(SCFA_FILE_BLOCK 512)
 
 # `path`. A new terminal window starts a shell that is no login shell.
 include("${SCFA_ROOT}/cmake/launch/posix-path.cmake")
-include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
 
 # The rows of cmake/settings/tools.cmake that a command fetches here and not elsewhere.
 set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
@@ -93,7 +93,7 @@ endfunction()
 
 # Sets <out> to the version of LLVM that a build here would take, "" without one.
 function(scfa_system_llvm out)
-  include("${SCFA_ROOT}/cmake/toolchains/linux-clang-tools.cmake")
+  include("${SCFA_ROOT}/cmake/base/toolchains/linux-clang-tools.cmake")
   scfa_find_linux_llvm(root)
   scfa_linux_clang(version "${root}")
   set(${out} "${version}" PARENT_SCOPE)
@@ -217,7 +217,7 @@ endfunction()
 
 # Sets <out> to what the preset for Linux wants and this computer lacks, "" when it has all of it.
 function(scfa_toolchain_lacks out)
-  include("${SCFA_ROOT}/cmake/toolchains/linux-clang-tools.cmake")
+  include("${SCFA_ROOT}/cmake/base/toolchains/linux-clang-tools.cmake")
   scfa_find_linux_llvm(root)
   scfa_linux_versions("${root}" clang glibc)
   scfa_too_old(lacks LINUX glibc "${glibc}" "a system with glibc" "a newer system, or a container of one")

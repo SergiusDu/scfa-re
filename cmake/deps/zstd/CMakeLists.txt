@@ -5,8 +5,8 @@
 # the environment, is for a tree that can't write to its
 # dependencies folder.
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLibraryFolder.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/files/glob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../library-folder.cmake")
 scfa_library_folder(SCFA_ZSTD_DIR _scfa_ours zstd SCFA_ZSTD_DIR)
 if(NOT EXISTS "${SCFA_ZSTD_DIR}/lib/zstd.h")
   message(FATAL_ERROR "Dependencies: zstd not found in ${SCFA_ZSTD_DIR}")

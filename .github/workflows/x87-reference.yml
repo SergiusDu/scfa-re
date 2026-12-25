@@ -31,21 +31,21 @@ on:
       - .gitmodules
       - CMakeLists.txt
       - CMakePresets.json
-      - cmake/ScfaApplySettings.cmake
-      - cmake/ScfaCheckX87Commands.cmake
-      - cmake/ScfaCodegen.cmake
-      - cmake/ScfaCompilerCache.cmake
-      - cmake/ScfaPgoNames.cmake
-      - cmake/ScfaSettings.cmake
-      - cmake/ScfaX87.cmake
-      - cmake/ScfaX87Codegen.cmake
+      - cmake/options/apply-settings.cmake
+      - cmake/engine/gates/check-x87-commands.cmake
+      - cmake/engine/codegen.cmake
+      - cmake/options/compile/compiler-cache.cmake
+      - cmake/options/pgo-names.cmake
+      - cmake/options/settings.cmake
+      - cmake/engine/x87.cmake
+      - cmake/engine/x87-codegen.cmake
       - cmake/base/least.cmake
       - cmake/base/rows/settings.cmake
       - cmake/launch/check-part.cmake
       - cmake/launch/checks/x87-reference.cmake
       - cmake/launch/commands/check.cmake
-      - cmake/pgo/apple-to-ndk.txt
-      - cmake/pgo/headless-macos-arm64.profdata
+      - cmake/options/pgo/apple-to-ndk.txt
+      - cmake/options/pgo/headless-macos-arm64.profdata
       - cmake/settings/compatible.cmake
       - cmake/settings/diagnose.cmake
       - cmake/settings/dimensions.cmake
@@ -62,11 +62,11 @@ on:
       - cmake/settings/strict.cmake
       - cmake/settings/support.cmake
       - cmake/settings/tools.cmake
-      - cmake/toolchains/android-arm64.cmake
-      - cmake/toolchains/android-common.cmake
-      - cmake/toolchains/android-x64.cmake
-      - cmake/toolchains/ndk.cmake
-      - cmake/toolchains/scfa-legacy-names.cmake
+      - cmake/base/toolchains/android-arm64.cmake
+      - cmake/base/toolchains/android-common.cmake
+      - cmake/base/toolchains/android-x64.cmake
+      - cmake/base/toolchains/ndk.cmake
+      - cmake/base/toolchains/scfa-legacy-names.cmake
       - dependencies/patches/**
       - dependencies/zlib
       - docs/reference/SWITCHES.md

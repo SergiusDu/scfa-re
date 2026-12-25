@@ -15,7 +15,7 @@ runs:
       with:
         python-version: ${{ steps.tools.outputs.python }}
     - shell: bash
-      run: cmake -DUSED=python -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaJobTools.cmake"
+      run: cmake -DUSED=python -P "$GITHUB_ACTION_PATH/../../../cmake/launch/job-tools.cmake"
     - if: inputs.packages != ''
       shell: bash
       env:

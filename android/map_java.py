@@ -23,7 +23,7 @@ def source(name):
 
 
 def passes(error):
-    """Whether another try can succeed, as cmake/ScfaNetwork.cmake decides it."""
+    """Whether another try can succeed, as cmake/base/network.cmake decides it."""
     if isinstance(error, urllib.error.HTTPError):
         return error.code in (408, 429, 500, 502, 503, 504, 522, 524)
     reason = getattr(error, "reason", error)  # URLError has the error of the connection in it

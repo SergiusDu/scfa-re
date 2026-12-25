@@ -11,7 +11,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC
 include("${CMAKE_CURRENT_LIST_DIR}/../text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../files/write.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../files/glob.cmake")
 
 math(EXPR last "${CMAKE_ARGC} - 1")
 set(index "${CMAKE_ARGV${last}}")

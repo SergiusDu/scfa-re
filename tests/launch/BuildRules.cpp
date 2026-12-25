@@ -360,8 +360,8 @@ namespace
     RefusedBy("form-length", kModule, 400, "are the most", [](Tree& tree) {
       Put(tree, kModule, Module(std::string(400, '\n')));
     });
-    RefusedBy("form-length", "cmake/ScfaDependencies.cmake", 400, "its row allows", [](Tree& tree) {
-      Add(tree, "cmake/ScfaDependencies.cmake", std::string(200, '\n'));
+    RefusedBy("form-length", "cmake/deps/dependencies.cmake", 400, "its row allows", [](Tree& tree) {
+      Add(tree, "cmake/deps/dependencies.cmake", std::string(200, '\n'));
     });
   }
 

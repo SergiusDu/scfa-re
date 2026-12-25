@@ -17,9 +17,9 @@ target_include_directories(scfa_setup_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(scfa_setup_core PUBLIC scfa_update PRIVATE scfa_zlib scfa_codegen)
 # The release's version for --help and fa_path.lua's ClientVersion (scfa::diag::BuildVersion). Included here too: the
 # generated header's folder is a variable of the scope that includes it (src/ on Windows).
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaBuildInfo.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/engine/build-info.cmake")
 scfa_build_info(scfa_setup_core ${SCFA_TARGET_ARCH})
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaTools.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/base/tools/versions.cmake")
 scfa_tool_of(_oldest_glibc LINUX oldest-glibc RELEASE)
 if(NOT _oldest_glibc MATCHES "^([0-9]+)[.]([0-9]+)$")
   message(FATAL_ERROR "cmake/settings/tools.cmake, LINUX oldest-glibc: `${_oldest_glibc}` is not <major>.<minor>")

@@ -1,7 +1,7 @@
 # Engine addition (dedicated-server plan WPR.21): scfa_math_dump, the difffuzz
 # targets' own side linked against the engine's objects (README.md,
 # "Cross-platform dump"). Included by tests/CMakeLists.txt (Windows, on
-# scfa_engine) and cmake/ScfaPosix.cmake (Linux, on scfa_sim), with
+# scfa_engine) and cmake/programs/posix.cmake (Linux, on scfa_sim), with
 # SCFA_MATH_DUMP_ENGINE naming that target.
 #
 # Built with every build and checked right after it against

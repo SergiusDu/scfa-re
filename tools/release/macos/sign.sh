@@ -55,7 +55,7 @@ if [ -z "$identity" ]; then
   exit 1
 fi
 
-# As cmake/ScfaMacosApp.cmake signs it: the programs and libraries, then the app with its data.
+# As cmake/programs/macos-app.cmake signs it: the programs and libraries, then the app with its data.
 codesign --force --deep --options runtime --timestamp --keychain "$keychain" --sign "$identity" "$app"
 codesign --verify --deep --strict "$app"
 ditto -c -k --keepParent "$app" "$work/app.zip"

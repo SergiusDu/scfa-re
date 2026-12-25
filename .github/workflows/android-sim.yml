@@ -1,7 +1,7 @@
 name: Android simulation
 
 # Builds the simulation for Android with the pinned NDK (the android-x64-release and
-# android-arm64-release presets, cmake/toolchains/android-*.cmake) and runs what runs without a
+# android-arm64-release presets, cmake/base/toolchains/android-*.cmake) and runs what runs without a
 # phone. A pull request gets what only this workflow can show: the arm64 build, whose toolchain
 # check, sim-math golden tests (tests/sim_math), software x87 tests (tests/x87_soft), the sim job
 # stream's tests (tests/sim/JobStreamTests.cpp), those of the path search's four-lane distance

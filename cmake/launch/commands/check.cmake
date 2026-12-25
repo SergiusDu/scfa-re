@@ -62,7 +62,7 @@
 # New check: CONTRIBUTING.md, "How to connect a check".
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
-include("${SCFA_ROOT}/cmake/toolchains/ndk.cmake")
+include("${SCFA_ROOT}/cmake/base/toolchains/ndk.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
 include("${SCFA_ROOT}/cmake/launch/plan.cmake")

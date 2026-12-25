@@ -1,5 +1,5 @@
 # The planner of `scfa check --plan` (tools/plan) on a build in memory that is shaped like the engine's. It reads and
-# writes nothing. Added from tests/CMakeLists.txt (Windows) and cmake/ScfaPosix.cmake (Linux and macOS).
+# writes nothing. Added from tests/CMakeLists.txt (Windows) and cmake/programs/posix.cmake (Linux and macOS).
 
 add_subdirectory("${PROJECT_SOURCE_DIR}/tools/plan" "${PROJECT_BINARY_DIR}/plan-tool")
 

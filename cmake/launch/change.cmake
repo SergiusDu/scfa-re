@@ -4,7 +4,7 @@
 include_guard()
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
-include("${SCFA_ROOT}/cmake/ScfaNetwork.cmake")
+include("${SCFA_ROOT}/cmake/base/network.cmake")
 include("${SCFA_ROOT}/cmake/launch/workflows.cmake")
 
 if(NOT DEFINED SCFA_UPSTREAM) # tests/launch/with.cmake has a small one of its own

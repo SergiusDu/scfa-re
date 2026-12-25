@@ -51,7 +51,7 @@ Each fact stands in one row, and everybody reads it there: CMake, `scfa`, workfl
 Exceptions are rows too, the only place where a rule may be broken:
 
 ```cmake
-scfa_exception(layer-upwards FILE cmake/ScfaTests.cmake USES cmake/launch/parts.cmake
+scfa_exception(layer-upwards FILE cmake/programs/test-programs.cmake USES cmake/launch/parts.cmake
   BECAUSE "the reader of the parts lies in launch still" ENDS "with the step that cuts launch/parts.cmake")
 ```
 
@@ -105,12 +105,12 @@ Files that serve two layers are cut before they move:
 
 | File | Goes into |
 |---|---|
-| `ScfaPosix.cmake`, `ScfaPosixClient.cmake` | `options`, `deps`, `engine`, `assets`, `programs`, `tests` |
-| `ScfaCompilerCache.cmake` | `options/names`, `options/start` |
-| `ScfaStartOrder.cmake` | reading a program: `base/tools`; its use: `engine/order` |
+| `cmake/programs/posix.cmake`, `cmake/programs/posix-client.cmake` | `options`, `deps`, `engine`, `assets`, `programs`, `tests` |
+| `cmake/options/compile/compiler-cache.cmake` | `options/names`, `options/start` |
+| `cmake/engine/start-order.cmake` | reading a program: `base/tools`; its use: `engine/order` |
 | `launch/parts.cmake` | reading the rows: `base/rows`; choosing by words: `launch` |
-| `ScfaTools.cmake`, `ScfaToolUpdates.cmake` | judging a tool: `base/tools`; looking for a newer one: `launch` |
-| `ScfaCheckPresets.cmake` | `launch/checks` |
+| `cmake/base/tools/versions.cmake`, `cmake/base/tools/updates.cmake` | judging a tool: `base/tools`; looking for a newer one: `launch` |
+| `cmake/launch/check-presets.cmake` | `launch/checks` |
 
 - **The path of a use is written out:** folder of the layer and name of the file. A path that a variable makes is refused, so
   the text shows every use.
