@@ -57,8 +57,8 @@ endfunction()
 function(scfa_check_settings)
   list(JOIN SCFA_SETTINGS_PLACE "+" place)
   list(JOIN SCFA_SWITCHES_ON "+" on)
-  scfa_glob_pattern(pattern "${PROJECT_SOURCE_DIR}")
-  file(GLOB files CONFIGURE_DEPENDS "${pattern}/cmake/settings/*.cmake")
+  include("${PROJECT_SOURCE_DIR}/cmake/base/rows/settings.cmake")
+  scfa_command_settings(files "${PROJECT_SOURCE_DIR}")
   set(stamp "${CMAKE_BINARY_DIR}/settings-checked.stamp")
   add_custom_command(OUTPUT "${stamp}"
     COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}" "-DPLACE=${place}" "-DON=${on}"

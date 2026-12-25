@@ -133,7 +133,8 @@ foreach(_target scfa_x87_soft scfa_x87_cases scfa_x87_soft_tests scfa_x87_soft_d
   list(APPEND _scfa_x87_inputs ${_sources})
 endforeach()
 scfa_glob_pattern(_scfa_x87_root "${PROJECT_SOURCE_DIR}")
-file(GLOB _scfa_x87_settings CONFIGURE_DEPENDS "${_scfa_x87_root}/cmake/settings/*.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/base/rows/settings.cmake")
+scfa_command_settings(_scfa_x87_settings "${PROJECT_SOURCE_DIR}")
 # The profile that the ARM64 build of the workflow takes, the names it is found by, and what makes both ready: another
 # recording gives the routines another machine code.
 scfa_processors(_scfa_x87_rows ANDROID ARM64)

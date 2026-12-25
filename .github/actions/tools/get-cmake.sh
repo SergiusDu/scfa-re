@@ -61,7 +61,7 @@ fi
 
 mkdir -p "$folder"
 archive="$folder/cmake-$release-$name"
-curl -fsSL --retry 5 --retry-all-errors -o "$archive" \
+curl --retry 5 --retry-all-errors -fsSL -o "$archive" \
   "https://github.com/Kitware/CMake/releases/download/v$release/cmake-$release-$name"
 if command -v sha256sum > /dev/null; then found=$(sha256sum < "$archive"); else found=$(shasum -a 256 < "$archive"); fi
 if [ "${found%% *}" != "$digest" ]; then
