@@ -811,7 +811,7 @@ cmake/launch/workflows.cmake does it, so that `check` and this check see the sam
   # This file and tests/launch guard each other.
   look_at_guard("this check" files "cmake -P cmake/launch/check-files[.]cmake")
   look_at_guard("the proof of this check" files "cmake -DPROVE=ON -P cmake/launch/check-files[.]cmake")
-  set(tests "ctest --test-dir <BUILD> --output-on-failure --no-tests=error --parallel <JOBS>( --timeout [0-9]+)?")
+  set(tests "ctest --test-dir <BUILD> --output-on-failure --no-tests=error --parallel <JOBS>( --[a-z]+ [0-9]+)?")
   look_at_guard("the tests that need no engine, those of tests/launch among them" rules "${tests} -LE \\^Engine\\$")
   # A pull request that takes the workflow of these guards away starts none of them. Another one that runs this check has to
   # start for that file. The same one runs the other tests, so that each has its place.

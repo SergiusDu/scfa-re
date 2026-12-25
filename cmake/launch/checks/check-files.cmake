@@ -11,10 +11,10 @@ scfa_check_run(node .github/scripts/pr-guards.js)
 scfa_check_run(node .github/scripts/scam-comments.js)
 scfa_check_job(rules)
 # Each test that needs no engine, the rules of tests/launch among them: red within minutes, while the Linux client still
-# builds. That one runs the others, those with the label Engine. On another system all are part of `test`.
+# builds. That one runs the others, those with the label Engine. On another system all are part of `test`. There is no
+# limit of time, see testPresets in CMakePresets.json.
 scfa_check_setup("apt-get install" "toolchain.sh --client")
 scfa_check_needs(SYSTEM linux TOOLCHAIN)
 scfa_check_configure(linux-clang-x64-release-plain -DSCFA_POSIX_CLIENT=ON)
 scfa_check_build(linux-clang-x64-release-plain --target scfa_quick_tests)
-scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error
-  --parallel "${SCFA_CHECK_JOBS}" --timeout 1000000000 -LE "^Engine$") # no limit, see testPresets in CMakePresets.json
+scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error --parallel "${SCFA_CHECK_JOBS}" --timeout 1000000000 -LE "^Engine$")
