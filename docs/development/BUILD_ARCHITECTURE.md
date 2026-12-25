@@ -185,8 +185,16 @@ A step ends right, and says nothing; or wrong, and stops with a fault; or right 
 | list of files by pattern | rows; a pattern only for data, with `CONFIGURE_DEPENDS` | text |
 | links without `PRIVATE`, `PUBLIC` or `INTERFACE` | with it | text |
 
-A newer CMake stops nothing. The pull request that raises it says which of its new means are taken, and why the others
-are not.
+## Newer versions
+
+A newer release of a tool or library stops nothing. It becomes work that somebody owns:
+
+1. The nightly look at versions finds it and makes one issue for that release: what is new, from the makers' own notes,
+   as a list to go through, and the vulnerabilities that it closes.
+2. The issue is assigned to the two who answer for the build, a row in `settings/`. Its text names nobody else.
+3. The pull request that raises the version goes through the list: taken and where, or not taken and why.
+4. The issue closes when each line has its answer. What was taken gets its row in [Old ways](#old-ways): what it replaces
+   is refused from then on.
 
 ## Tests and the engine
 
