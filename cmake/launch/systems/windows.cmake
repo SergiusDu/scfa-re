@@ -71,7 +71,8 @@ function(scfa_system_llvm out)
   if(DEFINED ENV{LLVM_ROOT})
     set(root "$ENV{LLVM_ROOT}")
   endif()
-  execute_process(COMMAND "${root}/bin/clang-cl.exe" --version OUTPUT_VARIABLE banner ERROR_QUIET RESULT_VARIABLE none)
+  scfa_ask(banner WHY "which version this LLVM has" EACH_END_BECAUSE "without a version it is refused as one that is too old"
+    COMMAND "${root}/bin/clang-cl.exe" --version ERROR_QUIET)
   scfa_clang_version(version "${banner}")
   set(${out} "${version}" PARENT_SCOPE)
 endfunction()
@@ -82,15 +83,16 @@ function(scfa_system_upgrade)
   if(NOT EXISTS "${installer}/vswhere.exe" OR NOT EXISTS "${installer}/setup.exe")
     return()
   endif()
-  execute_process(COMMAND "${installer}/vswhere.exe" -latest -products * -property installationPath
-    OUTPUT_VARIABLE studio OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(studio WHY "where the newest Visual Studio is" ENDS 0
+    COMMAND "${installer}/vswhere.exe" -latest -products * -property installationPath)
   if(studio STREQUAL "")
     return()
   endif()
   execute_process(COMMAND choice /C YN /M "Update Visual Studio too? Windows asks for an administrator"
     RESULT_VARIABLE answer)
   if(answer EQUAL 1)
-    execute_process(COMMAND "${installer}/setup.exe" update --installPath "${studio}" --passive --norestart)
+    scfa_ask(_ WHY "a newer Visual Studio, as somebody has just asked for" ENDS 0 3010 # 3010: Windows has to start anew
+      COMMAND "${installer}/setup.exe" update --installPath "${studio}" --passive --norestart)
   endif()
 endfunction()
 
@@ -119,7 +121,8 @@ if(CMAKE_HOST_WIN32)
 
   # Git for Windows brings these without putting them on PATH, where System32's bash is WSL's and its `find` looks for
   # text. Git names a folder three levels below its own, <Git>/mingw64/libexec/git-core.
-  execute_process(COMMAND git --exec-path OUTPUT_VARIABLE _git ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(_git WHY "where Git for Windows is" EACH_END_BECAUSE "without git each command names it as missing"
+    COMMAND git --exec-path ERROR_QUIET)
   file(TO_CMAKE_PATH "${_git}" _git)
   cmake_path(APPEND _git ../../..)
   cmake_path(NORMAL_PATH _git)
@@ -245,8 +248,8 @@ function(scfa_system_health)
     scfa_report(note "the compiler comes with LLVM ${version}"
       "winget install --exact --id LLVM.LLVM --version ${version}")
   endif()
-  execute_process(COMMAND python -c "import sys; print(sys.maxsize)" OUTPUT_VARIABLE largest ERROR_QUIET
-    OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(largest WHY "whether Python is one of 64 bits" EACH_END_BECAUSE "a missing one is reported in its own line"
+    COMMAND python -c "import sys; print(sys.maxsize)" ERROR_QUIET)
   if(largest STREQUAL "2147483647")
     scfa_install_command(python install)
     scfa_report(warning "python is a 32-bit one: `perf` needs one of 64 bits" "${install}")

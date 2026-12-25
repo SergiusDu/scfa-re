@@ -190,8 +190,9 @@ if(SCFA_ARCH_ARM64 OR SCFA_PROCESSOR_USED STREQUAL "x86-64-v3")
 endif()
 # A processor that the compiler knows and cmake/settings does not: nobody would get a game for it.
 if(SCFA_PLATFORM_MACOS)
-  execute_process(COMMAND "${CMAKE_CXX_COMPILER}" --print-supported-cpus OUTPUT_VARIABLE _scfa_known ERROR_VARIABLE _scfa_known)
-  string(REGEX MATCHALL "apple-m[0-9]+" _scfa_known "${_scfa_known}")
+  scfa_ask(_scfa_known WHY "which processors the compiler knows" ENDS 0
+    COMMAND "${CMAKE_CXX_COMPILER}" --print-supported-cpus ERROR_VARIABLE _scfa_known_too)
+  string(REGEX MATCHALL "apple-m[0-9]+" _scfa_known "${_scfa_known} ${_scfa_known_too}")
   list(REMOVE_DUPLICATES _scfa_known)
   list(REMOVE_ITEM _scfa_known ${_scfa_rows})
   if(_scfa_known)

@@ -14,13 +14,15 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../files/glob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../tools/versions.cmake")
 
 set(SCFA_LINUX_INSTALLS "bash tools/linux/toolchain.sh --client")
 
 # Sets <out> to the version of the clang in the LLVM folder <root>.
 function(scfa_linux_clang out root)
-  execute_process(COMMAND "${root}/bin/clang++" --version OUTPUT_VARIABLE banner ERROR_QUIET RESULT_VARIABLE none)
+  scfa_ask(banner WHY "which version this LLVM has" EACH_END_BECAUSE "without a version it is refused as one that is too old"
+    COMMAND "${root}/bin/clang++" --version ERROR_QUIET)
   scfa_clang_version(version "${banner}")
   set(${out} "${version}" PARENT_SCOPE)
 endfunction()
@@ -54,7 +56,8 @@ endfunction()
 function(scfa_linux_versions root clang glibc)
   scfa_linux_clang(version "${root}")
   set(${clang} "${version}" PARENT_SCOPE)
-  execute_process(COMMAND getconf GNU_LIBC_VERSION OUTPUT_VARIABLE banner ERROR_QUIET RESULT_VARIABLE none)
+  scfa_ask(banner WHY "which version the C library has" EACH_END_BECAUSE "a system without that of GNU has none to say"
+    COMMAND getconf GNU_LIBC_VERSION ERROR_QUIET)
   string(REGEX MATCH "[0-9.]+" banner "${banner}")
   set(${glibc} "${banner}" PARENT_SCOPE)
 endfunction()

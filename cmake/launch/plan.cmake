@@ -17,6 +17,7 @@
 include_guard()
 
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 set(SCFA_PLAN_FOLDER "build/plan") # what the planner reads and writes; `clean` deletes it with build/
 set(SCFA_PLAN_POLICY "tools/plan/policy.json")
@@ -547,10 +548,10 @@ function(scfa_plan_show json)
     scfa_exit(1)
   endif()
   if(json)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${file}")
+    scfa_run(WHY "the plan, as somebody asked for it" COMMAND "${CMAKE_COMMAND}" -E cat "${file}")
   else()
     scfa_plan_tool(tool)
-    execute_process(COMMAND "${tool}" describe "${file}")
+    scfa_run(WHY "the plan in words, as somebody asked for it" COMMAND "${tool}" describe "${file}")
   endif()
   scfa_show_answer()
 endfunction()

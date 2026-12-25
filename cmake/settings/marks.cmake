@@ -28,7 +28,7 @@ scfa_marks(scfa_first_test GIVEN BREAKS BEFORE COMMAND PLAIN BEFORE COMMAND
   LIES_IN cmake/base/marks/)
 scfa_marks(scfa_run GIVEN WHY COMMAND PLAIN COMMAND
   STANDS_FOR execute_process LIES_IN cmake/base/run/)
-scfa_marks(scfa_ask GIVEN WHY ENDS COMMAND PLAIN ENDS COMMAND
+scfa_marks(scfa_ask GIVEN WHY COMMAND ONE_OF ENDS EACH_END_BECAUSE PLAIN ENDS COMMAND
   STANDS_FOR execute_process LIES_IN cmake/base/run/)
 scfa_marks(scfa_write GIVEN WHY CONTENT PLAIN CONTENT
   STANDS_FOR file:WRITE file:APPEND file:CONFIGURE configure_file LIES_IN cmake/base/files/)

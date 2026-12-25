@@ -18,6 +18,7 @@
 #   To change it: another linker needs its own way to be asked in scfa_start_order.
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 
 # Sets <out> to the files (Name.cpp) whose static initializers <program> runs, in that order. The linker's <map> names
 # them. That of Apple's linker does not, so there Apple's own tool reads the program. An object that the linker made of
@@ -29,7 +30,7 @@ function(scfa_start_order out program map)
   elseif(CMAKE_HOST_APPLE AND NOT map)
     # For a library dyld_info also names them. For a program it gives their places alone, and nm has the names there. The
     # places count from the start of the file, which nm puts at 0x100000000 for a program and at 0 for a library.
-    execute_process(COMMAND xcrun nm "${program}" OUTPUT_VARIABLE symbols ERROR_VARIABLE said)
+    scfa_ask(symbols WHY "the names of the initializers" ENDS 0 COMMAND xcrun nm "${program}" ERROR_VARIABLE _)
     string(REGEX MATCHALL "[0-9a-f]+ t __GLOBAL__sub_I_[^\n]+" symbols "${symbols}")
     foreach(symbol IN LISTS symbols)
       if(symbol MATCHES "([0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) t __GLOBAL__sub_I_(.+)$")
@@ -37,7 +38,8 @@ function(scfa_start_order out program map)
         set("named_${place}" "${CMAKE_MATCH_2}")
       endif()
     endforeach()
-    execute_process(COMMAND xcrun dyld_info -inits "${program}" OUTPUT_VARIABLE said ERROR_VARIABLE said)
+    scfa_ask(said WHY "the places of the initializers, in their order" ENDS 0
+      COMMAND xcrun dyld_info -inits "${program}")
     string(REGEX MATCHALL "0x[0-9A-F]+" places "${said}")
     set(names "")
     foreach(place IN LISTS places)

@@ -48,7 +48,11 @@ file(WRITE "${root}/CMakePresets.json" "{\"version\": 6, \"configurePresets\": [
 ")
 file(WRITE "${work}/2026-notes/mine.txt" "")
 file(WRITE "${work}/start-earlier1/next.txt" "")
-execute_process(COMMAND "${CMAKE_COMMAND}" "-DWORK=${work}" -P "${root}/cmake/launch/check-presets.cmake")
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DWORK=${work}" -P "${root}/cmake/launch/check-presets.cmake"
+  RESULT_VARIABLE status)
+if(NOT status MATCHES "^[01]$")
+  message("IT DID NOT RUN: ${status}")
+endif()
 foreach(file IN ITEMS 2026-notes/mine.txt start-earlier1/next.txt)
   if(NOT EXISTS "${work}/${file}")
     message("${file} IS GONE")

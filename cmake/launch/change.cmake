@@ -6,6 +6,7 @@ include_guard()
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/base/network.cmake")
 include("${SCFA_ROOT}/cmake/launch/workflows.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 if(NOT DEFINED SCFA_UPSTREAM) # tests/launch/with.cmake has a small one of its own
   set(SCFA_UPSTREAM https://github.com/Draiget/scfa-re.git)
@@ -289,8 +290,8 @@ function(scfa_changed_for_extended_replays out)
     set(threads "")
     if(DEFINED SCFA_CHANGE_HEAD_GIVEN AND NOT SCFA_CHANGE_HEAD_GIVEN STREQUAL "") # the file as that commit has it
       scfa_unpack(name "${file}")
-      execute_process(COMMAND git show "${SCFA_CHANGE_HEAD_GIVEN}:${name}" WORKING_DIRECTORY "${SCFA_ROOT}"
-        OUTPUT_VARIABLE text ERROR_QUIET)
+      scfa_ask(text WHY "whether the file names the worker pool" ENDS 0 128 # 128: the change deletes it
+        COMMAND git show "${SCFA_CHANGE_HEAD_GIVEN}:${name}" WORKING_DIRECTORY "${SCFA_ROOT}" ERROR_QUIET)
       string(REGEX MATCH "SimWorkerPool|SimThreadRole" threads "${text}")
     elseif(EXISTS "${SCFA_ROOT}/${file}")
       file(STRINGS "${SCFA_ROOT}/${file}" threads REGEX "SimWorkerPool|SimThreadRole" LIMIT_COUNT 1)

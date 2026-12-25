@@ -125,7 +125,7 @@ expect("a folder with a semicolon gets its reason" "${status} ${text}" "^1 .*sem
 function(health out)
   execute_process(COMMAND cmd /d /c "scfa.cmd health --verbose" WORKING_DIRECTORY "${SOURCE}"
     RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE text)
-  set(${out} "${text}" PARENT_SCOPE)
+  set(${out} "${status} ${text}" PARENT_SCOPE)
 endfunction()
 health(text)
 expect("health finds that the shared cache can be written" "${text}" "ok: the cache that all checkouts share")
@@ -153,8 +153,9 @@ function(start out command)
   set(${out} "${id}" PARENT_SCOPE)
 endfunction()
 function(stop id)
-  execute_process(COMMAND powershell -NoProfile -NonInteractive -Command
-    "Stop-Process -Force -Id ${id}; Wait-Process -Id ${id} -ErrorAction SilentlyContinue" OUTPUT_QUIET ERROR_QUIET)
+  scfa_ask(_ WHY "the program of the test is to end" EACH_END_BECAUSE "it may have ended by itself"
+    COMMAND powershell -NoProfile -NonInteractive -Command
+    "Stop-Process -Force -Id ${id}; Wait-Process -Id ${id} -ErrorAction SilentlyContinue" ERROR_QUIET)
 endfunction()
 
 set(folder "${WORK}/${name}/build")
@@ -212,7 +213,8 @@ expect("the game data of a folder with such a name is linked" "${linked}" "lua\\
 string(REGEX REPLACE "^([A-Za-z]):/" "//localhost/\\1$/" shared "${data}/fa")
 string(REPLACE "/" "\\\\" folder "${shared}")
 file(WRITE "${data}/fa_path.lua" "fa_path = \"${folder}\"\n")
-execute_process(COMMAND "${CMAKE_COMMAND}" -P "${launcher}" -- --show OUTPUT_VARIABLE text ERROR_VARIABLE text)
+execute_process(COMMAND "${CMAKE_COMMAND}" -P "${launcher}" -- --show OUTPUT_VARIABLE text ERROR_VARIABLE text
+  COMMAND_ERROR_IS_FATAL ANY)
 expect("Forged Alliance on another computer is found" "${text}" "Forged Alliance: //localhost/")
 set(ENV{LOCALAPPDATA} "${local}")
 

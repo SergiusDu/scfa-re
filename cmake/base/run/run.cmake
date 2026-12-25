@@ -4,23 +4,26 @@ include_guard(GLOBAL)
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1076
 #
 # Starts a program while a configure or a script runs. No end of a program is passed by: scfa_run takes 0 alone, scfa_ask
-# the ends that are an answer, and a program that cannot start is a fault in both.
+# the ends that are an answer, and a program that cannot start is a fault in both. Where no end of a program is a fault, the
+# call says why, and what looks at the answer instead.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#failing-first-loud-seen
 #
 #   scfa_run(WHY "<why>" COMMAND <program> <arg>... [<option of execute_process>...])
 #   scfa_ask(<out> WHY "<what is asked>" ENDS <number>... COMMAND <program> <arg>... [<option of execute_process>...])
+#   scfa_ask(<out> WHY "<what is asked>" EACH_END_BECAUSE "<why no end is a fault>" COMMAND ...)
 #
 # COMMAND can be repeated: then each program reads what the one before it prints, and the end of each counts. scfa_ask sets
 # <out> to what was printed and <out>_END to the end of the last program.
 include("${CMAKE_CURRENT_LIST_DIR}/../marks/given.cmake")
 
-# Reads the words of the function that calls it from number <from> on: WHY and ENDS go to it_WHY and it_ENDS, all from the
-# first COMMAND on to `code`, as words for cmake_language(EVAL), and the variables that the caller wants to `wanted`.
+# Reads the words of the function that calls it from number <from> on: what stands behind WHY, ENDS and EACH_END_BECAUSE goes
+# to it_WHY and so on, all from the first COMMAND on to `code`, as words for cmake_language(EVAL), and the variables that the caller wants to `wanted`.
 #
 # A macro, as only its caller sees its own words one by one. A list of them would lose the empty ones and cut each at `;`.
 macro(_scfa_read_program function from count)
   set(it_WHY "")
   set(it_ENDS "")
+  set(it_EACH_END_BECAUSE "")
   set(it_COMMAND "")
   set(code "")
   set(wanted "")
@@ -28,12 +31,12 @@ macro(_scfa_read_program function from count)
   math(EXPR _last "${count} - 1")
   foreach(_index RANGE ${from} ${_last})
     set(_word "${ARGV${_index}}")
-    if(code STREQUAL "" AND _word MATCHES "^(WHY|ENDS)$")
+    if(code STREQUAL "" AND _word MATCHES "^(WHY|ENDS|EACH_END_BECAUSE)$")
       set(key "${_word}")
       continue()
     elseif(code STREQUAL "" AND NOT _word STREQUAL "COMMAND")
       if(key STREQUAL "")
-        scfa_fault(mark-missing FOUND "${function}(${_word} ...) begins with no mark" NEEDED "WHY, ENDS, then COMMAND"
+        scfa_fault(mark-missing FOUND "${function}(${_word} ...) begins with no mark" NEEDED "WHY, ENDS or EACH_END_BECAUSE, then COMMAND"
           NEXT "Say WHY \"...\" before the program")
       endif()
       list(APPEND it_${key} "${_word}")
@@ -89,8 +92,10 @@ function(scfa_ask out)
   _scfa_read_program(scfa_ask 1 ${ARGC})
   cmake_language(EVAL CODE "execute_process(${code} OUTPUT_VARIABLE _said RESULTS_VARIABLE _found OUTPUT_STRIP_TRAILING_WHITESPACE)")
   scfa_keep_note(program "${program}" "asked: ${it_WHY}\nends: ${_found}")
-  _scfa_judge_ends("${program}" "${it_WHY}" "${it_ENDS}" "${_found}" "${_said}"
-    "Cure what the program says, or name this end in ENDS when it is an answer")
+  if(it_EACH_END_BECAUSE STREQUAL "")
+    _scfa_judge_ends("${program}" "${it_WHY}" "${it_ENDS}" "${_found}" "${_said}"
+      "Cure what the program says, or name this end in ENDS when it is an answer")
+  endif()
   foreach(variable IN LISTS wanted)
     set(${variable} "${${variable}}" PARENT_SCOPE)
   endforeach()

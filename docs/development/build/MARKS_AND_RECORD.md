@@ -42,7 +42,7 @@ The functions, and where each mark goes. A word in capitals must be given; what 
 | `scfa_target(<name> ...)` | `FOR` purpose | (owner, layer, part from the folder; inputs, outputs from CMake; cause: who links it; next step: the one of its rule) | `SCFA_FOR` of the target, record |
 | `scfa_step(<name> ...)` | `DOES`, `BECAUSE`, `IN`, `OUT` or `AFTER` a target | (owner, layer, part) | `DOES` in `COMMENT`, `IN` and `OUT` in `DEPENDS`, `OUTPUT` or `BYPRODUCTS`, all in the record |
 | `scfa_test(<name> ...)` | `SOURCES`, `ENGINE` kind, `BREAKS`; `ALONE` with its reason; `NEEDS`; `BECAUSE` for each system named ([below](#tests)) | (part from the file, what to build first) | `LABELS`, `SCFA_BREAKS`, `SCFA_ALONE`, record |
-| `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers | (who asks: file and line) | log of the configure, record |
+| `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers, or `EACH_END_BECAUSE` | (who asks: file and line) | log of the configure, record |
 | `scfa_write(<file> ...)`, `scfa_delete(<file> ...)` | `WHY` | (who, digest) | log, record |
 | `scfa_instead(...)` | `WANTED`, `TAKEN`, `RIGHT_BECAUSE` | (who) | screen, record |
 | `scfa_fault(<rule> ...)` | `FOUND`, `NEEDED`, `NEXT` | (reason and page from the rule's row; file and line) | screen, record, SARIF |
@@ -88,7 +88,9 @@ A step ends right, and says nothing; or wrong, and stops with a fault; or right 
 2. **All faults that can be found without changing anything are told together,** then the phase ends.
 3. **A program is started by `scfa_run`**, where any end but 0 of any program of a chain is a fault
    (`program-end`, with its `WHY`), **or by `scfa_ask`**, which names each end that is an answer; every other one, and a
-   program that cannot start, is a fault (`RESULTS_VARIABLE`). Nobody else calls `execute_process`.
+   program that cannot start, is a fault (`RESULTS_VARIABLE`). Where no end is a fault, `EACH_END_BECAUSE` says why, and
+   what looks at the answer instead. A call of `execute_process` that is not theirs yet takes the end itself and looks at
+   it, or stops by `COMMAND_ERROR_IS_FATAL` (`program-unjudged`).
 4. **A step proves its output:** it is there, made by this step, and of these inputs. An old file is no result.
 5. **A check says how many it looked at.** None, or fewer than the inventory holds, is a fault.
 

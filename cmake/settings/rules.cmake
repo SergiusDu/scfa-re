@@ -94,6 +94,8 @@ scfa_rule(warning-stops BORDER all HOME run PAGE "CHECKS.md#old-ways"
   REASON "CMake leaves the option out without a word for a tool that it does not know, and warnings pass from then on")
 scfa_rule(program-end BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
   REASON "an end that nobody judged is a fault that is passed by")
+scfa_rule(program-unjudged BORDER all HOME text PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
+  REASON "CMake goes on after a program that failed, with an empty answer that looks like a true one")
 scfa_rule(command-silent BORDER launch HOME run PAGE "CHECKS.md#checks"
   REASON "who reads 0 and no word takes it for a check that has looked at something")
 scfa_rule(file-stays BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"

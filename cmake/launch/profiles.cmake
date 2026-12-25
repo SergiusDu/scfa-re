@@ -7,6 +7,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/options/pgo-share.cmake")
 include("${SCFA_ROOT}/cmake/options/settings.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 # Sets <system> and <arch> to this computer's in the words of cmake/settings, and <row> to its row in the table of
 # processors.
@@ -161,8 +162,8 @@ endfunction()
 # functions, and to ask again after each one would cost seconds at every build.
 function(_scfa_profile_question key profile)
   file(SHA256 "${profile}" digest)
-  execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${SCFA_ROOT}" OUTPUT_VARIABLE commit
-    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  scfa_ask(commit WHY "for which commit the answer holds" ENDS 0 128 # 128: a copy of the sources, without git
+    COMMAND git rev-parse HEAD WORKING_DIRECTORY "${SCFA_ROOT}" ERROR_QUIET)
   set(${key} "${digest} ${commit}" PARENT_SCOPE)
 endfunction()
 

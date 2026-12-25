@@ -99,9 +99,10 @@ foreach(_object IN LISTS OBJECTS)
   endif()
   execute_process(${_make} COMMAND "${OBJDUMP}" -d -r --no-show-raw-insn "${_from}"
     OUTPUT_VARIABLE _part ERROR_VARIABLE _error RESULTS_VARIABLE _status)
-  execute_process(${_make} COMMAND "${NM}" -m "${_from}" OUTPUT_VARIABLE _names ERROR_QUIET)
-  if(NOT _status MATCHES "^0(;0)?$" OR NOT _part MATCHES "Disassembly of section")
-    message(FATAL_ERROR "The machine code of ${_object} cannot be read: ${_error}")
+  execute_process(${_make} COMMAND "${NM}" -m "${_from}" OUTPUT_VARIABLE _names ERROR_VARIABLE _name_error
+    RESULTS_VARIABLE _name_status)
+  if(NOT _status MATCHES "^0(;0)?$" OR NOT _name_status MATCHES "^0(;0)?$" OR NOT _part MATCHES "Disassembly of section")
+    message(FATAL_ERROR "The machine code of ${_object} cannot be read: ${_error}${_name_error}")
   endif()
   string(REPLACE ";" "," _part "${_part}")
   # The disassembler calls the first function of a Mach-O object by the assembler's own label.

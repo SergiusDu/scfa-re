@@ -106,7 +106,7 @@ if(show)
   endif()
   foreach(line "game:            ${program}" "Forged Alliance: ${forged_alliance}" "FAF data:        ${data}"
       "vault:           ${vault}")
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E echo "${line}")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E echo "${line}" COMMAND_ERROR_IS_FATAL ANY)
   endforeach()
   return()
 endif()
@@ -162,8 +162,9 @@ foreach(folder gamedata movies sounds user)
     cmake_path(NATIVE_PATH target target)
     set(ENV{SCFA_LINK} "\"${link}\"")
     set(ENV{SCFA_TARGET} "\"${target}\"")
-    execute_process(COMMAND cmd /d /v:on /c mklink /j !SCFA_LINK! !SCFA_TARGET! OUTPUT_QUIET ERROR_VARIABLE why)
-    if(NOT EXISTS "${init}/${folder}") # else another start made it meanwhile
+    execute_process(COMMAND cmd /d /v:on /c mklink /j !SCFA_LINK! !SCFA_TARGET! RESULT_VARIABLE failed OUTPUT_QUIET
+      ERROR_VARIABLE why)
+    if(NOT failed EQUAL 0 AND NOT EXISTS "${init}/${folder}") # else another start made it meanwhile
       fail("Cannot link ${init}/${folder} to ${data}/${folder}:" "${why}")
     endif()
   endif()

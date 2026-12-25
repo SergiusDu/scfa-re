@@ -361,7 +361,7 @@ scfa_exception(way-macro
   BECAUSE "each sets both halves of a number of 64 bits for its caller"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(way-macro
-  FILE tests/launch/cache-rights.cmake USES execute_process=1
+  FILE tests/launch/cache-rights.cmake USES scfa_ask=1
     FILE tests/launch/line.cmake USES expect=1 expect_refusal=1 scfa_read_line=2
     FILE tests/launch/programs.cmake USES file=2 scfa_exit=2 scfa_tool_of=2
     FILE tests/launch/with.cmake USES same=1 there_is=1
@@ -409,32 +409,30 @@ scfa_exception(bare-command
   FILE cmake/assets/data-archive.cmake USES add_custom_command=1
     FILE cmake/assets/lua-archive.cmake USES add_custom_command=1 add_custom_target=1 add_executable=1 message:FATAL_ERROR=1
     FILE cmake/assets/ui-textures.cmake USES add_custom_command=1 add_custom_target=1 execute_process=1 message:FATAL_ERROR=2
-    FILE cmake/base/files/lock.cmake USES execute_process=3 message:FATAL_ERROR=1
+    FILE cmake/base/files/lock.cmake USES execute_process=2 message:FATAL_ERROR=1
     FILE cmake/base/files/write-file.cmake USES execute_process=2 message:FATAL_ERROR=1
     FILE cmake/base/long-lists.cmake USES execute_process=2 FILE cmake/base/platform.cmake USES message:FATAL_ERROR=2
     FILE cmake/base/record/times.cmake USES file:APPEND=1
     FILE cmake/base/toolchains/android-common.cmake USES message:FATAL_ERROR=2
-    FILE cmake/base/toolchains/clang-cl-common.cmake USES execute_process=2 message:FATAL_ERROR=4
-    FILE cmake/base/toolchains/linux-clang-tools.cmake USES execute_process=2
+    FILE cmake/base/toolchains/clang-cl-common.cmake USES message:FATAL_ERROR=4
     FILE cmake/base/toolchains/linux-clang-x64.cmake USES message:FATAL_ERROR=1
-    FILE cmake/base/toolchains/macos-clang-arm64.cmake USES execute_process=2 message:FATAL_ERROR=1
-    FILE cmake/base/tools/advisories.cmake USES execute_process=4 file:WRITE=2 message:FATAL_ERROR=1 message:SEND_ERROR=2
-    FILE cmake/base/tools/raise.cmake USES execute_process=2 file:WRITE=4 message:FATAL_ERROR=7
+    FILE cmake/base/toolchains/macos-clang-arm64.cmake USES message:FATAL_ERROR=1
+    FILE cmake/base/tools/advisories.cmake USES execute_process=3 file:WRITE=2 message:FATAL_ERROR=1 message:SEND_ERROR=2
+    FILE cmake/base/tools/raise.cmake USES execute_process=1 file:WRITE=4 message:FATAL_ERROR=7
     FILE cmake/base/tools/tool-of.cmake USES file:APPEND=1 message:FATAL_ERROR=6
     FILE cmake/base/tools/updates.cmake USES execute_process=1 file:REMOVE=4 file:WRITE=2 message:FATAL_ERROR=2
-    FILE cmake/base/tools/versions.cmake USES execute_process=2 file:WRITE=1 message:FATAL_ERROR=7
-    FILE cmake/base/xcode.cmake USES execute_process=1
-    FILE cmake/cache/bring-tools.cmake USES execute_process=5 file:REMOVE=5 file:REMOVE_RECURSE=3
+    FILE cmake/base/tools/versions.cmake USES file:WRITE=1 message:FATAL_ERROR=7
+    FILE cmake/cache/bring-tools.cmake USES execute_process=4 file:REMOVE=5 file:REMOVE_RECURSE=3
     FILE cmake/cache/build-once-run.cmake USES execute_process=1 file:REMOVE_RECURSE=3 file:WRITE=1 message:FATAL_ERROR=2
     FILE cmake/cache/build-once.cmake USES add_custom_command=1 add_custom_target=3
-    FILE cmake/cache/cache.cmake USES execute_process=16 message:FATAL_ERROR=1
-    FILE cmake/cache/downloads.cmake USES execute_process=6
+    FILE cmake/cache/cache.cmake USES execute_process=6 message:FATAL_ERROR=1
+    FILE cmake/cache/downloads.cmake USES execute_process=3
     FILE cmake/cache/find-ccache.cmake USES execute_process=1 file:CONFIGURE=1
-    FILE cmake/cache/known-checks.cmake USES execute_process=2 file:WRITE=1
+    FILE cmake/cache/known-checks.cmake USES file:WRITE=1
     FILE cmake/cache/link-cached.cmake USES file:REMOVE=1 message:FATAL_ERROR=1
-    FILE cmake/cache/lost-files.cmake USES file:WRITE=3
-    FILE cmake/cache/store.cmake USES execute_process=1 file:WRITE=1 message:FATAL_ERROR=2
-    FILE cmake/deps/dependencies.cmake USES execute_process=9 file:REMOVE=2 file:REMOVE_RECURSE=8 file:WRITE=5 message:FATAL_ERROR=15
+    FILE cmake/cache/lost-files.cmake USES file:WRITE=3 FILE cmake/cache/rights.cmake USES execute_process=3
+    FILE cmake/cache/store.cmake USES file:WRITE=1 message:FATAL_ERROR=2
+    FILE cmake/deps/dependencies.cmake USES execute_process=7 file:REMOVE=2 file:REMOVE_RECURSE=8 file:WRITE=5 message:FATAL_ERROR=15
     FILE cmake/deps/directxtex/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/directxtex/portable.cmake USES add_library=1
     FILE cmake/deps/dxc/build.cmake USES add_custom_command=1 add_custom_target=1
@@ -461,7 +459,7 @@ scfa_exception(bare-command
     FILE cmake/deps/xz/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/zlib/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/zstd/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
-    FILE cmake/engine/build-info.cmake USES add_custom_target=1 execute_process=9 message:FATAL_ERROR=1
+    FILE cmake/engine/build-info.cmake USES add_custom_target=1 execute_process=8 message:FATAL_ERROR=1
     FILE cmake/engine/codegen.cmake USES add_custom_command=1 add_custom_target=1 add_library=3
     FILE cmake/engine/gates/check-nan-sign.cmake USES execute_process=2 message:FATAL_ERROR=9
     FILE cmake/engine/gates/check-object-calls.cmake USES execute_process=1 message:FATAL_ERROR=3
@@ -472,51 +470,51 @@ scfa_exception(bare-command
     FILE cmake/engine/gates/gates.cmake USES add_custom_command=2 add_custom_target=1 add_executable=1 message:FATAL_ERROR=1
     FILE cmake/engine/gates/libm.cmake USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/engine/gates/nan-sign.cmake USES add_custom_command=1 message:FATAL_ERROR=1
-    FILE cmake/engine/gates/x87-registers.cmake USES add_custom_command=1 add_executable=1 execute_process=2 message:FATAL_ERROR=2
+    FILE cmake/engine/gates/x87-registers.cmake USES add_custom_command=1 add_executable=1 execute_process=1 message:FATAL_ERROR=2
     FILE cmake/engine/memory-functions.cmake USES add_custom_command=1 execute_process=1 message:FATAL_ERROR=2
     FILE cmake/engine/objects/client.cmake USES add_library=3 file:WRITE=1
     FILE cmake/engine/objects/simulation.cmake USES add_library=2 file:WRITE=1
-    FILE cmake/engine/start-order.cmake USES add_custom_command=1 execute_process=2 message:FATAL_ERROR=4
+    FILE cmake/engine/start-order.cmake USES add_custom_command=1 message:FATAL_ERROR=4
     FILE cmake/engine/x87-codegen.cmake USES add_custom_target=1 add_executable=2 add_test=6 file:CONFIGURE=2
     FILE cmake/engine/x87.cmake USES add_executable=10 add_library=3 add_test=4 file:CONFIGURE=2
-    FILE cmake/launch/change.cmake USES execute_process=5 message:FATAL_ERROR=2
+    FILE cmake/launch/change.cmake USES execute_process=4 message:FATAL_ERROR=2
     FILE cmake/launch/check-files.cmake USES execute_process=2 message:FATAL_ERROR=2
     FILE cmake/launch/check-presets.cmake USES execute_process=4 file:WRITE=3 message:FATAL_ERROR=6
     FILE cmake/launch/commands/format.cmake USES message:FATAL_ERROR=1
-    FILE cmake/launch/commands/health.cmake USES execute_process=6
+    FILE cmake/launch/commands/health.cmake USES execute_process=4
     FILE cmake/launch/commands/hooks.cmake USES execute_process=1 file:WRITE=1
     FILE cmake/launch/commands/package.cmake USES execute_process=1
-    FILE cmake/launch/commands/profile.cmake USES execute_process=3 file:WRITE=1
+    FILE cmake/launch/commands/profile.cmake USES file:WRITE=1
     FILE cmake/launch/commands/test/races.cmake USES execute_process=1
-    FILE cmake/launch/commands/update.cmake USES execute_process=9 file:CONFIGURE=1 file:WRITE=1
-    FILE cmake/launch/disk.cmake USES execute_process=8
+    FILE cmake/launch/commands/update.cmake USES execute_process=8 file:CONFIGURE=1 file:WRITE=1
+    FILE cmake/launch/disk.cmake USES execute_process=6
     FILE cmake/launch/job-tools.cmake USES execute_process=1 file:APPEND=2 message:FATAL_ERROR=5
     FILE cmake/launch/lint.cmake USES execute_process=9 file:CONFIGURE=1 file:WRITE=4 message:FATAL_ERROR=4
     FILE cmake/launch/packages.cmake USES execute_process=2 FILE cmake/launch/parts.cmake USES file:WRITE=2
-    FILE cmake/launch/plan.cmake USES execute_process=5 file:APPEND=1 file:WRITE=7
+    FILE cmake/launch/plan.cmake USES execute_process=3 file:APPEND=1 file:WRITE=7
     FILE cmake/launch/posix-path.cmake USES execute_process=3 file:APPEND=2 file:WRITE=1 message:FATAL_ERROR=3
-    FILE cmake/launch/profiles.cmake USES execute_process=1 file:WRITE=2 message:FATAL_ERROR=1
-    FILE cmake/launch/progress.cmake USES execute_process=3 FILE cmake/launch/reference.cmake USES file:CONFIGURE=1
+    FILE cmake/launch/profiles.cmake USES file:WRITE=2 message:FATAL_ERROR=1
+    FILE cmake/launch/reference.cmake USES file:CONFIGURE=1
     FILE cmake/launch/release/windows.cmake USES execute_process=1 file:CONFIGURE=1
     FILE cmake/launch/replays.cmake USES execute_process=2 file:WRITE=2
     FILE cmake/launch/scfa.cmake USES execute_process=1 message:FATAL_ERROR=2
-    FILE cmake/launch/steps.cmake USES execute_process=3 file:WRITE=5 message:FATAL_ERROR=2
-    FILE cmake/launch/systems/linux.cmake USES execute_process=2
-    FILE cmake/launch/systems/macos.cmake USES execute_process=5
-    FILE cmake/launch/systems/windows.cmake USES execute_process=11 file:CONFIGURE=2
+    FILE cmake/launch/steps.cmake USES execute_process=2 file:WRITE=5 message:FATAL_ERROR=2
+    FILE cmake/launch/systems/linux.cmake USES execute_process=1
+    FILE cmake/launch/systems/macos.cmake USES execute_process=1
+    FILE cmake/launch/systems/windows.cmake USES execute_process=6 file:CONFIGURE=2
     FILE cmake/launch/upgrade.cmake USES file:WRITE=1 FILE cmake/launch/with.cmake USES execute_process=1
-    FILE cmake/launch/wsl.cmake USES execute_process=10
+    FILE cmake/launch/wsl.cmake USES execute_process=8
     FILE cmake/options/address-sanitizer.cmake USES add_custom_command=1 add_custom_target=1
-    FILE cmake/options/apply-settings.cmake USES configure_file=1 execute_process=2 file:WRITE=1 message:FATAL_ERROR=15
+    FILE cmake/options/apply-settings.cmake USES configure_file=1 execute_process=1 file:WRITE=1 message:FATAL_ERROR=15
     FILE cmake/options/check-settings.cmake USES message:FATAL_ERROR=22
     FILE cmake/options/compile/compile-files.cmake USES configure_file=1 execute_process=1
     FILE cmake/options/compile/compiler-cache-windows.cmake USES file:REMOVE=1 file:WRITE=2 message:FATAL_ERROR=2
-    FILE cmake/options/compile/compiler-cache.cmake USES execute_process=1 file:CONFIGURE=2 message:FATAL_ERROR=1
+    FILE cmake/options/compile/compiler-cache.cmake USES file:CONFIGURE=2 message:FATAL_ERROR=1
     FILE cmake/options/linux-libcxx.cmake USES execute_process=2 message:FATAL_ERROR=1
     FILE cmake/options/pgo-names.cmake USES execute_process=3 file:REMOVE=2 file:WRITE=3 message:FATAL_ERROR=8
     FILE cmake/options/pgo-share.cmake USES execute_process=2 file:REMOVE_RECURSE=2 file:WRITE=3 message:FATAL_ERROR=8
     FILE cmake/options/posix.cmake USES message:FATAL_ERROR=3
-    FILE cmake/options/settings.cmake USES execute_process=3 message:FATAL_ERROR=4
+    FILE cmake/options/settings.cmake USES message:FATAL_ERROR=4
     FILE cmake/options/try-settings.cmake USES execute_process=1 file:REMOVE_RECURSE=1 message:FATAL_ERROR=6
     FILE cmake/programs/client.cmake USES add_custom_command=1 add_executable=1 add_library=2
     FILE cmake/programs/headless-imports.cmake USES execute_process=1 message:FATAL_ERROR=2
@@ -541,14 +539,14 @@ scfa_exception(bare-command
     FILE src/remote/net/CMakeLists.txt USES add_library FILE src/update/CMakeLists.txt USES add_library
     FILE tests/launch/again.cmake USES message:FATAL_ERROR
     FILE tests/launch/bring-tools.cmake USES execute_process file:APPEND file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR message:SEND_ERROR
-    FILE tests/launch/cache-rights.cmake USES file:REMOVE_RECURSE file:WRITE
+    FILE tests/launch/cache-rights.cmake USES execute_process file:REMOVE_RECURSE file:WRITE
     FILE tests/launch/check-presets.cmake USES configure_file execute_process file:REMOVE_RECURSE file:WRITE
-    FILE tests/launch/clean-cache.cmake USES execute_process file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
+    FILE tests/launch/clean-cache.cmake USES execute_process file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR message:SEND_ERROR
     FILE tests/launch/CMakeLists.txt USES add_executable add_test
     FILE tests/launch/compiler-cache.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/configured-checkout.cmake USES execute_process file:CONFIGURE file:WRITE message:FATAL_ERROR
     FILE tests/launch/configured.cmake USES execute_process file:APPEND file:CONFIGURE file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
-    FILE tests/launch/formatter.cmake USES execute_process file:WRITE
+    FILE tests/launch/formatter.cmake USES execute_process file:WRITE message:FATAL_ERROR
     FILE tests/launch/lost-files.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR message:SEND_ERROR
     FILE tests/launch/marks.cmake USES message:FATAL_ERROR
     FILE tests/launch/on-each-system.cmake USES execute_process file:CONFIGURE file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR

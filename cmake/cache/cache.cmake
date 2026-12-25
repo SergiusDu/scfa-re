@@ -31,6 +31,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/files/delete.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/lock.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/long-lists.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/rights.cmake")
 
 # ---- The folder ----
 
@@ -90,88 +92,6 @@ function(_scfa_cache_list out folder)
   set(${out} "${names}" PARENT_SCOPE)
 endfunction()
 
-# Sets <why> to the reason when somebody else than this user can put files into <dir>, also as another folder in its
-# place: the build runs what is in there. <dir> may not be there yet.
-function(_scfa_cache_who_writes why dir)
-  set(${why} "" PARENT_SCOPE)
-  foreach(question -u -un -g -gn)
-    execute_process(COMMAND id ${question} OUTPUT_VARIABLE id${question} OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  endforeach()
-  # Many systems give each user a group of the same name with nobody else in it, and open new folders to it. Others have
-  # one for all, as "staff" on macOS.
-  set(group -perm -0020)
-  if("${id-un}" STREQUAL "${id-gn}")
-    list(APPEND group ! -group "${id-g}")
-  endif()
-
-  set(folders "")
-  foreach(folder "${dir}" "${dir}/downloads" "${dir}/built" "${dir}/locks" "${dir}/used-by")
-    if(IS_DIRECTORY "${folder}")
-      list(APPEND folders "${folder}")
-    endif()
-  endforeach()
-  if(folders)
-    execute_process(COMMAND find -H ${folders} -prune "(" ! -user "${id-u}" -o -perm -0002 ")" OUTPUT_VARIABLE open
-      RESULT_VARIABLE failed ERROR_QUIET)
-    if(open OR failed)
-      set(${why} "it belongs to another user, or every user can write to it" PARENT_SCOPE)
-      return()
-    endif()
-    execute_process(COMMAND find -H ${folders} -prune ${group} OUTPUT_VARIABLE open RESULT_VARIABLE failed ERROR_QUIET)
-    if(open OR failed)
-      set(${why} "it can be written by each user of its group, which `chmod -R go-w ${dir}` ends" PARENT_SCOPE)
-      return()
-    endif()
-  endif()
-
-  # Whoever can write into a folder above it can put another one in its place. The system's own folders end the search.
-  set(there "${dir}") # or the first folder above it that is there: a new CMake stops at a path that leads to nothing
-  while(there AND NOT IS_DIRECTORY "${there}")
-    cmake_path(GET there PARENT_PATH there)
-  endwhile()
-  file(REAL_PATH "${there}" folder)
-  set(folders "")
-  if(NOT there STREQUAL dir)
-    list(APPEND folders "${folder}")
-  endif()
-  while(TRUE)
-    cmake_path(GET folder PARENT_PATH parent)
-    if(parent STREQUAL folder)
-      break()
-    endif()
-    set(folder "${parent}")
-    if(IS_DIRECTORY "${folder}")
-      list(APPEND folders "${folder}")
-    endif()
-  endwhile()
-  execute_process(COMMAND find -H ${folders} -prune -user 0 OUTPUT_VARIABLE system ERROR_QUIET)
-  string(REPLACE "\n" ";" system "${system}")
-  set(owner "")
-  if(NOT "${id-u}" STREQUAL "0") # in a container root's home folder can be one from outside, with the owner that it has there
-    set(owner ! -user "${id-u}" -o)
-  endif()
-  foreach(folder IN LISTS folders)
-    if(folder IN_LIST system)
-      return()
-    endif()
-    execute_process(COMMAND find -H "${folder}" -prune "(" ${owner} -perm -0002 -o ${group} ")" OUTPUT_VARIABLE open
-      RESULT_VARIABLE failed ERROR_QUIET)
-    if(open OR failed)
-      set(${why} "it is in ${folder}, which belongs to another user or is open to others (`chmod go-w` ends that)"
-        PARENT_SCOPE)
-      return()
-    endif()
-  endforeach()
-endfunction()
-
-# Takes the right to write into <path>, and into all that is in it, from everybody but this user. What a system gives to
-# new folders can hold it.
-function(_scfa_cache_close path)
-  if(NOT CMAKE_HOST_WIN32)
-    execute_process(COMMAND chmod -R go-w "${path}" OUTPUT_QUIET ERROR_QUIET)
-  endif()
-endfunction()
-
 # Sets <out> to "cache" when <dir> is such a cache, which its mark tells, to "free" when it can become one, because it
 # is not there or empty or was one when this process opened it, and to "taken" when it must stay as it is. <out>_why
 # then says why: "it ...".
@@ -209,7 +129,8 @@ function(scfa_cache_state out dir)
       endif()
     endif()
   endif()
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${dir}/CACHEDIR.TAG" OUTPUT_VARIABLE tag ERROR_QUIET)
+  scfa_ask(tag WHY "whether this folder is a cache of ours" EACH_END_BECAUSE "a folder without the mark is none"
+    COMMAND "${CMAKE_COMMAND}" -E cat "${dir}/CACHEDIR.TAG" ERROR_QUIET)
   scfa_cache_mark(ours)
   if(tag MATCHES "${ours}")
     set(state cache)
@@ -257,7 +178,7 @@ function(scfa_cache_open out)
   # the process when the file is closed to this user, or when somebody deletes it in this moment.
   execute_process(COMMAND "${CMAKE_COMMAND}" -E make_directory "${dir}" RESULT_VARIABLE failed OUTPUT_QUIET ERROR_QUIET)
   if(NOT failed AND state STREQUAL "free")
-    _scfa_cache_close("${dir}")
+    _scfa_cache_close(_ "${dir}") # its folders are looked at below, when all are there
     # The first line keeps the folder out of backups: https://bford.info/cachedir/
     scfa_write_file(failed "${dir}/CACHEDIR.TAG" "Signature: 8a477f597d28d172789f06886806bc55
 # What the checkouts of https://github.com/Draiget/scfa-re share. To empty it: scfa clean cache
@@ -275,7 +196,15 @@ function(scfa_cache_open out)
     ERROR_QUIET)
   if(NOT failed)
     if(state STREQUAL "free")
-      _scfa_cache_close("${dir}")
+      _scfa_cache_close(_ "${dir}") # another process may open it too, and delete a file in this moment
+      set(why "")
+      if(NOT CMAKE_HOST_WIN32)
+        _scfa_cache_who_writes(why "${dir}")
+      endif()
+      if(why)
+        _scfa_cache_refuse("${dir}" "cannot be closed to others: ${why}")
+        return()
+      endif()
     endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" -E touch ${files} RESULT_VARIABLE failed OUTPUT_QUIET ERROR_QUIET)
     foreach(file IN LISTS files)
@@ -407,8 +336,12 @@ function(scfa_cache_finish failed entry)
     scfa_cache_dir(dir)
     scfa_delete_made(why "${dir}" "${path}")
     if(NOT why)
-      _scfa_cache_close("${made}")
-      scfa_move(why "${made}" "${path}")
+      _scfa_cache_close(open "${made}")
+      if(open)
+        set(why "its files cannot be closed to others")
+      else()
+        scfa_move(why "${made}" "${path}")
+      endif()
     endif()
     if(why)
       scfa_cache_without("${entry}" "${why}")
@@ -436,8 +369,9 @@ endfunction()
 # Sets <out> to ON when <folder> has the files of the entry at <path> as they were stored.
 function(_scfa_cache_has_files out folder path)
   set(${out} OFF PARENT_SCOPE)
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${path}/SHA256SUMS" OUTPUT_VARIABLE sums ERROR_QUIET)
-  if(NOT sums MATCHES "^(.+\n)([0-9a-f]+)\n$") # the last line is the digest of the others
+  scfa_ask(sums WHY "what the entry was made of" EACH_END_BECAUSE "an entry without its sums is damaged, and is made again"
+    COMMAND "${CMAKE_COMMAND}" -E cat "${path}/SHA256SUMS" ERROR_QUIET)
+  if(NOT sums MATCHES "^(.+\n)([0-9a-f]+)$") # the last line is the digest of the others
     return()
   endif()
   set(sums "${CMAKE_MATCH_1}")
@@ -450,9 +384,9 @@ function(_scfa_cache_has_files out folder path)
   set(have "")
   while(names)
     scfa_take_part(part names)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E sha256sum ${part} WORKING_DIRECTORY "${folder}"
-      RESULT_VARIABLE failed OUTPUT_VARIABLE some ERROR_QUIET)
-    string(APPEND have "${some}")
+    scfa_ask(some WHY "whether the files are as they were stored" EACH_END_BECAUSE "a file that is not there has no sum"
+      COMMAND "${CMAKE_COMMAND}" -E sha256sum ${part} WORKING_DIRECTORY "${folder}" ERROR_QUIET)
+    string(APPEND have "${some}\n")
   endwhile()
   if(have STREQUAL sums)
     set(${out} ON PARENT_SCOPE)
@@ -468,7 +402,8 @@ function(scfa_cache_fetch found entry folder)
     return()
   endif()
   # Not file(COPY), which leaves out a file that is almost as old as the one it would replace.
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E copy_directory "${path}/files" "${folder}" OUTPUT_QUIET ERROR_QUIET)
+  scfa_ask(_ WHY "a copy of the entry for this checkout" EACH_END_BECAUSE "the sums of the copy are compared next"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${path}/files" "${folder}" ERROR_QUIET)
   _scfa_cache_has_files(right "${folder}" "${path}")
   if(NOT right)
     # Not every wrong copy is of a wrong entry: the disk of this checkout may be full.

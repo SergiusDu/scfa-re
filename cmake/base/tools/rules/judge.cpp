@@ -145,6 +145,7 @@ namespace rules
     Ways(tree, verdict.faults);
     Forms(tree, rows, verdict.faults);
     MarksOf(tree, rows, verdict.faults);
+    Ends(tree, verdict.faults);
     Tests(tree, rows, verdict.faults);
     Except(rows, today, verdict);
     return verdict;

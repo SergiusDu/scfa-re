@@ -118,6 +118,9 @@ elseif(CASE MATCHES "^rows on (WINDOWS|LINUX|MACOS|ANDROID)$")
   scfa_test_again(wine_again OF wine BREAKS "the wine is gone twice" ARGUMENTS --gtest_filter=Wine.Again*)
 
 # ---- An end that is no answer ----
+elseif(CASE STREQUAL "any end")
+  scfa_ask(answer WHY "whether it starts" EACH_END_BECAUSE "the next line looks at the answer" COMMAND /nowhere/program)
+  message("ends: ${answer_END}")
 elseif(CASE STREQUAL "another end")
   scfa_ask(answer WHY "whether that file is there" ENDS 0 COMMAND "${cmake}" -E compare_files /nowhere/a /nowhere/b)
 elseif(CASE STREQUAL "no program")

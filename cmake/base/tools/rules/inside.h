@@ -98,4 +98,5 @@ namespace rules
   void Forms(const Tree& tree, const Rows& rows, Faults& faults);   ///< forms.cpp
   void MarksOf(const Tree& tree, const Rows& rows, Faults& faults); ///< marks.cpp
   void Tests(const Tree& tree, const Rows& rows, Faults& faults);   ///< marks.cpp
+  void Ends(const Tree& tree, Faults& faults);                      ///< ends.cpp
 } // namespace rules

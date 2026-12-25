@@ -177,13 +177,14 @@ if(CMAKE_HOST_WIN32) # what else is in PATH stays, but for the folder that an ea
 $env:SCFA_TRIAL, 'ExpandString')")
   set(ENV{SCFA_TRIAL} "${tools};${earlier};${before}")
   execute_process(COMMAND powershell -NoProfile -NonInteractive -Command "${set_path}" COMMAND_ERROR_IS_FATAL ANY)
-  execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET)
+  execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
   registry(now Path)
   string(FIND "${now}" "${tools};" stays)
   string(FIND "${now}" "${earlier}" gone)
   expect("`path` leaves a folder with other commands in PATH" "${stays} ${now}" "^[0-9]")
   expect("and takes the folder launch of a checkout out" "${gone} ${now}" "^-1 ")
-  execute_process(COMMAND cmd /d /c "scfa path --remove" WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET)
+  execute_process(COMMAND cmd /d /c "scfa path --remove" WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET
+    COMMAND_ERROR_IS_FATAL ANY)
   set(ENV{SCFA_TRIAL} "${before}")
   execute_process(COMMAND powershell -NoProfile -NonInteractive -Command "${set_path}" COMMAND_ERROR_IS_FATAL ANY)
 endif()
@@ -191,7 +192,7 @@ endif()
 # The program that `path` made when the command was called scfa-re goes, and somebody else's of that name stays.
 foreach(head IN ITEMS "Made by `scfa-re path`" "mine")
   file(WRITE "${folder}/scfa-re" "#!/bin/sh\n# ${head}; it finds the checkout\n")
-  execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET)
+  execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
   set(there gone)
   if(EXISTS "${folder}/scfa-re")
     set(there there)
@@ -202,7 +203,7 @@ foreach(head IN ITEMS "Made by `scfa-re path`" "mine")
     expect("the program scfa-re of an earlier `path` goes" "${there}" "^gone$")
   endif()
   file(REMOVE "${folder}/scfa-re")
-  execute_process(COMMAND ${first} --remove WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET)
+  execute_process(COMMAND ${first} --remove WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
 endforeach()
 
 # Somebody's own program of that name stays, and `path` changes nothing.
@@ -214,18 +215,18 @@ expect("`path` replaces no program that it did not make" "${status} ${text} ${no
 file(REMOVE "${folder}/scfa")
 
 # The program of an earlier version looked for files that are gone now: `path` in the same checkout writes it anew.
-execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET)
+execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
 file(READ "${folder}/scfa" right)
 string(REPLACE "cmake/launch/" "gone/" old "${right}")
 file(WRITE "${folder}/scfa" "${old}")
-execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET)
+execute_process(COMMAND ${first} WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
 file(READ "${folder}/scfa" now)
 set(same no)
 if(now STREQUAL right AND NOT old STREQUAL right)
   set(same yes)
 endif()
 expect("`path` writes its program anew when an earlier version made it" "${same}" "^yes$")
-execute_process(COMMAND ${first} --remove WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET)
+execute_process(COMMAND ${first} --remove WORKING_DIRECTORY "${SOURCE}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
 
 # ---- Every command ----
 
@@ -325,7 +326,7 @@ if(NOT CMAKE_HOST_WIN32)
     execute_process(COMMAND bash -c "tools=$1
       eval \"$(sed -n '/^tool() {/,/^}/p' tools/linux/toolchain.sh)\"
       tool LINUX llvm SIGNED; tool ALL cmake RELEASE" - "${pins}" WORKING_DIRECTORY "${SOURCE}"
-      OUTPUT_VARIABLE read ERROR_VARIABLE read)
+      OUTPUT_VARIABLE read ERROR_VARIABLE read COMMAND_ERROR_IS_FATAL ANY)
     expect("toolchain.sh reads the versions and the key, with each kind of line end" "${read}"
       "^[0-9A-F]+\n[0-9]+[.][0-9.]+\n$")
   endforeach()
@@ -338,10 +339,10 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
   set(ends "${SOURCE}/cmake/launch/systems/wsl-programs.sh")
   string(RANDOM LENGTH 12 mark)
   execute_process(COMMAND sh -c "SCFA_WSL_RUN=${mark}a-1 sleep 100000 > /dev/null 2>&1 &
-    SCFA_WSL_RUN=${mark}b-1 sleep 100001 > /dev/null 2>&1 &")
+    SCFA_WSL_RUN=${mark}b-1 sleep 100001 > /dev/null 2>&1 &" COMMAND_ERROR_IS_FATAL ANY)
   execute_process(COMMAND sh "${ends}" ${mark}a- RESULT_VARIABLE status OUTPUT_VARIABLE ended ERROR_VARIABLE left)
-  execute_process(COMMAND sh "${ends}" ${mark}a- OUTPUT_VARIABLE again)
-  execute_process(COMMAND sh "${ends}" ${mark}b- OUTPUT_VARIABLE others)
+  execute_process(COMMAND sh "${ends}" ${mark}a- OUTPUT_VARIABLE again COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND sh "${ends}" ${mark}b- OUTPUT_VARIABLE others COMMAND_ERROR_IS_FATAL ANY)
   expect("what has our mark is ended, and the program of another stays" "${status}|${ended}|${left}|${again}|${others}"
     "^0[|][0-9]+ sleep\n[|][|][|][0-9]+ sleep\n$")
 endif()

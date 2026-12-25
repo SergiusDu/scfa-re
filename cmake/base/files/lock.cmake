@@ -12,6 +12,7 @@ endif()
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/delete.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/write-file.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 
 # Sets <why> to why Windows has no locks in <folder>, which is there and can be written, with the remedy; to "" when it
 # has. \\wsl.localhost has none, for one. With a TIMEOUT, CMake asks such a file system again and again, without an end
@@ -113,7 +114,8 @@ endfunction()
 # Sets <out> to the words of the other process that has the lock <file>, never to "": it may be writing them just now.
 function(_scfa_lock_words out file)
   # Not file(READ), which ends this process when the other one deletes the file or keeps it closed.
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${file}.holder" OUTPUT_VARIABLE words ERROR_QUIET)
+  scfa_ask(words WHY "who has the lock" EACH_END_BECAUSE "its holder may delete or write the file at this very moment"
+    COMMAND "${CMAKE_COMMAND}" -E cat "${file}.holder" ERROR_QUIET)
   if(words STREQUAL "")
     set(words "another process")
   endif()

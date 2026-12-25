@@ -234,7 +234,7 @@ file(REMOVE_RECURSE "${CHECKOUT}/dependencies/one")
 expect_one_run("a dependency's folder is gone")
 file(APPEND "${CHECKOUT}/build/${host}-dev/CMakeCache.txt" "SCFA_BY_HAND:STRING=1\n")
 expect_one_run("CMakeCache.txt was edited by hand")
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1) # for a file system that keeps whole seconds
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1 COMMAND_ERROR_IS_FATAL ANY) # for a file system that keeps whole seconds
 file(TOUCH "${CHECKOUT}/CMakeLists.txt")
 expect_one_run("a watched file got a newer time and kept its content")
 file(REMOVE "${CHECKOUT}/build/${host}-dev/scfa-configured.txt")
@@ -262,7 +262,7 @@ expect("does not run after commits that change no counted file" 0)
 
 # A file with LF that is written again with what it had: git warns at such a file, only the first time that it reads it.
 git(config core.autocrlf true)
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1)
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1 COMMAND_ERROR_IS_FATAL ANY)
 file(TOUCH "${CHECKOUT}/src/lines ;[1].lua")
 expect("does not run after a file was written again under core.autocrlf" 0)
 expect("  nor the second time" 0)
@@ -271,7 +271,7 @@ expect("does not run after it got other line ends" 0)
 expect("  nor the second time" 0)
 
 # It leaves CMakeCache.txt as it was: only build.ninja tells.
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1) # for a file system that keeps whole seconds
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1 COMMAND_ERROR_IS_FATAL ANY) # for a file system that keeps whole seconds
 by_hand("ended well")
 expect_one_run("a configure by hand")
 # This one leaves build.ninja too: only the number of the plan tells.

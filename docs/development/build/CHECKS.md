@@ -34,7 +34,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | all | a computer and a workflow that make other commands of one commit | run | one option added on one side |
 | all | a file that breaks its [form](#form-of-a-file): name, head, kind, constants, length | text | each |
 | all | an unset variable; an old way ([below](#old-ways)); a diagnostic made weaker outside `deps/` | CMake, text | each row |
-| all | an answer of a program that is taken and not judged | text | none read, one branch only, first of a chain fails |
+| all | an end of a program that is not asked for, or taken and not looked at | text | none named, none read, one overwritten, one in a text that runs later |
 | `settings`, `options` | a row without effect, an option without row, one overridden later | effect trials, gate | each |
 | `options` | names, options and start in another order | targets | two exchanged |
 | `engine`, `programs` | an engine source compiled twice without a named reason | targets, gate | by a program, by an interface, by a second library |

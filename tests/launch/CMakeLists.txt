@@ -36,6 +36,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp"
   # The rules of the build, as their own program compiles them.
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/ends.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/files.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/forms.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/judge.cpp"

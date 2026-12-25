@@ -553,13 +553,54 @@ namespace
       const std::size_t part = command.find(':');
       bare.emplace_back(
         Module(
-          part == std::string::npos ? command + "(x y)"
+          part == std::string::npos ? command + "(x COMMAND_ERROR_IS_FATAL)" // else another rule asks for its end
                                     : command.substr(0, part) + "(" + command.substr(part + 1) + " y)"
         ),
         "without its marks"
       );
     }
     RefusedBy("bare-command", bare);
+  }
+
+  // CMake says nothing of a program that failed when the call does not ask.
+  TEST(
+    BuildRules,
+    AProgramWhoseEndNobodyLooksAtIsRefused
+  )
+  {
+    KeepsRule("program-unjudged");
+    const std::string file = "cmake/base/run/planted.cmake"; // the one folder where the bare command may stand
+    const std::vector<std::pair<std::string, std::string>> calls{
+      {"execute_process(COMMAND a)", "names no end"},
+      {"execute_process(COMMAND a OUTPUT_VARIABLE said ERROR_QUIET)", "names no end"},
+      {"execute_process(${ARGV})", "names no end"},
+      {"execute_process(COMMAND a RESULT_VARIABLE end)", "`end`, and nothing looks at it"},
+      {"execute_process(COMMAND a RESULTS_VARIABLE ends) set(ends 0)", "`ends`, and nothing looks at it"},
+      {"execute_process(COMMAND a RESULT_VARIABLE end) execute_process(COMMAND b RESULT_VARIABLE end)",
+       "`end`, and nothing looks at it"},
+      {"execute_process(COMMAND a RESULT_VARIABLE end) if(ending)\nendif()", "`end`, and nothing looks at it"},
+      {"cmake_language(EVAL CODE \"execute_process(COMMAND a OUTPUT_VARIABLE b)\")", "names no end"},
+      {"cmake_language(EVAL CODE \"execute_process(COMMAND a RESULT_VARIABLE b) execute_process(COMMAND a)\")",
+       "names no end"}
+    };
+    for (const auto& [call, words] : calls) {
+      SCOPED_TRACE(call);
+      RefusedBy("program-unjudged", file, 0, words, [&file, body = call](Tree& tree) {
+        Put(tree, file, Module(body));
+      });
+    }
+    for (const std::string call :
+         {"execute_process(COMMAND a COMMAND_ERROR_IS_FATAL ANY)",
+          "execute_process(COMMAND a RESULT_VARIABLE end) if(NOT end EQUAL 0)\nendif()",
+          "while(end)\nexecute_process(COMMAND a RESULT_VARIABLE end)\nendwhile()",
+          "execute_process(COMMAND a RESULTS_VARIABLE ends) set(said \"${ends}\" PARENT_SCOPE)",
+          "execute_process(COMMAND a RESULT_VARIABLE ${out})",
+          "cmake_language(EVAL CODE \"execute_process(COMMAND a RESULT_VARIABLE b)\")"}) {
+      SCOPED_TRACE(call);
+      Passes([&](Tree& tree) {
+        Put(tree, file, Module(call));
+      });
+    }
   }
 
   TEST(
@@ -739,6 +780,8 @@ namespace
   )
   {
     KeepsRule("program-end", Said("right"));
+    KeepsRule("program-end", Said("any end"));
+    EXPECT_TRUE(Said("any end").contains("ends: ")); // the words for it are the system's
     for (const char* const name :
          {"another end",
           "no program",
@@ -783,7 +826,7 @@ namespace
     // One fault less than the row allows: it has to get shorter.
     const std::string file = "cmake/planted/x.cmake";
     RefusedBy("exception-needless", kExceptions, 0, "needs execute_process=1 and has 2", [&](Tree& tree) {
-      Put(tree, kModule, Module("execute_process(COMMAND x)"));
+      Put(tree, kModule, Module("execute_process(COMMAND x COMMAND_ERROR_IS_FATAL ANY)"));
       Add(
         tree,
         kExceptions,
@@ -792,7 +835,13 @@ namespace
     });
     // One more than it allows is a fault of the rule itself.
     RefusedBy("bare-command", kModule, 6, "its row allows execute_process=1 of 2", [&](Tree& tree) {
-      Put(tree, kModule, Module("execute_process(COMMAND x)\nexecute_process(COMMAND y)"));
+      Put(
+        tree,
+        kModule,
+        Module(
+          "execute_process(COMMAND x COMMAND_ERROR_IS_FATAL ANY)\nexecute_process(COMMAND y COMMAND_ERROR_IS_FATAL ANY)"
+        )
+      );
       Add(
         tree,
         kExceptions,
@@ -807,7 +856,7 @@ namespace
   )
   {
     Tree tree = Real();
-    Put(tree, kModule, Module("execute_process(COMMAND x)"));
+    Put(tree, kModule, Module("execute_process(COMMAND x COMMAND_ERROR_IS_FATAL ANY)"));
     Add(
       tree,
       kExceptions,

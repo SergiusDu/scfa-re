@@ -9,6 +9,7 @@ include_guard(GLOBAL)
 # to run this file and what it includes: https://github.com/Draiget/scfa-re/issues/1090
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#one-source
 include("${CMAKE_CURRENT_LIST_DIR}/../text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 
 # Sets <once> to the words that a row of tools.cmake can have one time, and <several> to those that it can repeat. The only
 # list of them: the reader refuses each other word, and gives every row a value for each of these.
@@ -212,8 +213,8 @@ endfunction()
 function(scfa_python_lacks out python install)
   get_property(known GLOBAL PROPERTY "SCFA_VERSION_OF_${python}" SET)
   if(NOT known) # a command can ask for each script that it starts
-    execute_process(COMMAND "${python}" -c "import platform; print(platform.python_version())"
-      OUTPUT_VARIABLE found ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+    scfa_ask(found WHY "which version this Python has" EACH_END_BECAUSE "without a version it is refused as one that is too old"
+      COMMAND "${python}" -c "import platform; print(platform.python_version())" ERROR_QUIET)
     set_property(GLOBAL PROPERTY "SCFA_VERSION_OF_${python}" "${found}")
   endif()
   get_property(found GLOBAL PROPERTY "SCFA_VERSION_OF_${python}")
@@ -269,8 +270,8 @@ endfunction()
 
 # Sets <out> to what is wrong with the Ninja <program>, or to "". <install> is as for scfa_too_old.
 function(scfa_ninja_too_old out program install)
-  execute_process(COMMAND "${program}" --version OUTPUT_VARIABLE version ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE
-    RESULT_VARIABLE _)
+  scfa_ask(version WHY "which version this Ninja has" EACH_END_BECAUSE "without a version it is refused as one that is too old"
+    COMMAND "${program}" --version ERROR_QUIET)
   scfa_too_old(wrong ALL ninja "${version}" "Ninja" "${install}")
   set(${out} "${wrong}" PARENT_SCOPE)
 endfunction()

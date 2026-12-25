@@ -159,9 +159,9 @@ compile("the long path once more" first hit)
 function(judge out)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DCASE=cache of a build" "-DCCACHE=${ccache}"
     "-DRECORD=${WORK}/first/build/one/record" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/marks.cmake"
-    OUTPUT_VARIABLE text ERROR_VARIABLE text)
+    OUTPUT_VARIABLE text ERROR_VARIABLE text RESULT_VARIABLE status)
   string(REGEX REPLACE "[ \n]+" " " text "${text}")
-  set(${out} "${text}" PARENT_SCOPE)
+  set(${out} "${text} status ${status}" PARENT_SCOPE)
 endfunction()
 load_cache("${WORK}/first/build/one" READ_WITH_PREFIX ITS_ SCFA_CCACHE)
 set(ccache "${ITS_SCFA_CCACHE}")

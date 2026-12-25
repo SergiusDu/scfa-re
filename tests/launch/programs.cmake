@@ -24,7 +24,7 @@ endfunction()
 # CMake keeps its own command as _execute_process.
 function(execute_process)
   cmake_parse_arguments(PARSE_ARGV 0 run "ERROR_QUIET;OUTPUT_QUIET;OUTPUT_STRIP_TRAILING_WHITESPACE;ERROR_STRIP_TRAILING_WHITESPACE"
-    "WORKING_DIRECTORY;RESULT_VARIABLE;OUTPUT_VARIABLE;ERROR_VARIABLE;ENCODING" "COMMAND")
+    "WORKING_DIRECTORY;RESULT_VARIABLE;RESULTS_VARIABLE;OUTPUT_VARIABLE;ERROR_VARIABLE;ENCODING" "COMMAND")
   list(JOIN run_COMMAND "   " line) # with two quotes for each word
   string(LENGTH "${line}" length)
   set(status "The filename or extension is too long")
@@ -35,6 +35,9 @@ function(execute_process)
   endif()
   if(run_RESULT_VARIABLE)
     set(${run_RESULT_VARIABLE} "${status}" PARENT_SCOPE)
+  endif()
+  if(run_RESULTS_VARIABLE)
+    set(${run_RESULTS_VARIABLE} "${status}" PARENT_SCOPE)
   endif()
   if(run_ERROR_VARIABLE)
     get_property(problem GLOBAL PROPERTY problem) # what the program says as an error

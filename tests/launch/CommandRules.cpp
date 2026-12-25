@@ -822,7 +822,7 @@ namespace
     {"cmake/launch/systems/macos.cmake",
      "scfa_system_health",
      "if",
-     {"mode", "MATCHES", "disabled"},
+     {"${mode}${mode_too}", "MATCHES", "disabled"},
      "a program that did not start says nothing, and `health` would call that a developer mode that is off"},
     {"cmake/launch/systems/macos.cmake",
      "",

@@ -25,6 +25,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../files/glob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../tools/versions.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 
 if(NOT DEFINED SCFA_TARGET_ARCH)
   message(FATAL_ERROR "Include clang-cl-x64.cmake or clang-cl-x86.cmake, not clang-cl-common.cmake.")
@@ -47,7 +48,8 @@ set(SCFA_LLVM_ROOT "${SCFA_LLVM_ROOT}" CACHE PATH "LLVM install root (clang-cl, 
 if(NOT EXISTS "${SCFA_LLVM_ROOT}/bin/clang-cl.exe")
   message(FATAL_ERROR "clang-cl.exe not found under SCFA_LLVM_ROOT=${SCFA_LLVM_ROOT}")
 endif()
-execute_process(COMMAND "${SCFA_LLVM_ROOT}/bin/clang-cl.exe" --version OUTPUT_VARIABLE _scfa_clang_banner)
+scfa_ask(_scfa_clang_banner WHY "which version the compiler has" ENDS 0
+  COMMAND "${SCFA_LLVM_ROOT}/bin/clang-cl.exe" --version)
 scfa_clang_version(_scfa_clang_version "${_scfa_clang_banner}")
 scfa_tool_of(_scfa_release WINDOWS llvm RELEASE)
 scfa_at_least(WINDOWS llvm "${_scfa_clang_version}" "LLVM" "winget install --exact --id LLVM.LLVM --version ${_scfa_release}")
@@ -60,10 +62,9 @@ if(NOT SCFA_MSVC_TOOLS_DIR)
     scfa_environment(_scfa_programs "ProgramFiles(x86)")
     set(_scfa_vswhere "${_scfa_programs}/Microsoft Visual Studio/Installer/vswhere.exe")
     if(EXISTS "${_scfa_vswhere}")
-      execute_process(
+      scfa_ask(_scfa_vs_root WHY "where the newest Visual Studio with the tools for C++ is" ENDS 0
         COMMAND "${_scfa_vswhere}" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64
-                -property installationPath
-        OUTPUT_VARIABLE _scfa_vs_root OUTPUT_STRIP_TRAILING_WHITESPACE)
+                -property installationPath)
     endif()
     if(_scfa_vs_root)
       file(TO_CMAKE_PATH "${_scfa_vs_root}" _scfa_vs_root)

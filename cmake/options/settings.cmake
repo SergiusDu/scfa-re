@@ -15,6 +15,7 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 
 # Who gets an option: everything that is compiled or linked, third-party code too; the engine and its libraries (engine);
 # the engine's own sources (own); every source of this repository, also of the libraries and tools without the engine
@@ -454,11 +455,13 @@ function(scfa_processor_here out system architecture)
   if(facts STREQUAL "" AND system STREQUAL "LINUX" AND EXISTS /proc/cpuinfo)
     file(STRINGS /proc/cpuinfo facts REGEX "^flags" LIMIT_COUNT 1)
   elseif(facts STREQUAL "" AND system STREQUAL "MACOS")
-    execute_process(COMMAND /usr/sbin/sysctl -n machdep.cpu.brand_string OUTPUT_VARIABLE facts ERROR_QUIET)
+    scfa_ask(facts WHY "which processor this is" EACH_END_BECAUSE "without an answer the floor is taken, which every computer has"
+      COMMAND /usr/sbin/sysctl -n machdep.cpu.brand_string ERROR_QUIET)
   elseif(facts STREQUAL "" AND system STREQUAL "WINDOWS")
-    execute_process(COMMAND powershell -NoProfile -NonInteractive -Command
+    scfa_ask(facts WHY "what this processor can do" EACH_END_BECAUSE "without an answer the floor is taken, which every computer has"
+      COMMAND powershell -NoProfile -NonInteractive -Command
       "$k = Add-Type -PassThru -Name K -Namespace S -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern bool IsProcessorFeaturePresent(uint f);'; (0..63 | Where-Object { $k::IsProcessorFeaturePresent($_) }) -join ' '"
-      OUTPUT_VARIABLE facts ERROR_QUIET)
+      ERROR_QUIET)
   endif()
   string(REGEX REPLACE "[^A-Za-z0-9_.]+" ";" facts "${facts}")
   scfa_processors(rows "${system}" "${architecture}")
@@ -840,5 +843,5 @@ if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
       endforeach()
     endforeach()
   endforeach()
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E echo "${_text}")
+  scfa_run(WHY "the table that somebody asked for" COMMAND "${CMAKE_COMMAND}" -E echo "${_text}")
 endif()

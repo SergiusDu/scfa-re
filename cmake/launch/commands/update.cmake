@@ -283,7 +283,7 @@ endfunction()
 # Sets <out> to found, none or the error, for one version of a mod. It asks for one byte, and once a second at most.
 function(scfa_ask_for_mod name version out)
   scfa_mod_address("${name}" ${version} address)
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1)
+  scfa_run(WHY "the server is asked once a second at most" COMMAND "${CMAKE_COMMAND}" -E sleep 1)
   scfa_silence(SCFA_SILENCE)
   file(DOWNLOAD "${address}" RANGE_START 0 RANGE_END 0 INACTIVITY_TIMEOUT ${SCFA_SILENCE} TLS_VERIFY ON
     STATUS status LOG log)

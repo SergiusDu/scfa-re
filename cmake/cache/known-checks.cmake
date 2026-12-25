@@ -27,6 +27,7 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cache.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 
 # Sets <out> to what tells one compiler of <language> from another, "" when it reads a configuration file.
 function(_scfa_checks_compiler out language)
@@ -36,7 +37,8 @@ function(_scfa_checks_compiler out language)
   endif()
   separate_arguments(options NATIVE_COMMAND "${CMAKE_${language}_COMPILER_ARG1}")
   # /usr/bin/clang only starts that of the Xcode that is chosen, so the content is not enough.
-  execute_process(COMMAND "${CMAKE_${language}_COMPILER}" ${options} --version OUTPUT_VARIABLE version ERROR_QUIET)
+  scfa_ask(version WHY "which compiler the checks were made with" ENDS 0
+    COMMAND "${CMAKE_${language}_COMPILER}" ${options} --version)
   if(NOT version MATCHES "Configuration file:")
     file(SHA256 "${CMAKE_${language}_COMPILER}" sum)
     set(${out} "${sum} ${version}" PARENT_SCOPE)
@@ -83,8 +85,8 @@ function(_scfa_checks_entry out folder)
       string(APPEND text "${sum} ${name}\n")
     endif()
   endforeach()
-  execute_process(COMMAND /usr/bin/ld -v OUTPUT_VARIABLE linker ERROR_VARIABLE linker)
-  string(APPEND text "${linker}")
+  scfa_ask(linker WHY "which linker the checks were made with" ENDS 0 COMMAND /usr/bin/ld -v ERROR_VARIABLE linker_too)
+  string(APPEND text "${linker}${linker_too}")
 
   # The flags and settings that CMake hands to a check, and the dependency's options.
   get_cmake_property(names VARIABLES)

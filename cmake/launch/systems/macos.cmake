@@ -2,11 +2,13 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/run.cmake")
 
 # Without this, the commands would end with the name of a preset that is not there.
 set(SCFA_SYSTEM_TITLE "macOS") # in the guides
 if(NOT SCFA_HOST STREQUAL "macos-arm64")
-  execute_process(COMMAND /usr/sbin/sysctl -n hw.optional.arm64 OUTPUT_VARIABLE silicon ERROR_QUIET)
+  scfa_ask(silicon WHY "whether the processor is Apple's" EACH_END_BECAUSE "an old Mac and another system do not know it"
+    COMMAND /usr/sbin/sysctl -n hw.optional.arm64 ERROR_QUIET)
   if(silicon EQUAL 1)
     message("CMake runs here as a program for Intel processors, which Rosetta translates, and the build needs one for \
 Apple silicon. Either this terminal runs under Rosetta: then use another one, or turn off \"Open using Rosetta\" in the \
@@ -80,7 +82,8 @@ function(scfa_system_llvm out)
   scfa_environment(env_llvm_root LLVM_ROOT)
   if(EXISTS "${env_llvm_root}/bin/clang++")
     scfa_environment(env_llvm_root LLVM_ROOT)
-    execute_process(COMMAND "${env_llvm_root}/bin/clang++" --version OUTPUT_VARIABLE banner ERROR_QUIET)
+    scfa_ask(banner WHY "which version the LLVM has that somebody named" EACH_END_BECAUSE "without a version it is refused as one that is too old"
+      COMMAND "${env_llvm_root}/bin/clang++" --version ERROR_QUIET)
     scfa_clang_version(version "${banner}")
   endif()
   set(${out} "${version}" PARENT_SCOPE)
@@ -109,8 +112,8 @@ function(scfa_program_in folder out)
   file(REAL_PATH "${folder}" folder)
   # For each of the user's processes lines with "p" and its number, "c" and its name, then "f" and "n" for each file:
   # "cwd" for its current folder, "txt" for a program or a library. In the C locale a letter outside ASCII is a number.
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E env LC_ALL=en_US.UTF-8 /usr/sbin/lsof -w +c 0 -F pcfn -d cwd,txt
-    OUTPUT_VARIABLE processes ERROR_QUIET)
+  scfa_ask(processes WHY "which programs work in the folder" EACH_END_BECAUSE "without an answer the folder counts as in use"
+    COMMAND "${CMAKE_COMMAND}" -E env LC_ALL=en_US.UTF-8 /usr/sbin/lsof -w +c 0 -F pcfn -d cwd,txt ERROR_QUIET)
   if(NOT processes)
     set(${out} "a program that lsof does not name" PARENT_SCOPE)
     return()
@@ -137,8 +140,9 @@ endfunction()
 # What `health` reports only here.
 function(scfa_system_health)
   # Without developer mode macOS asks for an administrator's password before lldb may start a program.
-  execute_process(COMMAND /usr/sbin/DevToolsSecurity -status OUTPUT_VARIABLE mode ERROR_VARIABLE mode)
-  if(mode MATCHES "disabled") # it says nothing when it did not start
+  scfa_ask(mode WHY "whether a debugger may start a program" EACH_END_BECAUSE "a Mac without Xcode cannot say it, and builds nothing"
+    COMMAND /usr/sbin/DevToolsSecurity -status ERROR_VARIABLE mode_too)
+  if("${mode}${mode_too}" MATCHES "disabled")
     scfa_report(warning "developer mode is off: `debug` waits until an administrator allows it in macOS's dialog"
       "To allow it once for all: sudo DevToolsSecurity -enable")
   endif()

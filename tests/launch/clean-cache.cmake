@@ -70,7 +70,10 @@ fill()
 function(size_of out)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_CACHE_DIR=${WORK}/cache" -P "${ROOT}/cmake/launch/scfa.cmake" --
       clean cache ${ARGN} WORKING_DIRECTORY "${ROOT}" OUTPUT_VARIABLE text ERROR_VARIABLE text
-    INPUT_FILE "${WORK}/made-by-clean-cache.cmake")
+    INPUT_FILE "${WORK}/made-by-clean-cache.cmake" RESULT_VARIABLE status)
+  if(NOT status MATCHES "^[02]$") # 2: it only asks for the size
+    message(SEND_ERROR "clean cache ended with ${status}: ${text}")
+  endif()
   set(size "none shown")
   if(text MATCHES "--delete ([0-9.]+[KMGT]?B)")
     set(size "${CMAKE_MATCH_1}")

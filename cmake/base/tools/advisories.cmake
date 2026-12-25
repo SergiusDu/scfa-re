@@ -19,6 +19,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC
 include("${CMAKE_CURRENT_LIST_DIR}/../text/value-of.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/versions.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../git-variables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 
 # Sets <out> to what api.osv.dev/<path> answers, to a question in JSON when there is one, or to "" without an answer.
 function(_scfa_ask_osv out path question)
@@ -87,8 +88,9 @@ function(_scfa_osv_questions out silent place)
     set(tag "${CMAKE_MATCH_2}")
   elseif(commit)
     # A copy with commits of its own on top: OSV does not know these, and its silence would read as "none".
-    execute_process(COMMAND git config --file "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../../.gitmodules"
-      "submodule.${${place}_SUBMODULE}.url" OUTPUT_VARIABLE url OUTPUT_STRIP_TRAILING_WHITESPACE)
+    scfa_ask(url WHY "from where the copy ${place} comes" ENDS 0
+      COMMAND git config --file "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../../.gitmodules"
+      "submodule.${${place}_SUBMODULE}.url")
     string(REGEX MATCH "[^:/]+/[^:/@]+" source "${newest}")
     if(source AND NOT url MATCHES "github.com/${source}([.]git)?$" AND NOT "${newest}" MATCHES "^files:")
       set(${silent} "${url} is not ${source}: the row needs TAG" PARENT_SCOPE)

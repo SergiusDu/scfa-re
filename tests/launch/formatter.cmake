@@ -12,7 +12,10 @@ if(NOT FILE)
 endif()
 execute_process(
   COMMAND git -c core.autocrlf=false diff --no-index --text --no-color --unified=0 -- "${WORK}/nothing" "${FILE}"
-  OUTPUT_FILE "${WORK}/input")
+  OUTPUT_FILE "${WORK}/input" RESULT_VARIABLE differs)
+if(NOT differs EQUAL 1) # as any file does from an empty one
+  message(FATAL_ERROR "git did not read ${FILE}: ${differs}")
+endif()
 file(READ "${WORK}/input" text)
 string(FIND "${text}" "@@\n" start)
 math(EXPR start "${start} + 2")
@@ -68,4 +71,4 @@ endif()
 scfa_unpack(text "${text}")
 string(REPLACE "\n" "${end}" text "${text}")
 file(WRITE "${WORK}/formatted" "${text}")
-execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${WORK}/formatted")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${WORK}/formatted" COMMAND_ERROR_IS_FATAL ANY)

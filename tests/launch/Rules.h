@@ -191,9 +191,13 @@ namespace rules
       all.push_back(std::move(command));
       if (program) {
         bare.name = "execute_process";
-        bare.words.erase(bare.words.begin(), std::ranges::find(bare.words, "COMMAND", &Word::text));
-        bare.words.push_back({"COMMAND_ERROR_IS_FATAL", bare.begin, bare.begin});
-        bare.words.push_back({"ANY", bare.begin, bare.begin});
+        // Where no end is a fault, <out>_END has it.
+        const auto starts = std::ranges::find(bare.words, "COMMAND", &Word::text);
+        const bool goesOn = std::ranges::find(bare.words.begin(), starts, "EACH_END_BECAUSE", &Word::text) != starts;
+        const std::string end = bare.At(0) + "_END";
+        bare.words.erase(bare.words.begin(), starts);
+        bare.words.push_back({goesOn ? "RESULT_VARIABLE" : "COMMAND_ERROR_IS_FATAL", bare.begin, bare.begin});
+        bare.words.push_back({goesOn ? end : "ANY", bare.begin, bare.begin});
       } else if (writes) {
         bare.name = "file";
         bare.words.insert(bare.words.begin(), {"WRITE", bare.begin, bare.begin});
@@ -637,6 +641,10 @@ namespace rules
           });
           const std::string core = Core(pattern);
           std::string& text = texts[need.file];
+          if (word->begin == word->end) { // ReadCommands has added it, so it cannot be taken out of the file
+            ADD_FAILURE() << "name a word that stands in the file, or the call of scfa_ask itself";
+            break;
+          }
           const std::size_t at = text.find(core, word->begin);
           if (at == std::string::npos) {
             text.erase(word->begin, word->end - word->begin); // a script's word with quotes in it

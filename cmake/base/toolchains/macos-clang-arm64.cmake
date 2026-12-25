@@ -24,6 +24,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET ${_scfa_oldest_macos} CACHE STRING "Oldest macOS
 
 # A Mac can have several: one that is new enough is taken, also when an older one is active.
 include("${CMAKE_CURRENT_LIST_DIR}/../xcode.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 scfa_tool_of(_scfa_oldest MACOS sdk RELEASE)
 set(_scfa_released "")
 if(SCFA_TOOLS_OF_RELEASE OR SCFA_EXPECT_VERSION) # as scfa_at_least asks below
@@ -38,8 +39,8 @@ scfa_use_xcode("${_scfa_oldest}" ${_scfa_released})
 # FORCE: a build folder from before this line has the name in its cache, and nothing behind it.
 if(NOT CMAKE_OSX_SYSROOT)
   # SDKROOT is left out of the query: one left in the environment by another tool can name another Xcode's SDK.
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E env --unset=SDKROOT xcrun --show-sdk-path
-    OUTPUT_VARIABLE _scfa_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(_scfa_sdk WHY "where the SDK of the active Xcode is" EACH_END_BECAUSE "the next line stops without a folder"
+    COMMAND "${CMAKE_COMMAND}" -E env --unset=SDKROOT xcrun --show-sdk-path)
   if(NOT IS_DIRECTORY "${_scfa_sdk}")
     message(FATAL_ERROR "xcrun names no macOS SDK: reinstall Xcode or the Command Line Tools (xcode-select --install), "
                         "or name one with -DCMAKE_OSX_SYSROOT=<path>")
@@ -71,8 +72,8 @@ if(NOT SCFA_MACOS_LLVM_ROOT)
 endif()
 set(_scfa_clang_banner "")
 if(SCFA_MACOS_LLVM_ROOT)
-  execute_process(COMMAND "${SCFA_MACOS_LLVM_ROOT}/bin/clang++" --version OUTPUT_VARIABLE _scfa_clang_banner
-    ERROR_QUIET RESULT_VARIABLE _scfa_none)
+  scfa_ask(_scfa_clang_banner WHY "which version the compiler has" EACH_END_BECAUSE "without a version it is refused as one that is too old"
+    COMMAND "${SCFA_MACOS_LLVM_ROOT}/bin/clang++" --version ERROR_QUIET)
 endif()
 scfa_clang_version(_scfa_clang_version "${_scfa_clang_banner}")
 scfa_at_least(MACOS llvm "${_scfa_clang_version}" "LLVM" "scfa upgrade")

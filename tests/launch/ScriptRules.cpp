@@ -1006,7 +1006,7 @@ namespace
     R"(|cmake/cache/bring-tools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
     R"(|cmake/launch/check-presets\.cmake  programs)"                   // one for each processor, with four words
     R"(|cmake/launch/scfa\.cmake  typed)"                               // what somebody typed
-    R"(|cmake/cache/cache\.cmake _scfa_cache_who_writes folders)"       // five of the cache, or those above it
+    R"(|cmake/cache/rights\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
     R"(|cmake/deps/dependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/cache/find-ccache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names

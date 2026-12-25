@@ -41,6 +41,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/git-variables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/library-folder.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/tools/versions.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _scfa_root)
 cmake_path(GET _scfa_root PARENT_PATH _scfa_root)
@@ -393,11 +394,12 @@ function(_scfa_unpack scratch file sha256 only contents)
     # In a process of its own, as the first complaint of the unpacker ends the script that asked for it.
     file(MAKE_DIRECTORY "${scratch}")
     list(REMOVE_AT only 0)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E tar xf "${_own}" --touch -- ${only} WORKING_DIRECTORY "${scratch}"
-      OUTPUT_VARIABLE _said ERROR_VARIABLE _said)
+    scfa_ask(_said WHY "the files of the archive" EACH_END_BECAUSE "what was unpacked is compared with its digest next"
+      COMMAND "${CMAKE_COMMAND}" -E tar xf "${_own}" --touch -- ${only} WORKING_DIRECTORY "${scratch}"
+      ERROR_VARIABLE _complaint)
     _scfa_folder_sha256(_out "${scratch}")
     if(NOT _out STREQUAL contents)
-      message(FATAL_ERROR "Dependencies: CMake ${CMAKE_VERSION} does not unpack ${file} rightly. ${_said}")
+      message(FATAL_ERROR "Dependencies: CMake ${CMAKE_VERSION} does not unpack ${file} rightly. ${_said}${_complaint}")
     endif()
   else()
     file(ARCHIVE_EXTRACT INPUT "${_own}" DESTINATION "${scratch}" TOUCH ${only})
@@ -768,7 +770,8 @@ function(_scfa_update_dependencies)
   # nobody looks before the lock. It ends with this process, also when an error ends that. Without a lock, where
   # this user cannot write, a look is all that may follow.
   if(NOT EXISTS "${_scfa_downloads}")
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E make_directory "${_scfa_downloads}" ERROR_QUIET)
+    scfa_ask(_ WHY "a folder for the downloads" EACH_END_BECAUSE "without it the lock in it fails, which is judged next"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${_scfa_downloads}" ERROR_QUIET)
   endif()
   execute_process(COMMAND "${CMAKE_COMMAND}" -E touch "${_scfa_lock}" RESULT_VARIABLE closed ERROR_QUIET)
   if(NOT closed)

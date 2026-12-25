@@ -6,6 +6,7 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 include("${SCFA_ROOT}/cmake/cache/cache.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 # ---- Sizes ----
 
@@ -84,7 +85,8 @@ endfunction()
 # Sets <out> to the KiB that are free on the disk of <path>.
 function(scfa_free_space out path)
   scfa_program(df df)
-  execute_process(COMMAND "${df}" -kP "${path}" OUTPUT_VARIABLE lines ERROR_QUIET)
+  scfa_ask(lines WHY "how much is free on this disk" EACH_END_BECAUSE "it is only shown, and 0 says that it is not known"
+    COMMAND "${df}" -kP "${path}" ERROR_QUIET)
   set(free 0)
   if(lines MATCHES "\n.* ([0-9]+) +[0-9]+% ")
     set(free ${CMAKE_MATCH_1})
@@ -420,11 +422,11 @@ function(_scfa_changes_of_unfinished status changes half_made)
       set(whole "${env_git_index_file}-file")
       scfa_made("${whole}")
       execute_process(COMMAND git cat-file --filters "HEAD:${file}" WORKING_DIRECTORY "${SCFA_WITH_FOLDER}"
-        OUTPUT_FILE "${whole}" ERROR_QUIET)
+        OUTPUT_FILE "${whole}" RESULT_VARIABLE unknown ERROR_QUIET) # git does not have each file in HEAD
       file(READ "${SCFA_WITH_FOLDER}/${file}" now HEX)
       file(READ "${whole}" whole_bytes HEX)
       string(FIND "${whole_bytes}" "${now}" at)
-      if(at EQUAL 0 OR now STREQUAL "")
+      if((unknown EQUAL 0 AND at EQUAL 0) OR now STREQUAL "")
         set(is_theirs OFF)
       endif()
       cmake_path(GET whole PARENT_PATH folder)
@@ -700,7 +702,8 @@ endfunction()
 
 # Sets <out> to a text that tells the folder of the locks in the cache <dir> from every other one in its place.
 function(scfa_look_at_locks out dir)
-  execute_process(COMMAND ${SCFA_FILE_STATUS} "${dir}/locks" OUTPUT_VARIABLE status ERROR_QUIET)
+  scfa_ask(status WHY "which folder of locks is in this place" EACH_END_BECAUSE "a cache without locks has none to name"
+    COMMAND ${SCFA_FILE_STATUS} "${dir}/locks" ERROR_QUIET)
   string(REGEX MATCH "^[^ ]+" number "${status}")
   set(${out} "locks ${number}" PARENT_SCOPE)
 endfunction()

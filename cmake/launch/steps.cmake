@@ -13,6 +13,7 @@ include("${SCFA_ROOT}/cmake/launch/failures.cmake")
 include("${SCFA_ROOT}/cmake/launch/parts.cmake")
 include("${SCFA_ROOT}/cmake/launch/profiles.cmake")
 include("${SCFA_ROOT}/cmake/launch/configured.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 # ---- Arguments ----
 
@@ -869,8 +870,8 @@ endfunction()
 # is not built.
 function(scfa_tests folder names programs)
   cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
-  execute_process(COMMAND "${bin}/ctest" --test-dir "${SCFA_ROOT}/${folder}" --show-only=json-v1
-    OUTPUT_VARIABLE json ERROR_QUIET)
+  scfa_ask(json WHY "which tests this build has" ENDS 0
+    COMMAND "${bin}/ctest" --test-dir "${SCFA_ROOT}/${folder}" --show-only=json-v1)
   string(JSON tests ERROR_VARIABLE missing GET "${json}" tests)
   string(JSON count ERROR_VARIABLE missing LENGTH "${tests}")
   set(_names "")

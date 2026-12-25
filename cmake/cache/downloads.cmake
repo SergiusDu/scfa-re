@@ -15,6 +15,7 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/cache.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/git-variables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/network.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 
 # Notes that this checkout needs the file <name> with this SHA-256 as its <what>. At every configure, also when the file
 # is there, so that `clean unused` knows it.
@@ -26,7 +27,8 @@ endfunction()
 # that cannot, as after a build of the user root.
 function(scfa_has_sha256 out file sha256)
   set(${out} OFF PARENT_SCOPE)
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E sha256sum "${file}" OUTPUT_VARIABLE have ERROR_QUIET)
+  scfa_ask(have WHY "whether the file is the right one" EACH_END_BECAUSE "a file that is not there is not the right one"
+    COMMAND "${CMAKE_COMMAND}" -E sha256sum "${file}" ERROR_QUIET)
   if(have MATCHES "^${sha256} ")
     set(${out} ON PARENT_SCOPE)
   endif()
@@ -98,7 +100,7 @@ function(_scfa_get_file failure own entry sha256)
   foreach(wait IN ITEMS 0 LISTS waits)
     if(wait)
       message(NOTICE "-- Downloading again in ${wait} s:${failures}")
-      execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep ${wait})
+      scfa_run(WHY "the server refused for the moment" COMMAND "${CMAKE_COMMAND}" -E sleep ${wait})
     endif()
     set(again "")
     foreach(url IN LISTS urls)
@@ -192,7 +194,7 @@ function(scfa_download_commit out url commit)
         foreach(wait IN ITEMS 0 LISTS waits)
           if(wait)
             message(STATUS "Fetching again in ${wait} s: ${error}")
-            execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep ${wait})
+            scfa_run(WHY "the server refused for the moment" COMMAND "${CMAKE_COMMAND}" -E sleep ${wait})
           endif()
           execute_process(COMMAND "${SCFA_GIT}" ${SCFA_GIT_SILENCE} -c maintenance.auto=false --git-dir "${made}" fetch
                                   --quiet --depth 1 "${url}" "${commit}:refs/heads/pin"

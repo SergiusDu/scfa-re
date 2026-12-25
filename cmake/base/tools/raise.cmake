@@ -19,6 +19,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC
 include("${CMAKE_CURRENT_LIST_DIR}/../text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/versions.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../git-variables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 
 # Sets <out> to <text> with <old> replaced by <new> in the row <name>, such as "LIBRARY zstd".
 function(_scfa_row_change out text name old new)
@@ -262,7 +263,7 @@ if(NOT after STREQUAL before)
 endif()
 while(copies)
   list(POP_FRONT copies old new)
-  execute_process(COMMAND git -C "${root}" grep -lF -e "${old}" -- tools OUTPUT_VARIABLE files)
+  scfa_ask(files WHY "which files copy the old image" ENDS 0 1 COMMAND git -C "${root}" grep -lF -e "${old}" -- tools)
   string(REGEX MATCHALL "[^\n]+" files "${files}")
   foreach(copy IN LISTS files)
     file(READ "${root}/${copy}" text)

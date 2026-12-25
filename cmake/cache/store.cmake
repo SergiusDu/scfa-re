@@ -8,6 +8,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGN
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/delete.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 foreach(name IN LISTS NAMES)
   set(parent "${MADE}/files/${name}")
   cmake_path(GET parent PARENT_PATH parent)
@@ -31,7 +32,7 @@ if(NOT have STREQUAL sums) # file(WRITE) does not say so
 endif()
 
 if(NOT CMAKE_HOST_WIN32) # what a system gives to new folders can let a group write
-  execute_process(COMMAND chmod -R go-w "${MADE}" OUTPUT_QUIET ERROR_QUIET)
+  scfa_run(WHY "no other user can write into the cache" COMMAND chmod -R go-w "${MADE}")
 endif()
 cmake_path(GET ENTRY PARENT_PATH dir)
 cmake_path(GET dir PARENT_PATH dir) # of the cache

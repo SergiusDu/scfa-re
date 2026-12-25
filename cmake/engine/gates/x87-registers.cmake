@@ -12,6 +12,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/run.cmake")
 
 if(NOT CMAKE_SCRIPT_MODE_FILE)
   function(scfa_check_x87_registers program)
@@ -58,8 +59,8 @@ foreach(find IN LISTS finds)
   scfa_matched(matched_2 2 matched_4 4)
   set(where "x87 ${matched_2} at 0x${CMAKE_MATCH_1}, then ${matched_4} at 0x${CMAKE_MATCH_3}")
   # The function with the block, and the ones that it was inlined into, from the .pdb beside the program.
-  execute_process(COMMAND "${LLVM}/llvm-symbolizer.exe" "--obj=${EXE}" -p "0x${CMAKE_MATCH_1}"
-    OUTPUT_VARIABLE function ERROR_VARIABLE function_error OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(function WHY "which function has the block" EACH_END_BECAUSE "the build stops below, with or without the name"
+    COMMAND "${LLVM}/llvm-symbolizer.exe" "--obj=${EXE}" -p "0x${CMAKE_MATCH_1}" ERROR_VARIABLE function_error)
   if(NOT function)
     set(function "a function without a name (${function_error})")
   endif()

@@ -95,9 +95,8 @@ function(_scfa_profile_make folder tool)
   scfa_pgo_matches(matches "${SCFA_ROOT}/${folder}" "${made}/headless.profdata" ${jobs})
   scfa_profile_place(system arch row)
   string(TIMESTAMP day "%Y-%m-%d" UTC)
-  execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${SCFA_ROOT}" OUTPUT_VARIABLE commit
-    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  execute_process(COMMAND "${tool}" --version OUTPUT_VARIABLE llvm ERROR_QUIET)
+  scfa_git(commit "" rev-parse HEAD)
+  scfa_ask(llvm WHY "which LLVM made the profile" ENDS 0 COMMAND "${tool}" --version)
   string(REGEX MATCH "LLVM version [^\r\n ]+" llvm "${llvm}")
   list(JOIN SCFA_PROFILE_GAMES " " games)
   list(JOIN matches "\n" matches)
@@ -184,9 +183,8 @@ function(_scfa_profile_store)
   string(REGEX REPLACE "[.]profdata$" "" name "${name}")
   cmake_path(GET own PARENT_PATH copy)
   # The list beside a profile says that it was stored here. Another one can be somebody's own that git does not have.
-  execute_process(COMMAND git status --porcelain --untracked-files=all --ignored -- "cmake/options/pgo/${name}.profdata"
-    "cmake/options/pgo/${name}.matches"
-    WORKING_DIRECTORY "${SCFA_ROOT}" OUTPUT_VARIABLE theirs)
+  scfa_git(theirs "" status --porcelain --untracked-files=all --ignored -- "cmake/options/pgo/${name}.profdata"
+    "cmake/options/pgo/${name}.matches")
   scfa_why_it_stays(why "${SCFA_ROOT}/cmake/options/pgo" "${SCFA_ROOT}/cmake/options/pgo/${name}.matches")
   if(theirs AND (why OR NOT EXISTS "${SCFA_ROOT}/cmake/options/pgo/${name}.matches") AND NOT SCFA_DRY_RUN)
     message("cmake/options/pgo has a ${name} that is not in git, and `profile` did not make it. Nothing was changed.")

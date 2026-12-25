@@ -15,6 +15,7 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 if(CMAKE_SCRIPT_MODE_FILE)
   # --- Script mode: SCFA_SOURCE_DIR, SCFA_OUT, SCFA_ARCH, SCFA_CONFIG, SCFA_DEVELOPMENT ----
   set(_commit "unknown")
@@ -132,8 +133,8 @@ if(CMAKE_SCRIPT_MODE_FILE)
   if(SCFA_EXPECT_VERSION AND NOT _shown STREQUAL SCFA_EXPECT_VERSION)
     set(_edits "")
     if(_git)
-      execute_process(COMMAND "${_git}" -C "${SCFA_SOURCE_DIR}" status --short --untracked-files=no --ignore-submodules=all
-        OUTPUT_VARIABLE _edits ERROR_VARIABLE _edits)
+      scfa_ask(_edits WHY "which files make it another version" EACH_END_BECAUSE "the next line stops, with the files or without"
+        COMMAND "${_git}" -C "${SCFA_SOURCE_DIR}" status --short --untracked-files=no --ignore-submodules=all)
     endif()
     message(FATAL_ERROR "SCFA_EXPECT_VERSION is ${SCFA_EXPECT_VERSION}, but this build is ${_shown}. Tracked files with local edits:
 ${_edits}")

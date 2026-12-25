@@ -47,6 +47,7 @@ set(SCFA_FILE_BLOCK 512)
 # `path`. A new terminal window starts a shell that is no login shell.
 include("${SCFA_ROOT}/cmake/launch/posix-path.cmake")
 include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 # The rows of cmake/settings/tools.cmake that a command fetches here and not elsewhere.
 set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
@@ -159,7 +160,8 @@ function(scfa_machine_limits threads_out memory_mib_out cores_out)
   set(threads "${machine}")
   cmake_host_system_information(RESULT memory QUERY TOTAL_PHYSICAL_MEMORY)
   # nproc counts the hardware threads that this process may run on, which a container or taskset can choose.
-  execute_process(COMMAND nproc OUTPUT_VARIABLE allowed ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(allowed WHY "how many threads this process may use" EACH_END_BECAUSE "a dry run on another system has no nproc"
+    COMMAND nproc ERROR_QUIET)
   if(allowed MATCHES "^[0-9]+$" AND allowed LESS threads)
     set(threads "${allowed}")
   endif()

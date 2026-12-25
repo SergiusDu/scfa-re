@@ -13,6 +13,7 @@ include_guard(GLOBAL)
 #   scfa_sdk_version(<out> <sdk>)          the version of the SDK in the folder <sdk>, "" when it does not say
 #
 # Which one is active stays as it is: that is a setting of the whole computer, and needs an administrator.
+include("${CMAKE_CURRENT_LIST_DIR}/run/run.cmake")
 
 
 function(scfa_sdk_version out sdk)
@@ -33,8 +34,8 @@ function(_scfa_sdk_of out folder)
     set(where "DEVELOPER_DIR=${folder}")
   endif()
   # Without SDKROOT: one that another tool left in the environment can name another Xcode's SDK.
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E env --unset=SDKROOT ${where} xcrun --show-sdk-path
-    OUTPUT_VARIABLE sdk ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(sdk WHY "where the SDK of this Xcode is" EACH_END_BECAUSE "one without an SDK fits nothing, and the next is asked"
+    COMMAND "${CMAKE_COMMAND}" -E env --unset=SDKROOT ${where} xcrun --show-sdk-path ERROR_QUIET)
   scfa_sdk_version(version "${sdk}")
   set(${out} "${version}" PARENT_SCOPE)
 endfunction()
