@@ -57,6 +57,13 @@ namespace
      "set_property",
      {"LINK_DEPENDS", "${script}"},
      "after an edit there a program that is linked already would not be looked at again"},
+    {"cmake/engine/memory-functions.cmake",
+     "scfa_check_memory_functions",
+     "set",
+     {"object", "*$<TARGET_OBJECTS:scfa_sim>*"},
+     "a test has the engine as one archive, so a look among the inputs of its link finds nothing and stops each "
+     "release "
+     "for a Mac"},
     {"cmake/engine/memory-functions.cmake", "", "if", {"NOT", "shown", "STREQUAL", "defined"}, kMemory},
     {"cmake/programs/tools.cmake",
      "scfa_add_simulation_tools",

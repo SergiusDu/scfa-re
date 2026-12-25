@@ -34,9 +34,10 @@ function(scfa_check_memory_functions program)
     return() # with another generator start-order.cmake has already stopped a release
   endif()
   set(script "${PROJECT_SOURCE_DIR}/cmake/engine/memory-functions.cmake")
+  # Asked of the target, not looked for among the inputs of the link: a test has the engine there as one archive.
+  set(object "$<FILTER:$<TARGET_OBJECTS:scfa_sim>,INCLUDE,/scfa/core/utils/Global[.]cpp[.]o$>")
   add_custom_command(TARGET ${program} POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
-            "-DNM=${CMAKE_NM}" -P "${script}"
+    COMMAND "${CMAKE_COMMAND}" "-DOBJECT=${object}" "-DPROGRAM=$<TARGET_FILE:${program}>" "-DNM=${CMAKE_NM}" -P "${script}"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   set_property(TARGET ${program} APPEND PROPERTY LINK_DEPENDS "${script}")
 endfunction()
@@ -48,16 +49,13 @@ endif()
 # ---- The look at one program ----
 
 cmake_path(GET PROGRAM FILENAME own)
-file(STRINGS "${BUILD}/build.ninja" linked REGEX "^build .*: CXX_EXECUTABLE_LINKER__${TARGET}_")
-string(REGEX MATCH " ([^ ]*/scfa/core/utils/Global[.]cpp[.]o)( |$)" linked "${linked}")
-set(object "${CMAKE_MATCH_1}")
 set(defined "")
-if(object)
-  _scfa_memory_functions(defined "${BUILD}/${object}")
+if(OBJECT)
+  _scfa_memory_functions(defined "${OBJECT}")
 endif()
 if(NOT "__Znwm" IN_LIST defined OR NOT "__ZdlPv" IN_LIST defined)
   message(FATAL_ERROR "${own}: cmake/engine/memory-functions.cmake no longer finds the engine's operator new and delete. It "
-    "looked into `${object}`, the object of src/scfa/core/utils/Global.cpp in this link.")
+    "looked into `${OBJECT}`, which has to be the object of src/scfa/core/utils/Global.cpp.")
 endif()
 _scfa_memory_functions(shown "${PROGRAM}")
 if(NOT shown STREQUAL defined)
