@@ -150,7 +150,7 @@ scfa_setting(direct-calls-link link "the same" FOR everything WHEN THINLTO VTABL
 #   Why: a file with a class table and no name that other files see can't be split. The linker makes one object of all such
 #     files and puts it before the others, so their static initializers run first, those of the client before those of the
 #     simulation. The registrations then have another order than on a system without the split, and the client can ask for
-#     a type that is not there yet: https://github.com/Draiget/scfa-re/blob/master/cmake/programs/posix-client.cmake
+#     a type that is not there yet: https://github.com/Draiget/scfa-re/blob/master/cmake/engine/objects/client.cmake
 #   Evidence: with split objects each configure for Android stops at the look named here. A virtual call becomes a direct one
 #     without the split as well.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/cmake/options/try-settings.cmake looks at both in each configure,

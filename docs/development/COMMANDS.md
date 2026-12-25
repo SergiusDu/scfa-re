@@ -464,7 +464,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `BuildRules.ABuildThatGoesPastItsCacheStops` | a job with the cache of compiled code that takes nothing from it and keeps nothing in it is a failure: such a build is right and slow, and all its tests pass |
 | `BuildRules.AVariableThatIsSetToNothingIsRead` | GitHub sets a variable of `env:` without a value to nothing, and on Windows CMake stopped at it: every workflow with the compiled cache ended there |
 | `BuildRules.WhatOneSystemAloneReadsIsReadOnEach` | a file that only Linux or an Android configure reads names what it needs and reads no variable that nobody has set: else only that system finds it, minutes after a push |
-| `BuildRules.AFunctionRefusesACallWithoutItsMarks`, `BuildRules.NoEndOfAProgramIsPassedBy` | what the build makes says what it is for, and no program ends unjudged: [marks](build/MARKS_AND_RECORD.md#marks) |
+| `BuildRules.AFunctionRefusesACallWithoutItsMarks`, `BuildRules.ATestIsWrittenOnceForAllSystems`, `BuildRules.NoEndOfAProgramIsPassedBy` | what the build makes says what it is for, and no program ends unjudged: [marks](build/MARKS_AND_RECORD.md#marks) |
 | `ScriptRules.NoConditionReadsAMatchTooEarly` | `if(a MATCHES b AND ... ${CMAKE_MATCH_1})` decides with what the match before it found: a list of files lost the entry behind the one that was gone |
 | `ScriptRules.NoTimeLimitAndNoFixedNumberOfJobs`, `TheMachineDecidesTheNumberOfJobs`, `NoPresetGivesUp` | a slow computer finishes, a fast one is used whole |
 | `ScriptRules.NoTestProgramIsOptimizedAtItsLink` | a test program does not take minutes to link |
@@ -481,7 +481,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `Programs.ARunCopiesNoMorePointsThanItMay` | the points that a run takes from the shared cache count too, a damaged one as well |
 | `Programs.ARecipeGetsItsWordsAsTheyAreWritten` | a program of a [step made once](../reference/SWITCHES.md#shared-cache) gets each word whole, whatever is in it |
 | `Programs.ReadTheNotesOfManyCheckouts`, `PrintALongList`, `MeasureManyFilesOfTheCache` | long lists arrive whole on every system |
-| `Failures.OfABuildAreWhatTheCompilerSaid`, `Failures.OfTestsAreTheOutputOfThoseThatFailed`, `Failures.NameEveryWayInWhichAProgramEnds`, `Failures.BringWhatAnErrorPointsAt` | the short output holds what failed: each program that failed, crashed or ran too long, however ctest writes it, and on GitHub, where nobody can open the log, also what an error means with "see above" |
+| `Failures.OfABuildAreWhatTheCompilerSaid`, `Failures.OfTestsAreTheOutputOfThoseThatFailed`, `Failures.NameEveryWayInWhichAProgramEnds`, `Failures.BringWhatAnErrorPointsAt`, `Failures.OfAProgramThatAScriptStartedAreItsOwnWords` | the short output holds what failed: each program that failed, crashed or ran too long, however ctest writes it, and on GitHub, where nobody can open the log, also what an error means with "see above" |
 | `LintRules.NothingIsLeftOutWithoutAWord`, `TheWorkflowHasNoListOfItsOwn`, `EachProgramHasItsDigest` | each file that git tracks has somebody who looks at it, with programs that nobody can exchange; one that is missing or crashes never counts as passed |
 | `LintRules.NoCheckIsSwitchedOffForAllFiles`, `EachCheckThatIsOffHasItsReason` | no setting hides what the [linters](../rules/every-script-passes-its-linter.md) are there to find |
 | `Programs.FormattingAPartKeepsTheRest` | in a file with old findings `format` changes your lines and no other, each at its place |

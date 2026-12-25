@@ -17,7 +17,7 @@ namespace
   constexpr const char* kChecks = "cmake/cache/known-checks.cmake";
   constexpr const char* kLock = "cmake/base/files/lock.cmake";
   constexpr const char* kWrite = "cmake/base/files/write-file.cmake";
-  constexpr const char* kClient = "cmake/programs/posix-client.cmake";
+  constexpr const char* kClient = "cmake/deps/of-posix.cmake";
   constexpr const char* kPictures = "cmake/assets/ui-textures.cmake";
 
   const std::vector<Need> kNeeds{
@@ -65,21 +65,26 @@ namespace
      "list",
      {"APPEND", "watched", "${state}"},
      "an edit in the sources of a submodule would not be built: its commit stays the same"},
-    {"cmake/programs/posix-client.cmake",
-     "",
+    {"cmake/deps/ffmpeg/configured.cmake",
+     "_scfa_build_ffmpeg",
      "externalproject_add_stepdependencies",
      {"scfa_ffmpeg_build", "configure", "${_scfa_ffmpeg_pin}"},
      "another release of FFmpeg would not be built on Linux and Android in a folder that was kept"},
-    {"cmake/programs/posix-client.cmake",
-     "",
+    {"cmake/deps/dxc/build.cmake",
+     "scfa_add_dxc",
      "add_custom_command",
-     {"OUTPUT", "${_scfa_dxc_copy}", "DEPENDS", "${_scfa_dxc_library}"},
+     {"OUTPUT", "${CMAKE_CURRENT_BINARY_DIR}/${name}", "DEPENDS", "${_scfa_dxc_prefix}/result/${name}"},
      "a new DXC would not come beside the client on Android and macOS until something else links the client: the app "
      "keeps the old one"},
-    {"cmake/programs/posix-client.cmake",
-     "",
+    {"cmake/deps/dxc/build.cmake",
+     "scfa_link_after_dxc",
      "set_property",
-     {"scfa_client", "LINK_DEPENDS", "${_scfa_dxc_copy}"},
+     {"${program}", "LINK_DEPENDS", "${file}"},
+     "whoever builds the client would get no DXC beside it, or an old one"},
+    {"cmake/programs/client.cmake",
+     "scfa_add_client",
+     "scfa_link_after_dxc",
+     {"scfa_client"},
      "whoever builds the client would get no DXC beside it, or an old one"},
     {"cmake/cache/build-once.cmake",
      "scfa_submodule_state",
@@ -261,8 +266,8 @@ namespace
 
     // ---- The interface has its typeface, Exo 2 ----
     {kClient,
-     "",
-     "set",
+     "_scfa_fetch_for_posix",
+     "list",
      {"SCFA_DEPENDENCIES_ONLY", "exo2"},
      "nothing else brings it to the clients of Linux, macOS and Android"},
     {kPictures,
@@ -1154,7 +1159,9 @@ namespace
     );
     Breaches breaches;
     for (const OnceCall& call : OnceCalls(texts)) {
-      const Commands around = CommandsOf(texts, std::regex_replace(call.command.file, std::regex("\\."), "\\."));
+      const Commands around = CommandsOf(
+        texts, std::regex_replace(call.command.file, std::regex("\\."), "\\.") + "|cmake/deps/once-macos\\.cmake"
+      );
       const auto words = [&](const char* const keyword) {
         const auto found = call.words.find(keyword);
         return Expanded(around, found == call.words.end() ? std::vector<std::string>{} : found->second);
@@ -1223,16 +1230,24 @@ namespace
     WhateverABuiltPartIsMadeWithCounts_FindsEachThatDoesNot
   )
   {
-    const auto plant = [](const std::string& from, const std::string& to, const std::string& part) {
-      ExpectFound(ToolsThatDoNotCount, Planted(Checkout(), kClient, from, to), kClient, part);
+    const auto plant = [](
+                         const std::string& from,
+                         const std::string& to,
+                         const std::string& part,
+                         const std::string& file = "cmake/deps/ffmpeg/configured.cmake",
+                         const std::string& at = "cmake/deps/ffmpeg/configured.cmake"
+                       ) {
+      ExpectFound(ToolsThatDoNotCount, Planted(Checkout(), file, from, to), at, part);
     };
+    const char* const dxc = "cmake/deps/dxc/build.cmake";
+    const char* const macos = "cmake/deps/once-macos.cmake";
     plant("ASK \"${SCFA_MAKE}\" --version", "", "${SCFA_MAKE}");
-    plant("ASK /usr/bin/python3 --version", "", "/usr/bin/python3");
-    plant("\"${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools\" \"", "\"", "dxc-spirv-tools");
+    plant("ASK /usr/bin/python3 --version", "", "/usr/bin/python3", dxc, dxc);
+    plant("\"${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools\" \"", "\"", "dxc-spirv-tools", dxc, dxc);
     plant("ENVIRONMENT ${_scfa_macos_environment}\n    INPUTS", "INPUTS", "without ENVIRONMENT");
     plant("ASK \"${CMAKE_LINKER}\" -v\n    ASK \"${SCFA_MAKE}\"", "ASK \"${SCFA_MAKE}\"", "${CMAKE_LINKER}");
-    plant("set(_scfa_macos_tools \"${CMAKE_C_COMPILER}\"", "set(_scfa_macos_tools", "${CMAKE_C_COMPILER}");
-    plant("\"${CMAKE_NM}\")\nforeach", "\"${CMAKE_STRIP_EXECUTABLE}\")\nforeach", "${CMAKE_STRIP_EXECUTABLE}");
+    plant("set(_scfa_macos_tools \"${CMAKE_C_COMPILER}\"", "set(_scfa_macos_tools", "${CMAKE_C_COMPILER}", macos);
+    plant("\"${CMAKE_NM}\")\n  foreach", "\"${CMAKE_STRIP_EXECUTABLE}\")\n  foreach", "${CMAKE_STRIP_EXECUTABLE}");
   }
 
   /** Each file that draws the interface textures is one of the inputs that cmake/assets/ui-textures.cmake lists. */

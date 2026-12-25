@@ -1,0 +1,225 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# The tests of the core library, the scripts, saves and what the engine takes from the system: one row for each
+# program, read on every system. cmake/base/marks/test.cmake says what the words mean.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#tests
+
+scfa_test(command_line_quote LABEL Platform ENGINE none
+  BREAKS "a folder with a space or a quote in its name reaches the program that the game starts as another word"
+  SOURCES tests/platform/CommandLineQuoteTests.cpp
+  ON windows LIBRARIES shell32 BECAUSE "its own reader of a command line is the other side"
+  ON others ENGINE simulation ARGUMENTS "two words" "a\"b" BECAUSE
+    "the shared code asks for the words of the process there")
+
+scfa_test(nan_sign LABEL Platform ENGINE none
+  BREAKS "two machines disagree about the sign of a NaN, and their game ends in a desync"
+  SOURCES tests/platform/NanSignTests.cpp
+  DEFINES "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+
+scfa_test(sim_math LABEL Existing ENGINE simulation MAIN own
+  BREAKS "one result of the simulation's arithmetic differs from the recorded one, and players desync"
+  SOURCES tests/sim_math/SimMathTests.cpp tests/sim_math/SimKernelTests.cpp tests/sim_math/CrtMathPathTests.cpp
+  DEFINES "SCFA_SIM_MATH_GOLDEN=\"${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt\""
+  ARGUMENTS "${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt"
+  EACH_BUILD "Checking the simulation's arithmetic against tests/sim_math/golden.txt")
+
+scfa_test(math_types LABEL Existing ENGINE simulation MAIN own
+  BREAKS "a vector, matrix or quaternion computes something else than recorded, and players desync"
+  SOURCES tests/math_types/MathTypesTests.cpp
+  ARGUMENTS "${PROJECT_SOURCE_DIR}/tests/math_types/golden.txt"
+  EACH_BUILD "Checking the geometry types against tests/math_types/golden.txt")
+
+scfa_test(zip_offset LABEL Existing ENGINE client
+  BREAKS "files of an archive of more than 2 GiB are read from the wrong place"
+  SOURCES tests/zip/ZipOffsetTests.cpp
+  ONLY windows client BECAUSE "its archive of 2 GiB is a sparse file, which NTFS makes on request")
+
+scfa_test(fa_lua_overrides PROGRAM scfa_fa_lua_tests LABEL Zip ENGINE simulation
+  BREAKS "the interface scripts that the engine ships replace files of another FAF release than they were made from"
+  SOURCES tests/zip/ScfaLuaOverridesTests.cpp
+  DEFINES "SCFA_FA_LUA_ARCHIVE=\"${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2\""
+    "SCFA_FA_LUA_SOURCE=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
+  NEEDS scfa_fa_lua_archive)
+
+scfa_test(console_trail_seal PROGRAM scfa_console_trail_tests LABEL Console ENGINE none
+  BREAKS "a sealed line of the console can be read, or the program that has the key cannot open it"
+  SOURCES tests/console/ConsoleTrailSealTests.cpp
+  ON windows ENGINE client SOURCES tests/console/ConsoleTrailHookTests.cpp BECAUSE
+    "the hook in the console window is there alone"
+  ON others SOURCES src/moho/console/ConsoleTrailSeal.cpp LIBRARIES scfa_monocypher BECAUSE
+    "without the engine it needs the file itself")
+
+scfa_test(prefs_threads PROGRAM scfa_prefs_thread_tests LABEL Existing ENGINE simulation
+  BREAKS "settings are lost or damaged when two threads write them"
+  SOURCES tests/prefs/PrefsThreadTests.cpp)
+
+scfa_test(scm_skeleton LABEL Existing ENGINE simulation
+  BREAKS "two threads that load one model get different bones, or it is freed while in use"
+  SOURCES tests/resource/ScmSkeletonTests.cpp)
+
+scfa_test(core LABEL Core ENGINE simulation
+  BREAKS "a file, stream, log or small helper that the whole engine uses gives a wrong answer"
+  SOURCES tests/core/CoreTestSupport.cpp tests/core/StreamTests.cpp tests/core/BinaryIoTests.cpp
+    tests/core/IoStreamTests.cpp tests/core/HashTests.cpp tests/core/ArchiveTests.cpp tests/core/UtilTests.cpp
+    tests/core/StatItemTests.cpp tests/core/ProbeWatchTests.cpp tests/core/DiskWatchTests.cpp
+    tests/core/ResourceManagerTests.cpp tests/core/CrashReportTests.cpp tests/core/CommandLineRedactTests.cpp
+    tests/core/CrashUploadTests.cpp tests/core/TelemetryTests.cpp tests/core/LoggingTests.cpp
+    tests/core/PaceLogTests.cpp tests/core/HeapTests.cpp tests/core/FastCoresTests.cpp tests/core/ConsoleTests.cpp
+    tests/core/LocFormatTests.cpp tests/core/LaunchArgsTests.cpp tests/core/CpuBudgetTests.cpp
+    tests/core/NetworkPanelScaleTests.cpp tests/core/BackgroundRuleTests.cpp tests/core/FirstUseSettingsTests.cpp
+    tests/core/HitMarkOverlapsTests.cpp)
+
+scfa_test(frame_sampler LABEL Core ENGINE client
+  BREAKS "the sampler that explains a slow frame shows nothing, or stops the game"
+  SOURCES tests/diagnostics/FrameSamplerTests.cpp
+  ENVIRONMENT SCFA_FRAME_SAMPLER=set:10
+    "SCFA_FRAME_SAMPLER_DUMP=set:${PROJECT_BINARY_DIR}/tests/diagnostics/frame_sampler"
+  ONLY windows client BECAUSE "the sampler reads the stacks of threads as only Windows gives them")
+
+scfa_test(containers PROGRAM scfa_container_tests LABEL Containers ENGINE simulation
+  BREAKS "a container of the engine loses, repeats or reorders its elements"
+  SOURCES tests/containers/AStarOpenHeapTests.cpp tests/containers/FlowFieldGridTests.cpp
+    tests/containers/ScfaContainerTests.cpp tests/containers/ScfaFastVectorTests.cpp
+    tests/containers/ScfaStringTests.cpp tests/containers/LegacyAlgorithmTests.cpp
+    tests/containers/LegacyDequeTests.cpp tests/containers/LegacyHashMapTests.cpp tests/containers/LegacyListTests.cpp
+    tests/containers/LegacyStringTests.cpp tests/containers/LegacyTreeTests.cpp tests/containers/LegacyThreadTests.cpp
+    tests/containers/LegacyVectorTests.cpp tests/containers/ThreadSlotTests.cpp)
+
+scfa_test(lua LABEL Lua ENGINE simulation
+  BREAKS "a script of the game or its interface behaves in another way than in the original's Lua"
+  SOURCES tests/lua/LuaTestSupport.cpp tests/lua/LuaLanguageTests.cpp tests/lua/LuaMetatableTests.cpp
+    tests/lua/LuaOrdersHookTests.cpp tests/lua/LuaConstructionHookTests.cpp tests/lua/LuaSpecialGridTests.cpp
+    tests/lua/LuaParserTests.cpp tests/lua/LuaBaseLibTests.cpp tests/lua/LuaStringLibTests.cpp
+    tests/lua/LuaTableLibTests.cpp tests/lua/LuaMathLibTests.cpp tests/lua/LuaDebugLibTests.cpp
+    tests/lua/LuaObjectApiTests.cpp tests/lua/LuaSaveDialogTests.cpp tests/lua/LuaChatSettingsTests.cpp
+    tests/lua/LuaMissionLogTests.cpp tests/lua/LuaNotifyTests.cpp tests/lua/LuaLoadingScreenTests.cpp
+    tests/lua/LuaGlassLevelTests.cpp tests/lua/LuaHotbuildSetsTests.cpp tests/lua/LuaPanelMotionTests.cpp
+    tests/lua/LuaBattleWindowsTests.cpp tests/lua/LuaWindowMotionTests.cpp tests/lua/LuaSerializeTests.cpp
+    tests/lua/LuaKeyframeTests.cpp tests/lua/LuaGcTests.cpp tests/lua/LuaGcIncrementalTests.cpp
+    tests/lua/LuaLauncherIconsTests.cpp tests/lua/LuaLauncherLangTests.cpp tests/lua/LuaCrashDumpTests.cpp
+    tests/lua/LuaLauncherUpdatesTests.cpp tests/lua/LuaLauncherWidgetsTests.cpp tests/lua/LuaCountryTipTests.cpp
+    tests/lua/LuaLauncherGeneratedMapTests.cpp tests/lua/LuaLauncherHostTests.cpp
+    tests/lua/LuaLauncherDownloadsTests.cpp tests/lua/LuaLauncherReplaysTests.cpp
+    tests/lua/LuaLauncherPreloadTests.cpp tests/lua/LuaLauncherProfileFileTests.cpp
+    tests/lua/LuaLauncherNotifyTests.cpp tests/lua/LuaLauncherHostedMenuTests.cpp
+    tests/lua/LuaLauncherOptionsLogTests.cpp tests/lua/LuaLauncherGameSortTests.cpp
+    tests/lua/LuaLauncherObserveTests.cpp tests/lua/LuaUiKitTests.cpp tests/lua/LuaUiScaleTests.cpp
+    tests/lua/LuaServerFocusNoticeTests.cpp tests/lua/LuaMassFabsTests.cpp tests/lua/LuaWindowedMenuTests.cpp
+    tests/lua/LuaLauncherModsTests.cpp tests/lua/LuaLobbyRoomTests.cpp tests/lua/LuaRoomAlertsTests.cpp
+    tests/lua/LuaLobbyGlassTests.cpp tests/lua/LuaLobbyEntryTests.cpp tests/lua/LuaLobbySeatTests.cpp
+    tests/lua/LuaLobbyKickTests.cpp tests/lua/LuaLobbyReloadTests.cpp tests/lua/LuaOptionsAdvancedTests.cpp
+    tests/lua/LuaOptionsDeviceClassTests.cpp tests/lua/LuaPrefsMoveTests.cpp tests/lua/LuaRoomLinkReconnectTests.cpp
+    tests/lua/LuaLobbyOrderCheckTests.cpp tests/lua/LuaLobbyWindowedTests.cpp tests/lua/LuaBuildModeHookTests.cpp
+    tests/lua/LuaNanSignTests.cpp tests/lua/LuaGriffHudTests.cpp tests/lua/LuaGriffCameraTests.cpp
+    tests/lua/LuaGriffDraftTests.cpp tests/lua/LuaGriffKeysTests.cpp tests/lua/LuaTouchTipsTests.cpp
+    tests/lua/LuaChatPlaceTests.cpp tests/lua/LuaReplayEventsTests.cpp tests/lua/LuaLobbyPingTests.cpp
+    tests/lua/LuaLobbyEscTests.cpp tests/lua/LuaLobbyIceDebugTests.cpp tests/lua/LuaLobbySeatOrderTests.cpp
+    tests/lua/LuaLobbyInvitationsTests.cpp tests/lua/LuaLobbyConnectionTestTests.cpp
+    tests/lua/LuaLobbyInstantAssistTests.cpp tests/lua/LuaLobbyCarriedPlayersTests.cpp
+    tests/lua/LuaLobbyServerModsTests.cpp tests/lua/LuaMarkerPlateTests.cpp tests/lua/LuaSignsTests.cpp
+    tests/lua/LuaLobbyMapTests.cpp tests/lua/LuaLauncherJoinModsTests.cpp tests/lua/LuaEscQuitTests.cpp
+    tests/lua/LuaCampaignBriefingTests.cpp tests/lua/LuaCampaignTests.cpp tests/lua/LuaCoopHostTests.cpp
+    tests/lua/LuaAiTargetTests.cpp tests/lua/LuaLanguageOptionTests.cpp tests/lua/LuaRegistryTests.cpp
+    tests/lua/LuaRestrictionsTests.cpp
+  DEFINES "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
+    "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
+    "SCFA_GRIFF_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/griff\""
+    "SCFA_GAME_UI_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/game\""
+    "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
+    "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
+    "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
+  ON windows SOURCES tests/lua/ScrDebugHooksTests.cpp tests/lua/ScrMauiItemListTests.cpp
+    tests/lua/ScrMauiBitmapTests.cpp tests/lua/ScrImportTests.cpp tests/lua/ScrMauiMovieTests.cpp
+    tests/lua/ScrFromLuaTests.cpp tests/lua/ScrTextureDimensionsTests.cpp tests/lua/ScrSelectUnitsTests.cpp BECAUSE
+    "they call functions of the client"
+  ON others SOURCES tests/lua/LuaLobbyPatchNotesTests.cpp src/moho/app/ProfileFile.cpp src/online/Json.cpp
+    src/moho/app/ModFolder.cpp src/moho/app/LauncherPaths.cpp src/update/Utf8Path.cpp src/moho/ui/TouchHandlers.cpp
+    src/moho/ui/UiVecSvg.cpp BECAUSE "they need these files of the client, which the simulation has not")
+
+scfa_test(reflection LABEL Reflection ENGINE simulation
+  BREAKS "a saved game or a script value is read as another type"
+  SOURCES tests/reflection/ReflectionTestSupport.cpp tests/reflection/RegistryTests.cpp tests/reflection/RefTests.cpp
+    tests/reflection/PointerTypeTests.cpp tests/reflection/SavedGameTests.cpp)
+
+scfa_test(startup LABEL Startup ENGINE simulation
+  BREAKS "the game takes a path, a map or an option of its command line wrongly and does not start as asked"
+  SOURCES tests/startup/StartupPathTests.cpp tests/startup/EnvNamesTests.cpp
+  ON windows SOURCES tests/startup/StartupArgsTests.cpp BECAUSE "the words of the process come from its C library")
+
+scfa_test(lua_coroutine PROGRAM scfa_coroutine_tests LABEL Existing ENGINE simulation
+  BREAKS "a script that waits is woken wrongly or never"
+  SOURCES tests/lua/CoroutineTests.cpp)
+
+scfa_test(damage_callback_stack LABEL Sim ENGINE simulation
+  BREAKS "a script that is called when a unit is hit spoils the stack, and the game crashes later"
+  SOURCES tests/lua/DamageCallbackStackTests.cpp)
+
+scfa_test(linux_toolchain PROGRAM scfa-linux-toolchain-check LABEL Core ENGINE none
+  BREAKS "the compiler or its library was set up so that floating point, threads or exceptions behave otherwise"
+  SOURCES tests/linux/ToolchainCheck.cpp
+  EACH_BUILD "Checking what the compiler was set up for"
+  ONLY others BECAUSE "it checks the toolchains of these systems")
+
+scfa_test(win32_shim_handles PROGRAM scfa_win32_shim_tests LABEL Core ENGINE simulation
+  BREAKS "the files, handles or folders of the shared code behave in another way than on Windows"
+  SOURCES tests/linux/Win32ShimHandleTests.cpp tests/linux/Win32ShimFolderTests.cpp
+    tests/linux/Win32ShimFileOperationTests.cpp tests/linux/Win32ShimTimeTests.cpp
+    tests/linux/Win32ShimAffinityTests.cpp tests/linux/VfsMixedCaseTests.cpp tests/linux/VfsZipNameRaceTests.cpp
+    tests/linux/LauncherPathsTests.cpp src/moho/app/LauncherPaths.cpp src/update/Utf8Path.cpp
+  ONLY others BECAUSE "it is the stand-in for Windows")
+
+scfa_test(macos_worker_pool_cpu_queries PROGRAM scfa_macos_worker_pool_tests LABEL Sim ENGINE simulation
+  BREAKS "on a Mac each piece of work asks the system for the number of processors, and frames get slow"
+  SOURCES tests/macos/WorkerPoolCpuQueryTests.cpp src/moho/app/UserWorkerPool.cpp
+  ARGUMENTS --gtest_filter=-MacOsWorkerPool.WithTheCacheOff*:MacOsWorkerPool.AMatchsLaunchArgumentsLeaveTheCacheOn
+  ONLY macos BECAUSE "the kernel of macOS alone is asked for the number of processors")
+
+scfa_test(library_memory LABEL Core ENGINE simulation
+  BREAKS "memory of the C++ library is freed by the engine's own allocator, and the program crashes"
+  SOURCES tests/core/LibraryMemoryTests.cpp
+  ONLY others BECAUSE "on Windows the engine and the C++ library take memory from one place")
+
+scfa_test(launcher_files LABEL Core ENGINE simulation
+  BREAKS "the launcher looks for the game or its maps in a wrong folder, or an update of FAF's files goes astray"
+  SOURCES tests/online/LauncherPathTextTests.cpp tests/online/GameFilesUpdateTests.cpp src/moho/app/LauncherPaths.cpp
+    src/update/Utf8Path.cpp)
+
+scfa_test(glibc_hypot LABEL Platform ENGINE none
+  BREAKS "a build for an older Linux asks its C library for a function that is not there, and does not start"
+  SOURCES tests/linux/GlibcHypotTests.cpp src/platform/posix/GlibcHypot.cpp
+  ONLY linux client BECAUSE "only the C library of Linux has versions of a function")
+
+scfa_test(lock_order LABEL Platform ENGINE simulation
+  BREAKS "two threads that take two locks in another order each hang the game, and no build for races tells it"
+  SOURCES tests/platform/LockOrderTests.cpp
+  ONLY races)
+
+scfa_test(x87_block LABEL Existing ENGINE none
+  BREAKS "a value of the 32-bit engine stays on the x87 stack, and later results are wrong"
+  SOURCES tests/sim_math/X87BlockTests.cpp src/legacy/math/X87Math.cpp src/legacy/math/Libm.cpp
+  ONLY x86)
+
+scfa_test_again(reflection_alone.ReflectionRefAdapters.NullObjectsKeepTheDeclaredType
+  OF reflection LABEL Reflection
+  BREAKS "the adapters of null objects work only when another test ran before"
+  ARGUMENTS --gtest_filter=ReflectionRefAdapters.NullObjectsKeepTheDeclaredType)
+
+scfa_test_again(reflection_alone.ReflectionRegistry.OldBoostPointerNamesBecomeTheCurrentOnes
+  OF reflection LABEL Reflection
+  BREAKS "names of old saves are known only when another test ran before"
+  ARGUMENTS --gtest_filter=ReflectionRegistry.OldBoostPointerNamesBecomeTheCurrentOnes)
+
+scfa_test_again(reflection_alone.ReflectionRegistry.UnknownAndNullNamesFindNothing
+  OF reflection LABEL Reflection
+  BREAKS "an unknown name is refused only when another test ran before"
+  ARGUMENTS --gtest_filter=ReflectionRegistry.UnknownAndNullNamesFindNothing)
+
+scfa_test_again(macos_worker_pool_cpu_queries_uncached OF macos_worker_pool_cpu_queries LABEL Sim
+  BREAKS "the switch for this memory, which is read once in a process, does nothing"
+  ARGUMENTS /nocpucountcache --gtest_filter=MacOsWorkerPool.WithTheCacheOff*)
+
+scfa_test_again(macos_worker_pool_cpu_queries_launch_args OF macos_worker_pool_cpu_queries LABEL Sim
+  BREAKS "the words with which a game is started switch this memory off"
+  ARGUMENTS --gtest_filter=MacOsWorkerPool.AMatchsLaunchArgumentsLeaveTheCacheOn)

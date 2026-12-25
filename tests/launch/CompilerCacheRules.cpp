@@ -14,7 +14,7 @@ namespace
   constexpr const char* kCache = "cmake/options/compile/compiler-cache.cmake";
   constexpr const char* kCompile = "cmake/options/compile/compile.sh";
   constexpr const char* kPreprocess = "cmake/options/compile/preprocess.sh";
-  constexpr const char* kPosix = "cmake/programs/posix.cmake";
+  constexpr const char* kPosix = "CMakeLists.txt"; ///< one part for Windows, one for the others
   constexpr const char* kWindows = "cmake/options/compile/compiler-cache-windows.cmake";
 
   // What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
@@ -527,14 +527,24 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex target("add_library|add_executable|add_subdirectory|scfa_build_once");
+    static const std::regex target(
+      "add_library|add_executable|add_subdirectory|scfa_(build_once|add_\\w+|target|test)"
+    );
     const std::string todo =
       "Keep include(cmake/options/compile/compiler-cache.cmake) above the first target of the file";
-    for (const Command& command : CommandsOf(texts, kPosix)) {
+    static const std::regex opens("if|foreach|while|block|function|macro");
+    static const std::regex closes("end(if|foreach|while|block|function|macro)");
+    int depth = 0;
+    int parts = 0; // which have it on
+    bool on = false;
+    for (const Command& command : CommandsOf(texts, "CMakeLists\\.txt")) {
+      depth += std::regex_match(command.name, opens) ? 1 : std::regex_match(command.name, closes) ? -1 : 0;
+      on = on && !(command.name == "else" && depth == 1);
       if (command.name == "include" && command.Has(std::regex(R"(/compiler-cache\.cmake)"))) {
-        return {};
+        on = true;
+        ++parts;
       }
-      if (std::regex_match(command.name, target)) {
+      if (!on && std::regex_match(command.name, target)) {
         return {
           {kPosix,
            command.line,
@@ -543,6 +553,9 @@ namespace
            todo}
         };
       }
+    }
+    if (parts == 2) {
+      return {};
     }
     return {
       {kPosix,
@@ -784,7 +797,8 @@ namespace
   {
     const std::string planted =
       "\ntarget_compile_definitions(scfa_sim PRIVATE \"A=\\\"${PROJECT_SOURCE_DIR}/a\\\"\")\n";
-    ExpectFound(DefinitionsWithAFolder, Planted(Checkout(), kPosix, "", planted), kPosix, "scfa_sim");
+    const char* const file = "cmake/programs/server.cmake";
+    ExpectFound(DefinitionsWithAFolder, Planted(Checkout(), file, "", planted), file, "scfa_sim");
   }
 
 #if !SCFA_PLATFORM_WINDOWS // which compiles without cmake/options/compile/compile.sh

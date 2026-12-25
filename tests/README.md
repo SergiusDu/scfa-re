@@ -26,21 +26,19 @@ All new and existing tests must use **GoogleTest**. Do not write self-made test 
 
 ### CMake & CTest Registration
 
-In `tests/CMakeLists.txt`:
+One row for all systems, in the file of its part in [`cmake/tests/`](../cmake/tests):
 ```cmake
-add_executable(scfa_my_tests EXCLUDE_FROM_ALL my_subsystem/MyTests.cpp)
-target_link_libraries(scfa_my_tests PRIVATE scfa_engine_whole gtest_main)
-set_target_properties(scfa_my_tests PROPERTIES FOLDER "Tests")
-add_test(NAME my_subsystem_test COMMAND scfa_my_tests)
-set_tests_properties(my_subsystem_test PROPERTIES LABELS "MySubsystem")
+scfa_test(my_subsystem LABEL MySubsystem ENGINE simulation
+  BREAKS "what a player has when this fails"
+  SOURCES tests/my_subsystem/MyTests.cpp)
 ```
+It makes the program `scfa_my_subsystem_tests` and the test `my_subsystem`. What each word means, and how a row says that something differs on one system: [the design](../docs/development/build/MARKS_AND_RECORD.md#tests).
 
 ### Existing Test Group
 
 Existing test suites that were converted from legacy custom runners are grouped together across several layers:
 - **Suite Prefix:** Suite names begin with `Existing_` (e.g. `Existing_ProfilerFacade`, `Existing_NetRobustness`, `Existing_SimMath`).
-- **CMake Folder:** Set to `FOLDER "Tests/Existing"`.
-- **CTest Label:** Tagged with `LABELS "Existing"`.
+- **Label:** `LABEL Existing` in their row, which gives the CTest label and the folder `Tests/Existing`.
 - **Custom Build Target:** `existing_tests` builds all existing test targets.
 
 ## Running Tests
@@ -94,5 +92,5 @@ With it, a replay played by the client selects the first army's units and calls 
 
 Run a specific test executable with GTest filter:
 ```powershell
-.\build\clang-x64-release\tests\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.*
+.\build\clang-x64-release\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.*
 ```

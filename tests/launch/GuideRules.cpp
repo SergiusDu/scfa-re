@@ -355,7 +355,7 @@ namespace
     static const std::regex line(
       R"re(`scfa +(?:help +)?([a-z]+)(?: +([a-z][a-z-]*))?(?:[^\n`]*? -R +["']?\^?([A-Za-z_]+))?)re"
     );
-    static const std::regex test(R"re(NAME +"?([A-Za-z0-9_]+))re");
+    static const std::regex test(R"re((?:NAME +|scfa_test(?:_again|_script)?\()"?([A-Za-z0-9_]+))re");
     static const std::set<std::string> folders{"play", "dev", "debug", "test", "races", "memory"}; // that `clean` takes
     std::string tests;
     for (const auto& [file, text] : texts) {

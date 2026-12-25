@@ -529,7 +529,7 @@ namespace
         wanted.insert({".gitmodules", "dependencies/zlib", "dependencies/patches/x.patch"});
       }
       if (text.contains("runs-on: windows")) {
-        wanted.insert("tests/CMakeLists.txt"); // cmake/programs/posix.cmake has the tests of the other systems
+        wanted.insert("cmake/tests/core.cmake");
       }
       if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
         wanted.erase("docs/reference/SWITCHES.md"); // their few programs do without the step
@@ -724,9 +724,9 @@ TEST(
   expect(kMemory, "      - 'docs/reference/SWITCHES.md'\n", "", "its filter leaves out docs/reference/SWITCHES.md");
   expect(
     ".github/workflows/windows-commands.yml",
-    "      - \"tests/CMakeLists.txt\"\n",
-    "",
-    "leaves out tests/CMakeLists.txt"
+    "      - \"cmake/**\"\n",
+    "      - \"cmake/base/**\"\n",
+    "leaves out cmake/tests/core.cmake"
   );
   expect(
     ".github/workflows/build-settings.yml",

@@ -4,7 +4,7 @@
 
 // Added in our engine implementation (issue #255): <windows.h> for the Linux client's files
 // that are compiled with DirectX-Headers' Win32 adapter instead of the POSIX <Windows.h>
-// (cmake/programs/posix-client.cmake: scfa_client_imaging): DirectXTex brings that adapter, and the
+// (cmake/engine/objects/client.cmake: scfa_client_imaging): DirectXTex brings that adapter, and the
 // two can't meet in one file.
 
 #include <wsl/winadapter.h>

@@ -16,7 +16,7 @@
 
 // Added in our engine implementation (dedicated-server plan WPL.5): the Windows names the
 // shared simulation code uses from <Windows.h> and the MSVC CRT, for builds without them
-// (Linux). The Linux build force-includes this header (cmake/programs/posix.cmake); Windows
+// (Linux). The Linux build force-includes this header (cmake/engine/objects/simulation.cmake); Windows
 // builds never see it. Each name means what it means on Windows.
 
 #if !SCFA_PLATFORM_WINDOWS && defined(__cplusplus)

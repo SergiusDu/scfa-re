@@ -1,0 +1,145 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# The tests of the net: lobby, lockstep, game servers and FAF: one row for each program, read on every system.
+# cmake/base/marks/test.cmake says what the words mean.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#tests
+
+scfa_test(net_robustness PROGRAM scfa_net_tests LABEL Existing ENGINE client
+  BREAKS "a broken or hostile packet stops the game or its lobby"
+  SOURCES tests/net/NetRobustnessTests.cpp
+  ONLY client
+  ON server-mode DEFINES SCFA_SERVER_MODE=1)
+
+scfa_test(net_peer_transport PROGRAM scfa_peer_transport_tests LABEL Existing ENGINE simulation MAIN own
+  BREAKS "players behind a relay lose each other: a connector no longer finds its way through a peer transport"
+  SOURCES tests/net/PeerTransportTests.cpp)
+
+scfa_test(platform_net LABEL Net ENGINE simulation
+  BREAKS "the lockstep transport waits for a socket that has long been ready, or misses that it was closed"
+  SOURCES tests/net/PlatformNetTests.cpp)
+
+scfa_test(lobby_wire LABEL Net ENGINE simulation
+  BREAKS "a player on Windows cannot read what the lobby of another system tells about a new player"
+  SOURCES tests/net/MatchLobbyWireTests.cpp)
+
+scfa_test(carry_choice LABEL Net ENGINE simulation
+  BREAKS "two players disagree about who simulates for whom in a game where slow computers are carried"
+  SOURCES tests/net/CarryChoiceTests.cpp tests/net/CarryPlanTests.cpp tests/net/StateVoteTests.cpp)
+
+scfa_test(session_save_transfer LABEL Net ENGINE simulation
+  BREAKS "a multiplayer save does not reach the player who lacks it, or arrives damaged"
+  SOURCES tests/net/SessionSaveTransferTests.cpp)
+
+scfa_test(net_tcp_stream PROGRAM scfa_tcp_stream_tests LABEL Net ENGINE simulation
+  BREAKS "the launcher's link or the stream of a live replay loses or repeats bytes"
+  SOURCES tests/net/TcpStreamTests.cpp)
+
+scfa_test(net_fast_retransmit PROGRAM scfa_fast_retransmit_tests LABEL Existing ENGINE simulation
+  BREAKS "a lost packet holds the game until the slow timer sends it again"
+  SOURCES tests/net/FastRetransmitTests.cpp)
+
+scfa_test(net_game_channel PROGRAM scfa_game_channel_tests LABEL Net ENGINE simulation
+  BREAKS "the game's streams arrive out of order, or do not end, over the net channel"
+  SOURCES tests/net/GameChannelTests.cpp)
+
+scfa_test(net_udp_connector_lifetime PROGRAM scfa_udp_connector_lifetime_tests LABEL Net ENGINE simulation
+  BREAKS "leaving a lobby crashes, or leaves the port taken for the next one"
+  SOURCES tests/net/UdpConnectorLifetimeTests.cpp)
+
+scfa_test(netlink LABEL Existing ENGINE none MAIN own
+  BREAKS "two players behind routers cannot link: the signals, the addresses or the pairing with a relay are wrong"
+  SOURCES tests/netlink/NetlinkTests.cpp tests/netlink/RelayPairingTests.cpp tests/netlink/GameCountersTests.cpp
+    tests/netlink/RelayPairingProbe.c
+  LIBRARIES scfa_netlink
+  ONLY netlink)
+
+scfa_test(effect_op_encoder LABEL Headless ENGINE none
+  BREAKS "in a game on a server the effects of a view are missing, doubled or at another unit"
+  SOURCES tests/server/EffectOpEncoderTests.cpp tests/server/EffectOpRouterTests.cpp
+    tests/server/EffectLaneApplierTests.cpp src/server/EffectOpEncoder.cpp src/server/EffectOpRouter.cpp
+    src/remote/wire/EffectLane.cpp src/remote/client/EffectLaneApplier.cpp)
+
+scfa_test(interp_buffer LABEL Headless ENGINE none
+  BREAKS "in a game on a server the units jump or stand still between two views"
+  SOURCES tests/remote/InterpBufferTests.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
+    src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
+
+scfa_test(own_unit_predictor LABEL Headless ENGINE none
+  BREAKS "in a game on a server a player's own units answer late, or slide back"
+  SOURCES tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp tests/remote/PredictRouteTests.cpp
+    src/remote/client/OwnUnitPredictor.cpp src/remote/client/PredictRoute.cpp src/remote/client/BeatSynthesis.cpp)
+
+scfa_test(server_seat PROGRAM scfa_seat_tests LABEL Server ENGINE simulation
+  BREAKS "a player cannot take or keep a seat on a game server, or its control and replay channels fail"
+  SOURCES tests/server/SeatTests.cpp tests/server/ControlChannelTests.cpp tests/server/ReplayLogTests.cpp
+    tests/server/ArmyBoardTests.cpp tests/server/ListenerLimitTests.cpp tests/server/SaveVoteTests.cpp
+    tests/server/RecoveryTests.cpp tests/server/HostedLaunchTests.cpp src/server/SeatIntake.cpp
+    src/server/ArmyBoard.cpp src/server/ObserverListener.cpp src/server/ControlChannel.cpp
+    src/server/ControlListener.cpp src/server/RestListener.cpp src/server/ReplayLog.cpp
+    src/server/LiveReplaySender.cpp src/server/RoomRelay.cpp src/server/RoomScriptData.cpp
+    src/server/RoomSignaller.cpp src/server/RecoveryFeed.cpp src/server/HostedLaunch.cpp src/update/Utf8Path.cpp
+  LIBRARIES scfa_netchannel scfa_monocypher
+  DEFINES SCFA_SERVER_MODE=1
+  ONLY server-mode)
+
+scfa_test(remote_netchannel PROGRAM scfa_netchannel_tests LABEL Existing ENGINE none
+  BREAKS "the channel to a game server loses, repeats or reveals data"
+  SOURCES tests/remote/net/NetChannelTests.cpp tests/remote/net/StreamCompressionTests.cpp
+    tests/remote/net/CarryTunnelTests.cpp
+  LIBRARIES scfa_netchannel scfa_monocypher)
+
+scfa_test(remote_gamelink PROGRAM scfa_gamelink_tests LABEL Existing ENGINE none
+  BREAKS "the game's packets do not get through the tunnel of a game server"
+  SOURCES tests/remote/net/GameLinkTests.cpp
+  LIBRARIES scfa_netchannel scfa_monocypher)
+
+scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
+  BREAKS "a message between a game and its server is read as something else than was sent"
+  SOURCES tests/remote/WireTests.cpp tests/remote/EffectHostingTests.cpp tests/remote/LaunchPathTests.cpp
+    tests/remote/SyncPolicyTests.cpp tests/remote/ViewAuditTests.cpp tests/remote/CommandLaneTests.cpp
+    tests/remote/DecalSoundLaneTests.cpp tests/remote/PathLaneTests.cpp tests/remote/AnimationTracksTests.cpp
+    tests/remote/PoseTrackerTests.cpp tests/remote/ShotLeadTests.cpp tests/remote/StateDigestTests.cpp
+    tests/remote/ContentNamesTests.cpp src/server/EffectOpEncoder.cpp src/server/EffectOpRecorder.cpp
+    src/headless/StateDigest.cpp
+  DEFINES SCFA_SERVER_MODE=1 "SCFA_SYNC_POLICY_DIR=\"${PROJECT_SOURCE_DIR}/tools/sync-routing/policy\""
+  ONLY server-mode)
+
+scfa_test(netcore LABEL Net ENGINE simulation
+  BREAKS "names, addresses or statistics of the network layer are wrong, or a player cannot come back into a game"
+  SOURCES tests/netcore/NetCoreTests.cpp tests/netcore/NetStampTests.cpp
+  ARGUMENTS /rejoinkeyfile "${PROJECT_BINARY_DIR}/rejoin_test_seat.key")
+
+scfa_test_module(scfa_fake_steamclient FOR "stands for Steam's client library in the test online"
+  SOURCES tests/online/FakeSteamClient.cpp)
+scfa_test_module(scfa_fake_steamoverlay FOR "stands for Steam's overlay in the test online"
+  SOURCES tests/online/FakeSteamOverlay.cpp)
+
+scfa_test(online LABEL Online ENGINE none
+  BREAKS "a player cannot sign in to FAF, or the lobby shows wrong games and downloads"
+  SOURCES tests/online/OnlineTests.cpp tests/online/LauncherHandoffTests.cpp tests/online/DiscordPresenceTests.cpp
+    tests/online/HostedGameTests.cpp tests/online/UpdateRulesTests.cpp tests/online/SimulatingProgramTests.cpp
+    tests/online/HostReachTests.cpp tests/online/MapGeneratorTests.cpp src/moho/app/MapGenerator.cpp
+    tests/online/FetchedFilesTests.cpp src/moho/app/FetchedFiles.cpp tests/online/KeptReplaysTests.cpp
+    src/moho/app/KeptReplays.cpp tests/online/ResumableDownloadTests.cpp tests/online/SteamLinkTests.cpp
+    tests/online/PhoneShareTests.cpp tests/online/QrCodeTests.cpp src/moho/app/SharedMods.cpp
+  LIBRARIES scfa_online scfa_update scfa_mbedtls scfa_zlib scfa_zstd
+  DEFINES "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
+    "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\""
+  NEEDS scfa_fake_steamclient scfa_fake_steamoverlay
+  ONLY online
+  ON others SOURCES tests/online/TlsThreadingTests.cpp BECAUSE
+    "the library for safe links runs on threads there, and WinHTTP does it on Windows")
+
+scfa_test(server_speed_watch PROGRAM scfa_server_tests LABEL Net ENGINE none
+  BREAKS "a game server on Linux overlooks that it is too slow, or leaves its firewall rules behind"
+  SOURCES tests/server/SpeedWatchTests.cpp tests/server/NftablesTests.cpp
+  LIBRARIES scfa_netchannel scfa_monocypher
+  ONLY others BECAUSE "the firewall and the clock that it watches are of Linux")
+
+scfa_test_file(netlink FILE tests/netlink/RelayPairingProbe.c
+  INCLUDES "${SCFA_DEPENDENCIES_DIR}/libjuice/src" "${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
+
+scfa_test_script(sync_policy_gen LABEL Existing PYTHON tools/sync-routing/test_policy_gen.py
+  BREAKS "a server sends an update of the interface to players who must not see it, or not to those who must")

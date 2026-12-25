@@ -5,7 +5,7 @@
 // through SCR_ScriptObjectSlot and, when that is no CScriptObject userdata. (Did you call with '.' instead of ':'?)"
 // (the text at the converters' first luaL_error). Game runs only ever hand them real objects, so these branches ran
 // in no test or game before. Windows only: the list includes the UI types, which the Linux build doesn't compile
-// (cmake/programs/posix.cmake builds tests/lua/Lua*.cpp only).
+// (cmake/tests/core.cmake).
 
 #include <string>
 #include <type_traits>

@@ -41,7 +41,7 @@ The functions, and where each mark goes. A word in capitals must be given; what 
 |---|---|---|---|
 | `scfa_target(<name> ...)` | `FOR` purpose | (owner, layer, part from the folder; inputs, outputs from CMake; cause: who links it; next step: the one of its rule) | `SCFA_FOR` of the target, record |
 | `scfa_step(<name> ...)` | `DOES`, `BECAUSE`, `IN`, `OUT` or `AFTER` a target | (owner, layer, part) | `DOES` in `COMMENT`, `IN` and `OUT` in `DEPENDS`, `OUTPUT` or `BYPRODUCTS`, all in the record |
-| `scfa_test(<name> ...)` | `SOURCES`, `ENGINE` kind, `BREAKS`; `ALONE` with its reason; `NEEDS` | (part from the file, labels, what to build first) | `LABELS`, `SCFA_BREAKS`, record |
+| `scfa_test(<name> ...)` | `SOURCES`, `ENGINE` kind, `BREAKS`; `ALONE` with its reason; `NEEDS`; `BECAUSE` for each system named ([below](#tests)) | (part from the file, what to build first) | `LABELS`, `SCFA_BREAKS`, `SCFA_ALONE`, record |
 | `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers | (who asks: file and line) | log of the configure, record |
 | `scfa_write(<file> ...)`, `scfa_delete(<file> ...)` | `WHY` | (who, digest) | log, record |
 | `scfa_instead(...)` | `WANTED`, `TAKEN`, `RIGHT_BECAUSE` | (who) | screen, record |
@@ -54,6 +54,31 @@ The functions, and where each mark goes. A word in capitals must be given; what 
 - **`AFTER` is for a step whose only changing input is the program that was linked.** One with an input of its own says `IN`
   and `OUT`, else a changed input is never seen.
 - Nothing is made with CMake's bare command where one of these functions stands for it ([check](CHECKS.md#checks)).
+
+## Tests
+
+One row for each test program, in [`cmake/tests/`](../../../cmake/tests), read by every system. A row says once what the
+test is; what differs on a system stands in the same row behind `ON`, with its reason. All words:
+[`test.cmake`](../../../cmake/base/marks/test.cmake).
+
+```mermaid
+flowchart LR
+  E["engine: which library is `simulation`, which is `client`"] --> T["cmake/tests/*.cmake"]
+  P["CMakeLists.txt: which parts this build has"] --> T
+  T --> R["program and test, with their marks"]
+  R --> A["scfa_tests, scfa_tests_&lt;part&gt;, existing_tests"]
+```
+
+| Question | Answer |
+|---|---|
+| Where does a new test go? | One row in the file of its part. No system has a list of its own |
+| Which engine does it link? | `ENGINE none`: only its own sources, with the engine's options. `simulation`: the simulation, in each build. `client`: the whole game, where the build has it |
+| It cannot run somewhere | `ONLY <system or part>`, and `BECAUSE` for a system: whoever adds a system sees whether the reason holds there too |
+| It differs somewhere | `ON <system or part>` adds sources, libraries or another engine to the row |
+| One program, several tests | `scfa_test_again` with the words for that run; a run that chooses no case fails |
+
+**Fails loudly:** a row without what breaks, a system without a reason, a word or part that nobody knows, an engine that the
+build has not ([`BuildRules`](../../../tests/launch/BuildRules.cpp), `ATestIsWrittenOnceForAllSystems`).
 
 ## Failing: first, loud, seen
 

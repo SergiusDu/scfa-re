@@ -627,10 +627,8 @@ technique LRComposite
   bool ParticleAdditionsDisabled() noexcept
   {
     static const bool disabled = [] {
-      std::size_t length = 0U;
-      char value[8] = {};
-      return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_RENDER_ADDITIONS")) == 0 && length != 0U &&
-        value[0] == '1';
+      const char* const value = std::getenv(SCFA_ENV("NO_RENDER_ADDITIONS"));
+      return value != nullptr && value[0] == '1';
     }();
     return disabled;
   }

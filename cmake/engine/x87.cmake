@@ -1,5 +1,5 @@
 # The x87 math of the POSIX builds: which implementation the simulation takes, and what checks the software one.
-# Included by cmake/programs/posix.cmake after scfa_sim exists.
+# Included by CMakeLists.txt after scfa_sim exists.
 #
 # It has its own file so that .github/workflows/x87-reference.yml can start on a change here and not on every change
 # to the build: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#checks

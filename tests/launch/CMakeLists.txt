@@ -1,7 +1,6 @@
 # The rules of the launch commands (launch/, cmake/launch/) and of what builds keep for the next one
 # (cmake/cache/cache.cmake, cmake/options/compile/compiler-cache.cmake), and what the short output of the commands says of three logs.
-# All of it reads and writes nothing; Rules.h says how to add a rule. Added from tests/CMakeLists.txt (Windows) and
-# cmake/programs/posix.cmake (Linux and macOS).
+# All of it reads and writes nothing; Rules.h says how to add a rule. Added from CMakeLists.txt.
 
 add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ActionsCacheRules.cpp"

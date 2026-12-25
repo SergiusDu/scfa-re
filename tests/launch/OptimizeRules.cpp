@@ -196,16 +196,19 @@ namespace
          R"(-Wl,-Map=.*)",
          "the linker's own list of what it did, which changes no code"},
         {R"(cmake/base/files/lock\.cmake)", R"(-w)", "a word of lockf, not of a compiler"},
-        {R"(cmake/(programs/posix\.cmake|programs/posix-client\.cmake))",
-         R"(-Wl,--(wrap|exclude-libs)[=,].*)",
+        {R"(cmake/(engine/objects/simulation|deps/dxc/build|programs/client|tests/render)\.cmake)",
+         R"((-Wl,|LINKER:)--(wrap|exclude-libs)[=,].*)",
          "names symbols of one program"},
-        {R"(cmake/programs/posix-client\.cmake)",
+        {R"(cmake/deps/((dxc|directxtex)/\w+|ffmpeg/configured)\.cmake)",
          R"(-w|-mmacosx-version-min=.*|-ffile-(prefix-map|compilation-dir)=.*)",
          "for the third-party code that is built there, by its own project"},
-        {R"(cmake/programs/posix-client\.cmake)",
+        {R"(cmake/(deps/directxtex/portable|deps/dxc/build|engine/objects/client)\.cmake)",
          R"(-Wall|-W(undef-prefix|error=undef-prefix).*|-Wno-nonportable-include-path)",
          "for the two libraries that read Microsoft's headers, which the strict rows stop at"},
         {R"(src/CMakeLists\.txt)", R"(-Wno-everything)", "one file reads FFmpeg's headers, which are full of warnings"},
+        {R"(cmake/programs/tools\.cmake)",
+         R"(-fsanitize=address|-fno-omit-frame-pointer|-g|/EHsc)",
+         "programs that try a library, which nobody plays"},
         {R"(tests/.*)", R"(.*)", "a test names what it looks for, and nobody plays it"},
       };
       std::vector<Elsewhere> made;
@@ -931,9 +934,9 @@ namespace
   )
   {
     ExpectKept(LinuxThatForgetsAndroid);
-    const char* const posix = "cmake/programs/posix.cmake";
+    const char* const file = "cmake/programs/client.cmake";
     ExpectFound(
-      LinuxThatForgetsAndroid, Planted(Checkout(), posix, "", "if(SCFA_PLATFORM_LINUX)\nendif()\n"), posix, "Android"
+      LinuxThatForgetsAndroid, Planted(Checkout(), file, "", "if(SCFA_PLATFORM_LINUX)\nendif()\n"), file, "Android"
     );
   }
 

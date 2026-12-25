@@ -27,7 +27,7 @@ scfa_exception(form-name
     cmake/options/try/First.cpp cmake/options/try/Library.c cmake/options/try/Second.cpp cmake/options/try/Shape.h
     cmake/options/try/Square.cpp cmake/options/try/Start.h cmake/options/try/Warns.cpp
     src/editor/graph/presets/EmbedGraphs.cmake src/editor/tools/data/EmbedData.cmake src/sim_sources.cmake
-    tests/memory/LuaArenaTests.cmake tests/reflection/AloneTests.cmake tests/release/BuildInfoTests.cmake
+    tests/memory/LuaArenaTests.cmake tests/release/BuildInfoTests.cmake
   BECAUSE "the file has its name from before the layers"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(form-head
@@ -101,35 +101,30 @@ scfa_exception(form-head
     cmake/options/try/Call.cpp cmake/options/try/First.cpp cmake/options/try/Second.cpp cmake/options/try/Shape.h
     cmake/options/try/Square.cpp cmake/options/try/Start.h cmake/options/try/Warns.cpp
     cmake/programs/headless-imports.cmake cmake/programs/legacy-targets.cmake cmake/programs/macos-app.cmake
-    cmake/programs/posix-client.cmake cmake/programs/posix.cmake cmake/programs/test-programs.cmake
-    cmake/settings/compatible.cmake cmake/settings/diagnose.cmake cmake/settings/dimensions.cmake
-    cmake/settings/exact.cmake cmake/settings/fast.cmake cmake/settings/flags.cmake cmake/settings/language.cmake
-    cmake/settings/modes.cmake cmake/settings/never.cmake cmake/settings/parts.cmake cmake/settings/points.cmake
-    cmake/settings/processors.cmake cmake/settings/released.cmake cmake/settings/strict.cmake
-    cmake/settings/support.cmake cmake/settings/tools.cmake
+    cmake/programs/test-programs.cmake cmake/settings/compatible.cmake cmake/settings/diagnose.cmake
+    cmake/settings/dimensions.cmake cmake/settings/exact.cmake cmake/settings/fast.cmake cmake/settings/flags.cmake
+    cmake/settings/language.cmake cmake/settings/modes.cmake cmake/settings/never.cmake cmake/settings/parts.cmake
+    cmake/settings/points.cmake cmake/settings/processors.cmake cmake/settings/released.cmake
+    cmake/settings/strict.cmake cmake/settings/support.cmake cmake/settings/tools.cmake
   BECAUSE "its head is older than the pages of the design"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(form-head
   FILE CMakeLists.txt src/CMakeLists.txt src/editor/CMakeLists.txt src/editor/graph/presets/EmbedGraphs.cmake
     src/editor/sources.cmake src/editor/tools/data/EmbedData.cmake src/headless/sources.cmake
     src/netlink/CMakeLists.txt src/online/CMakeLists.txt src/remote/net/CMakeLists.txt src/remote/sources.cmake
-    src/sim_sources.cmake src/sources.cmake src/update/CMakeLists.txt tests/CMakeLists.txt
-    tests/containers/CMakeLists.txt tests/core/CMakeLists.txt tests/diagnostics/CMakeLists.txt
-    tests/gal/CMakeLists.txt tests/launch/again.cmake tests/launch/asked.cmake tests/launch/cache-rights.cmake
-    tests/launch/check-presets.cmake tests/launch/clean-cache.cmake tests/launch/CMakeLists.txt
-    tests/launch/compiler-cache.cmake tests/launch/format.cmake tests/launch/formatter.cmake tests/launch/line.cmake
-    tests/launch/lost-files.cmake tests/launch/mode.cmake tests/launch/on-each-system.cmake
-    tests/launch/on-windows.cmake tests/launch/print-and-fail.cmake tests/launch/programs.cmake
-    tests/launch/progress.cmake tests/launch/recipe.cmake tests/launch/rerun.cmake tests/launch/short-output.cmake
-    tests/launch/table.cmake tests/launch/unbuilt.cmake tests/launch/windows.cmake tests/launch/with.cmake
-    tests/launch/words.cmake tests/lua/CMakeLists.txt tests/memory/CMakeLists.txt
-    tests/memory/lua_arena/CMakeLists.txt tests/memory/LuaArenaTests.cmake tests/netcore/CMakeLists.txt
-    tests/particles/upload_host/CMakeLists.txt tests/plan/CMakeLists.txt tests/reflection/AloneTests.cmake
-    tests/reflection/CMakeLists.txt tests/release/BuildInfoTests.cmake tests/remote/CMakeLists.txt
-    tests/render_math/CMakeLists.txt tests/setup/CMakeLists.txt tests/startup/CMakeLists.txt
-    tests/tread_rotation/CMakeLists.txt tests/vulkan/CMakeLists.txt tools/difffuzz/dump.cmake
-    tools/fa-lua/CMakeLists.txt tools/plan/CMakeLists.txt tools/release-sign/CMakeLists.txt
-    tools/release/windows/scfa-launch.cmake tools/setup/CMakeLists.txt tools/sfd-inspect/CMakeLists.txt
+    src/sim_sources.cmake src/sources.cmake src/update/CMakeLists.txt tests/launch/again.cmake
+    tests/launch/asked.cmake tests/launch/cache-rights.cmake tests/launch/check-presets.cmake
+    tests/launch/clean-cache.cmake tests/launch/CMakeLists.txt tests/launch/compiler-cache.cmake
+    tests/launch/format.cmake tests/launch/formatter.cmake tests/launch/line.cmake tests/launch/lost-files.cmake
+    tests/launch/mode.cmake tests/launch/on-each-system.cmake tests/launch/on-windows.cmake
+    tests/launch/print-and-fail.cmake tests/launch/programs.cmake tests/launch/progress.cmake
+    tests/launch/recipe.cmake tests/launch/rerun.cmake tests/launch/short-output.cmake tests/launch/table.cmake
+    tests/launch/unbuilt.cmake tests/launch/windows.cmake tests/launch/with.cmake tests/launch/words.cmake
+    tests/memory/CMakeLists.txt tests/memory/lua_arena/CMakeLists.txt tests/memory/LuaArenaTests.cmake
+    tests/particles/upload_host/CMakeLists.txt tests/plan/CMakeLists.txt tests/release/BuildInfoTests.cmake
+    tests/setup/CMakeLists.txt tools/difffuzz/dump.cmake tools/fa-lua/CMakeLists.txt tools/plan/CMakeLists.txt
+    tools/release-sign/CMakeLists.txt tools/release/windows/scfa-launch.cmake tools/setup/CMakeLists.txt
+    tools/sfd-inspect/CMakeLists.txt
   BECAUSE "its head is older than the pages of the design"
   ENDS "with the next change of the file that is more than a line")
 scfa_exception(form-kind
@@ -220,7 +215,6 @@ scfa_exception(form-kind
     FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=42
     FILE cmake/options/try-settings.cmake USES guard work=5
     FILE cmake/programs/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=70
-    FILE cmake/programs/posix-client.cmake USES guard work=151 FILE cmake/programs/posix.cmake USES guard work=334
     FILE cmake/programs/test-programs.cmake USES guard FILE cmake/settings/exact.cmake USES work=3
     FILE cmake/settings/flags.cmake USES work=15 FILE cmake/settings/never.cmake USES work=1
     FILE cmake/settings/parts.cmake USES work=4 FILE cmake/settings/points.cmake USES work=2
@@ -234,18 +228,11 @@ scfa_exception(form-kind
     FILE src/netlink/CMakeLists.txt USES work FILE src/online/CMakeLists.txt USES work
     FILE src/remote/net/CMakeLists.txt USES work FILE src/remote/sources.cmake USES guard
     FILE src/sim_sources.cmake USES guard work FILE src/sources.cmake USES guard
-    FILE src/update/CMakeLists.txt USES work FILE tests/CMakeLists.txt USES work
-    FILE tests/containers/CMakeLists.txt USES work FILE tests/core/CMakeLists.txt USES work
-    FILE tests/diagnostics/CMakeLists.txt USES work FILE tests/gal/CMakeLists.txt USES work
-    FILE tests/launch/CMakeLists.txt USES work FILE tests/launch/recipe.cmake USES guard work
-    FILE tests/lua/CMakeLists.txt USES work FILE tests/memory/CMakeLists.txt USES work
+    FILE src/update/CMakeLists.txt USES work FILE tests/launch/CMakeLists.txt USES work
+    FILE tests/launch/recipe.cmake USES guard work FILE tests/memory/CMakeLists.txt USES work
     FILE tests/memory/lua_arena/CMakeLists.txt USES work FILE tests/memory/LuaArenaTests.cmake USES guard work
-    FILE tests/netcore/CMakeLists.txt USES work FILE tests/particles/upload_host/CMakeLists.txt USES work
-    FILE tests/plan/CMakeLists.txt USES work FILE tests/reflection/AloneTests.cmake USES guard work
-    FILE tests/reflection/CMakeLists.txt USES work FILE tests/remote/CMakeLists.txt USES work
-    FILE tests/render_math/CMakeLists.txt USES work FILE tests/setup/CMakeLists.txt USES work
-    FILE tests/startup/CMakeLists.txt USES work FILE tests/tread_rotation/CMakeLists.txt USES work
-    FILE tests/vulkan/CMakeLists.txt USES work FILE tools/difffuzz/dump.cmake USES guard work
+    FILE tests/particles/upload_host/CMakeLists.txt USES work FILE tests/plan/CMakeLists.txt USES work
+    FILE tests/setup/CMakeLists.txt USES work FILE tools/difffuzz/dump.cmake USES guard work
     FILE tools/fa-lua/CMakeLists.txt USES work FILE tools/plan/CMakeLists.txt USES work
     FILE tools/release-sign/CMakeLists.txt USES work FILE tools/setup/CMakeLists.txt USES work
     FILE tools/sfd-inspect/CMakeLists.txt USES work
@@ -294,8 +281,7 @@ scfa_exception(form-constant
     FILE cmake/options/compile/compiler-cache.cmake USES constant=29
     FILE cmake/options/linux-libcxx.cmake USES constant=2 FILE cmake/options/settings.cmake USES constant=21
     FILE cmake/options/try-settings.cmake USES constant=6 FILE cmake/programs/legacy-targets.cmake USES constant=9
-    FILE cmake/programs/macos-app.cmake USES constant=19 FILE cmake/programs/posix-client.cmake USES constant=2
-    FILE cmake/programs/posix.cmake USES constant=12 FILE src/editor/sources.cmake USES constant=1
+    FILE cmake/programs/macos-app.cmake USES constant=19 FILE src/editor/sources.cmake USES constant=1
     FILE src/headless/sources.cmake USES constant=2 FILE src/remote/sources.cmake USES constant=2
     FILE src/sim_sources.cmake USES constant=7 FILE src/sources.cmake USES constant=1
     FILE tests/memory/LuaArenaTests.cmake USES constant=3 FILE tools/difffuzz/dump.cmake USES constant=1
@@ -311,10 +297,10 @@ scfa_exception(form-length
     FILE cmake/launch/stretch.cmake USES lines=500 FILE cmake/launch/systems/windows.cmake USES lines=500
     FILE cmake/launch/with.cmake USES lines=600 FILE cmake/options/check-settings.cmake USES lines=600
     FILE cmake/options/compile/compile.cpp USES lines=700 FILE cmake/options/compile/compile.h USES lines=900
-    FILE cmake/options/settings.cmake USES lines=900 FILE cmake/programs/posix.cmake USES lines=800
-    FILE cmake/settings/exceptions.cmake USES lines=700 FILE cmake/settings/tools.cmake USES lines=900
-    FILE src/CMakeLists.txt USES lines FILE src/sources.cmake USES lines FILE tests/CMakeLists.txt USES lines
-    FILE tests/launch/programs.cmake USES lines FILE tests/launch/with.cmake USES lines
+    FILE cmake/options/settings.cmake USES lines=900 FILE cmake/settings/exceptions.cmake USES lines=600
+    FILE cmake/settings/tools.cmake USES lines=900 FILE src/CMakeLists.txt USES lines
+    FILE src/sources.cmake USES lines FILE tests/launch/programs.cmake USES lines
+    FILE tests/launch/with.cmake USES lines
   BECAUSE "the file answers for more than one thing"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 
@@ -328,17 +314,8 @@ scfa_exception(layer-upwards
   BECAUSE "reading a program and its use for the engine are one file still"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(layer-upwards
-
-    FILE cmake/programs/posix.cmake USES tests/launch/CMakeLists.txt tests/plan/CMakeLists.txt tests/reflection/AloneTests.cmake tests/setup/CMakeLists.txt
-  BECAUSE "the file describes the whole build for Linux and macOS, its tests too"
-  ENDS "with step 7, which cuts the file and moves its parts into their layers")
-scfa_exception(layer-upwards
   FILE cmake/programs/test-programs.cmake USES cmake/launch/parts.cmake
   BECAUSE "the reader of the parts lies in launch still"
-  ENDS "with step 7, which cuts the file and moves its parts into their layers")
-scfa_exception(layer-upwards
-  FILE tests/CMakeLists.txt USES tests/launch/CMakeLists.txt
-  BECAUSE "on Windows this file adds each folder of tests"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(path-computed
   FILE cmake/base/files/lock.cmake USES path=1 FILE cmake/base/files/write-file.cmake USES path=1
@@ -415,7 +392,7 @@ scfa_exception(way-silence
 
 # ---- Marks ----
 scfa_exception(mark-missing
-  FILE tests/launch/marks.cmake USES BECAUSE=1 BREAKS=1 ENDS=1 FOR=1 IN=1 NEXT=1 RIGHT_BECAUSE=1 WHY=3
+  FILE tests/launch/marks.cmake USES ARGUMENTS=1 BECAUSE=1 BREAKS=2 ENDS=1 FOR=1 IN=1 NEXT=1 RIGHT_BECAUSE=1 WHY=3
   BECAUSE "the tests of the functions call each of them wrongly on purpose"
   ENDS "when these tests have another way to do so")
 scfa_exception(mark-empty
@@ -485,7 +462,7 @@ scfa_exception(bare-command
     FILE cmake/deps/zlib/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/zstd/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/engine/build-info.cmake USES add_custom_target=1 execute_process=9 message:FATAL_ERROR=1
-    FILE cmake/engine/codegen.cmake USES add_custom_command=1 add_custom_target=1 add_library=2
+    FILE cmake/engine/codegen.cmake USES add_custom_command=1 add_custom_target=1 add_library=3
     FILE cmake/engine/gates/check-nan-sign.cmake USES execute_process=2 message:FATAL_ERROR=9
     FILE cmake/engine/gates/check-object-calls.cmake USES execute_process=1 message:FATAL_ERROR=3
     FILE cmake/engine/gates/check-x87-commands.cmake USES message:FATAL_ERROR=6
@@ -546,11 +523,9 @@ scfa_exception(bare-command
     FILE cmake/programs/headless.cmake USES add_custom_command=1 add_executable=1
     FILE cmake/programs/legacy-targets.cmake USES add_custom_target=1
     FILE cmake/programs/macos-app.cmake USES add_custom_target=1 configure_file=1 execute_process=6 file:REMOVE_RECURSE=4 message:FATAL_ERROR=6
-    FILE cmake/programs/posix-client.cmake USES add_executable=28 add_test=29
-    FILE cmake/programs/posix.cmake USES add_custom_command=2 add_executable=57 add_library=2 add_test=60
     FILE cmake/programs/server.cmake USES add_executable=3
-    FILE cmake/programs/test-programs.cmake USES add_custom_target=2 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
-    FILE cmake/programs/tools.cmake USES add_executable=3
+    FILE cmake/programs/test-programs.cmake USES add_custom_target=3 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
+    FILE cmake/programs/tools.cmake USES add_executable=9
     FILE cmake/programs/tracy-profiler.cmake USES file:REMOVE_RECURSE=1 file:WRITE=1 message:FATAL_ERROR=1
   BECAUSE "it is older than the functions that ask for the marks"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
@@ -564,11 +539,6 @@ scfa_exception(bare-command
     FILE src/editor/tools/data/EmbedData.cmake USES configure_file file:WRITE
     FILE src/netlink/CMakeLists.txt USES add_library FILE src/online/CMakeLists.txt USES add_executable add_library
     FILE src/remote/net/CMakeLists.txt USES add_library FILE src/update/CMakeLists.txt USES add_library
-    FILE tests/CMakeLists.txt USES add_custom_command add_custom_target add_executable add_library add_test
-    FILE tests/containers/CMakeLists.txt USES add_executable add_test
-    FILE tests/core/CMakeLists.txt USES add_executable add_test
-    FILE tests/diagnostics/CMakeLists.txt USES add_executable add_test
-    FILE tests/gal/CMakeLists.txt USES add_custom_command add_executable add_test
     FILE tests/launch/again.cmake USES message:FATAL_ERROR
     FILE tests/launch/bring-tools.cmake USES execute_process file:APPEND file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR message:SEND_ERROR
     FILE tests/launch/cache-rights.cmake USES file:REMOVE_RECURSE file:WRITE
@@ -590,21 +560,14 @@ scfa_exception(bare-command
     FILE tests/launch/tool-updates.cmake USES execute_process message:SEND_ERROR
     FILE tests/launch/unbuilt.cmake USES file:WRITE
     FILE tests/launch/with.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
-    FILE tests/launch/words.cmake USES message:FATAL_ERROR FILE tests/lua/CMakeLists.txt USES add_executable add_test
+    FILE tests/launch/words.cmake USES message:FATAL_ERROR
     FILE tests/memory/CMakeLists.txt USES add_executable add_test
     FILE tests/memory/lua_arena/CMakeLists.txt USES message:FATAL_ERROR
     FILE tests/memory/LuaArenaTests.cmake USES add_executable add_test
-    FILE tests/netcore/CMakeLists.txt USES add_executable add_test
     FILE tests/particles/upload_host/CMakeLists.txt USES add_custom_command add_custom_target add_executable add_library add_test message:FATAL_ERROR
-    FILE tests/plan/CMakeLists.txt USES add_executable add_test FILE tests/reflection/AloneTests.cmake USES add_test
-    FILE tests/reflection/CMakeLists.txt USES add_executable add_test
+    FILE tests/plan/CMakeLists.txt USES add_executable add_test
     FILE tests/release/BuildInfoTests.cmake USES execute_process file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR message:SEND_ERROR
-    FILE tests/remote/CMakeLists.txt USES add_executable add_test
-    FILE tests/render_math/CMakeLists.txt USES add_executable add_test
     FILE tests/setup/CMakeLists.txt USES add_executable add_test
-    FILE tests/startup/CMakeLists.txt USES add_executable add_test
-    FILE tests/tread_rotation/CMakeLists.txt USES add_executable add_test
-    FILE tests/vulkan/CMakeLists.txt USES add_executable add_test
     FILE tools/difffuzz/dump.cmake USES add_custom_command add_executable add_test
     FILE tools/fa-lua/CMakeLists.txt USES add_executable FILE tools/plan/CMakeLists.txt USES add_executable
     FILE tools/release-sign/CMakeLists.txt USES add_executable

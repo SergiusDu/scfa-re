@@ -33,7 +33,6 @@ on:
       - "tests/sim_math/X87BlockTests.cpp"
       - "tools/x87-registers/**"
       - "CMakePresets.json"
-      - "tests/CMakeLists.txt"
       - "tools/difffuzz/dump.cmake"
       - "docs/rules/**" # the launch tests read these, too
       - "CONTRIBUTING.md"

@@ -9,7 +9,7 @@
 #      example when another one that it needs is missing.
 #   3. A warning stops the build where it has to: try-warnings.cmake.
 #   4. In an optimized game the static initializers run in the order of the link, which the registrations of the engine
-#      rely on: https://github.com/Draiget/scfa-re/blob/master/cmake/programs/posix-client.cmake
+#      rely on: https://github.com/Draiget/scfa-re/blob/master/cmake/programs/client.cmake
 # The small files of cmake/options/try become libraries, which are only looked at, so it works for a phone too. Then an option is
 # left out on purpose, and the effect has to be gone, and two files are linked the other way round, and the order has to
 # turn: else the look itself would see nothing.

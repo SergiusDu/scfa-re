@@ -83,7 +83,7 @@ function(_scfa_client_files out)
   message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 
   # Lowercase spellings of POSIX stand-in headers the client includes (the file system is
-  # case-sensitive here, and a Windows checkout can't hold both spellings), as cmake/programs/posix.cmake writes
+  # case-sensitive here, and a Windows checkout can't hold both spellings), as cmake/engine/objects/simulation.cmake writes
   # <windows.h>.
   file(WRITE "${PROJECT_BINARY_DIR}/win32-alias/shlobj.h" "#pragma once\n#include <ShlObj.h>\n")
 

@@ -107,7 +107,7 @@ namespace
        {"GIT_TAG", "SVN_REVISION", "URL_HASH", "URL_MD5"},
        std::regex(R"re(\b((?:GIT_TAG|SVN_REVISION) +["']?(?!\$)[^\s"')]+|URL_(?:HASH|MD5) +["']?\w+=[0-9a-f]{8,}))re"),
        kLibraryRow,
-       "cmake/programs/posix.cmake",
+       "cmake/programs/client.cmake",
        "  GIT_TAG v1.2.3"},
       {"the number of an SDK or of a language",
        std::regex(R"((.*/)?(.*\.(gradle|kts|cmake|toml)|CMakeLists\.txt|go\.mod))"),

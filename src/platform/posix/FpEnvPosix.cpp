@@ -11,7 +11,7 @@
 //                    denormals-are-zero. The Linux default, set anyway so nothing inherited
 //                    can leave FTZ/DAZ on.
 //   The main thread gets it before any static initialiser (constructor priority 100); every
-//   other thread at its start, through `-Wl,--wrap=pthread_create` (cmake/programs/posix.cmake):
+//   other thread at its start, through `-Wl,--wrap=pthread_create` (cmake/engine/objects/simulation.cmake):
 //   the legacy threads, std::thread and the sim worker pool all start threads there.
 //
 // On Linux the same wrapper gives a thread the process's CPUs when its creator took CPUs of its own or has an older set

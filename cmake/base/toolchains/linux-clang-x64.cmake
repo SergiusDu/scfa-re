@@ -5,7 +5,7 @@
 #   cmake --preset linux-clang-x64-release && cmake --build --preset linux-clang-x64-release
 #
 # The top-level CMakeLists.txt sees SCFA_LINUX and builds the Linux project
-# (cmake/programs/posix.cmake) instead of the Windows one.
+# (CMakeLists.txt) instead of the Windows one.
 #
 #   SCFA_LINUX_LLVM_ROOT               LLVM install with clang, clang++ and
 #                                     ld.lld. Default: linux-clang-tools.cmake

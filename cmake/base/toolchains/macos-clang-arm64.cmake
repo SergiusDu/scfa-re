@@ -5,7 +5,7 @@
 #   cmake --preset macos-clang-arm64-release && cmake --build --preset macos-clang-arm64-release
 #
 # The top-level CMakeLists.txt sees this file's name and builds the POSIX project
-# (cmake/programs/posix.cmake) instead of the Windows one.
+# (CMakeLists.txt) instead of the Windows one.
 #
 # Code generation (what the simulation's results depend on) is in cmake/settings/exact.cmake, shared
 # with the other toolchains. Here: the target, the tools and the compiler.

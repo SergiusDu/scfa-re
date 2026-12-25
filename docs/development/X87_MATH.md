@@ -526,7 +526,7 @@ Each is a fixed sample of 67,108,864 inputs unless stated, the same on every mac
 
 In the workflow the rule that the files of `scfa_x87_soft` are compiled once reads the ARM64 build it compares, where the simulation must run the software and not the x87 unit.
 
-**`cmake/programs/posix.cmake` is not in `paths`.** It changes often, and rarely the x87 math. A flag it adds to the software, even a known one such as `-O3` behind `-O2`, stops every build that compiles it, before the compiler runs: the software has the options of `cmake/engine/codegen.cmake`, the toolchain and `cmake/engine/x87-codegen.cmake` only, in their order ([Compiler settings](#compiler-settings), **commands**).
+**`CMakeLists.txt` is not in `paths`.** It changes often, and rarely the x87 math. A flag it adds to the software, even a known one such as `-O3` behind `-O2`, stops every build that compiles it, before the compiler runs: the software has the options of `cmake/engine/codegen.cmake`, the toolchain and `cmake/engine/x87-codegen.cmake` only, in their order ([Compiler settings](#compiler-settings), **commands**).
 
 **`X87Math.cpp` is not in `paths`.** Without an x87 unit it calls the routines above, and what it adds to them is comparisons, sign changes and operations with one correct result: products, sums, `nearbyint`. Its calls of the C library are not x87 math. `scfa_sim_math_tests` checks samples through this file. Code there that computes an x87 result in another way needs a check of its own.
 

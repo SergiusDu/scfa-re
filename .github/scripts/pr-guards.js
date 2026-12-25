@@ -19,7 +19,7 @@ const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 // Whole folders, so that a file which comes later is guarded without an edit here.
 const GUARDS = [
   [/^\.github\//, 'a workflow or a script of one'],
-  [/^(cmake|launch)\/|^CMake(Presets\.json|Lists\.txt)$|^scfa(\.cmd)?$/, 'how the engine is built, checked and released'],
+  [/^(cmake\/(?!tests\/)|launch\/)|^CMake(Presets\.json|Lists\.txt)$|^scfa(\.cmd)?$/, 'how the engine is built, checked and released'],
   [/^tests\/(launch\/|.*(Rules?|Gate|Guard|ToolchainCheck)[A-Za-z]*\.(cpp|h|py)$)/, 'a rule that reads the project'],
   [/^tests\/((math_dump|replay_sets|x87_reference)\/|(?!.*(CMakeLists|README)\.txt$).*\.(txt|tsv|csv|json|sets|dat|bin)$)/, 'results that others are compared with'],
   [/^docs\/rules\//, 'a rule of the project'],
@@ -52,11 +52,12 @@ const TESTS = [
   /^ *(?:async )?def (test_\w+)\(/gm,
   /^func ((?:Test|Fuzz)\w+)\(/gm,
   /\badd_test\(\s*NAME\s+([\w-]+)/g,
+  /^scfa_test(?:_again|_script)?\((\S+)/gm,
   /^ *(?:it|test)\(\s*(['"`].+?['"`]),/gm,
 ];
 
 // These files name the tests. One more test there takes nothing away, so only a line that goes, or that narrows, counts.
-const REGISTERS = /^tests\/(.*\/)?CMakeLists\.txt$/;
+const REGISTERS = /^tests\/(.*\/)?CMakeLists\.txt$|^cmake\/tests\/[\w-]+\.cmake$/;
 const NARROWS = [
   /\b(DISABLED|WILL_FAIL|SKIP_(RETURN_CODE|REGULAR_EXPRESSION)|(PASS|FAIL)_REGULAR_EXPRESSION|CONFIGURATIONS|EXCLUDE_FROM_DEFAULT_BUILD|BUILD_TESTING|CTEST_\w+)\b/,
   /\b(return|remove_test|list\(\s*(REMOVE|FILTER|POP)\w*)\b/i,
@@ -67,6 +68,15 @@ const NARROWS = [
 // The other lists of what is built. A source that comes or goes is ordinary; how it is built is not.
 const LISTS = /(^|\/)CMakeLists\.txt$/;
 const SOURCE = /^\s*"?[\w./${}+-]+\.(c|cc|cpp|cxx|m|mm|h|hpp|inl|inc|rc|manifest|asm|S)"?\s*\)?\s*$/;
+
+// The words of a row in cmake/tests that say where, with what or how much of it a test runs.
+const SAYS_HOW = /(^|\s)(ONLY|ON|ENGINE|PROGRAM|MAIN|DEFINES|LIBRARIES|LINK_OPTIONS|ARGUMENTS|ENVIRONMENT|OF|PYTHON)(\s|$)/;
+
+/** The first of <lines>, added together, that says something else of a row that was there: it stands behind no row of theirs. */
+function saidElsewhere(lines) {
+  const row = lines.findIndex((line) => /^scfa_\w+\(/.test(line));
+  return lines.slice(0, row < 0 ? lines.length : row).find((line) => !/^\s*#/.test(line) && SAYS_HOW.test(line));
+}
 
 /** The lines of <file>, a list of what is built, that change more than its sources. */
 function rebuilt(file) {
@@ -108,6 +118,8 @@ function narrowed(file) {
     for (let up = 1; !whole && up < group.length && lines[start - up] === ` ${group[group.length - up]}`; up += 1) {
       whole = balanced([...group.slice(-up), ...group.slice(0, -up)]);
     }
+    const says = saidElsewhere(group);
+    if (says) say('a test that was there runs elsewhere or otherwise', says);
     if (!whole) say('a condition around tests that were there', group.find((line) => /^\s*(if|else|end|foreach|while|function|macro|block)/i.test(line)));
     start = end;
   }
@@ -341,10 +353,24 @@ if (require.main === module) {
     expect(`${path} removed`, stranger([{ filename: path, status: 'removed', changes: 1, patch: '@@ -1 +0,0 @@\n-x' }]), true);
     expect(`${path} added`, stranger([from(path, 'added', 'add_test(NAME a COMMAND a)')]), false);
   }
+  // The tables of tests, which every system reads.
+  const table = 'cmake/tests/core.cmake';
+  const row = ['scfa_test(b LABEL Core ENGINE none', '  BREAKS "a file is lost"', '  SOURCES tests/core/B.cpp', '  ONLY linux BECAUSE "it is of Linux")'];
+  for (const [what, should, ...lines] of [
+    ['one more row', false, '   SOURCES tests/core/A.cpp)', '+', ...row.map((line) => `+${line}`)],
+    ['one more row, as git may show it', false, '   ONLY linux BECAUSE "it is of Linux")', ...row.map((line) => `+${line}`), '+', ' scfa_test(c LABEL Core ENGINE none'],
+    ['one more file', false, '   SOURCES tests/core/A.cpp', '+    tests/core/B.cpp'],
+    ['a test on fewer systems', true, '   SOURCES tests/core/A.cpp', '+  ONLY windows BECAUSE "it is so"'],
+    ['a test with another engine there', true, '   SOURCES tests/core/A.cpp', '+  ON others ENGINE none BECAUSE "it is so"'],
+    ['some of its cases', true, '   SOURCES tests/core/A.cpp', '+  ARGUMENTS --gtest_filter=A.*'],
+    ['a row goes', true, ...row.map((line) => `-${line}`)],
+    ['a condition around rows', true, '+if(WIN32)', ' scfa_test(a LABEL Core ENGINE none', '+endif()'],
+  ]) expect(`${table}: ${what}`, change(table, ...lines), should);
+  expect('how rows are read', stranger([from('cmake/base/marks/test.cmake', 'modified', 'return()')]), true);
   // Each kind of test, taken out, and moved to another file.
   const takes = (filename, ...lines) => ({ filename, status: 'modified', changes: lines.length, patch: ['@@ -1,9 +1 @@', ...lines].join('\n') });
   for (const lines of [['TEST(', '  Water,', '  IsWet', ')', '{', '}'], ['  Water,', '  IsWet', ')', '{', '}', 'TEST('], ['TEST_F(Water, IsWet)', '{}'],
-    ['    def test_water(self):'], ['func TestWater(t *testing.T) {'], ['add_test(NAME water COMMAND scfa_water_tests)'], ["  it('is wet', () => {"]]) {
+    ['    def test_water(self):'], ['func TestWater(t *testing.T) {'], ['add_test(NAME water COMMAND scfa_water_tests)'], ['scfa_test(water LABEL Render ENGINE none'], ["  it('is wet', () => {"]]) {
     const gone = takes('tests/a', ...lines.map((line) => `-${line}`));
     expect(`taken out: ${lines.join(' ')}`, stranger([gone]), true);
     expect(`moved: ${lines.join(' ')}`, stranger([gone, takes('tests/b', ...lines.map((line) => `+${line}`))]), false);

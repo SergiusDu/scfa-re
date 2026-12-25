@@ -7,7 +7,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE
 # the tests BuildRules.* in BuildRules.cpp beside it. It writes nothing: what makes something is replaced by a print.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#marks
 foreach(command IN ITEMS add_executable add_library add_custom_target add_test set_target_properties set_tests_properties
-    target_include_directories target_link_libraries define_property)
+    target_include_directories target_link_libraries target_link_options target_compile_definitions define_property)
   cmake_language(EVAL CODE "function(${command})\n  message(\"${command}: \${ARGV}\")\nendfunction()")
 endforeach()
 function(add_custom_command)
@@ -27,6 +27,7 @@ set(cmake "${CMAKE_COMMAND}")
 # ---- What is right ----
 cmake_path(SET PROJECT_SOURCE_DIR NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..") # a script has no project
 if(CASE STREQUAL "right")
+  scfa_engine_for_tests(none options)
   set(CMAKE_CURRENT_BINARY_DIR /build)
   scfa_target(prog KIND EXECUTABLE FOR "stands for a program" SOURCES a.cpp b.cpp EXCLUDE_FROM_ALL)
   scfa_target(lib KIND STATIC FOR "stands for a library" SOURCES a.cpp)
@@ -61,6 +62,22 @@ elseif(CASE STREQUAL "test without BREAKS")
   scfa_test(walls SOURCES a.cpp ENGINE none)
 elseif(CASE STREQUAL "test with an engine")
   scfa_test(walls SOURCES a.cpp ENGINE simulation BREAKS "units walk through walls")
+elseif(CASE STREQUAL "test ONLY on a system without BECAUSE")
+  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ONLY linux)
+elseif(CASE STREQUAL "test ON a system without BECAUSE")
+  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ON linux SOURCES b.cpp)
+elseif(CASE STREQUAL "test ON nothing")
+  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ON SOURCES b.cpp BECAUSE "it is so there")
+elseif(CASE STREQUAL "test ONLY with a part that nobody names")
+  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ONLY roof)
+elseif(CASE STREQUAL "test with a word that is none")
+  scfa_test(walls b.cpp SOURCES a.cpp ENGINE none BREAKS "units walk through walls")
+elseif(CASE STREQUAL "test again of no row")
+  scfa_test_again(walls_again OF walls BREAKS "units walk through walls" ARGUMENTS --gtest_filter=Walls.*)
+elseif(CASE STREQUAL "test again without ARGUMENTS")
+  scfa_test_again(walls_again OF walls BREAKS "units walk through walls")
+elseif(CASE STREQUAL "script of a test without BREAKS")
+  scfa_test_script(walls PYTHON walls.py)
 elseif(CASE STREQUAL "run without WHY")
   scfa_run(COMMAND "${cmake}" -E true)
 elseif(CASE STREQUAL "ask without ENDS")
@@ -79,6 +96,25 @@ elseif(CASE STREQUAL "one word")
   scfa_run(WHY "test" COMMAND "${cmake}" -E true)
 elseif(CASE STREQUAL "a home folder")
   scfa_run(WHY "copies it to /home/somebody/x" COMMAND "${cmake}" -E true)
+
+# ---- A row of the tests, as each system reads it ----
+elseif(CASE MATCHES "^rows on (WINDOWS|LINUX|MACOS|ANDROID)$")
+  set(SCFA_PLATFORM_${CMAKE_MATCH_1} ON)
+  if(SCFA_PLATFORM_ANDROID)
+    set(SCFA_PLATFORM_LINUX ON) # as cmake/base/platform.cmake has it
+  endif()
+  set(PROJECT_SOURCE_DIR /src)
+  scfa_engine_for_tests(none options)
+  scfa_engine_for_tests(client one two)
+  scfa_build_has(roof ON)
+  scfa_build_has(cellar "")
+  scfa_test(walls LABEL Sim SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ARGUMENTS "two words"
+    ENVIRONMENT "WALLS=set:1" ON windows SOURCES w.cpp ENGINE client MAIN own BECAUSE "it is so there"
+    ON others LIBRARIES posix BECAUSE "it is so there" ON roof DEFINES ROOF=1 ON cellar DEFINES CELLAR=1)
+  scfa_test(doors SOURCES d.cpp ENGINE none BREAKS "no door opens" ONLY linux macos roof BECAUSE "only these have doors")
+  scfa_test(wine SOURCES e.cpp ENGINE none BREAKS "the wine is gone" ONLY cellar)
+  scfa_test_again(doors_again OF doors BREAKS "a door opens once" ARGUMENTS --gtest_filter=Doors.Again*)
+  scfa_test_again(wine_again OF wine BREAKS "the wine is gone twice" ARGUMENTS --gtest_filter=Wine.Again*)
 
 # ---- An end that is no answer ----
 elseif(CASE STREQUAL "another end")

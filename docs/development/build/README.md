@@ -105,7 +105,6 @@ Files that serve two layers are cut before they move:
 
 | File | Goes into |
 |---|---|
-| `cmake/programs/posix.cmake`, `cmake/programs/posix-client.cmake` | `options`, `deps`, `engine`, `assets`, `programs`, `tests` |
 | `cmake/options/compile/compiler-cache.cmake` | `options/names`, `options/start` |
 | `cmake/engine/start-order.cmake` | reading a program: `base/tools`; its use: `engine/order` |
 | `launch/parts.cmake` | reading the rows: `base/rows`; choosing by words: `launch` |

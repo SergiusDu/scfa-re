@@ -683,6 +683,14 @@ namespace
           "step AFTER with IN",
           "test without BREAKS",
           "test with an engine",
+          "test ONLY on a system without BECAUSE",
+          "test ON a system without BECAUSE",
+          "test ON nothing",
+          "test ONLY with a part that nobody names",
+          "test with a word that is none",
+          "test again of no row",
+          "test again without ARGUMENTS",
+          "script of a test without BREAKS",
           "run without WHY",
           "ask without ENDS",
           "write without WHY",
@@ -695,6 +703,33 @@ namespace
     RefusedBy("mark-empty", Said("the name again"));
     RefusedBy("mark-empty", Said("one word"));
     RefusedBy("mark-private", Said("a home folder"));
+  }
+
+  /// One row of the tests makes on each system what it says of that one, and nothing of another.
+  TEST(
+    BuildRules,
+    ATestIsWrittenOnceForAllSystems
+  )
+  {
+    const auto expect = [](const std::string& system, const std::vector<std::string>& there, const std::string& gone) {
+      SCOPED_TRACE(system);
+      const std::string said = Said("rows on " + system);
+      for (const std::string& part : there) {
+        EXPECT_TRUE(said.contains(part)) << part << "\n" << said;
+      }
+      EXPECT_FALSE(std::regex_search(said, std::regex(gone))) << gone << "\n" << said;
+    };
+    const std::string tested = "add_test: NAME;walls;COMMAND;scfa_walls_tests;two words\n";
+    const std::string doors = "add_test: NAME;doors_again;COMMAND;scfa_doors_tests;--gtest_filter=Doors.Again*\n";
+    const std::string none = "|wine|CELLAR";
+    expect(
+      "WINDOWS",
+      {"/src/a.cpp;/src/w.cpp\n", "PRIVATE;one;two;gtest\n", "ROOF=1", "WALLS=set:1", "LABELS;Sim", tested},
+      "posix|doors" + none
+    );
+    expect("LINUX", {"/src/a.cpp\n", "PRIVATE;options;posix;gtest_main\n", "ROOF=1", tested, doors}, "w\\.cpp" + none);
+    expect("MACOS", {"/src/a.cpp\n", "PRIVATE;options;posix;gtest_main\n", "ROOF=1", tested, doors}, "w\\.cpp" + none);
+    expect("ANDROID", {"/src/a.cpp\n", "PRIVATE;options;posix;gtest_main\n", tested}, "w\\.cpp|doors" + none);
   }
 
   TEST(

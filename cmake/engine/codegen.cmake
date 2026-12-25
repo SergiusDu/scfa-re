@@ -64,6 +64,15 @@ function(_scfa_warnings_stop)
   endforeach()
 endfunction()
 
+# Makes scfa_test_options: what each source of ours is compiled with, for a test that links nothing of the engine. Windows
+# has scfa_sim_settings for it (src/CMakeLists.txt), as exceptions are asked for there.
+function(scfa_add_test_options)
+  add_library(scfa_test_options INTERFACE)
+  scfa_options_for(options compile ours)
+  target_compile_options(scfa_test_options INTERFACE ${options})
+  target_link_libraries(scfa_test_options INTERFACE scfa_codegen)
+endfunction()
+
 # Every build of a program or library of ours first looks whether the commands have the options of cmake/settings, on
 # whatever way they were set. For the project's last line, when all of them are there.
 function(scfa_check_settings)

@@ -312,7 +312,7 @@ scfa_stage_ui_archive(scfa_main "${CMAKE_CURRENT_BINARY_DIR}")
 
 # --- scfa_sim: the simulation ------------------------------------------------------------
 # scfa_sim (plan WPR.11) is the simulation as programs without the client link it
-# (headless here, headless and the game server on Linux, cmake/programs/posix.cmake): the
+# (headless here, headless and the game server on Linux, cmake/programs): the
 # objects of the translation units in sim_sources.cmake, scfa::gal::Math without D3DX
 # (scfa/gal/MatrixPortable.cpp, which scfa_main links too), and what linking them takes,
 # with no window-library, Direct3D, D3DX, XACT, DirectSound or FFmpeg library.
@@ -407,7 +407,7 @@ if(SCFA_SIM_ALONE)
   set_source_files_properties(${_scfa_sim_objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 endif()
 
-# scfa_engine's compile settings, without its libraries (as cmake/programs/posix.cmake's).
+# scfa_engine's compile settings, without its libraries (as cmake/engine/objects/simulation.cmake's).
 add_library(scfa_sim_settings INTERFACE)
 target_compile_definitions(scfa_sim_settings INTERFACE
   $<TARGET_PROPERTY:scfa_engine,INTERFACE_COMPILE_DEFINITIONS>)
@@ -490,7 +490,7 @@ if(SCFA_SERVER_MODE)
 endif()
 # --- server (docs/servers/CLIENT_SERVER.md "The master server") --------------------------------------
 # server_x64.exe / server.exe: the server program on Windows as well, for server games a player's own game hosts ("On my
-# PC" in the launcher starts it from the game's folder). The same sources as the Linux server (cmake/programs/posix.cmake), on
+# PC" in the launcher starts it from the game's folder). The same sources as the Linux server (cmake/programs/server.cmake), on
 # scfa_sim. Built by default on x64 (build.ps1 copies it beside the game); on x86 only when asked for by name.
 if(SCFA_SERVER_MODE)
   add_executable(server EXCLUDE_FROM_ALL

@@ -658,15 +658,15 @@ namespace
   }
 
   const std::vector<Need> kNeeds{
-    {"cmake/programs/posix.cmake",
-     "",
+    {"cmake/base/files/disk.cmake",
+     "scfa_disk_ignores_case",
      "if",
      {"EXISTS", "${PROJECT_SOURCE_DIR}/cmakelists.TXT"},
      "in WSL, on a disk of Windows, `test races` would stop at <windows.h>, which finds Windows.h there"},
-    {"cmake/programs/posix-client.cmake",
-     "",
-     "if",
-     {"SCFA_DISK_IGNORES_CASE"},
+    {"cmake/engine/objects/client.cmake",
+     "scfa_add_client_objects",
+     "scfa_disk_ignores_case",
+     {"ignored"},
      "in WSL, on a disk of Windows, `test races` would stop at <windows.h>, which finds Windows.h there"},
     {"cmake/launch/commands/test.cmake",
      "scfa_test",
@@ -1447,14 +1447,14 @@ namespace
 
   /**
    * The systems whose builds come to each call of `command` in `files`, under the call's first word: by the conditions
-   * around it, and by those before it that end the function or the file for one system. Without `inFunctions` only the
-   * calls that stand in no function.
+   * around it, and by those before it that end the function or the file for one system. A call in a function counts for
+   * the systems that come to the function; with `inFunctions` for all, as the caller stands in a file that is not read.
    */
   std::map<std::string, std::set<std::string>> SystemsOfCalls(
     const Texts& texts,
     const std::set<std::string>& systems,
     const std::string& command,
-    const std::string& files = R"((CMakeLists\.txt|cmake/(?!launch/|settings/|deps/[^/]+/).*\.cmake))",
+    const std::string& files = R"((CMakeLists\.txt|cmake/(?!launch/|settings/).*\.cmake))",
     const bool inFunctions = false
   )
   {
@@ -1476,6 +1476,12 @@ namespace
         system = named[1];
       } else if (text.contains("WIN32")) {
         system = "WINDOWS";
+      } else if (text == "_scfa_posix") { // the two halves of the root CMakeLists.txt
+        Branch branch{left, {}, true};
+        if (branch.now.erase("WINDOWS") != 0) {
+          branch.left.insert("WINDOWS");
+        }
+        return branch;
       } else { // names no system: any may read these lines, and also the next ones
         return Branch{left, left, condition.name == "else"};
       }
@@ -1488,7 +1494,14 @@ namespace
       }
       return branch;
     };
-    std::map<std::string, std::set<std::string>> calls;
+    struct Call
+    {
+      std::string function; ///< in which it stands
+      std::string called;
+      std::string first; ///< its first word
+      std::set<std::string> where;
+    };
+    std::vector<Call> found;
     std::string file;
     std::string function;
     std::vector<Branch> around;
@@ -1522,15 +1535,38 @@ namespace
             }
           }
         }
-      } else if (at.name == command && (inFunctions || at.function.empty())) {
-        std::set<std::string>& there = calls[at.At(0)];
-        for (const std::string& system : systems) {
-          // The files of the client of the other systems, which Windows does not read.
-          const bool read = system != "WINDOWS" || !file.contains("/posix");
-          if (read && reads(system)) {
-            there.insert(system);
-          }
+      } else if (at.name.starts_with("scfa_") || at.name.starts_with("_scfa_")) {
+        Call call{at.function, at.name, at.At(0), {}};
+        std::ranges::copy_if(systems, std::inserter(call.where, call.where.end()), reads);
+        found.push_back(std::move(call));
+      }
+    }
+    // The systems that come to a function, through all who call it.
+    const std::function<std::set<std::string>(const std::string&, std::set<std::string>)> comes =
+      [&](const std::string& name, std::set<std::string> before) {
+      if (name.empty() || inFunctions) {
+        return systems;
+      }
+      std::set<std::string> all;
+      if (!before.insert(name).second) {
+        return all; // it calls itself
+      }
+      for (const Call& call : found) {
+        if (call.called == name) {
+          std::ranges::set_intersection(call.where, comes(call.function, before), std::inserter(all, all.end()));
         }
+      }
+      return all;
+    };
+    std::map<std::string, std::set<std::string>> calls;
+    for (const Call& call : found) {
+      if (call.called != command) {
+        continue;
+      }
+      std::set<std::string> where;
+      std::ranges::set_intersection(call.where, comes(call.function, {}), std::inserter(where, where.end()));
+      if (!where.empty()) {
+        calls[call.first].insert(where.begin(), where.end());
       }
     }
     return calls;
@@ -2003,14 +2039,16 @@ namespace
     kept["cmake/ScfaShaders.cmake"] = "scfa_cache_use(shaders \"built/shaders\")\n";
     ExpectFound(SystemsThatDiffer, kept, kGuide, "no row for the entries of cmake/ScfaShaders.cmake");
     plant("cmake/launch/systems/linux.cmake", "", "\nset(SCFA_NOT_HERE_perf \"no profiler\")\n", "`perf` on Linux x64");
-    const char* const client = "cmake/programs/posix-client.cmake";
+    const char* const client = "cmake/deps/ffmpeg/configured.cmake";
     plant(client, "", "\nscfa_build_once(scfa_mesa_build NAME mesa)\n", "no row for `scfa_mesa_build`");
     plant(
       client,
-      "if(SCFA_PLATFORM_MACOS)\n  set(_scfa_ffmpeg_prefix",
-      "if(TRUE)\n  set(_scfa_ffmpeg_prefix",
+      "if(SCFA_PLATFORM_MACOS)\n    set(_scfa_ffmpeg_prefix",
+      "if(TRUE)\n    set(_scfa_ffmpeg_prefix",
       "FFmpeg on Android ARM64"
     );
+    // The same function, called from another place, serves the systems of that one.
+    plant("CMakeLists.txt", "if(_scfa_posix)\n  # ---- Options", "if(TRUE)\n  # ---- Options", "FFmpeg on Windows x64");
     plant(client, "  scfa_launcher_for_make(_scfa_ffmpeg", "  scfa_no_launcher(_scfa_ffmpeg", "FFmpeg on Linux x64");
     Texts more = Checkout();
     more["cmake/launch/commands/measure.cmake"] = "";

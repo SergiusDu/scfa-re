@@ -3,42 +3,288 @@ include_guard(GLOBAL)
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1076
 #
-# Declares a test program and its test. It says what breaks when it fails, or is refused.
-# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#marks
+# One row for each test program, read by every system. It says what breaks when it fails, or is refused.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#tests
 #
-#   scfa_test(<name> SOURCES <file>... ENGINE none BREAKS "<what a player or developer then has>"
-#     [ALONE "<why it needs a process of its own>"] [NEEDS <target or file>...])
+#   scfa_test(<name> SOURCES <file>... ENGINE none|<engine> BREAKS "<what a player or developer then has>"
+#     [LABEL <label>] [PROGRAM <target>] [MAIN own] [LIBRARIES <target>...] [INCLUDES <folder>...]
+#     [DEFINES <name>=<value>...] [LINK_OPTIONS <option>...] [NEEDS <target or file>...] [BESIDE <file>...]
+#     [ARGUMENTS <word>...] [ENVIRONMENT <name>=<operation>:<value>...]
+#     [EACH_BUILD "<what it checks>"] [ALONE "<why it needs a process of its own>"]
+#     [ONLY <word>... [BECAUSE "<why>"]] [ON <word>... <any of the words above> [BECAUSE "<why>"]]...)
 #
-# The program is scfa_<name>_tests. ENGINE names the kind of engine that the test links; only `none` is there until the
-# engine has its archive: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
+# Paths begin in the checkout. The program is scfa_<name>_tests, or PROGRAM. ENGINE none compiles SOURCES with the
+# engine's options and links nothing of it. What each engine is, scfa_engine_for_tests says for the build. MAIN own: the
+# program has a `main` of its own, else GoogleTest's. NEEDS is built before it, BESIDE is copied next to it. EACH_BUILD
+# is for the few that every build makes and runs.
 #
+# <word> is a system (windows, linux, macos, android; others for all but windows) or a part of the build that
+# scfa_build_has names. A row with ONLY is there on any of its systems, when the build has all of its parts. ON adds its
+# words to the row there. Naming a system asks for BECAUSE: whoever adds one sees whether the reason holds for it too.
+#
+#   scfa_test_again(<name> OF <name of the row> BREAKS "<...>" ARGUMENTS <word>... [LABEL <label>] [ENVIRONMENT ...])
+#
+# One more test of the program of a row. It fails when its words choose none: cmake/programs/test-programs.cmake.
+#
+#   scfa_test_file(<name of the row> FILE <file> INCLUDES <folder>...)       one file of it reads folders of its own
+#   scfa_test_module(<target> FOR "<what it stands for>" SOURCES <file>...)  a library that a test loads
+#   scfa_test_script(<name> PYTHON <file> BREAKS "<...>" [LABEL <label>])    a script, where there is a Python
 #   scfa_first_test(<name> BREAKS "<...>" BEFORE <folder>... COMMAND <program> <arg>...)
 #
 # One that every test of these folders needs: when it fails, none of them runs, also when only one was asked for.
 include("${CMAKE_CURRENT_LIST_DIR}/target.cmake")
 define_property(TEST PROPERTY SCFA_BREAKS BRIEF_DOCS "What breaks when the test fails")
 define_property(TEST PROPERTY SCFA_ALONE BRIEF_DOCS "Why the test has a program of its own")
+define_property(TARGET PROPERTY SCFA_TESTS BRIEF_DOCS "The row of a test program")
+
+# Names the libraries <...> for the rows with ENGINE <engine>.
+function(scfa_engine_for_tests engine)
+  set_property(GLOBAL PROPERTY "SCFA_TESTS_ENGINE_${engine}" ${ARGN})
+endfunction()
+
+# Says whether this build has <part>: <there> is ON or OFF.
+function(scfa_build_has part there)
+  set(here no)
+  if(there)
+    set(here yes)
+  endif()
+  set_property(GLOBAL PROPERTY "SCFA_TESTS_PART_${part}" "${here}")
+endfunction()
+
+# Sets <out> to whether what has the words <...> is for this build, and <system> to whether one of them is a system.
+function(_scfa_row_is_here out system name)
+  set(this windows)
+  if(SCFA_PLATFORM_ANDROID)
+    set(this android others)
+  elseif(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID)
+    set(this linux others)
+  elseif(SCFA_PLATFORM_MACOS)
+    set(this macos others)
+  endif()
+  set(asked OFF)
+  set(any OFF)
+  set(parts ON)
+  foreach(word IN LISTS ARGN)
+    if(word MATCHES "^(windows|linux|macos|android|others)$")
+      set(asked ON)
+      if(word IN_LIST this)
+        set(any ON)
+      endif()
+      continue()
+    endif()
+    get_property(there GLOBAL PROPERTY "SCFA_TESTS_PART_${word}")
+    if("${there}" STREQUAL "")
+      scfa_fault(mark-missing FOUND "the test ${name} asks for `${word}`, which is no system and no part of the build"
+        NEEDED "a word that scfa_test knows" NEXT "Name the part with scfa_build_has before the table is read")
+    elseif("${there}" STREQUAL "no")
+      set(parts OFF)
+    endif()
+  endforeach()
+  set(${system} ${asked} PARENT_SCOPE)
+  set(${out} OFF PARENT_SCOPE)
+  if(parts AND (any OR NOT asked))
+    set(${out} ON PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Sets <out> to each of <...>, a path in the checkout, as a full one.
+function(_scfa_in_checkout out)
+  set(paths "")
+  foreach(path IN LISTS ARGN)
+    cmake_path(ABSOLUTE_PATH path BASE_DIRECTORY "${PROJECT_SOURCE_DIR}" NORMALIZE)
+    list(APPEND paths "${path}")
+  endforeach()
+  set(${out} "${paths}" PARENT_SCOPE)
+endfunction()
+
+# Runs <program> with <...> after each link of it, where this computer can: not one of Android without an emulator.
+function(_scfa_run_with_each_build program comment)
+  set(emulator "")
+  if(DEFINED CMAKE_CROSSCOMPILING_EMULATOR)
+    set(emulator ${CMAKE_CROSSCOMPILING_EMULATOR})
+  elseif(SCFA_PLATFORM_ANDROID)
+    return()
+  endif()
+  add_custom_command(TARGET ${program} POST_BUILD COMMAND ${emulator} "$<TARGET_FILE:${program}>" ${ARGN}
+    COMMENT "${comment}" VERBATIM)
+endfunction()
 
 function(scfa_test name)
-  cmake_parse_arguments(PARSE_ARGV 1 it "" "ENGINE;BREAKS;ALONE" "SOURCES;NEEDS")
+  set(one PROGRAM MAIN ENGINE BREAKS LABEL EACH_BUILD ALONE BECAUSE)
+  set(many SOURCES LIBRARIES INCLUDES DEFINES NEEDS BESIDE ARGUMENTS ENVIRONMENT LINK_OPTIONS ONLY)
+  # ---- The words of the row, and behind each ON those for some systems ----
+  set(last 0)
+  set(words_0 "")
+  math(EXPR end "${ARGC} - 1")
+  foreach(index RANGE 1 ${end})
+    if(ARGV${index} STREQUAL "ON")
+      math(EXPR last "${last} + 1")
+      set(words_${last} "")
+    else()
+      list(APPEND words_${last} "${ARGV${index}}")
+    endif()
+  endforeach()
+  cmake_parse_arguments(it "" "${one}" "${many}" ${words_0})
   scfa_look_at_marks(scfa_test "${name}" it)
-  if(NOT it_ENGINE STREQUAL "none")
-    scfa_fault(mark-missing FOUND "scfa_test(${name} ... ENGINE ${it_ENGINE}) names an engine that has no archive"
-      NEEDED "ENGINE none" NEXT "Declare a test with the engine as its neighbours are, until the archive is there")
+  scfa_value_of(unknown it_UNPARSED_ARGUMENTS)
+  scfa_value_of(only it_ONLY)
+  _scfa_row_is_here(here asked "${name}" ${only})
+  if(NOT unknown STREQUAL "" OR (asked AND NOT DEFINED it_BECAUSE))
+    scfa_fault(mark-missing FOUND "scfa_test(${name} ...) names a system without a BECAUSE, or says: ${unknown}"
+      NEEDED "the words of cmake/base/marks/test.cmake, and a reason for each system"
+      NEXT "Say BECAUSE \"...\" behind it")
   endif()
+  foreach(word IN LISTS many)
+    scfa_value_of(all_${word} it_${word})
+  endforeach()
+  foreach(index RANGE ${last})
+    if(index EQUAL 0)
+      continue()
+    endif()
+    cmake_parse_arguments(on "" "${one}" "${many}" ${words_${index}})
+    scfa_value_of(where on_UNPARSED_ARGUMENTS)
+    _scfa_row_is_here(there asked "${name}" ${where})
+    if(where STREQUAL "" OR (asked AND NOT DEFINED on_BECAUSE))
+      scfa_fault(mark-missing FOUND "scfa_test(${name} ...) has an ON without a system or part, or without a BECAUSE"
+        NEEDED "where it holds, and why not everywhere" NEXT "Say ON <system> ... BECAUSE \"...\"")
+    endif()
+    if(NOT there)
+      continue()
+    endif()
+    foreach(word IN LISTS many)
+      scfa_value_of(more on_${word})
+      list(APPEND all_${word} ${more})
+    endforeach()
+    foreach(word IN ITEMS ENGINE MAIN)
+      if(DEFINED on_${word})
+        set(it_${word} "${on_${word}}")
+      endif()
+    endforeach()
+  endforeach()
+  set_property(GLOBAL PROPERTY "SCFA_TESTS_ROW_${name}" "")
+  if(NOT here)
+    return()
+  endif()
+  get_property(engine GLOBAL PROPERTY "SCFA_TESTS_ENGINE_${it_ENGINE}")
+  if("${engine}" STREQUAL "")
+    scfa_fault(mark-missing FOUND "scfa_test(${name} ... ENGINE ${it_ENGINE}) names an engine that this build has not"
+      NEEDED "ENGINE none, or one that scfa_engine_for_tests names" NEXT "Say ONLY <the part that has it>")
+  endif()
+  # ---- The program ----
   set(program scfa_${name}_tests)
-  scfa_target(${program} KIND EXECUTABLE FOR "tells when this breaks: ${it_BREAKS}" SOURCES ${it_SOURCES} EXCLUDE_FROM_ALL)
-  target_include_directories(${program} PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_link_libraries(${program} PRIVATE gtest_main)
-  set(needs "")
-  if(DEFINED it_NEEDS)
-    set(needs BUILD_DEPENDS ${it_NEEDS})
+  if(DEFINED it_PROGRAM)
+    set(program "${it_PROGRAM}")
   endif()
-  add_test(NAME ${name} COMMAND ${program} ${needs})
-  set_tests_properties(${name} PROPERTIES SCFA_BREAKS "${it_BREAKS}")
+  set(all EXCLUDE_FROM_ALL)
+  if(DEFINED it_EACH_BUILD)
+    set(all "")
+  endif()
+  set(main gtest_main)
+  if(DEFINED it_MAIN)
+    set(main gtest)
+  endif()
+  _scfa_in_checkout(sources ${all_SOURCES})
+  _scfa_in_checkout(includes src ${all_INCLUDES})
+  scfa_target(${program} KIND EXECUTABLE FOR "tells when this breaks: ${it_BREAKS}" SOURCES ${sources} ${all})
+  target_include_directories(${program} PRIVATE ${includes})
+  target_compile_definitions(${program} PRIVATE ${all_DEFINES})
+  target_link_libraries(${program} PRIVATE ${engine} ${all_LIBRARIES} ${main})
+  target_link_options(${program} PRIVATE ${all_LINK_OPTIONS})
+  set_target_properties(${program} PROPERTIES SCFA_TESTS "${name}")
+  set_property(GLOBAL PROPERTY "SCFA_TESTS_ROW_${name}" "${program}")
+  set(needs "")
+  if(all_NEEDS)
+    set(needs BUILD_DEPENDS ${all_NEEDS})
+    foreach(need IN LISTS all_NEEDS)
+      if(TARGET ${need})
+        add_dependencies(${program} ${need})
+      endif()
+    endforeach()
+  endif()
+  if(all_BESIDE)
+    _scfa_in_checkout(files ${all_BESIDE})
+    add_custom_command(TARGET ${program} POST_BUILD COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${files}
+      "$<TARGET_FILE_DIR:${program}>" COMMENT "Files beside ${program}" VERBATIM)
+  endif()
+  if(DEFINED it_EACH_BUILD)
+    _scfa_run_with_each_build(${program} "${it_EACH_BUILD}" ${all_ARGUMENTS})
+  endif()
+  # ---- The test ----
+  add_test(NAME ${name} COMMAND ${program} ${all_ARGUMENTS} ${needs})
+  scfa_value_of(label it_LABEL)
+  _scfa_mark_test(${name} "${it_BREAKS}" "${label}" "${all_ENVIRONMENT}")
+  if(NOT label STREQUAL "")
+    set_target_properties(${program} PROPERTIES FOLDER "Tests/${label}")
+  endif()
   if(DEFINED it_ALONE)
     set_tests_properties(${name} PROPERTIES SCFA_ALONE "${it_ALONE}")
   endif()
+endfunction()
+
+# Gives the test <name> its marks.
+function(_scfa_mark_test name breaks label environment)
+  set_tests_properties(${name} PROPERTIES SCFA_BREAKS "${breaks}")
+  if(NOT label STREQUAL "")
+    set_tests_properties(${name} PROPERTIES LABELS "${label}")
+  endif()
+  if(NOT environment STREQUAL "")
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT_MODIFICATION "${environment}")
+  endif()
+endfunction()
+
+# Sets <out> to the program of the row <name>. A name that no row has said is refused, "" is one of another build.
+function(_scfa_program_of_test out name)
+  get_property(known GLOBAL PROPERTY "SCFA_TESTS_ROW_${name}" SET)
+  if(NOT known)
+    scfa_fault(mark-missing FOUND "scfa_test_again(... OF ${name}): no row before it has this name"
+      NEEDED "the name of a row" NEXT "Write it behind that row")
+  endif()
+  get_property(program GLOBAL PROPERTY "SCFA_TESTS_ROW_${name}")
+  set(${out} "${program}" PARENT_SCOPE)
+endfunction()
+
+function(scfa_test_again name)
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "OF;BREAKS;LABEL" "ARGUMENTS;ENVIRONMENT")
+  scfa_look_at_marks(scfa_test_again "${name}" it)
+  _scfa_program_of_test(program "${it_OF}")
+  if(program STREQUAL "")
+    return() # the row is not for this build
+  endif()
+  add_test(NAME "${name}" COMMAND ${program} ${it_ARGUMENTS})
+  scfa_value_of(label it_LABEL)
+  scfa_value_of(environment it_ENVIRONMENT)
+  _scfa_mark_test("${name}" "${it_BREAKS}" "${label}" "${environment}")
+endfunction()
+
+function(scfa_test_file name)
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "FILE" "INCLUDES")
+  _scfa_program_of_test(program "${name}")
+  if(program STREQUAL "")
+    return()
+  endif()
+  _scfa_in_checkout(file "${it_FILE}")
+  _scfa_in_checkout(includes ${it_INCLUDES})
+  set_property(SOURCE "${file}" TARGET_DIRECTORY ${program} APPEND PROPERTY INCLUDE_DIRECTORIES ${includes})
+endfunction()
+
+function(scfa_test_module name)
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "FOR" "SOURCES")
+  _scfa_in_checkout(sources ${it_SOURCES})
+  scfa_target(${name} KIND MODULE FOR "${it_FOR}" SOURCES ${sources} EXCLUDE_FROM_ALL)
+  target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+endfunction()
+
+function(scfa_test_script name)
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "PYTHON;BREAKS;LABEL" "")
+  scfa_look_at_marks(scfa_test_script "${name}" it)
+  find_program(SCFA_PYTHON3 NAMES python3 python OPTIONAL)
+  if(NOT SCFA_PYTHON3)
+    return() # the workflows have one
+  endif()
+  _scfa_in_checkout(file "${it_PYTHON}")
+  add_test(NAME ${name} COMMAND "${SCFA_PYTHON3}" "${file}")
+  scfa_value_of(label it_LABEL)
+  _scfa_mark_test(${name} "${it_BREAKS}" "${label}" "")
 endfunction()
 
 function(scfa_first_test name)

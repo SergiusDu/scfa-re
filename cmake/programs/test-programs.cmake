@@ -55,6 +55,17 @@ endfunction()
 
 # Makes scfa_tests_<part> of <targets> for each part of cmake/settings/parts.cmake that has some, and writes the file
 # tests-by-part.txt with a line "<part> <target>" for each, by which `scfa test <how> <part>` chooses.
+# The programs with the label Existing: `cmake --build <folder> --target existing_tests`, as CONTRIBUTING.md has it.
+function(_scfa_add_existing_tests)
+  add_custom_target(existing_tests)
+  foreach(target IN LISTS ARGN)
+    get_target_property(folder ${target} FOLDER)
+    if(folder STREQUAL "Tests/Existing")
+      add_dependencies(existing_tests ${target})
+    endif()
+  endforeach()
+endfunction()
+
 function(_scfa_add_tests_by_part)
   include("${PROJECT_SOURCE_DIR}/cmake/launch/parts.cmake")
   set(lines "")
@@ -114,13 +125,10 @@ function(scfa_add_tests_target directory)
   _scfa_add_test_watch()
   _scfa_tests_fail_when_empty()
   _scfa_collect_gtest_targets("${directory}" targets)
-  # Tests ctest runs that aren't GoogleTest programs: the difffuzz golden check (tools/difffuzz/dump.cmake), and the
-  # programs that count their checks themselves.
-  foreach(extra scfa_math_dump scfa_light_tests scfa_shadow_tests scfa_ao_tests)
-    if(TARGET ${extra})
-      list(APPEND targets ${extra})
-    endif()
-  endforeach()
+  # A test of ctest that is no GoogleTest program: the golden check of tools/difffuzz/dump.cmake.
+  if(TARGET scfa_math_dump)
+    list(APPEND targets scfa_math_dump)
+  endif()
   list(REMOVE_DUPLICATES targets)
   # Target dependencies, not DEPENDS: the same build order, and the list stays readable as the target's
   # MANUALLY_ADDED_DEPENDENCIES (cmake/programs/legacy-targets.cmake links the old program names from it).
@@ -128,6 +136,7 @@ function(scfa_add_tests_target directory)
   add_dependencies(scfa_tests ${targets})
   set_target_properties(scfa_tests PROPERTIES FOLDER "Tests")
   _scfa_add_tests_by_part(${targets})
+  _scfa_add_existing_tests(${targets})
   list(LENGTH targets count)
   message(STATUS "scfa_tests: ${count} test executables")
 endfunction()

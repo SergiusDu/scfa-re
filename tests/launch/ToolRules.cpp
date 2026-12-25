@@ -854,7 +854,7 @@ namespace
           "if(NOT \"${revision}\" STREQUAL SCFA_PINNED)",
           "if(CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 23)",
           "find_package(Python3 3.12 EXACT)"}) {
-      ExpectFoundAtTheEnd(ExactVersions, "cmake/programs/posix.cmake", line, part);
+      ExpectFoundAtTheEnd(ExactVersions, "cmake/programs/client.cmake", line, part);
     }
     ExpectFoundAtTheEnd(ExactVersions, "tools/linux/toolchain.sh", "if [ \"$installed\" != \"$ninja\" ]; then", part);
     ExpectFoundAtTheEnd(ExactVersions, kCheck, "        run: '[ \"$LLVM_VERSION\" = 22.1.7 ]'", part);
