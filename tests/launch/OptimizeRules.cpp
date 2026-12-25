@@ -4,7 +4,8 @@
 //
 // The options of the compiler and the linker: that they stand in cmake/settings alone and reach each build, that a
 // preset names what it is for and decides nothing else, and that a direct virtual call cannot reach the wrong class.
-// That the commands of a build really hold the options is looked at in each build, by cmake/options/check-settings.cmake.
+// That the commands of a build really hold the options is looked at in each build, by
+// cmake/options/check-settings.cmake.
 #include "Rules.h"
 
 #include <array>
@@ -168,10 +169,18 @@ namespace
         {R"(cmake/deps/.*|cmake/deps/dependencies\.cmake)",
          R"(.*)",
          "third-party code is compiled as its own project does"},
-        {R"(cmake/(cache/link-cache\.cmake|cache/link-cached\.cmake|options/compile/compiler-cache\.cmake))", R"(.*)", "for the cache alone: they change no code"},
-        {R"(cmake/(options/pgo-names\.cmake|options/pgo-share\.cmake))", R"(.*)", "looks what the compiler writes, and builds nothing"},
-        {R"(cmake/engine/precompiled-headers\.cmake)", R"(.*)", "for the precompiled header alone: they change no code"},
-        {R"(cmake/(options/apply-settings\.cmake|options/check-settings\.cmake|options/settings\.cmake|options/try-settings\.cmake))", R"(.*)", "reads, tries and compares the rows"},
+        {R"(cmake/(cache/link-cache\.cmake|cache/link-cached\.cmake|options/compile/compiler-cache\.cmake))",
+         R"(.*)",
+         "for the cache alone: they change no code"},
+        {R"(cmake/(options/pgo-names\.cmake|options/pgo-share\.cmake))",
+         R"(.*)",
+         "looks what the compiler writes, and builds nothing"},
+        {R"(cmake/engine/precompiled-headers\.cmake)",
+         R"(.*)",
+         "for the precompiled header alone: they change no code"},
+        {R"(cmake/(options/apply-settings\.cmake|options/check-settings\.cmake|options/settings\.cmake|options/try-settings\.cmake))",
+         R"(.*)",
+         "reads, tries and compares the rows"},
         {R"(cmake/options/address-sanitizer\.cmake)",
          R"(/WHOLEARCHIVE:.*)",
          "a library of the compiler, by its path on this computer"},
@@ -179,7 +188,9 @@ namespace
          R"(-Wl,-Map=.*)",
          "the linker's own list of what it did, which changes no code"},
         {R"(cmake/base/files/lock\.cmake)", R"(-w)", "a word of lockf, not of a compiler"},
-        {R"(cmake/(programs/posix\.cmake|programs/posix-client\.cmake))", R"(-Wl,--(wrap|exclude-libs)[=,].*)", "names symbols of one program"},
+        {R"(cmake/(programs/posix\.cmake|programs/posix-client\.cmake))",
+         R"(-Wl,--(wrap|exclude-libs)[=,].*)",
+         "names symbols of one program"},
         {R"(cmake/programs/posix-client\.cmake)",
          R"(-w|-mmacosx-version-min=.*|-ffile-(prefix-map|compilation-dir)=.*)",
          "for the third-party code that is built there, by its own project"},
@@ -208,7 +219,9 @@ namespace
     const std::string& text
   )
   {
-    static const std::regex check(R"(cmake/(options/check-settings\.cmake|engine/gates/check-nan-sign\.cmake|engine/gates/check-object-calls\.cmake|engine/gates/check-x87-commands\.cmake|engine/gates/check-x87-layers\.cmake|engine/gates/check-x87-shape\.cmake|launch/check-presets\.cmake))");
+    static const std::regex check(
+      R"(cmake/(options/check-settings\.cmake|engine/gates/check-nan-sign\.cmake|engine/gates/check-object-calls\.cmake|engine/gates/check-x87-commands\.cmake|engine/gates/check-x87-layers\.cmake|engine/gates/check-x87-shape\.cmake|launch/check-presets\.cmake))"
+    );
     static const std::regex gives(
       R"(\b(target_|add_)(compile|link)_(options|definitions)\b|\badd_(executable|library|definitions)\b|\b(COMPILE|LINK)_(OPTIONS|FLAGS)\b|\bset\s*\(\s*CMAKE_\w*FLAGS)"
     );
@@ -995,7 +1008,8 @@ namespace
     EXPECT_NE(said.find("cmake/settings is right"), std::string::npos) << said;
   }
 
-  /** Each profile in cmake/options/pgo without the file that says what the compiler found in it when it was recorded. */
+  /** Each profile in cmake/options/pgo without the file that says what the compiler found in it when it was recorded.
+   */
   Breaches ProfilesNobodyCanCompare(
     const Texts& texts
   )

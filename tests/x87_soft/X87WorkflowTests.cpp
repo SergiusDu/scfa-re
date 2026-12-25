@@ -75,7 +75,8 @@ namespace
     return other != nullptr ? fs::absolute(other).lexically_normal() : fs::path(SCFA_BUILD_DIR);
   }
 
-  /// The files of cmake/base/toolchains a build was configured with. Ninja's rule for build.ninja names all that CMake read.
+  /// The files of cmake/base/toolchains a build was configured with. Ninja's rule for build.ninja names all that CMake
+  /// read.
   std::set<std::string> ToolchainFiles(
     const fs::path& build
   )

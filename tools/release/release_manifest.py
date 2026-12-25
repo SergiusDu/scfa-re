@@ -4,8 +4,8 @@ usage: TAG=... SHA=... [PARITY_RUN=...] [CHANNEL=faf-develop] release_manifest.p
 
 Reads zips/SHA256SUMS.txt (every file of the release with its SHA-256), the parity run's report when it was downloaded
 (report/report.json), the parity corpora in tools/parity-data/corpus (the FAF game versions this commit's replay checks
-play, as the exe has them: cmake/engine/build-info.cmake) and src/moho/sim/FafGameVersionNumber.h (the range of FAF game versions
-whose engine patches the engine carries).
+play, as the exe has them: cmake/engine/build-info.cmake) and src/moho/sim/FafGameVersionNumber.h (the range of FAF
+game versions whose engine patches the engine carries).
 
 The release workflow signs the file it writes (release.json.sig, Ed25519 over its bytes); the game and setup install a
 release by themselves only when that signature checks against the key compiled into them (tools/release/README.md).

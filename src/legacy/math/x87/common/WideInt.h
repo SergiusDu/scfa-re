@@ -149,8 +149,8 @@ namespace fa::x87::detail
    * - **Evidence:** [the model's
    *   speed](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#speed-of-the-exact-model).
    * - **Guard:**
-   *   [`x87_codegen_shape`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-shape.cmake) fails when
-   *   the exact logarithm calls the compiler's division.
+   *   [`x87_codegen_shape`](https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-shape.cmake)
+   * fails when the exact logarithm calls the compiler's division.
    *   [`X87Division.*`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87SoftDivisionTests.cpp)
    *   check the result, which is the only one with quotient * d + remainder = n * 2^128 and remainder < d.
    * - **To change it:** measure a division and the model's routines again, then update this block and its doc

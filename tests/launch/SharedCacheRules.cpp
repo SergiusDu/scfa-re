@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the checkouts of a user share (cmake/cache/cache.cmake): it never gives a wrong file, never stops a build, and is
-// never deleted under a build that uses it. The downloads and the parts that are built once are kept in it.
+// What the checkouts of a user share (cmake/cache/cache.cmake): it never gives a wrong file, never stops a build, and
+// is never deleted under a build that uses it. The downloads and the parts that are built once are kept in it.
 #include "Rules.h"
 
 namespace
@@ -557,7 +557,8 @@ namespace
     static const std::regex changes(R"((^| )(-E (rm|rename|copy\S*|touch\S*|make_directory|remove\S*)|rm|mv|cp|ln) )");
     Breaches breaches;
     std::map<std::string, std::set<std::string>> paths; // by function: the variables with a path in the shared folder
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command :
+         CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
       std::set<std::string>& ours = paths[command.file + " " + command.function];
       if (std::regex_match(command.name, gives)) {
         ours.insert(command.At(0));
@@ -629,7 +630,8 @@ namespace
   {
     static const std::regex work("scfa_cache_(fetch|store|begin|finish|delete|without)");
     std::map<std::string, std::vector<Command>> functions;
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command :
+         CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
       functions[command.file + " " + command.function].push_back(command);
     }
     std::map<std::string, std::vector<bool>> calls;    // of a function, with the lock or without it
@@ -793,7 +795,8 @@ namespace
     static const std::regex entry(R"(^(downloads|built)/)");
     static const std::regex digest(R"(\$\{_?(digest|sha256|commit|want)\})");
     Breaches breaches;
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake|cmake/launch).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command :
+         CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake|cmake/launch).*(\.cmake|CMakeLists\.txt))")) {
       for (const Word& word : command.words) {
         if (std::regex_search(word.text, entry) && !std::regex_search(word.text, digest)) {
           breaches.push_back(
@@ -837,7 +840,8 @@ namespace
       {"scfa_download_commit", "scfa_cache_use"}
     };
     std::map<std::string, std::set<std::string>> called;
-    const Commands commands = CommandsOf(texts, R"((?!cmake/(cache/cache\.cmake|cache/downloads\.cmake)).*(\.cmake|CMakeLists\.txt))");
+    const Commands commands =
+      CommandsOf(texts, R"((?!cmake/(cache/cache\.cmake|cache/downloads\.cmake)).*(\.cmake|CMakeLists\.txt))");
     for (const Command& command : commands) {
       called[command.file].insert(command.name);
     }

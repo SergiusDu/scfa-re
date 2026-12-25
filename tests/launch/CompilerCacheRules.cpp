@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The compiler cache (cmake/options/compile/compiler-cache.cmake) never gives an object of other code. In the simulation such an
-// object is a desync with every other player, and nothing in the build would tell.
+// The compiler cache (cmake/options/compile/compiler-cache.cmake) never gives an object of other code. In the
+// simulation such an object is a desync with every other player, and nothing in the build would tell.
 #include "Rules.h"
 
 #include <future>
@@ -153,7 +153,8 @@ namespace
       "${_scfa_files}",
       "${SCFA_CCACHE}",
       "${_scfa_ccache_settings}"},
-     "without cmake/options/compile/compile.sh a header that is saved during a compile leaves the object of its new text under the name "
+     "without cmake/options/compile/compile.sh a header that is saved during a compile leaves the object of its new "
+     "text under the name "
      "of the old one. Without the settings the developer's own configuration decides"},
     {kCompile,
      "",
@@ -165,7 +166,11 @@ namespace
      "sh",
      {"prefix_command_cpp=cmake/options/compile/preprocess.sh"},
      "ccache would write the whole text of each source to the drive to compare it, more than 20 GB for one build"},
-    {kCompile, "", "sh", {"SCFA_COMPILE_CCACHE=$3"}, "cmake/options/compile/preprocess.sh would have no program for the digest"},
+    {kCompile,
+     "",
+     "sh",
+     {"SCFA_COMPILE_CCACHE=$3"},
+     "cmake/options/compile/preprocess.sh would have no program for the digest"},
     {kCompile,
      "",
      "sh",
@@ -237,7 +242,8 @@ namespace
      "",
      "set",
      {"CMAKE_DISABLE_PRECOMPILE_HEADERS", "ON"},
-     "nobody compares what is in a precompiled header, and it would be made for nothing: cmake/options/compile/compile.sh gives the "
+     "nobody compares what is in a precompiled header, and it would be made for nothing: "
+     "cmake/options/compile/compile.sh gives the "
      "compiler the whole text"},
     {kPreprocess,
      "",
@@ -355,7 +361,8 @@ namespace
             {command.file,
              command.line,
              word.text + " in the list",
-             "ccache takes the last value, and this list comes after what cmake/options/compile/compile.sh gives. ccache would "
+             "ccache takes the last value, and this list comes after what cmake/options/compile/compile.sh gives. "
+             "ccache would "
              "then "
              "start the compiler past the scripts that keep a wrong object out",
              "Leave this setting to cmake/options/compile/compile.sh"}
@@ -466,7 +473,8 @@ namespace
      "set|list|set_property|set_target_properties|target_.*",
      "_COMPILER_LAUNCHER|RULE_LAUNCH_COMPILE",
      R"(cmake/options/compile/compiler-cache\.cmake .*)",
-     "a launcher takes the place of cmake/options/compile/compile.sh, and with it goes all that keeps a wrong object out",
+     "a launcher takes the place of cmake/options/compile/compile.sh, and with it goes all that keeps a wrong object "
+     "out",
      "Set launchers only in cmake/options/compile/compiler-cache.cmake",
      "set_target_properties(scfa_sim PROPERTIES CXX_COMPILER_LAUNCHER ccache)"},
     {R"(cmake/.*|CMakeLists\.txt|launch/.*|scfa(\.cmd)?)",
@@ -519,7 +527,8 @@ namespace
   )
   {
     static const std::regex target("add_library|add_executable|add_subdirectory|scfa_build_once");
-    const std::string todo = "Keep include(cmake/options/compile/compiler-cache.cmake) above the first target of the file";
+    const std::string todo =
+      "Keep include(cmake/options/compile/compiler-cache.cmake) above the first target of the file";
     for (const Command& command : CommandsOf(texts, kPosix)) {
       if (command.name == "include" && command.Has(std::regex(R"(/compiler-cache\.cmake)"))) {
         return {};
@@ -534,7 +543,13 @@ namespace
         };
       }
     }
-    return {{kPosix, 1, "no include(cmake/options/compile/compiler-cache.cmake)", "nothing is compiled through the cache", todo}};
+    return {
+      {kPosix,
+       1,
+       "no include(cmake/options/compile/compiler-cache.cmake)",
+       "nothing is compiled through the cache",
+       todo}
+    };
   }
 
   TEST(
@@ -862,8 +877,8 @@ namespace
     for (Case& one : cases) {
       std::string command = CompileCommand(one.source);
       ASSERT_FALSE(command.empty()) << one.source << " is not in " SCFA_TEST_BUILD "/compile_commands.json";
-      // A build for coverage goes without the cache (cmake/options/compile/compile.sh), as its counters and regions name the text.
-      // Here it stands for the build without them.
+      // A build for coverage goes without the cache (cmake/options/compile/compile.sh), as its counters and regions
+      // name the text. Here it stands for the build without them.
       const std::string counters =
         command.contains(" -fcoverage-mapping ") ? "-fno-coverage-mapping -fno-profile-instr-generate " : "";
       const std::string options = counters + "-frewrite-includes -fdebug-default-version=4 -gno-record-command-line " +

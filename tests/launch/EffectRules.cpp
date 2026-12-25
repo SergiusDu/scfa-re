@@ -2,8 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Each configure tries the options of cmake/settings with its compiler and linker, and looks whether they have their
-// effect (cmake/options/try-settings.cmake). It plants an option that is missing at each run; here is that nobody switches
-// the look off, nor the check of the math functions that the simulation calls (cmake/engine/gates/MathCalls.h).
+// effect (cmake/options/try-settings.cmake). It plants an option that is missing at each run; here is that nobody
+// switches the look off, nor the check of the math functions that the simulation calls
+// (cmake/engine/gates/MathCalls.h).
 #include "Rules.h"
 
 namespace

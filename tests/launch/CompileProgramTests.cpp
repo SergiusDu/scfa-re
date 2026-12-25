@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The program that compiles through ccache on Windows (cmake/options/compile/compile.h), with files, a compiler and a ccache in
-// memory: nothing is started and nothing is written. In the simulation an object of other code than its name says is a
-// desync with every other player.
+// The program that compiles through ccache on Windows (cmake/options/compile/compile.h), with files, a compiler and a
+// ccache in memory: nothing is started and nothing is written. In the simulation an object of other code than its name
+// says is a desync with every other player.
 
 #include "Rules.h"
 #include "cmake/options/compile/compile.h"
