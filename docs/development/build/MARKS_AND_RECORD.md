@@ -1,0 +1,119 @@
+# Build: marks, faults and record
+
+What each thing of the build says about itself, how it fails, what is recorded of it, and what a cache was worth. The whole: [README.md](README.md).
+
+## Marks
+
+Whatever the build does says what it is, for a person and for a program. A mark is written once, where the thing is
+made; terminal, record and GitHub take it from there. `base/marks/` alone defines them, as one form for everything:
+
+> owner · layer · part · purpose · inputs · outputs · cause · next step
+
+Nobody writes what can be derived: the owner and the layer come from the folder, inputs and outputs from the step. Phase
+5 hands all marks to CMake's record as one text (`cmake_instrumentation(CUSTOM_CONTENT)`).
+
+Each thing that is declared has a **number that stays**: layer, kind and name, `engine/target/scfa_engine`. What CMake
+records is joined with it by the target and output, for a test by its name, for a step of ours by this number in its
+command. A record that finds no mark, or two, is a fault. What happens before phase 5 writes its mark before it starts.
+
+| Thing | Marks that it must have | Carried by |
+|---|---|---|
+| file | duty, section here | its head |
+| target | what it is for | properties of `define_property` |
+| compile, archive, link | those of its target, its source, its output; whether it was taken from the cache ([below](#caches)) | joined by target and output; nothing to write |
+| own step of the build | what it does in words, inputs, outputs, why it cannot be left out | `scfa_step`: `COMMENT`, `DEPENDS`, `OUTPUT` |
+| step tied to a program (after its link) | the same; its input is the program | `scfa_step(AFTER ...)`: `BYPRODUCTS` |
+| test | a name that no other has, part, kind, what breaks when it fails; why its own program | `scfa_test`: `LABELS`, properties |
+| what a test needs | built before it, there when it runs | `BUILD_DEPENDS` of `add_test`; `REQUIRED_FILES` |
+| program started by a configure | what is asked, of whom, by whom | `scfa_ask`, the configure's log |
+| file written or deleted by a configure | why, of what, by whom | `scfa_write`, `scfa_delete`, the configure's log |
+| message | phase and place | `CMAKE_MESSAGE_CONTEXT`, `CHECK_START` with its end |
+| fault | name of the rule, what, where, found, needed, next step, link | `scfa_fault`: the record; its line also in SARIF |
+| other way | what was wanted, what was taken, why it is right too | `scfa_instead` |
+| download | address, digest, size, from where it came | its row, the configure's log |
+| build, run | number of the attempt, commit, changed or not, preset (`${configurePresetName}`), system, processors, tools | the head of the record |
+
+The functions, and where each mark goes. A word in capitals must be given; what stands in brackets is derived.
+
+| Function | Given | Derived | Kept in |
+|---|---|---|---|
+| `scfa_target(<name> ...)` | `FOR` purpose | (owner, layer, part from the folder; inputs, outputs from CMake) | `SCFA_FOR` of the target, record |
+| `scfa_step(<name> ...)` | `DOES`, `BECAUSE`, `IN`, `OUT` or `AFTER` a target | (owner, layer, part) | `COMMENT`, record |
+| `scfa_test(<name> ...)` | `SOURCES`, `ENGINE` kind, `BREAKS`; `ALONE` with its reason; `NEEDS` | (part from the file, labels, what to build first) | `LABELS`, `SCFA_BREAKS`, record |
+| `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers | (who asks: file and line) | log of the configure, record |
+| `scfa_write(<file> ...)`, `scfa_delete(<file> ...)` | `WHY` | (who, digest) | log, record |
+| `scfa_instead(...)` | `WANTED`, `TAKEN`, `RIGHT_BECAUSE` | (who) | screen, record |
+| `scfa_fault(<rule> ...)` | `FOUND`, `NEEDED`, `NEXT` | (reason and page from the rule's row; file and line) | screen, record, SARIF |
+
+- **No mark, no step.** A target, step or test without one of its marks stops in phase 5; a file in the gate, phase 7.
+- **No empty mark.** "test", "misc" or the name said again is refused. What a step does and what breaks with a test is
+  said of that one alone; layer, part and owner are shared.
+- **Never in a mark:** a user's name, a path of somebody's computer, a key.
+- Nothing is made with CMake's bare command where one of these functions stands for it.
+
+## Failing: first, loud, seen
+
+A step ends right, and says nothing; or wrong, and stops with a fault; or right by another way, and says which. No fourth.
+
+1. **Cheap before dear:** version, inputs, borders, short rules, compiling, linking, tests, games.
+2. **All faults that can be found without changing anything are told together,** then the phase ends.
+3. **A program is started by `scfa_run`**, where any end but 0 of any program of a chain is a fault
+   (`COMMAND_ERROR_IS_FATAL ANY`), **or by `scfa_ask`**, which names each end that is an answer; every other one, and a
+   program that cannot start, is a fault (`RESULTS_VARIABLE`). Nobody else calls `execute_process`.
+4. **A step proves its output:** it is there, made by this step, and of these inputs. An old file is no result.
+5. **A check says how many it looked at.** None, or fewer than the inventory holds, is a fault.
+
+## Record
+
+Recording is always on: 0.4 s for 300 files on a Mac, nothing when nothing is to do. Showing is asked for. It is
+CMake's own instrumentation joined with the marks, so a failed build is explained without a second one.
+
+| One can ask | It is answered from | Shown |
+|---|---|---|
+| what failed first, and what did it say? | end and output of the step that ended first with a fault; for a configure, what the entry kept of it | always |
+| broken off or failed? | `interruptSignal`; for a configure its end, for Ninja alone "not known" | always |
+| which other way was taken? | `scfa_instead` | always |
+| who held the lock, how long? | the note beside the lock | always, when it waited |
+| what took long: work or something else? | length beside processor time | `--times`, GitHub |
+| were the processors busy, what did the rest hang on? | begin and end of the steps, order of the plan | `--times`, GitHub, timeline |
+| was memory short? | memory of the host at each step; the sum of the steps that ran side by side, called "at most" | `--times`, GitHub |
+| what came from a cache, what not and why, was it worth it? | [Caches](#caches) | one line always; the rest `--times`, GitHub |
+| why did this step run, which input changed? | Ninja's reason, kept in this build | `--times` |
+| why did the configure run, what did it start? | its log, `scfa_ask` | `--times` |
+| what grew since `master`? | CMake's list of targets, both; the same system and preset | GitHub |
+| what did the compiler do inside? | `compileTrace` | only when asked for before the build |
+| is the record whole? | steps that this build had to do beside steps recorded | always, when not |
+
+- **What is not known is called so.** Disk, network and waiting for them are not measured: the record says "not work of
+  the processor" and no more.
+- The last ten builds are kept. A fault of the record never fails a build; it says that the record is missing.
+- On GitHub the page of a run has it always, also after a failure, and faults of a configure stand at their line.
+
+## Caches
+
+Each thing that a cache can give says what became of it. The cache of compiled code writes it for each file itself
+(`stats_log`); the others say it by `scfa_step`.
+
+| Mark | Meaning | It also says |
+|---|---|---|
+| taken | from the cache | from which: this computer, GitHub; its size; how long the taking took |
+| made | was not there | what is another than when this file was built last: its text with all headers, options, compiler; or "first time", or "not known" |
+| renewed | was there, and made again because somebody asked | who asked |
+| not for a cache | this kind is never kept | the reason, by its name |
+| thrown out | was there once, and went for want of room | when it was used last |
+
+| Cache | One can ask |
+|---|---|
+| compiled code, linked code | share taken of those that could be; time saved; which files miss again and again |
+| steps made once, downloads, trials, verdicts | the same; how often each entry was used |
+| GitHub's stores | the same for each workflow; how long the store itself took to come and to go; its room |
+
+**Is it worth it?** Time saved is the time that this very file took when it was made last, less the time of taking it; from
+all of them goes what the cache itself costs: asking, keeping, fetching a store. A cache that costs more than it gives is
+named in the report.
+
+**How sure is a number?** Each one says it: *measured* in this build, *from an earlier build* with its number and
+computer, or *not known*. Sums say how much of them is of each kind. An unknown is never counted as saved.
+
+**Is it right?** A cache that gives another object than the compiler is worse than none. Each night some of what was
+taken is made again and compared byte for byte; one difference empties that cache and is a fault.

@@ -1,0 +1,223 @@
+# Architecture of the build
+
+How the project's CMake is cut into layers, what runs when, what marks each step carries, and what checks all of it. How
+to build: [BUILDING.md](../BUILDING.md).
+
+## What it is for
+
+One description builds the same simulation on every system. It is fast, says at once what is wrong with itself, and can
+explain each step afterwards. It never goes on after a fault in silence and never does a piece of work twice.
+
+| Question | Section |
+|---|---|
+| Where does a fact stand? | [One source](#one-source) |
+| Where does it run? | [One way, everywhere](#one-way-everywhere) |
+| Who may use whom? | [Layers](#layers) |
+| What runs when? | [Phases](#phases) |
+| What does each thing say about itself? | [Marks](MARKS_AND_RECORD.md#marks) |
+| What is recorded, and what can one ask? | [Record](MARKS_AND_RECORD.md#record) |
+| What proves it? | [Checks](CHECKS.md#checks) |
+
+**Only the newest CMake:** the least version is the released one of [`tools.cmake`](../../../cmake/settings/tools.cmake), and
+Ninja is the generator. An older one or another generator is refused in the first line, with the command that brings the
+right one; a newer CMake passes. After that line no file asks which CMake runs.
+
+## One source
+
+Each fact stands in one row, and everybody reads it there: CMake, `scfa`, workflows, containers, editors, documents.
+
+| Fact | Its row in `settings/` | Who gets it, and how |
+|---|---|---|
+| version, digest and address of a tool or library | `tools.cmake`, `libraries.cmake` | configure, `scfa health`, workflows and containers through one reader |
+| option of compiler, archiver, linker, with its reason | one file for each purpose | targets, by `options/apply` |
+| mode of a build and what it means | `modes.cmake` | presets name it, nothing else |
+| system, architecture, processor, support | `support.cmake`, `processors.cmake` | presets, toolchains, the list of jobs of a workflow |
+| part of the engine, its tests, its words for `scfa` | `parts.cmake` | tests, `scfa`, the plan of a workflow |
+| limits and exceptions | `limits.cmake` | checks |
+| rules: name, border, home, reason | `rules.cmake` | checks, faults, this page |
+| who answers for what | `owners.cmake` | issues for new versions, `CODEOWNERS` |
+
+- **What can be made from a row is made from it, never kept by hand:** presets, lists of jobs, `CODEOWNERS`, tables of the
+  documents. A made file says of which row it is, and a check makes it anew and compares.
+- **A fact said a second time is refused:** a version, digest, address or option outside `settings/`, in any file that git
+  knows, a workflow, script, container or document too.
+- **A row says all of itself:** value, reason, source, for which systems, since when. A row that nobody reads is refused.
+- A person changes a fact for one build only by the command, and the record says so.
+
+Exceptions are rows too, the only place where a rule may be broken:
+
+```cmake
+scfa_exception(layer-upwards FILE cmake/ScfaTests.cmake USES cmake/launch/parts.cmake
+  BECAUSE "the reader of the parts lies in launch still" ENDS "with the step that cuts launch/parts.cmake")
+```
+
+A rule asks the rows and knows no file of today by itself. A row without `BECAUSE` or `ENDS`, and one that nothing breaks
+any more, stop. To turn a rule off in haste is a row for the whole rule, with `UNTIL` a day: it is told in each build, and
+after that day it stops by itself.
+
+## One way, everywhere
+
+A person's computer, a workflow, a container and an editor run the same phases of the same files.
+
+| | Computer | Workflow, container |
+|---|---|---|
+| start | `scfa <do> <how> <part>` | the same words, in one step |
+| tools | from the rows, by `scfa` | the same |
+| options, targets, checks, marks | the same | the same |
+| record | kept here, shown when asked | the same record, shown on the page of the run |
+| what differs | | who may read secrets; where a cache is kept; which systems run side by side |
+
+1. **A workflow says when, where and with which rights. It never says how.** It starts `scfa` and nothing else that
+   builds or tests: no `cmake`, `ctest`, `ninja` or compiler, no option and no version.
+2. **The list of its jobs comes from the rows,** so a new system or part appears there by itself.
+3. **What a workflow did can be done here:** each run names the one command that repeats it on a computer of that system.
+4. **What passes here passes there:** the same checks in the same order. A check that only a workflow can do says why, by
+   its mark.
+5. An editor takes the presets, which are made from the rows, and gets the same gate.
+
+## Layers
+
+An arrow reads "is used by". A layer uses itself and everything before it.
+
+```mermaid
+flowchart LR
+  settings --> base --> cache --> options --> deps --> engine --> assets --> programs --> tests --> launch
+```
+
+| Folder of `cmake/` | It alone answers for | Parts | It must not |
+|---|---|---|---|
+| `settings/` | rows: versions, options, systems, parts, limits | one file for each purpose | hold a command other than a row |
+| `base/` | what every layer needs | `rows/` readers of `settings/`; `host/` system, processor, memory; `compiler/` toolchain files; `files/` paths, locks, deleting; `run/` starting a program; `probe/` trials of compiler and linker; `marks/`; `tools/` programs that only make files for others | know the engine, a library or the game |
+| `cache/` | what checkouts share | `store/`, `downloads/`, `once/` | decide an option |
+| `options/` | rows become options | `names/` of sources, `apply/`, `profile/`, `effect/` trials of each option, `start/` how a compile is started, with its cache | name a target of the game |
+| `deps/` | libraries: our side of them, and the state of `dependencies/`, where their own files are | `state/`, one folder for each library | read the engine's sources |
+| `engine/` | the engine's objects and what is made to compile them | `objects/`, `made/` (build info), `x87/`, `order/` of initializers, `archive/` | link a program |
+| `assets/` | files that the game reads when it runs: textures, fonts, Lua | one file for each | compile |
+| `programs/` | what somebody starts, and its packing | one file for each program; `pack/` | compile an engine source again |
+| `tests/` | the table of tests | one file for each part of the engine | hold a test's logic |
+| `launch/` | the command `scfa`, the workflows' steps, showing the record | `commands/`, `checks/`, `linters/`, `systems/`, `release/`, `report/` | hold what a plain build needs |
+
+Files that serve two layers are cut before they move:
+
+| File | Goes into |
+|---|---|
+| `ScfaPosix.cmake`, `ScfaPosixClient.cmake` | `options`, `deps`, `engine`, `assets`, `programs`, `tests` |
+| `ScfaCompilerCache.cmake` | `options/names`, `options/start` |
+| `ScfaStartOrder.cmake` | reading a program: `base/tools`; its use: `engine/order` |
+| `launch/parts.cmake` | reading the rows: `base/rows`; choosing by words: `launch` |
+| `ScfaTools.cmake`, `ScfaToolUpdates.cmake` | judging a tool: `base/tools`; looking for a newer one: `launch` |
+| `ScfaCheckPresets.cmake` | `launch/checks` |
+
+- **The path of a use is written out:** folder of the layer and name of the file. A path that a variable makes is refused, so
+  the text shows every use.
+- **Every file has one owner:** each file that git knows under `cmake/`, of any kind, and each build file outside it.
+- **A check lies in the layer that it guards;** one between two layers lies in the upper one.
+
+## Phases
+
+| Phase | What happens | May start programs | May write |
+|---|---|---|---|
+| 1. open | version and generator; the lock of the folder; a new number in `plan-wanted` | no | lock, `plan-wanted` |
+| 2. compiler | CMake reads the toolchain and tries the compiler; then system, processor and compiler are facts | the compiler | its own files |
+| 3. libraries | each library is fetched beside its place, checked, and put there whole | git, downloads | `dependencies/`, one library at a time |
+| 4. describe | names of sources, then options and profile, then how a compile starts; then a call for each layer | trials | the cache of trials |
+| 5. judge | marks, borders and limits of all targets | no | nothing |
+| 6. write | CMake writes the plan | no | the plan |
+| 7. gate | plan and commands are judged, as a step of the build | the gate's script | its verdict |
+| 8. work | compiling, linking, tests | all | objects, results, record |
+
+- **An include defines, a call works.** `CMakeLists.txt` calls one function for each step, on every system in this order;
+  systems differ in rows, never in order. A step that finds the one before it not done stops.
+- **What costs is asked last and once.** Everything that can be refused without a program or the network is refused in
+  phase 1. A trial, a library and a verdict are kept by the digest of what they hang on.
+- **A failed configure leaves no plan that looks good:**
+  1. Phase 1 opens an attempt: its number goes into `plan-wanted`, and that is all it writes. The number also stands in the gate's own command, inside the plan. A configure or generate that
+     fails leaves the old plan with the old number.
+  2. The gate depends on `plan-wanted`, compares the two and refuses.
+  3. Everything of ours that compiles, links, makes, tests or packs waits for the gate by order only. So an object asked of Ninja
+     by its name waits too, and a new configure compiles nothing again.
+  4. The gate then judges the finished commands, launchers and lists of files, as CMake's File API and Ninja's own tools
+     give them; their digest keeps the verdict.
+  5. `scfa` answers a refused plan by a new configure. Ninja by itself stops, with the command to type.
+- **Two locks, always in this order:** `scfa.lock`, which `scfa` holds from the configure to the last step of the build,
+  then `cmake.lock`, which each configure takes before `project()` and holds until it ends (`file(LOCK)`). Who holds one
+  writes so beside it. A program that a configure starts is told so and does not wait for its parent.
+- **A fault of the language ends the configure at once** (`FATAL_ERROR`), before anything is fetched. The checks
+  of phases 1 and 5 change nothing and tell all that they found.
+
+## States
+
+| State | What happens |
+|---|---|
+| repeated | libraries are checked by their digest, without network |
+| broken off, failed | the plan is refused; `scfa` configures again, Ninja by itself stops and says how |
+| two at once in one folder | the second waits, and names whom it waits for |
+| two checkouts | each entry of the shared cache has its lock |
+| another compiler, tool or option | what hangs on it is made again |
+| another generator, a moved or copied folder | refused, with the command for a new one |
+| only a part: Android, server, simulation alone | its own rows, archive and marks |
+
+## Small, slow or alone
+
+| Situation | What happens |
+|---|---|
+| nothing installed | `scfa` fetches CMake and Ninja itself, by the digests of the rows, for every system; then the phases begin |
+| the first day | `scfa health <part>` says what this part needs and has not: tool, SDK, game files. The shortest way is one test, without game files; playing, the editor and Android say what they ask beyond |
+| no network | `scfa fetch <part>` brings all that a part needs, before: tools, SDK, libraries, patches, profiles, data. Without network phase 3 checks it by digest and names what is missing, all at once |
+| little memory | jobs follow memory: a row says what a compile, a link, a build inside a step and a test of each kind need. Ninja gets pools, CTest its resources, and all share one sum. A job that does not fit alone is refused; the record shows what each took |
+| little room on the disk | asked before phase 3 and before the first compile; the fault names what can go and the command |
+| what a build leaves | folders have a mark with their owner; records and caches have a limit in bytes |
+
+## Order of building it
+
+Each step is a pull request of its own, leaves everything working, and is of use without the next.
+
+1. The rows of rules, owners and exceptions; the least CMake is the released one; the functions of the marks; the rules of
+   layers, form and marks, with today's exceptions as rows.
+2. Phases 1, 5 and 7: the plan that proves itself, the two locks.
+3. CMake's diagnostics as errors; the ban of old ways, each with today's exceptions.
+4. The archive for the tests.
+5. The record and its views; the caches.
+6. Workflows start `scfa` only: of 51 direct starts of CMake, CTest and Ninja today none stays; made files from rows.
+7. Delete what is double, cut what serves two layers, move. The lists of exceptions end here.
+
+## Adding something
+
+| New | Where, in this order |
+|---|---|
+| option | row in `settings/`, trial of its effect |
+| system | row, `base/compiler/`, preset, `launch/systems/`, workflow, recorded games |
+| library | row with address and digest, `deps/<name>/`, licence |
+| program | `programs/<name>.cmake`, its part for `scfa`, `programs/pack/` |
+| test | a row in `tests/<part>.cmake`; a new case in a program that exists needs nothing |
+| check | a row above, a test of its name, its planted faults |
+| layer | a row in [Layers](#layers), then its folder |
+
+Example, a test of the pathfinder, from the first line to green:
+
+1. `tests/sim.cmake`, the file of its part: `scfa_test(path_finder SOURCES PathFinderTests.cpp ENGINE simulation BREAKS
+   "units walk through walls")`.
+2. `scfa test dev path_finder` builds what this test needs, and nothing else, and runs it.
+3. Without `BREAKS` it stops with `mark-missing: path_finder says not what breaks when it fails`, the line, and this page.
+
+## Decisions
+
+| Decision | Why | Refused |
+|---|---|---|
+| exceptions of today stand in lists from the first day | so each rule holds at once for all that is new | rules that begin after the move |
+| tests link an archive | on Windows CMake writes the plan in 12.7 s instead of 20.3 s, with 32,831 names of files instead of 117,399 ([run](https://github.com/SergiusDu/scfa-re/actions/runs/51741411880)) | objects by name where the linker can do better |
+| recording is always on | it costs about 1.3 ms for each file on ten processors | only when asked: the failure has gone by then |
+| CMake's own means first | others keep them | own readers of the plan |
+| delete, cut, move: apart, in this order | nobody can review a move with an edit | all in one change |
+| a move repairs all paths to the file | each commit builds | old names that lead on |
+
+## Known holes
+
+| Hole | What could happen | Meanwhile |
+|---|---|---|
+| Ninja, started by hand, takes no lock: one that has passed the gate goes on while a configure begins | objects by the commands of the plan before | Ninja keeps each command with its object, so the next build makes them again |
+| a plain `cmake`, started without `scfa`, that fails early | its cause is only on the screen and in SARIF | `scfa` keeps it |
+| the 143.7 s of [#1066](https://github.com/Draiget/scfa-re/issues/1066) are explained in part | a second cause | the record of that computer |
+| `scfa` runs CMake though nothing changed | seconds at each build | [#1095](https://github.com/Draiget/scfa-re/pull/1095) |
+| disk and network are not measured | a slow disk looks like a slow step | length beside processor time |
+| 14,000 lines of `scfa` are CMake | faults that a compiler would show | the text checks |

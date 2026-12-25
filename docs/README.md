@@ -134,7 +134,10 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [From nothing to your first pull request, fast](development/DEVELOPING.md) | `DEVELOPING.md` | From an empty machine to a first pull request, with the smallest command that proves each step. <sub>guide</sub> |
 | [How to build right](development/BUILDING.md) | `BUILDING.md` | Which build command to use, which settings may change and which may not. <sub>guide</sub> |
 | [Architecture](development/ARCHITECTURE.md) | `ARCHITECTURE.md` | How the engine is put together, in diagrams, with links into the detail pages. <sub>design</sub> |
-| [Architecture of the build](development/BUILD_ARCHITECTURE.md) | `BUILD_ARCHITECTURE.md` | The layers and phases of the build, what each step has to say about itself, what is recorded, and which check holds each border. <sub>design</sub> |
+| [Architecture of the build](development/build/README.md) | `README.md` | The layers and phases of the build, where each fact of it stands, and how to add something. <sub>design</sub> |
+| [Build: marks, faults and record](development/build/MARKS_AND_RECORD.md) | `MARKS_AND_RECORD.md` | What each step of the build says about itself, how it fails, and what is recorded of it. <sub>design</sub> |
+| [Build: checks](development/build/CHECKS.md) | `CHECKS.md` | Which check holds each border of the build, and which old ways of CMake are refused. <sub>design</sub> |
+| [Build: simulation, trust and release](development/build/SIMULATION_AND_RELEASE.md) | `SIMULATION_AND_RELEASE.md` | How the build keeps the simulation equal, what a stranger may do, and what a package has to hold. <sub>design</sub> |
 | [The launch commands: decisions and reasons](development/COMMANDS.md) | `COMMANDS.md` | The launch commands: what was decided about each, why, and what a change needs. <sub>design</sub> |
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |
 | [PR replay check](development/PR_REPLAY_CHECK.md) | `PR_REPLAY_CHECK.md` | The replays to play before a pull request that can change the simulation, and how to read the result. <sub>guide</sub> |
