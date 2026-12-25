@@ -554,6 +554,7 @@ scfa_exception(bare-command
     FILE tests/launch/print-and-fail.cmake USES execute_process
     FILE tests/launch/programs.cmake USES file:REMOVE message:FATAL_ERROR
     FILE tests/launch/progress.cmake USES execute_process message:FATAL_ERROR
+    FILE tests/launch/record.cmake USES execute_process file:CONFIGURE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/rerun.cmake USES file:WRITE FILE tests/launch/short-output.cmake USES file:WRITE
     FILE tests/launch/tool-updates.cmake USES execute_process message:SEND_ERROR
     FILE tests/launch/unbuilt.cmake USES file:WRITE

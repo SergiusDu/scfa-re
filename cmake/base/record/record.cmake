@@ -16,8 +16,9 @@ function(scfa_record)
     scfa_fault(file-stays FOUND "the mark of the folder record was not written: ${failed}"
       NEEDED "a folder that says who made it" NEXT "Look for room on the disk")
   endif()
+  cmake_path(SET checkout NORMALIZE "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../..") # a script starts in its own checkout
   cmake_instrumentation(API_VERSION 1 DATA_VERSION 1.2
     HOOKS postCMakeBuild postBuild postCTest
     OPTIONS staticSystemInformation dynamicSystemInformation
-    CALLBACK ${CMAKE_COMMAND} -E chdir "${CMAKE_CURRENT_SOURCE_DIR}" ${CMAKE_COMMAND} "-DTO=${CMAKE_CURRENT_BINARY_DIR}/record" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/times.cmake")
+    CALLBACK ${CMAKE_COMMAND} -E chdir "${checkout}" ${CMAKE_COMMAND} "-DTO=${CMAKE_CURRENT_BINARY_DIR}/record" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/times.cmake")
 endfunction()
