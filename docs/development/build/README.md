@@ -151,6 +151,10 @@ Files that serve two layers are cut before they move:
   4. The gate then judges the finished commands, launchers and lists of files, as CMake's File API and Ninja's own tools
      give them; their digest keeps the verdict.
   5. `scfa` answers a refused plan by a new configure. Ninja by itself stops, with the command to type.
+- **`scfa build dev` leaves CMake out when nothing that a configure reads has changed**
+  ([`configured.cmake`](../../../cmake/launch/configured.cmake)). What counts is kept beside the plan: the number of the plan,
+  the names of all files, the content of those that a configure or the rules of phase 1 read, the environment, the tools,
+  the libraries. So a plan that phase 1 or the gate would refuse is never kept. In doubt CMake runs.
 - **Two locks, always in this order:** `scfa.lock`, which `scfa` holds from the configure to the last step of the build,
   then `cmake.lock`, which each configure takes before `project()` and holds until it ends (`file(LOCK)`). Who holds one
   writes so beside it. A program that a configure starts is told so and does not wait for its parent.
@@ -231,6 +235,5 @@ Example, a test of the pathfinder, from the first line to green:
 | Ninja, started by hand, takes no lock: one that has passed the gate goes on while a configure begins | objects by the commands of the plan before | Ninja keeps each command with its object, so the next build makes them again |
 | a plain `cmake`, started without `scfa`, that fails early | its cause is only on the screen and in SARIF | `scfa` keeps it |
 | the 143.7 s of [#1066](https://github.com/Draiget/scfa-re/issues/1066) are explained in part | a second cause | the record of that computer |
-| `scfa` runs CMake though nothing changed | seconds at each build | [#1095](https://github.com/Draiget/scfa-re/pull/1095) |
 | disk and network are not measured | a slow disk looks like a slow step | length beside processor time |
 | 14,000 lines of `scfa` are CMake | faults that a compiler would show | the text checks |

@@ -29,7 +29,7 @@ All new and existing tests must use **GoogleTest**. Do not write self-made test 
 In `tests/CMakeLists.txt`:
 ```cmake
 add_executable(scfa_my_tests EXCLUDE_FROM_ALL my_subsystem/MyTests.cpp)
-target_link_libraries(scfa_my_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_my_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_my_tests PROPERTIES FOLDER "Tests")
 add_test(NAME my_subsystem_test COMMAND scfa_my_tests)
 set_tests_properties(my_subsystem_test PROPERTIES LABELS "MySubsystem")

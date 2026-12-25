@@ -46,7 +46,9 @@ function(scfa_engine_archive name)
       -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
     COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp")
   scfa_target(${name} KIND INTERFACE FOR "${it_FOR}")
-  add_dependencies(${name} ${name}_order)
+  # The link of a test waits for the look, and not the compiling of its sources: add_dependencies would keep each of them
+  # back until the whole engine is compiled.
+  set_target_properties(${name} PROPERTIES INTERFACE_LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp")
   # What the engine asks of its users comes from the object library; its objects come with it only for a target that links it
   # itself. https://cmake.org/cmake/help/latest/command/target_link_libraries.html#linking-object-libraries
   target_link_libraries(${name} INTERFACE ${it_OF} "$<LINK_LIBRARY:WHOLE_ARCHIVE,${name}_archive>")

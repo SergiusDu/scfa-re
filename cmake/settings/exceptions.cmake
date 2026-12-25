@@ -271,7 +271,7 @@ scfa_exception(form-kind
     FILE cmake/ScfaLinkCache.cmake USES guard FILE cmake/ScfaLinuxLibcxx.cmake USES guard work=13
     FILE cmake/ScfaLock.cmake USES guard work=7 FILE cmake/ScfaLuaArchive.cmake USES work=18
     FILE cmake/ScfaMacosApp.cmake USES guard work=70 FILE cmake/ScfaMathCheck.cmake USES guard
-    FILE cmake/ScfaPlatform.cmake USES guard work=29 FILE cmake/ScfaPosix.cmake USES guard work=461
+    FILE cmake/ScfaPlatform.cmake USES guard work=29 FILE cmake/ScfaPosix.cmake USES guard work=465
     FILE cmake/ScfaPosixClient.cmake USES guard work=323 FILE cmake/ScfaPrecompiledHeaders.cmake USES guard
     FILE cmake/ScfaSettings.cmake USES work=42 FILE cmake/ScfaTests.cmake USES guard
     FILE cmake/ScfaTrySettings.cmake USES guard work=5 FILE cmake/ScfaUiFonts.cmake USES guard
@@ -422,6 +422,7 @@ scfa_exception(path-computed
     FILE src/CMakeLists.txt USES path FILE tests/CMakeLists.txt USES path
     FILE tests/launch/bring-tools.cmake USES path FILE tests/launch/check-presets.cmake USES path
     FILE tests/launch/clean-cache.cmake USES path FILE tests/launch/CMakeLists.txt USES path
+    FILE tests/launch/configured.cmake USES path=2
     FILE tests/launch/on-windows.cmake USES path FILE tests/launch/progress.cmake USES path
     FILE tests/launch/rerun.cmake USES path FILE tests/launch/short-output.cmake USES path
     FILE tests/launch/tool-updates.cmake USES path FILE tests/launch/with.cmake USES path
@@ -528,7 +529,7 @@ scfa_exception(bare-command
     FILE cmake/launch/change.cmake USES execute_process=5 message:FATAL_ERROR=2
     FILE cmake/launch/check-files.cmake USES execute_process=2 message:FATAL_ERROR=2
     FILE cmake/launch/commands/format.cmake USES message:FATAL_ERROR=1
-    FILE cmake/launch/commands/health.cmake USES execute_process=7
+    FILE cmake/launch/commands/health.cmake USES execute_process=6
     FILE cmake/launch/commands/hooks.cmake USES execute_process=1 file:WRITE=1
     FILE cmake/launch/commands/package.cmake USES execute_process=1
     FILE cmake/launch/commands/profile.cmake USES execute_process=3 file:WRITE=1
@@ -632,6 +633,8 @@ scfa_exception(bare-command
     FILE tests/launch/cache-rights.cmake USES file:REMOVE_RECURSE file:WRITE
     FILE tests/launch/check-presets.cmake USES configure_file execute_process file:REMOVE_RECURSE file:WRITE
     FILE tests/launch/clean-cache.cmake USES execute_process file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
+    FILE tests/launch/configured.cmake USES execute_process file:APPEND file:CONFIGURE file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
+    FILE tests/launch/configured-checkout.cmake USES execute_process file:CONFIGURE file:WRITE message:FATAL_ERROR
     FILE tests/launch/CMakeLists.txt USES add_executable add_test
     FILE tests/launch/compiler-cache.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/formatter.cmake USES execute_process file:WRITE

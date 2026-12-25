@@ -11,6 +11,7 @@ scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-t
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R "^test_watch$")
 # Its link fails when an SSE register lives on over an x87 calculation: cmake/ScfaX87Registers.cmake.
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R "^compiler_cache$")
+scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R "^configured$")
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R "^clean_cache$")
 scfa_check_configure(clang-x86-release)
 scfa_check_build(clang-x86-release --target scfa_x87_block_tests)
