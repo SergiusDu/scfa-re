@@ -94,7 +94,7 @@ made; terminal, record and GitHub take it from there. `base/marks/` alone define
 |---|---|---|
 | file | duty, layer, section here | its head |
 | target | layer, part, what it is for | properties of `define_property` |
-| compile, archive, link | those of its target, its source, its output | joined by target and output; nothing to write |
+| compile, archive, link | those of its target, its source, its output; whether it was taken from the cache ([below](#caches)) | joined by target and output; nothing to write |
 | own step of the build | what it does in words, inputs, outputs, why it cannot be left out | `scfa_step`: `COMMENT`, `DEPENDS`, `OUTPUT` |
 | test | part, kind, what it needs, what breaks when it fails; why its own program | `scfa_test`: `LABELS`, `REQUIRED_FILES`, properties |
 | program started by a configure | what is asked, of whom, by whom | `scfa_ask`, the configure's log |
@@ -125,7 +125,7 @@ CMake's own instrumentation joined with the marks, so a failed build is explaine
 | what took long: work or something else? | length beside processor time | `--times`, GitHub |
 | were the processors busy, what did the rest hang on? | begin and end of the steps, order of the plan | `--times`, GitHub, timeline |
 | was memory short? | memory of the step and of the host | `--times`, GitHub |
-| what came from the cache? | end of each compile's launcher in this build | `--times`, GitHub |
+| what came from a cache, what not and why, was it worth it? | [Caches](#caches) | one line always; the rest `--times`, GitHub |
 | why did this step run, which input changed? | Ninja's reason, kept in this build | `--times` |
 | why did the configure run, what did it start? | its log, `scfa_ask` | `--times` |
 | what grew since `master`? | CMake's list of targets, both; the same system and preset | GitHub |
@@ -136,6 +136,35 @@ CMake's own instrumentation joined with the marks, so a failed build is explaine
   the processor" and no more.
 - The last ten builds are kept. A fault of the record never fails a build; it says that the record is missing.
 - On GitHub the page of a run has it always, also after a failure, and faults of a configure stand at their line.
+
+## Caches
+
+Each thing that a cache can give says what became of it. The cache of compiled code writes it for each file itself
+(`stats_log`); the others say it by `scfa_step`.
+
+| Mark | Meaning | It also says |
+|---|---|---|
+| taken | from the cache | from which: this computer, GitHub; its size; how long the taking took |
+| made | was not there | what differs from the entry that comes nearest: text, option, compiler, header; or that there was none |
+| renewed | was there, and made again because somebody asked | who asked |
+| not for a cache | this kind is never kept | the reason, by its name |
+| thrown out | was there once, and went for want of room | when it was used last |
+
+| Cache | One can ask |
+|---|---|
+| compiled code, linked code | share taken of those that could be; time saved; which files miss again and again |
+| steps made once, downloads, trials, verdicts | the same; how often each entry was used |
+| GitHub's stores | the same for each workflow; how long the store itself took to come and to go; its room |
+
+**Is it worth it?** Time saved is the time that this very file took when it was made last, less the time of taking it; from
+all of them goes what the cache itself costs: asking, keeping, fetching a store. A cache that costs more than it gives is
+named in the report.
+
+**How sure is a number?** Each one says it: *measured* in this build, *from an earlier build* with its number and
+computer, or *not known*. Sums say how much of them is of each kind. An unknown is never counted as saved.
+
+**Is it right?** A cache that gives another object than the compiler is worse than none. Each night some of what was
+taken is made again and compared byte for byte; one difference empties that cache and is a fault.
 
 ## Failing: first, loud, seen
 
@@ -178,6 +207,8 @@ A step ends right, and says nothing; or wrong, and stops with a fault; or right 
 | build, next build | a step that runs though nothing changed; one that does not though its input did | run | each |
 | `settings/limits` | more of what is guarded: programs that a configure starts, exceptions, sources compiled twice | targets, run | one more |
 | record | a question that has no answer | run | a planted build for each question |
+| caches | an object without its mark; a sum that counts what is not known | run | a build that is cold, one that is warm, one with a changed option, one with a full cache |
+| caches | an object that differs from a new one | run | one byte changed in an entry |
 
 - **What is guarded has a limit, what is ordinary has none:** a new source or test changes no limit. All counts are shown
   beside those of `master`.
