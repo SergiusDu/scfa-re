@@ -11,6 +11,23 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/run.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaCache.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
 
+# Sets <out> to the toolchain file whose programs run on this computer, or to "". That of the build can be a phone's.
+function(scfa_own_toolchain out root)
+  cmake_host_system_information(RESULT processor QUERY OS_PLATFORM) # CMAKE_HOST_SYSTEM_PROCESSOR is there from project() on
+  set(name "")
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    set(name clang-cl-x64)
+  elseif("${CMAKE_HOST_SYSTEM_NAME} ${processor}" STREQUAL "Darwin arm64")
+    set(name macos-clang-arm64)
+  elseif("${CMAKE_HOST_SYSTEM_NAME} ${processor}" STREQUAL "Linux x86_64")
+    set(name linux-clang-x64)
+  endif()
+  if(name)
+    string(CONCAT name "${root}/cmake/toolchains/" "${name}.cmake")
+  endif()
+  set(${out} "${name}" PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to the program below <folder>, a folder of its own in the build folder of the checkout <root>, which the caller
 # has locked. <toolchain> is the file with the compiler of this computer's builds; "", or one that does not work here, takes
 # any compiler for C++23. The compiler is not in the digest: the tests of the rules show that the answers are the same.
@@ -58,7 +75,8 @@ function(scfa_rules_program out root folder toolchain)
       scfa_fault(program-end FOUND "no compiler makes the program of the rules\n${said}\n${said_wrong}"
         NEEDED "a compiler for C++23 and Ninja" NEXT "Run `scfa health`, which names what this computer lacks")
     endif()
-    scfa_run(WHY "makes the program of the rules" COMMAND "${CMAKE_COMMAND}" --build "${folder}/build" OUTPUT_QUIET)
+    scfa_run(WHY "makes the program of the rules" COMMAND "${CMAKE_COMMAND}" --build "${folder}/build"
+      OUTPUT_VARIABLE built) # Ninja gives a compiler's words here, and the fault shows them
     file(COPY_FILE "${folder}/build/${name}" "${place}.new")
     file(MAKE_DIRECTORY "${place}")
     file(RENAME "${place}.new" "${place}/${name}")

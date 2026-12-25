@@ -388,7 +388,7 @@ namespace
     {"cmake/ScfaTests.cmake",
      "_scfa_tests_fail_when_empty",
      "set_property",
-     {"DIRECTORY", "${CMAKE_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
+     {"DIRECTORY", "${PROJECT_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
      "ctest never reads the file"},
     {"cmake/ScfaTests.cmake", "scfa_add_tests_target", "_scfa_tests_fail_when_empty", {}, "nobody writes the file"},
   };

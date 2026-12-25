@@ -24,7 +24,7 @@ if(CASE STREQUAL "path")
   set(name "x/../../../2026-notes")
 elseif(CASE STREQUAL "worker") # the program that looks at the presets ends badly behind the last of them
   set(name "") # one preset, so one such program: a second one could come too late to find the file at all
-  set(check [[COMMAND "${CMAKE_COMMAND}" -E rm -f "${CMAKE_BINARY_DIR}/../next.txt"]])
+  set(check [[COMMAND "${CMAKE_COMMAND}" -E rm -f "${PROJECT_BINARY_DIR}/../next.txt"]])
 elseif(CASE STREQUAL "wrong")
   set(check [[COMMAND "${CMAKE_COMMAND}" -E false]])
 endif()
@@ -35,7 +35,7 @@ if(PLANTED)
 endif()
 add_custom_target(engine_check ${check})
 ")
-find_program(ninja ninja) # as our builds; a generator of the system is slower and does as well
+find_program(ninja ninja OPTIONAL) # as our builds; a generator of the system is slower and does as well
 if(ninja)
   set(ENV{CMAKE_GENERATOR} Ninja)
 endif()

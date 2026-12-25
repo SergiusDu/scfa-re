@@ -17,7 +17,7 @@ if(NOT EXISTS "${_scfa_fa_lua_dir}/manifest.txt")
 endif()
 # A cache entry, not a plain variable: include_guard keeps a second include() (tests/) from
 # running this file again, and a plain variable would exist only in the first one's directory.
-set(SCFA_FA_LUA_ARCHIVE "${CMAKE_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
+set(SCFA_FA_LUA_ARCHIVE "${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2" CACHE INTERNAL "scfa-lua.nx2 as the build packs it")
 scfa_glob_pattern(_scfa_pattern "${_scfa_fa_lua_dir}")
 file(GLOB_RECURSE _scfa_fa_lua_files CONFIGURE_DEPENDS "${_scfa_pattern}/files/*")
 
@@ -36,7 +36,7 @@ if(SCFA_PLATFORM_ANDROID)
   # compiler, from the same source (tools/fa-lua/CMakeLists.txt). Not CMAKE_CROSSCOMPILING: every
   # toolchain file sets that, the Windows and macOS ones too, whose builds run the packer they build.
   include(ExternalProject)
-  set(_scfa_pack_zip_host "${CMAKE_BINARY_DIR}/host/fa-lua")
+  set(_scfa_pack_zip_host "${PROJECT_BINARY_DIR}/host/fa-lua")
   set(_scfa_pack_zip "${_scfa_pack_zip_host}/scfa_pack_zip${CMAKE_HOST_EXECUTABLE_SUFFIX}")
   ExternalProject_Add(scfa_pack_zip
     SOURCE_DIR "${PROJECT_SOURCE_DIR}/tools/fa-lua"
@@ -59,7 +59,7 @@ endif()
 
 add_custom_command(
   OUTPUT "${SCFA_FA_LUA_ARCHIVE}"
-  COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/fa-lua"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${PROJECT_BINARY_DIR}/fa-lua"
   COMMAND "${_scfa_pack_zip}" "${SCFA_FA_LUA_ARCHIVE}" "${_scfa_fa_lua_dir}" ${_scfa_fa_lua_entries}
   # The packer's file too: an ExternalProject is a target with no file of its own to depend on.
   DEPENDS scfa_pack_zip "${_scfa_pack_zip}" "${_scfa_fa_lua_dir}/manifest.txt" ${_scfa_fa_lua_files}

@@ -57,7 +57,7 @@ set(SCFA_DEPENDENCIES_DIR "${PROJECT_SOURCE_DIR}/dependencies" CACHE PATH
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 # CMake builds with the compiler that a folder was first configured with, whatever the toolchain file names now.
 if(SCFA_PLATFORM_MACOS AND NOT CMAKE_CXX_COMPILER STREQUAL SCFA_MACOS_CLANGXX)
-  message(FATAL_ERROR "${CMAKE_BINARY_DIR} was configured for another compiler, ${CMAKE_CXX_COMPILER}, and the build now "
+  message(FATAL_ERROR "${PROJECT_BINARY_DIR} was configured for another compiler, ${CMAKE_CXX_COMPILER}, and the build now "
     "takes ${SCFA_MACOS_CLANGXX}. Configure it with --fresh; a command of scfa does that by itself.")
 endif()
 # Every option of the compiler and the linker, before the first target: cmake/settings has them.
@@ -110,11 +110,11 @@ if(SCFA_FETCH_DEPENDENCIES)
   include(ScfaDependencies)
 endif()
 # zlib, with the Windows builds' source list.
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${CMAKE_BINARY_DIR}/deps/zstd")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/googletest" "${CMAKE_BINARY_DIR}/deps/googletest")
-add_subdirectory("${PROJECT_SOURCE_DIR}/src/remote/net" "${CMAKE_BINARY_DIR}/remote/net")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${PROJECT_BINARY_DIR}/deps/zlib")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${PROJECT_BINARY_DIR}/deps/monocypher")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${PROJECT_BINARY_DIR}/deps/zstd")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/googletest" "${PROJECT_BINARY_DIR}/deps/googletest")
+add_subdirectory("${PROJECT_SOURCE_DIR}/src/remote/net" "${PROJECT_BINARY_DIR}/remote/net")
 add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/NetChannelTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/remote/net/CarryTunnelTests.cpp")
@@ -164,7 +164,7 @@ endforeach()
 list(LENGTH _scfa_sim_files _scfa_sim_count)
 message(STATUS "scfa_sim: ${_scfa_sim_count} translation units")
 
-file(WRITE "${CMAKE_BINARY_DIR}/win32-alias/windows.h" "#pragma once\n#include <Windows.h>\n")
+file(WRITE "${PROJECT_BINARY_DIR}/win32-alias/windows.h" "#pragma once\n#include <Windows.h>\n")
 
 # Whether the checkout lies on a disk that takes Windows.h and windows.h for one file. It is the disk that decides and
 # not the system: a Mac has both kinds, and Linux meets this one in WSL, where it reads a disk of Windows.
@@ -195,7 +195,7 @@ function(scfa_check_nan_sign _target)
   if(DEFINED ENV{ProgramFiles})
     set(_git HINTS "$ENV{ProgramFiles}/Git/usr/bin")
   endif()
-  find_program(SCFA_GREP grep ${_git})
+  find_program(SCFA_GREP grep ${_git} OPTIONAL)
   mark_as_advanced(SCFA_GREP)
   if(NOT SCFA_GREP OR NOT CMAKE_OBJDUMP OR NOT CMAKE_NM)
     message(FATAL_ERROR "An ARM64 build looks at its machine code (cmake/ScfaCheckNanSign.cmake) with grep "
@@ -284,7 +284,7 @@ target_include_directories(scfa_sim_settings INTERFACE
   # <Windows.h> and <intrin.h> for the shared code (plan WPL.5), and <windows.h>, the
   # spelling some files use (the file system is case-sensitive here).
   "${PROJECT_SOURCE_DIR}/src/platform/posix/win32"
-  "${CMAKE_BINARY_DIR}/win32-alias"
+  "${PROJECT_BINARY_DIR}/win32-alias"
   "${SCFA_DEPENDENCIES_DIR}/zlib")
 target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
 target_link_libraries(scfa_sim PUBLIC scfa_zlib scfa_monocypher scfa_zstd)
@@ -320,13 +320,13 @@ endif()
 if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR SCFA_POSIX_CLIENT
    OR SCFA_LINUX_CLIENT)
   if(NOT TARGET scfa_mbedtls)
-    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${PROJECT_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
   endif()
-  add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${CMAKE_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
+  add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${PROJECT_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
   # What the launcher and scfa-re-setup share (issue #648), and scfa-re-setup itself.
-  add_subdirectory("${PROJECT_SOURCE_DIR}/src/update" "${CMAKE_BINARY_DIR}/update" EXCLUDE_FROM_ALL)
-  add_subdirectory("${PROJECT_SOURCE_DIR}/tools/setup" "${CMAKE_BINARY_DIR}/setup")
-  add_subdirectory("${PROJECT_SOURCE_DIR}/tools/release-sign" "${CMAKE_BINARY_DIR}/release-sign")
+  add_subdirectory("${PROJECT_SOURCE_DIR}/src/update" "${PROJECT_BINARY_DIR}/update" EXCLUDE_FROM_ALL)
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tools/setup" "${PROJECT_BINARY_DIR}/setup")
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tools/release-sign" "${PROJECT_BINARY_DIR}/release-sign")
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LauncherHandoffTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/DiscordPresenceTests.cpp"
@@ -354,7 +354,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\"")
   add_test(NAME online COMMAND scfa_online_tests)
   # scfa-re-setup and scfa_update (issue #648).
-  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/setup" "${CMAKE_BINARY_DIR}/setup-tests")
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/setup" "${PROJECT_BINARY_DIR}/setup-tests")
 else()
   message(STATUS "scfa_online: left out, no Mbed TLS in ${SCFA_DEPENDENCIES_DIR}/mbedtls (cmake -P cmake/ScfaDependencies.cmake)")
 endif()
@@ -461,9 +461,9 @@ if(SCFA_HEADLESS_LIVE)
       set(SCFA_DEPENDENCIES_ONLY libjuice libdatachannel usrsctp plog mbedtls)
       include(ScfaDependencies)
     endif()
-    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${CMAKE_BINARY_DIR}/deps/libjuice")
-    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libdatachannel" "${CMAKE_BINARY_DIR}/deps/libdatachannel")
-    add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlink")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${PROJECT_BINARY_DIR}/deps/libjuice")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libdatachannel" "${PROJECT_BINARY_DIR}/deps/libdatachannel")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${PROJECT_BINARY_DIR}/netlink")
   endif()
   target_link_libraries(headless PRIVATE scfa_netlink)
   # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
@@ -596,7 +596,7 @@ set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/remote/SyncPolicyTests.cpp" APP
   SCFA_SYNC_POLICY_DIR="${PROJECT_SOURCE_DIR}/tools/sync-routing/policy")
 add_test(NAME remote_wire COMMAND scfa_remote_tests)
 # The Sync routing policy generator (tools/sync-routing/policy_gen.py) and its acceptance rule.
-find_program(SCFA_PYTHON3 NAMES python3 python)
+find_program(SCFA_PYTHON3 NAMES python3 python OPTIONAL)
 if(SCFA_PYTHON3)
   add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
 endif()
@@ -705,9 +705,9 @@ if(SCFA_PLATFORM_MACOS)
 endif()
 # The rules of the launch commands and of the caches.
 if(NOT SCFA_PLATFORM_ANDROID)
-  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/launch" "${CMAKE_BINARY_DIR}/launch-tests")
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/launch" "${PROJECT_BINARY_DIR}/launch-tests")
   # The planner of `scfa check --plan`.
-  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/plan" "${CMAKE_BINARY_DIR}/plan-tests")
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/plan" "${PROJECT_BINARY_DIR}/plan-tests")
 endif()
 # Two CNetUDPConnectors in one process over loopback sockets and through peer transports, as
 # Windows runs them (tests/CMakeLists.txt).
@@ -746,7 +746,7 @@ endif()
 add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
 target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
 set(_scfa_libm_gate_objects "$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>")
-set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
+set(_scfa_libm_gate_list "${PROJECT_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
 file(GENERATE OUTPUT "${_scfa_libm_gate_list}" CONTENT "$<JOIN:${_scfa_libm_gate_objects},\n>\nend\n")
 set(_scfa_libm_gate_allowed "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt")
 set(_scfa_target "")
@@ -758,7 +758,7 @@ scfa_gate(scfa_sim_libm_gate
   COMMAND "${SCFA_GATES_PROGRAM}" math-calls "nm=${CMAKE_NM}" "objdump=${CMAKE_OBJDUMP}"
           "compiler=${CMAKE_CXX_COMPILER}" "target=${_scfa_target}" "allowed=${_scfa_libm_gate_allowed}"
           "planted=$<TARGET_OBJECTS:scfa_libm_gate_planted>" "objects=${_scfa_libm_gate_list}"
-          "facts=${CMAKE_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
+          "facts=${PROJECT_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
   DEPENDS ${SCFA_GATES_NEEDS} "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" "${_scfa_libm_gate_allowed}"
           "${_scfa_libm_gate_list}" "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "${_scfa_libm_gate_objects}")
 set(_scfa_programs "")
@@ -1018,7 +1018,7 @@ _scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache
   tests/vulkan/PipelineCacheScheduleTests.cpp)
 
 scfa_glob_pattern(_scfa_root_pattern "${PROJECT_SOURCE_DIR}")
-file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
+file(GLOB _scfa_core_test_sources CONFIGURE_DEPENDS "${_scfa_root_pattern}/tests/core/*.cpp")
 add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources})
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim_whole gtest_main)
 add_test(NAME core COMMAND scfa_core_tests)
@@ -1030,7 +1030,7 @@ add_test(NAME netcore COMMAND scfa_netcore_tests /rejoinkeyfile "${CMAKE_CURRENT
 
 # The touch controls' gestures and the touch scheme Griff's rules (issue #480), as tests/CMakeLists.txt builds them on
 # Windows; no engine, SDL or system needed, so CI's Linux job runs them.
-file(GLOB _scfa_touch_test_sources "${_scfa_root_pattern}/tests/touch/*.cpp")
+file(GLOB _scfa_touch_test_sources CONFIGURE_DEPENDS "${_scfa_root_pattern}/tests/touch/*.cpp")
 add_executable(scfa_touch_tests EXCLUDE_FROM_ALL ${_scfa_touch_test_sources}
   "${PROJECT_SOURCE_DIR}/src/platform/touch/TouchInput.cpp" "${PROJECT_SOURCE_DIR}/src/platform/touch/Stroke.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/touch/Rail.cpp" "${PROJECT_SOURCE_DIR}/src/platform/touch/Draft.cpp"
@@ -1039,12 +1039,12 @@ target_include_directories(scfa_touch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_touch_tests PRIVATE scfa_codegen gtest_main)
 add_test(NAME touch_controls COMMAND scfa_touch_tests)
 
-file(GLOB _scfa_container_test_sources "${_scfa_root_pattern}/tests/containers/*.cpp")
+file(GLOB _scfa_container_test_sources CONFIGURE_DEPENDS "${_scfa_root_pattern}/tests/containers/*.cpp")
 add_executable(scfa_container_tests EXCLUDE_FROM_ALL ${_scfa_container_test_sources})
 target_link_libraries(scfa_container_tests PRIVATE scfa_sim_whole gtest_main)
 add_test(NAME containers COMMAND scfa_container_tests)
 
-file(GLOB _scfa_reflection_test_sources "${_scfa_root_pattern}/tests/reflection/*.cpp")
+file(GLOB _scfa_reflection_test_sources CONFIGURE_DEPENDS "${_scfa_root_pattern}/tests/reflection/*.cpp")
 add_executable(scfa_reflection_tests EXCLUDE_FROM_ALL ${_scfa_reflection_test_sources})
 target_link_libraries(scfa_reflection_tests PRIVATE scfa_sim_whole gtest_main)
 add_test(NAME reflection COMMAND scfa_reflection_tests)
@@ -1070,7 +1070,7 @@ add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
 
 # The Lua VM, parser, libraries and LuaObject API (tests/lua/Lua*.cpp; the folder's two other
 # files are executables of their own).
-file(GLOB _scfa_lua_test_sources "${_scfa_root_pattern}/tests/lua/Lua*.cpp")
+file(GLOB _scfa_lua_test_sources CONFIGURE_DEPENDS "${_scfa_root_pattern}/tests/lua/Lua*.cpp")
 # A profile as a file, the folder of a mod (moho/app) and the reader of a control's handler for the touch controls
 # (moho/ui), and the compiler of the interface's vector drawings (moho/ui) are the client's; their sources need nothing
 # else of it.

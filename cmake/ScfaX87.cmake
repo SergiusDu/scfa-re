@@ -57,8 +57,8 @@ target_link_libraries(scfa_x87_soft_tests PRIVATE scfa_x87_cases gtest_main)
 set(_scfa_x87_hard_cases "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_scfa_x87_hard_cases}")
 file(READ "${_scfa_x87_hard_cases}" _text)
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-generated/x87-hard-cases.inc" CONTENT "R\"x87(${_text})x87\"\n" @ONLY)
-target_include_directories(scfa_x87_soft_tests PRIVATE "${CMAKE_BINARY_DIR}/x87-generated")
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/x87-generated/x87-hard-cases.inc" CONTENT "R\"x87(${_text})x87\"\n" @ONLY)
+target_include_directories(scfa_x87_soft_tests PRIVATE "${PROJECT_BINARY_DIR}/x87-generated")
 add_test(NAME x87_soft COMMAND scfa_x87_soft_tests)
 
 # In every build: the fast paths against the model, each helper against exact integer arithmetic
@@ -117,7 +117,7 @@ if(SCFA_ARCH_X87 AND NOT SCFA_SOFT_X87)
     "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Oracle.cpp"
     "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")
   target_link_libraries(scfa_x87_oracle PRIVATE scfa_x87_files scfa_x87_cases)
-  target_include_directories(scfa_x87_oracle PRIVATE "${CMAKE_BINARY_DIR}/x87-generated")
+  target_include_directories(scfa_x87_oracle PRIVATE "${PROJECT_BINARY_DIR}/x87-generated")
 endif()
 
 # --- What starts the full check ---------------------------------------------------------
@@ -177,9 +177,9 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/dependencies/zlib"
   "${PROJECT_SOURCE_DIR}/docs/reference/SWITCHES.md")
 list(JOIN _scfa_x87_inputs "\n" _scfa_x87_inputs)
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)
+file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)
 target_compile_definitions(scfa_x87_workflow_tests PRIVATE
-  SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}" SCFA_BUILD_DIR="${CMAKE_BINARY_DIR}")
+  SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}" SCFA_BUILD_DIR="${PROJECT_BINARY_DIR}")
 # It counts the commands of each file, and a multi-configuration generator writes one for each configuration.
 get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(NOT _multi_config)

@@ -425,6 +425,63 @@ scfa_exception(path-computed
   BECAUSE "a variable names the script or folder"
   ENDS "with step 6, in which the starts are sorted out")
 
+# ---- Old ways ----
+scfa_exception(way-find
+  FILE cmake/ScfaBringTools.cmake USES find_program=2 FILE cmake/ScfaJobTools.cmake USES find_program=2
+  BECAUSE "CMake 3.22 runs this file too, to bring the right one, and takes OPTIONAL for the name of a program"
+  ENDS "when no computer of ours has such a CMake any more")
+scfa_exception(way-macro
+  FILE cmake/ScfaStrict.cmake USES scfa_add_library_folder=1
+  BECAUSE "a library hands variables to the folder that adds it, and a function would keep them"
+  ENDS "when no library is added as a folder any more")
+scfa_exception(way-macro
+  FILE cmake/base/run/run.cmake USES _scfa_read_program=1
+  BECAUSE "only the function that was called sees its own words one by one, with the empty ones"
+  ENDS "when CMake hands on the words of a call as they are")
+scfa_exception(way-macro
+  FILE cmake/ScfaPgoNames.cmake USES _scfa_avalanche=1 _scfa_mix16=1 _scfa_multiply=1 _scfa_read8=1
+  BECAUSE "each sets both halves of a number of 64 bits for its caller"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(way-macro
+  FILE tests/launch/cache-rights.cmake USES execute_process=1
+    FILE tests/launch/line.cmake USES expect=1 expect_refusal=1 scfa_read_line=2
+    FILE tests/launch/programs.cmake USES file=2 scfa_exit=2 scfa_tool_of=2
+    FILE tests/launch/with.cmake USES same=1 there_is=1
+  BECAUSE "it stands in for a command or function that sets the variables of its caller or ends it"
+  ENDS "when these tests have another way to do so")
+scfa_exception(way-macro
+  FILE cmake/launch/check-files.cmake USES scfa_check_configure=1
+    FILE cmake/launch/commands/check.cmake USES scfa_check_build=1 scfa_check_configure=1
+    FILE cmake/launch/commands/test.cmake USES scfa_choose_cpp=1
+    FILE cmake/launch/failures.cmake USES _scfa_end_failure=1
+    FILE cmake/launch/stretch.cmake USES scfa_read_points_settings=1
+    FILE cmake/launch/systems/windows.cmake USES scfa_system_programs=1
+    FILE cmake/ScfaBuildOnceRun.cmake USES run_recipe=1 FILE cmake/ScfaCheckX87Commands.cmake USES add_error=1
+    FILE cmake/ScfaCheckX87Shape.cmake USES scfa_x87_find_function=1
+    FILE cmake/ScfaDependencies.cmake USES _scfa_note_missing=1
+    FILE cmake/ScfaFindCcache.cmake USES _scfa_ask_ccache=1 FILE cmake/ScfaSettings.cmake USES scfa_choose_mode=1
+    FILE cmake/ScfaToolUpdates.cmake USES _scfa_can_take=1
+  BECAUSE "it reads and sets the variables of its caller"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(way-silence
+  FILE CMakeLists.txt USES CMD_NON_TARGET_DIRECTIVE
+  BECAUSE "options are given to whole folders still: the rows of way-option"
+  ENDS "with the last of those rows")
+scfa_exception(way-silence
+  FILE cmake/ScfaStrict.cmake USES CMD_UNINITIALIZED
+  BECAUSE "the files of a library are not ours to change, and the function for them lies here still"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(way-option
+  FILE cmake/ScfaAddressSanitizer.cmake USES add_compile_definitions add_link_options
+    FILE cmake/ScfaApplySettings.cmake USES add_compile_definitions add_compile_options add_link_options link_libraries
+    FILE cmake/ScfaCompilerCache.cmake USES add_compile_options add_link_options
+    FILE cmake/ScfaLinuxLibcxx.cmake USES link_directories FILE cmake/ScfaPgoNames.cmake USES add_compile_options
+    FILE cmake/ScfaPosix.cmake USES CMAKE_EXE_LINKER_FLAGS FILE CMakeLists.txt USES add_compile_definitions
+    FILE src/CMakeLists.txt USES link_libraries
+    FILE tests/memory/lua_arena/CMakeLists.txt USES add_compile_options add_link_options
+  BECAUSE "the rows of cmake/settings reach the libraries too, which have no line of ours for each target"
+  ENDS "with the next part of step 3, which gives them to each target")
+
 # ---- Marks ----
 scfa_exception(mark-missing
   FILE tests/launch/marks.cmake USES BECAUSE=1 BREAKS=1 ENDS=1 FOR=1 IN=1 NEXT=1 RIGHT_BECAUSE=1 WHY=3

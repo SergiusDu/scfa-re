@@ -22,7 +22,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaStartOrder.cmake")
 
-set(_scfa_try_folder "${CMAKE_BINARY_DIR}/settings/try")
+set(_scfa_try_folder "${PROJECT_BINARY_DIR}/settings/try")
 set(_scfa_try_for everything engine own programs)
 set(_scfa_try_whole_program thinlto direct-calls split-units) # the rows that leave code for the linker to compile
 
@@ -41,7 +41,7 @@ function(_scfa_try_options out kind language)
       endif()
       scfa_setting_options(its ${row} "${SCFA_SETTINGS_PLACE}")
       foreach(option IN LISTS its)
-        scfa_fill_option(option "${option}" "${SCFA_PGO_PROFILE_USED}" "${CMAKE_BINARY_DIR}/${SCFA_PGO_NAMES_USED}"
+        scfa_fill_option(option "${option}" "${SCFA_PGO_PROFILE_USED}" "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}"
           "${PROJECT_SOURCE_DIR}") # the trial runs in another folder than the build
         if(option MATCHES "^(-include |/FI)") # a header of ours, which every source tries
           continue()

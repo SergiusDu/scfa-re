@@ -29,9 +29,9 @@ if(TARGET scfa_netchannel)
 endif()
 
 # The Sync routing policy generator (tools/sync-routing/policy_gen.py) and its acceptance rule: Python only.
-find_program(SCFA_PYTHON3 NAMES python3 python)
+find_program(SCFA_PYTHON3 NAMES python3 python OPTIONAL)
 if(SCFA_PYTHON3)
-  add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${CMAKE_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
+  add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
   set_tests_properties(sync_policy_gen PROPERTIES LABELS "Existing")
 endif()
 
@@ -53,11 +53,11 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL WireTests.cpp EffectHostingTes
     ShotLeadTests.cpp
     StateDigestTests.cpp
     ContentNamesTests.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/EffectOpEncoder.cpp ${CMAKE_SOURCE_DIR}/src/server/EffectOpRecorder.cpp
-    ${CMAKE_SOURCE_DIR}/src/headless/StateDigest.cpp)
+    ${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp ${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp
+    ${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp)
   target_link_libraries(scfa_remote_tests PRIVATE scfa_engine_whole gtest_main)
   target_compile_definitions(scfa_remote_tests PRIVATE SCFA_SERVER_MODE=1
-    SCFA_SYNC_POLICY_DIR="${CMAKE_SOURCE_DIR}/tools/sync-routing/policy")
+    SCFA_SYNC_POLICY_DIR="${PROJECT_SOURCE_DIR}/tools/sync-routing/policy")
   set_target_properties(scfa_remote_tests PROPERTIES FOLDER "Tests/Existing")
   add_test(NAME remote_wire COMMAND scfa_remote_tests)
   set_tests_properties(remote_wire PROPERTIES LABELS "Existing")

@@ -25,23 +25,6 @@ function(scfa_ask_rules broken root toolchain)
   endif()
 endfunction()
 
-# Sets <out> to the toolchain file whose programs run on this computer, or to "". That of the build can be a phone's.
-function(_scfa_own_toolchain out root)
-  cmake_host_system_information(RESULT processor QUERY OS_PLATFORM) # CMAKE_HOST_SYSTEM_PROCESSOR is there from project() on
-  set(name "")
-  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-    set(name clang-cl-x64)
-  elseif("${CMAKE_HOST_SYSTEM_NAME} ${processor}" STREQUAL "Darwin arm64")
-    set(name macos-clang-arm64)
-  elseif("${CMAKE_HOST_SYSTEM_NAME} ${processor}" STREQUAL "Linux x86_64")
-    set(name linux-clang-x64)
-  endif()
-  if(name)
-    string(CONCAT name "${root}/cmake/toolchains/" "${name}.cmake")
-  endif()
-  set(${out} "${name}" PARENT_SCOPE)
-endfunction()
-
 # For the start of a configure, before project(): the files that a build is described by keep their rules, or nothing is
 # configured. CMake configures again only when one of the files that it read has changed, and a new source has to be named
 # in one, so a build with no such change asks nothing. A file that nobody includes is found by check-rules.cmake.
@@ -52,7 +35,7 @@ function(scfa_judge_files)
     return()
   endif()
   string(TIMESTAMP began "%s%f")
-  _scfa_own_toolchain(toolchain "${CMAKE_CURRENT_SOURCE_DIR}")
+  scfa_own_toolchain(toolchain "${CMAKE_CURRENT_SOURCE_DIR}")
   scfa_ask_rules(broken "${CMAKE_CURRENT_SOURCE_DIR}" "${toolchain}")
   string(TIMESTAMP ended "%s%f")
   if(broken)

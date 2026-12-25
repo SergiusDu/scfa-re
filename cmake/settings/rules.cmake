@@ -42,6 +42,25 @@ scfa_rule(cmake-least BORDER all HOME text PAGE "README.md#what-it-is-for"
 scfa_rule(files-judged BORDER all HOME run PAGE "README.md#phases"
   REASON "a build that is described wrongly is found out by its results, much later and by somebody else")
 
+# ---- Old ways ----
+
+scfa_rule(way-path BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "some modes of get_filename_component ask the disk and others only the text, and nobody sees which")
+scfa_rule(way-folder BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "in a project that takes this one in, these are the folders of that other project")
+scfa_rule(way-link BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "without the word each user of the target gets the library too, and nobody sees it")
+scfa_rule(way-find BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "what was not found is an empty name, and the fault comes up where it is used")
+scfa_rule(way-macro BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "a macro changes the variables of its caller, and its arguments are no variables")
+scfa_rule(way-option BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "an option for a folder reaches each target that comes later, also a library's, and none that came before")
+scfa_rule(way-list BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "a source that comes or goes is no change of the build, so an old plan is built")
+scfa_rule(way-silence BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "what CMake warns of today is a fault that somebody looks for tomorrow")
+
 # ---- Marks ----
 
 scfa_rule(bare-command BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"

@@ -15,20 +15,20 @@ set(SCFA_OBJECTS_NAME_NO_FOLDER FALSE)
 if((SCFA_COMPILER_CACHE AND NOT MSVC) OR APPLE)
   set(SCFA_OBJECTS_NAME_NO_FOLDER TRUE)
   file(REAL_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
-  file(REAL_PATH "${CMAKE_BINARY_DIR}" _scfa_build)
+  file(REAL_PATH "${PROJECT_BINARY_DIR}" _scfa_build)
   cmake_path(RELATIVE_PATH _scfa_checkout BASE_DIRECTORY "${_scfa_build}")
   add_compile_options(
     "$<${_scfa_c_family}:-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>"
     "$<${_scfa_c_family}:-ffile-prefix-map=${_scfa_checkout}/=>"
-    "$<${_scfa_c_family}:-ffile-prefix-map=${CMAKE_BINARY_DIR}/=>"
+    "$<${_scfa_c_family}:-ffile-prefix-map=${PROJECT_BINARY_DIR}/=>"
     "$<${_scfa_c_family}:-ffile-compilation-dir=.>"
     # A source that uses one of these does not compile. -Werror=date-time would let a dependency pass that has -w.
     "$<${_scfa_c_family}:-U__DATE__;-U__TIME__;-U__TIMESTAMP__;-Wno-builtin-macro-redefined>")
   # A debugger looks for such names in the folder that it was started in. This file tells it where they are:
   # lldb -S <build folder>/lldbinit -- <program>
-  file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/lldbinit" @ONLY CONTENT [[
+  file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/lldbinit" @ONLY CONTENT [[
 # Written by cmake/ScfaCompilerCache.cmake: the folders of the files that the program names.
-settings set target.source-map "." "@PROJECT_SOURCE_DIR@" "." "@CMAKE_BINARY_DIR@"
+settings set target.source-map "." "@PROJECT_SOURCE_DIR@" "." "@PROJECT_BINARY_DIR@"
 ]])
 endif()
 
@@ -92,7 +92,7 @@ if(MSVC)
     file(SHA256 "${_scfa_file}" _scfa_found)
     string(APPEND _scfa_digests "${_scfa_found}\n")
   endforeach()
-  set(_scfa_compared_files "${CMAKE_BINARY_DIR}/CMakeFiles/ScfaCompared.txt")
+  set(_scfa_compared_files "${PROJECT_BINARY_DIR}/CMakeFiles/ScfaCompared.txt")
   file(CONFIGURE OUTPUT "${_scfa_compared_files}" CONTENT "${_scfa_digests}")
 endif()
 list(JOIN _scfa_compared_files ":" _scfa_compared_files)
@@ -129,7 +129,7 @@ set(_scfa_ccache_settings
   # https://ccache.dev/manual/latest.html#_precompiled_headers
   sloppiness=time_macros
   # What became of each source, for the account of the cache (cmake/base/record/caches.cmake).
-  "stats_log=${CMAKE_BINARY_DIR}/record/ccache.log"
+  "stats_log=${PROJECT_BINARY_DIR}/record/ccache.log"
   # What is in the checkout has the same name in every checkout, seen from the build folder. A message of the compiler
   # that comes from the cache still names this one's files.
   "base_dir=${PROJECT_SOURCE_DIR}" absolute_paths_in_stderr=true
@@ -147,7 +147,7 @@ set(_scfa_ccache "")
 if(DEFINED SCFA_CCACHE)
   set(_scfa_ccache "${SCFA_CCACHE}")
 endif()
-scfa_find_ccache(_scfa_ccache SCFA_NO_CCACHE "${CMAKE_CXX_COMPILER}" "${CMAKE_BINARY_DIR}/CMakeFiles"
+scfa_find_ccache(_scfa_ccache SCFA_NO_CCACHE "${CMAKE_CXX_COMPILER}" "${PROJECT_BINARY_DIR}/CMakeFiles"
   ${_scfa_ccache_settings})
 set(SCFA_CCACHE "${_scfa_ccache}" CACHE FILEPATH "The ccache that SCFA_COMPILER_CACHE uses" FORCE)
 if(SCFA_CCACHE AND MSVC)
@@ -188,11 +188,11 @@ foreach(_scfa_file SCFA_PGO_PROFILE_USED SCFA_PGO_NAMES_USED)
   endif()
 endforeach()
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCompileFiles.cmake")
-set(_scfa_files "${CMAKE_BINARY_DIR}/CMakeFiles/ScfaCompileFiles.json")
-scfa_write_compile_files("${_scfa_files}" "${SCFA_PGO_PROFILE_USED}" "${CMAKE_BINARY_DIR}/${SCFA_PGO_NAMES_USED}")
+set(_scfa_files "${PROJECT_BINARY_DIR}/CMakeFiles/ScfaCompileFiles.json")
+scfa_write_compile_files("${_scfa_files}" "${SCFA_PGO_PROFILE_USED}" "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}")
 foreach(_scfa_language C CXX OBJC OBJCXX)
   set(CMAKE_${_scfa_language}_COMPILER_LAUNCHER "${CMAKE_CURRENT_LIST_DIR}/ScfaCompile.sh"
-    "${CMAKE_BINARY_DIR}" "${_scfa_files}" "${SCFA_CCACHE}" ${_scfa_ccache_settings})
+    "${PROJECT_BINARY_DIR}" "${_scfa_files}" "${SCFA_CCACHE}" ${_scfa_ccache_settings})
 endforeach()
 
 # ccache compares the text of a source with all that it includes, as the compiler prints it. With the first option that

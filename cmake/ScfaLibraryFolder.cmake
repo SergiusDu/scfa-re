@@ -19,7 +19,7 @@ function(scfa_library_folder folder ours name variable)
   # One folder has many spellings: with a slash at its end, from the build folder, or with other capitals on Windows.
   foreach(one IN ITEMS "${own}" "${usual}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../dependencies/${name}")
     if(NOT one STREQUAL "")
-      cmake_path(ABSOLUTE_PATH one BASE_DIRECTORY "${CMAKE_BINARY_DIR}" NORMALIZE) # it need not be there yet
+      cmake_path(ABSOLUTE_PATH one BASE_DIRECTORY "${PROJECT_BINARY_DIR}" NORMALIZE) # it need not be there yet
       string(REGEX REPLACE "(.)/$" "\\1" one "${one}")
       if(CMAKE_HOST_WIN32)
         string(TOLOWER "${one}" one)

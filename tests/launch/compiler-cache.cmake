@@ -26,7 +26,7 @@ endif()
 foreach(checkout first second)
   file(WRITE "${WORK}/${checkout}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\nproject(CompilerCache C CXX)\n"
     "set(SCFA_PGO_PROFILE_USED \"\")\nset(SCFA_PGO_NAMES_USED names.txt)\n"
-    "file(TOUCH \"\${CMAKE_BINARY_DIR}/names.txt\")\n"
+    "file(TOUCH \"\${PROJECT_BINARY_DIR}/names.txt\")\n"
     "include(\"${SOURCE}/cmake/ScfaCompilerCache.cmake\")\nadd_library(one OBJECT src/one.cpp)\n"
     "target_include_directories(one PRIVATE src)\ntarget_compile_options(one PRIVATE \${OPTIONS})\n")
   file(WRITE "${WORK}/${checkout}/src/one.cpp" "#include \"one.h\"\nnamespace\n{\n  int Hidden(int number)\n  {\n"

@@ -142,6 +142,7 @@ namespace rules
     Sources(tree, rows, verdict.faults);
     Uses(tree, rows, verdict.faults);
     Least(tree, verdict.faults);
+    Ways(tree, verdict.faults);
     Forms(tree, rows, verdict.faults);
     MarksOf(tree, rows, verdict.faults);
     Tests(tree, rows, verdict.faults);

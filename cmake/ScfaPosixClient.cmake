@@ -117,24 +117,24 @@ if(SCFA_PLATFORM_MACOS)
   enable_language(OBJC) # SDL3 does the same, but the compiler of its checks has to be known before
 endif()
 scfa_load_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
-scfa_add_library_folder("${SCFA_DEPENDENCIES_DIR}/SDL3" "${CMAKE_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
+scfa_add_library_folder("${SCFA_DEPENDENCIES_DIR}/SDL3" "${PROJECT_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
 scfa_keep_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
 
 # Dear ImGui with its SDL3 backends, for the developer windows (src/platform/sdl/ToolWindow.cpp).
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/imgui" "${CMAKE_BINARY_DIR}/deps/imgui")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/imgui" "${PROJECT_BINARY_DIR}/deps/imgui")
 
 # FAudio, static, over that SDL3 (its CMakeLists takes SDL3_INCLUDE_DIRS and SDL3_LIBRARIES).
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SDL3_INCLUDE_DIRS "${SCFA_DEPENDENCIES_DIR}/SDL3/include")
 set(SDL3_LIBRARIES SDL3-static)
-scfa_add_library_folder("${SCFA_DEPENDENCIES_DIR}/FAudio" "${CMAKE_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
+scfa_add_library_folder("${SCFA_DEPENDENCIES_DIR}/FAudio" "${PROJECT_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
 # FAudio is a pinned dependency: warnings from its own sources stay out of the build log, as FFmpeg's do.
 target_compile_options(FAudio-static PRIVATE -w)
 
 # Lowercase spellings of POSIX stand-in headers the client includes (the file system is
 # case-sensitive here, and a Windows checkout can't hold both spellings), as ScfaPosix.cmake writes
 # <windows.h>.
-file(WRITE "${CMAKE_BINARY_DIR}/win32-alias/shlobj.h" "#pragma once\n#include <ShlObj.h>\n")
+file(WRITE "${PROJECT_BINARY_DIR}/win32-alias/shlobj.h" "#pragma once\n#include <ShlObj.h>\n")
 
 # The Win32 window, cursor and key-state calls the UI code makes (platform/posix/win32/Windows.h).
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")
@@ -164,12 +164,12 @@ scfa_ours(scfa_client_dxc)
 
 # MSDF text (moho/render/font, issue #306): FreeType and msdfgen, built as Windows builds them
 # (their recipes take SCFA_LINUX already).
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/freetype" "${CMAKE_BINARY_DIR}/deps/freetype")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/msdfgen" "${CMAKE_BINARY_DIR}/deps/msdfgen")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/freetype" "${PROJECT_BINARY_DIR}/deps/freetype")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/msdfgen" "${PROJECT_BINARY_DIR}/deps/msdfgen")
 # The interface's vector panels (moho/ui/UiArt.cpp): lunasvg with its plutovg.
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/lunasvg" "${CMAKE_BINARY_DIR}/deps/lunasvg")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/lunasvg" "${PROJECT_BINARY_DIR}/deps/lunasvg")
 # Coarser triangle lists for models (moho/mesh/MeshAutoLod.cpp).
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/meshoptimizer" "${CMAKE_BINARY_DIR}/deps/meshoptimizer")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/meshoptimizer" "${PROJECT_BINARY_DIR}/deps/meshoptimizer")
 # Its tests (pictures, the glass behind panels), built from the two sources they cover; the Linux client job runs them
 # through scfa_tests and ctest, the only CI job that does.
 add_executable(scfa_ui_art_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiArtTests.cpp"
@@ -230,9 +230,9 @@ add_test(NAME ui_lua COMMAND scfa_ui_lua_tests)
 
 # The in-engine peer links (src/netlink, issue #233) on libjuice and libdatachannel, built as
 # Windows builds them (their recipes take SCFA_LINUX).
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${CMAKE_BINARY_DIR}/deps/libjuice")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libdatachannel" "${CMAKE_BINARY_DIR}/deps/libdatachannel")
-add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlink")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${PROJECT_BINARY_DIR}/deps/libjuice")
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libdatachannel" "${PROJECT_BINARY_DIR}/deps/libdatachannel")
+add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${PROJECT_BINARY_DIR}/netlink")
 
 # Textures (issue #255): DirectXTex's CPU code, as Windows builds it (cmake/deps/directxtex) minus
 # its WIC codec, on DirectXMath and DirectX-Headers, with empty SAL annotations
@@ -360,7 +360,7 @@ else()
   # one would find them. Only make gets that: configure asks the compiler itself, and writes its own words into the library.
   scfa_launcher_for_make(_scfa_ffmpeg_launcher "<BINARY_DIR>")
   if(_scfa_ffmpeg_launcher)
-    cmake_path(RELATIVE_PATH PROJECT_SOURCE_DIR BASE_DIRECTORY "${CMAKE_BINARY_DIR}/deps/ffmpeg/build"
+    cmake_path(RELATIVE_PATH PROJECT_SOURCE_DIR BASE_DIRECTORY "${PROJECT_BINARY_DIR}/deps/ffmpeg/build"
       OUTPUT_VARIABLE _scfa_from_ffmpeg)
     set(_scfa_ffmpeg_cc "CC=${_scfa_ffmpeg_launcher} '${CMAKE_C_COMPILER}'")
     # No map for src/: it would change __FILE__ in the library.
@@ -395,11 +395,11 @@ set(_scfa_ffmpeg_options ${_scfa_ffmpeg_cross} ${_scfa_ffmpeg_tools}
 set(_scfa_ffmpeg_libs avformat avcodec swscale swresample avutil)
 list(TRANSFORM _scfa_ffmpeg_libs REPLACE "(.+)" "lib/lib\\1.a" OUTPUT_VARIABLE _scfa_ffmpeg_archives)
 if(SCFA_PLATFORM_MACOS)
-  set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg/result")
+  set(_scfa_ffmpeg_prefix "${PROJECT_BINARY_DIR}/deps/ffmpeg/result")
   scfa_build_once(scfa_ffmpeg_build
     NAME ffmpeg
     TITLE "FFmpeg, the movie decoder"
-    FOLDER "${CMAKE_BINARY_DIR}/deps/ffmpeg"
+    FOLDER "${PROJECT_BINARY_DIR}/deps/ffmpeg"
     # The headers that the engine includes: what includes them is compiled again in the build that brings new ones.
     FILES ${_scfa_ffmpeg_archives} include/libavcodec/avcodec.h include/libavformat/avformat.h
       include/libavutil/channel_layout.h include/libavutil/error.h include/libswresample/swresample.h
@@ -415,7 +415,7 @@ if(SCFA_PLATFORM_MACOS)
     ASK "${CMAKE_LINKER}" -v
     ASK "${SCFA_MAKE}" --version)
 else()
-  set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg")
+  set(_scfa_ffmpeg_prefix "${PROJECT_BINARY_DIR}/deps/ffmpeg")
   list(TRANSFORM _scfa_ffmpeg_archives PREPEND "${_scfa_ffmpeg_prefix}/")
   ExternalProject_Add(scfa_ffmpeg_build
     SOURCE_DIR "${_scfa_ffmpeg}"
@@ -580,8 +580,8 @@ if(SCFA_PLATFORM_ANDROID)
   # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
   # libarchive with XZ Utils' decoders for 7z's LZMA, in a library of its own, libscfa_import.so, which the page loads
   # without the game's. The app packs both, so building scfa_client builds it too (android-client.yml, the app's build).
-  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/xz" "${CMAKE_BINARY_DIR}/deps/xz" EXCLUDE_FROM_ALL)
-  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libarchive" "${CMAKE_BINARY_DIR}/deps/libarchive" EXCLUDE_FROM_ALL)
+  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/xz" "${PROJECT_BINARY_DIR}/deps/xz" EXCLUDE_FROM_ALL)
+  add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libarchive" "${PROJECT_BINARY_DIR}/deps/libarchive" EXCLUDE_FROM_ALL)
   add_library(scfa_import SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/update/FaArchiveAndroid.cpp"
     "${PROJECT_SOURCE_DIR}/src/update/FaArchive.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
   target_include_directories(scfa_import PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -683,7 +683,7 @@ if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for eit
   # The shader compiler: DXC (dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone. About four minutes on six cores.
-  set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")
+  set(_scfa_dxc_prefix "${PROJECT_BINARY_DIR}/deps/dxc")
   set(_scfa_dxc_options
     -C "${SCFA_DEPENDENCIES_DIR}/dxc-source/cmake/caches/PredefinedParams.cmake"
     -DCMAKE_BUILD_TYPE=Release
@@ -816,7 +816,7 @@ add_executable(scfa_vulkan_11_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/test
   "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/Vulkan11.cpp")
 target_include_directories(scfa_vulkan_11_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
-  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${CMAKE_BINARY_DIR}/win32-alias"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${PROJECT_BINARY_DIR}/win32-alias"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 target_link_libraries(scfa_vulkan_11_tests PRIVATE gtest_main)
 add_test(NAME vulkan_11 COMMAND scfa_vulkan_11_tests)
@@ -827,7 +827,7 @@ add_executable(scfa_vulkan_allocator_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DI
   "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/VulkanMemoryAllocator.cpp")
 target_include_directories(scfa_vulkan_allocator_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
-  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${CMAKE_BINARY_DIR}/win32-alias"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${PROJECT_BINARY_DIR}/win32-alias"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 target_link_libraries(scfa_vulkan_allocator_tests PRIVATE gtest_main)
 add_test(NAME vulkan_allocator COMMAND scfa_vulkan_allocator_tests)

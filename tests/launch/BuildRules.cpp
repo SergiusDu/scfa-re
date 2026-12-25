@@ -450,6 +450,65 @@ namespace
     });
   }
 
+  TEST(
+    BuildRules,
+    NoOldWayComesBack
+  )
+  {
+    KeepsRule("way-path");
+    KeepsRule("way-folder");
+    KeepsRule("way-link");
+    KeepsRule("way-find");
+    KeepsRule("way-macro");
+    KeepsRule("way-option");
+    KeepsRule("way-list");
+    KeepsRule("way-silence");
+    RefusedBy("way-path", {{Module("get_filename_component(a \"${b}\" DIRECTORY)"), "get_filename_component"}});
+    RefusedBy(
+      "way-folder",
+      {{Module("set(a \"${CMAKE_SOURCE_DIR}/src\")"), "CMAKE_SOURCE_DIR"},
+       {Module("cmake_path(GET CMAKE_BINARY_DIR FILENAME a)"), "CMAKE_BINARY_DIR"}}
+    );
+    RefusedBy(
+      "way-link",
+      {{Module("target_link_libraries(a b)"), "without saying for whom"},
+       {Module("target_link_libraries(a ${b})"), "without saying for whom"}}
+    );
+    RefusedBy(
+      "way-find",
+      {{Module("find_program(a NAMES b)"), "what happens without it"},
+       {Module("find_package(A QUIET)"), "what happens without it"},
+       {Module("find_library(a b)"), "what happens without it"}}
+    );
+    RefusedBy("way-macro", kModule, 8, "macro(scfa_more", [](Tree& tree) {
+      Put(tree, kModule, Module("") + "macro(scfa_more a)\nendmacro()\n");
+    });
+    RefusedBy(
+      "way-option",
+      {{Module("add_compile_options(-O1)"), "for a whole folder"},
+       {Module("add_link_options(-s)"), "for a whole folder"},
+       {Module("include_directories(a)"), "for a whole folder"},
+       {Module("set(CMAKE_CXX_FLAGS -O1)"), "CMAKE_CXX_FLAGS"},
+       {Module("string(APPEND CMAKE_C_FLAGS_RELEASE \" -O1\")"), "CMAKE_C_FLAGS_RELEASE"},
+       {Module("list(APPEND CMAKE_EXE_LINKER_FLAGS -s)"), "CMAKE_EXE_LINKER_FLAGS"}}
+    );
+    RefusedBy("way-list", {{Module("file(GLOB a \"${b}/*.cpp\")"), "lists sources"}});
+    RefusedBy("way-silence", {{Module("cmake_diagnostic(SET CMD_DEPRECATED IGNORE)"), "is made weaker"}});
+    // The new way of each, and what only looks like an old one.
+    Passes([](Tree& tree) {
+      Put(
+        tree,
+        kModule,
+        Module(
+          "cmake_path(GET b PARENT_PATH a)\nset(a \"${PROJECT_SOURCE_DIR}/src\")\ntarget_link_libraries(a PRIVATE b)\n"
+          "find_program(a NAMES b OPTIONAL)\nfind_package(A REQUIRED)\ntarget_compile_options(a PRIVATE -O1)\n"
+          "set(CMAKE_REQUIRED_FLAGS -O1)\nfile(GLOB a CONFIGURE_DEPENDS \"${b}/*.cpp\")\nfile(GLOB a \"${b}/*.txt\")\n"
+          "cmake_diagnostic(SET CMD_DEPRECATED SEND_ERROR)"
+        )
+      );
+    });
+  }
+
   // ---- Marks ----
 
   TEST(

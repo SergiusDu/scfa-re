@@ -44,7 +44,7 @@ target_compile_definitions(scfa_lunasvg
   PRIVATE LUNASVG_BUILD PLUTOVG_BUILD PLUTOVG_BUILD_STATIC)
 if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_lunasvg PRIVATE -w)
-  find_library(SCFA_LUNASVG_MATH m)
+  find_library(SCFA_LUNASVG_MATH m OPTIONAL)
   if(SCFA_LUNASVG_MATH)
     target_link_libraries(scfa_lunasvg PRIVATE "${SCFA_LUNASVG_MATH}")
   endif()

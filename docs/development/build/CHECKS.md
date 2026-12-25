@@ -79,7 +79,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `find_*` without its end | CMake stops by itself (`CMAKE_FIND_REQUIRED`); `OPTIONAL` with `scfa_instead` | CMake, text |
 | own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work | text, gate |
 | `cmake_policy(SET ... OLD)`, a diagnostic made weaker | nothing: the cause is cured | text |
-| list of files by pattern | rows; a pattern only for data, with `CONFIGURE_DEPENDS` | text |
+| list of files by pattern | rows; a pattern with `CONFIGURE_DEPENDS`, so that a new file is seen; a library's files change with its digest alone | text |
 | links without `PRIVATE`, `PUBLIC` or `INTERFACE` | with it | text |
 | building all tests for one | `test_prep/<test>` | text |
 

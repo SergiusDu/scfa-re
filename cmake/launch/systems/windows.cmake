@@ -255,7 +255,7 @@ function(scfa_system_health)
     scfa_report(ok "`test races` runs in WSL")
   endif()
   # It loads the Python that this LLVM was built with, and says nothing at all when that is missing.
-  find_program(lldb lldb NO_CACHE)
+  find_program(lldb lldb NO_CACHE OPTIONAL)
   execute_process(COMMAND lldb --version RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
   string(STRIP "${status}" status)
   if(lldb AND NOT status EQUAL 0)

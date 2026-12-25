@@ -35,7 +35,7 @@ function(scfa_check_memory_functions program)
   endif()
   set(script "${PROJECT_SOURCE_DIR}/cmake/ScfaMemoryFunctions.cmake")
   add_custom_command(TARGET ${program} POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
             "-DNM=${CMAKE_NM}" -P "${script}"
     VERBATIM)
   set_property(TARGET ${program} APPEND PROPERTY LINK_DEPENDS "${script}")

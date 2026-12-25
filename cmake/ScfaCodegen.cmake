@@ -59,14 +59,14 @@ function(scfa_check_settings)
   list(JOIN SCFA_SWITCHES_ON "+" on)
   include("${PROJECT_SOURCE_DIR}/cmake/base/rows/settings.cmake")
   scfa_command_settings(files "${PROJECT_SOURCE_DIR}")
-  set(stamp "${CMAKE_BINARY_DIR}/settings-checked.stamp")
+  set(stamp "${PROJECT_BINARY_DIR}/settings-checked.stamp")
   add_custom_command(OUTPUT "${stamp}"
-    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}" "-DPLACE=${place}" "-DON=${on}"
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DPLACE=${place}" "-DON=${on}"
             "-DPROFILE=${SCFA_PGO_PROFILE_USED}" "-DPROFILE_NAMES=${SCFA_PGO_NAMES_USED}" "-DSOURCE=${PROJECT_SOURCE_DIR}"
             -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckSettings.cmake"
     COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
     DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckSettings.cmake" "${PROJECT_SOURCE_DIR}/cmake/ScfaSettings.cmake"
-            ${files} "${CMAKE_BINARY_DIR}/compile_commands.json"
+            ${files} "${PROJECT_BINARY_DIR}/compile_commands.json"
     COMMENT "Checking the settings of the engine"
     VERBATIM)
   add_custom_target(engine_check DEPENDS "${stamp}")
@@ -92,7 +92,7 @@ if(SCFA_PLATFORM_POSIX)
     get_target_property(_options scfa_codegen INTERFACE_COMPILE_OPTIONS)
     string(TOUPPER "${CMAKE_BUILD_TYPE}" _config)
     separate_arguments(_flags NATIVE_COMMAND "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}}")
-    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/codegen-$<COMPILE_LANGUAGE>.txt"
+    file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/codegen-$<COMPILE_LANGUAGE>.txt"
          CONTENT "$<$<COMPILE_LANGUAGE:CXX>:$<JOIN:${_flags};${_everywhere};${_options},\n>>\n")
   endif()
 endif()

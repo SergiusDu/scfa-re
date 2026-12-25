@@ -3,8 +3,8 @@
 # scfa_embed_terrain_graphs(<var>) sets <var> to the generated source; it is written again only when a file changed.
 
 function(scfa_embed_terrain_graphs out_var)
-  set(_dir "${CMAKE_SOURCE_DIR}/src/editor/graph/presets")
-  set(_out "${CMAKE_BINARY_DIR}/generated/EdTerrainGraphFiles.cpp")
+  set(_dir "${PROJECT_SOURCE_DIR}/src/editor/graph/presets")
+  set(_out "${PROJECT_BINARY_DIR}/generated/EdTerrainGraphFiles.cpp")
   file(GLOB _files RELATIVE "${_dir}" CONFIGURE_DEPENDS "${_dir}/*.lua")
   list(SORT _files)
   set(_text "// Generated from src/editor/graph/presets by EmbedGraphs.cmake: do not edit.\n#include <string>\n#include <utility>\n#include <vector>\n\nnamespace scfa::editor\n{\n  const std::vector<std::pair<std::string, std::string>>& EmbeddedTerrainGraphFiles()\n  {\n    static const std::vector<std::pair<std::string, std::string>> kFiles = {\n")

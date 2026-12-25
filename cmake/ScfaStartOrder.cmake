@@ -76,8 +76,8 @@ function(scfa_check_start_order program)
   endif()
   set(map "")
   if(NOT APPLE)
-    set(map "${CMAKE_BINARY_DIR}/start-order/${program}.map")
-    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/start-order")
+    set(map "${PROJECT_BINARY_DIR}/start-order/${program}.map")
+    file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/start-order")
     if(MSVC)
       target_link_options(${program} PRIVATE "/lldmap:${map}")
     else()
@@ -85,7 +85,7 @@ function(scfa_check_start_order program)
     endif()
   endif()
   add_custom_command(TARGET ${program} POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
             "-DMAP=${map}" -P "${PROJECT_SOURCE_DIR}/cmake/ScfaStartOrder.cmake"
     VERBATIM)
   # After an edit here a program that is linked already is looked at again.

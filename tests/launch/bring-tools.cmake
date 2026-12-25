@@ -123,7 +123,7 @@ endif()
 
 expect("it is here" "${WORK}/none" 0 "")
 scfa_tools_first(${folders})
-find_program(first NAMES scfa-try NO_CACHE)
+find_program(first NAMES scfa-try NO_CACHE OPTIONAL)
 if(NOT first STREQUAL "${folders}/${program}")
   message(SEND_ERROR "PATH gives ${first} and not the one in ${folders}")
 endif()
@@ -171,7 +171,7 @@ take_row(${newest})
 
 # LLVM's own form: packed by zstd with a window that CMake does not open. With that program the small archive is taken, and
 # without it the other one, which CMake reads by itself.
-find_program(zstd zstd NO_CACHE)
+find_program(zstd zstd NO_CACHE OPTIONAL)
 if(zstd AND NOT CMAKE_HOST_WIN32)
   foreach(version IN ITEMS 4.0.0 5.0.0)
     take_row(${version})

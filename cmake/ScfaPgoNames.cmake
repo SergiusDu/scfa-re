@@ -238,7 +238,7 @@ endfunction()
 function(scfa_pgo_profile out profile profdata)
   file(MD5 "${profile}" id)
   file(MD5 "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" rules)
-  set(folder "${CMAKE_BINARY_DIR}/pgo")
+  set(folder "${PROJECT_BINARY_DIR}/pgo")
   # Its name says what it was made from, and nobody writes to it again: an object in the cache must be of the profile
   # that names it (cmake/ScfaCompile.sh). Only clang-cl has the folder of the checkout in what is made. In the name of
   # the others it would hide from a second checkout each object that the first one put into the cache.

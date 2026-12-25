@@ -8,11 +8,12 @@
 include_guard(GLOBAL)
 
 # For the folder that calls it and those below. Every such variable is told, then nothing is generated.
-macro(scfa_strict)
-  cmake_diagnostic(SET CMD_UNINITIALIZED SEND_ERROR)
-endmacro()
+function(scfa_strict)
+  cmake_diagnostic(SET CMD_UNINITIALIZED SEND_ERROR) # goes on to the caller
+endfunction()
 
-# add_subdirectory for the files of a library, which are not ours to change.
+# add_subdirectory for the files of a library, which are not ours to change. A macro, as a library hands variables to the
+# folder that adds it, and a function would keep them.
 macro(scfa_add_library_folder)
   cmake_diagnostic(PUSH)
   cmake_diagnostic(SET CMD_UNINITIALIZED IGNORE)

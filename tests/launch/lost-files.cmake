@@ -22,13 +22,13 @@ file(APPEND "${COUNT}" "x")
 file(WRITE "${WORK}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\nproject(LostFiles LANGUAGES NONE)\n"
   "include(\"${SOURCE}/cmake/ScfaBuildOnce.cmake\")\nset(SCFA_CACHE_DIR OFF)\n" [[
 include(ExternalProject)
-scfa_build_once(once NAME once TITLE "The library" FOLDER "${CMAKE_BINARY_DIR}/once" FILES include/named.h
-  COMMAND "${CMAKE_COMMAND}" "-DCOUNT=${CMAKE_BINARY_DIR}/once.txt" -DTO=<RESULT> -P "${PROJECT_SOURCE_DIR}/make.cmake"
+scfa_build_once(once NAME once TITLE "The library" FOLDER "${PROJECT_BINARY_DIR}/once" FILES include/named.h
+  COMMAND "${CMAKE_COMMAND}" "-DCOUNT=${PROJECT_BINARY_DIR}/once.txt" -DTO=<RESULT> -P "${PROJECT_SOURCE_DIR}/make.cmake"
   INPUTS "${PROJECT_SOURCE_DIR}/make.cmake")
-set(folder "${CMAKE_BINARY_DIR}/external")
+set(folder "${PROJECT_BINARY_DIR}/external")
 ExternalProject_Add(external SOURCE_DIR "${PROJECT_SOURCE_DIR}" BINARY_DIR "${folder}/build" INSTALL_DIR "${folder}"
   CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND
-  "${CMAKE_COMMAND}" "-DCOUNT=${CMAKE_BINARY_DIR}/external.txt" "-DTO=${folder}" -P "${PROJECT_SOURCE_DIR}/make.cmake")
+  "${CMAKE_COMMAND}" "-DCOUNT=${PROJECT_BINARY_DIR}/external.txt" "-DTO=${folder}" -P "${PROJECT_SOURCE_DIR}/make.cmake")
 scfa_lost_files(lost external "${folder}" include)
 ExternalProject_Add_StepDependencies(external install "${lost}")
 ExternalProject_Add_Step(external list DEPENDEES install COMMAND ${lost_list})

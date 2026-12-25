@@ -17,9 +17,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../files/write.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLock.cmake")
 
 function(scfa_open_plan)
-  scfa_wait_for_lock("${CMAKE_BINARY_DIR}/cmake.lock" "a configure of ${CMAKE_BINARY_DIR}")
+  scfa_wait_for_lock("${CMAKE_CURRENT_BINARY_DIR}/cmake.lock" "a configure of ${CMAKE_CURRENT_BINARY_DIR}")
   string(RANDOM LENGTH 16 ALPHABET "0123456789abcdef" number)
-  scfa_write("${CMAKE_BINARY_DIR}/plan-wanted" CONTENT "${number}\n" WHY "a plan with another number is of another configure")
+  scfa_write("${CMAKE_CURRENT_BINARY_DIR}/plan-wanted" CONTENT "${number}\n" WHY "a plan with another number is of another configure")
   set_property(GLOBAL PROPERTY SCFA_PLAN_NUMBER "${number}")
 endfunction()
 
@@ -54,12 +54,12 @@ function(scfa_close_plan)
     scfa_fault(plan-old FOUND "scfa_close_plan() without scfa_open_plan()" NEEDED "a plan that is opened before project()"
       NEXT "Call scfa_open_plan() before project()")
   endif()
-  _scfa_all_targets(targets tested "${CMAKE_SOURCE_DIR}")
-  set(command "${CMAKE_COMMAND}" "-DNUMBER=${number}" "-DBUILD=${CMAKE_BINARY_DIR}" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/judge-plan.cmake")
+  _scfa_all_targets(targets tested "${CMAKE_CURRENT_SOURCE_DIR}")
+  set(command "${CMAKE_COMMAND}" "-DNUMBER=${number}" "-DBUILD=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/judge-plan.cmake")
   scfa_step(plan_gate DOES "Looking whether the last configure came to its end"
     BECAUSE "a failed configure leaves an old plan that looks good"
-    IN "${CMAKE_BINARY_DIR}/plan-wanted" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/judge-plan.cmake"
-    OUT "${CMAKE_BINARY_DIR}/plan-good" COMMAND ${command})
+    IN "${CMAKE_CURRENT_BINARY_DIR}/plan-wanted" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/judge-plan.cmake"
+    OUT "${CMAKE_CURRENT_BINARY_DIR}/plan-good" COMMAND ${command})
   foreach(target IN LISTS targets)
     add_dependencies(${target} plan_gate)
   endforeach()

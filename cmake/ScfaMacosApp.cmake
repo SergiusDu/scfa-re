@@ -123,7 +123,7 @@ set(SCFA_MACOS_SIGN_IDENTITY "-" CACHE STRING
     "codesign identity for the macOS app: \"-\" signs it for this Mac only; a Developer ID signs it for others")
 option(SCFA_MACOS_APP_SERVER "Put the server, which hosts a game On my PC, into the macOS app" ON)
 
-set(_scfa_macos_app "${CMAKE_BINARY_DIR}/${SCFA_MACOS_APP_NAME}.app")
+set(_scfa_macos_app "${PROJECT_BINARY_DIR}/${SCFA_MACOS_APP_NAME}.app")
 set(_scfa_macos_app_server "")
 if(SCFA_MACOS_APP_SERVER)
   set(_scfa_macos_app_server "$<TARGET_FILE:server>")
@@ -135,7 +135,7 @@ add_custom_target(scfa_macos_app
     "-DSETUP=$<TARGET_FILE:scfa_re_setup>"
     "-DSERVER=${_scfa_macos_app_server}"
     "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
-    "-DBUILD_INFO=${CMAKE_BINARY_DIR}/generated/faf/BuildInfoGenerated.h"
+    "-DBUILD_INFO=${PROJECT_BINARY_DIR}/generated/faf/BuildInfoGenerated.h"
     "-DMIN_MACOS=${CMAKE_OSX_DEPLOYMENT_TARGET}"
     "-DIDENTITY=${SCFA_MACOS_SIGN_IDENTITY}"
     -P "${CMAKE_CURRENT_LIST_FILE}"

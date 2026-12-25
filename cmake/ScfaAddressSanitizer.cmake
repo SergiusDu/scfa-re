@@ -26,7 +26,7 @@ endforeach()
 add_link_options("${_scfa_asan_import}")
 
 # Whoever adds that component later gets it with the next build.
-set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   "${SCFA_MSVC_TOOLS_DIR}/lib/${SCFA_TARGET_ARCH}")
 # Microsoft's library tells AddressSanitizer which part of a vector, string or optional is in use, with the help of
 # stl_asan.lib. Visual Studio brings that file as a component of its own. Without it all else is still seen.
@@ -61,7 +61,7 @@ endfunction()
 
 function(_scfa_asan_dll_beside_programs)
   cmake_path(GET _scfa_asan_dll FILENAME name)
-  _scfa_asan_programs(programs "${CMAKE_SOURCE_DIR}")
+  _scfa_asan_programs(programs "${PROJECT_SOURCE_DIR}")
   set(copies "")
   foreach(program IN LISTS programs)
     get_target_property(folder ${program} RUNTIME_OUTPUT_DIRECTORY)
@@ -82,4 +82,4 @@ function(_scfa_asan_dll_beside_programs)
     set_property(TARGET ${program} APPEND PROPERTY LINK_DEPENDS "${_scfa_asan_import}" "${_scfa_asan_thunk}")
   endforeach()
 endfunction()
-cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _scfa_asan_dll_beside_programs)
+cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL _scfa_asan_dll_beside_programs)

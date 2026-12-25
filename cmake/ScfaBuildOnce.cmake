@@ -110,7 +110,7 @@ function(scfa_build_once target)
     set(cache "${SCFA_CACHE_DIR}")
   endif()
   add_custom_command(OUTPUT ${FILES}
-    COMMAND "${CMAKE_COMMAND}" "-DRECIPE=${FOLDER}/recipe.cmake" "-DBUILD=${CMAKE_BINARY_DIR}"
+    COMMAND "${CMAKE_COMMAND}" "-DRECIPE=${FOLDER}/recipe.cmake" "-DBUILD=${PROJECT_BINARY_DIR}"
       "-DDEPENDENCIES=${SCFA_DEPENDENCIES_DIR}" "-DSCFA_CACHE_DIR=${cache}" -P "${step}"
     COMMAND ${lost_list}
     DEPENDS ${watched} "${lost}"

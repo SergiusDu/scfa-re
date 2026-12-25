@@ -2,7 +2,7 @@
 # compiled into the executable (scfa/core/diagnostics/BuildInfo.h).
 #
 # scfa_build_info(<target>) adds the build step scfa_build_info, which runs on every
-# build and writes ${CMAKE_BINARY_DIR}/generated/faf/BuildInfoGenerated.h only
+# build and writes ${PROJECT_BINARY_DIR}/generated/faf/BuildInfoGenerated.h only
 # when a value changed: a new commit or a local edit shows without reconfiguring,
 # and an unchanged tree recompiles nothing. BuildInfo.cpp includes the header, and so does
 # the exe's version resource (src/moho/app/MohoVersion.rc, issue #314).
@@ -24,7 +24,7 @@ if(CMAKE_SCRIPT_MODE_FILE)
   set(_dirty 0)
 
   include("${CMAKE_CURRENT_LIST_DIR}/ScfaGitVariables.cmake")
-  find_program(_git git)
+  find_program(_git git OPTIONAL)
   if(_git)
     execute_process(COMMAND "${_git}" -C "${SCFA_SOURCE_DIR}" rev-parse HEAD
       OUTPUT_VARIABLE _out RESULT_VARIABLE _rc OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
@@ -207,7 +207,7 @@ ${_edits}")
 endif()
 
 # --- Configure mode -----------------------------------------------------------------------
-set(_scfa_build_info_dir "${CMAKE_BINARY_DIR}/generated")
+set(_scfa_build_info_dir "${PROJECT_BINARY_DIR}/generated")
 set(_scfa_build_info_header "${_scfa_build_info_dir}/faf/BuildInfoGenerated.h")
 set(_scfa_build_info_script "${CMAKE_CURRENT_LIST_FILE}")
 set(SCFA_EXPECT_VERSION "" CACHE STRING "The version this build must report, such as 2026.11.016; empty: any (release builds)")

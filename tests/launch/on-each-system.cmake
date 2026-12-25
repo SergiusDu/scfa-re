@@ -95,7 +95,7 @@ endif()
 # ---- path ----
 
 foreach(shell IN LISTS shells)
-  find_program(there_${shell} "${shell}")
+  find_program(there_${shell} "${shell}" OPTIONAL)
   if(NOT there_${shell})
     expect("${shell} is on this computer" "" "yes")
     continue()
