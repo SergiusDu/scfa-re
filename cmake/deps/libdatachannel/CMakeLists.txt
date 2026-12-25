@@ -42,7 +42,11 @@ add_library(scfa_usrsctp STATIC
   "${_sctp}/user_recv_thread.c" "${_sctp}/user_socket.c")
 target_include_directories(scfa_usrsctp PUBLIC "${_sctp}")
 target_compile_definitions(scfa_usrsctp PRIVATE __Userspace__ SCTP_SIMPLE_ALLOCATOR SCTP_PROCESS_LEVEL_LOCKS)
-target_compile_definitions(scfa_usrsctp PUBLIC "SCTP_STDINT_INCLUDE=<stdint.h>")
+# An address of macOS begins with its length. usrsctp's own build asks the compiler and says so by these; without them the
+# two sides read each other's addresses wrongly, and a data channel never opens on a Mac.
+# Guard: Existing_Netlink.WebRtc in https://github.com/Draiget/scfa-re/blob/master/tests/netlink/NetlinkTests.cpp
+target_compile_definitions(scfa_usrsctp PUBLIC "SCTP_STDINT_INCLUDE=<stdint.h>"
+  "$<$<PLATFORM_ID:Darwin>:HAVE_SA_LEN;HAVE_SIN_LEN;HAVE_SIN6_LEN;HAVE_SCONN_LEN>")
 set_target_properties(scfa_usrsctp PROPERTIES C_STANDARD 99 FOLDER "dependencies")
 
 # --- libdatachannel ----------------------------------------------------------
