@@ -133,7 +133,8 @@ git(_ "${UPSTREAM}" commit --quiet --message "the second commit of master")
 
 git(_ "${CHECKOUT}" init --quiet --initial-branch=mine)
 file(GLOB files "${SOURCE}/cmake/*.cmake")
-file(COPY ${files} "${SOURCE}/cmake/launch" "${SOURCE}/cmake/settings" DESTINATION "${CHECKOUT}/cmake")
+file(COPY ${files} "${SOURCE}/cmake/base" "${SOURCE}/cmake/launch" "${SOURCE}/cmake/settings"
+  DESTINATION "${CHECKOUT}/cmake")
 file(COPY "${SOURCE}/CMakePresets.json" DESTINATION "${CHECKOUT}")
 # The settings name files as their evidence, which have to be there.
 file(GLOB files "${SOURCE}/cmake/settings/*.cmake")
