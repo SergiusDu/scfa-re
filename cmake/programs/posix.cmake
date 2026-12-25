@@ -72,173 +72,13 @@ scfa_test(glass_blur SOURCES "${PROJECT_SOURCE_DIR}/tests/renderscale/GlassBlurT
 target_compile_features(scfa_glass_blur_tests PRIVATE cxx_std_20)
 
 # --- scfa_sim ----------------------------------------------------------------------------
-# The simulation's translation units (src/sim_sources.cmake), in the engine's
-# order, as an object library: every object is linked, so every static
-# initialiser runs, as in the Windows executable.
-include("${PROJECT_SOURCE_DIR}/src/sources.cmake")
-include("${PROJECT_SOURCE_DIR}/src/sim_sources.cmake")
-
-# The Windows platform services (call stacks, crash-report paths, message
-# boxes); the POSIX implementation of the same functions is plan WPL.5.
-list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^moho/misc/WinPlatform\\.cpp$")
-# The crash diagnostics on dbghelp, vectored exception handlers, minidumps and debug
-# registers; scfa/core/diagnostics/posix/DiagnosticsPosix.cpp implements their headers.
-list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^scfa/core/diagnostics/(CrashHooks|CrashReport|ProbeWatch)\\.cpp$")
-# The lockstep transport (moho/net's connectors and sockets) calls platform::net (issue #259):
-# the Winsock implementation is left out here, and the POSIX one is added to scfa_sim below.
-list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^platform/windows/")
-
-set(_scfa_sim_files "")
-foreach(_src IN LISTS SCFA_SIM_SOURCES)
-  if(IS_ABSOLUTE "${_src}")
-    list(APPEND _scfa_sim_files "${_src}")
-  else()
-    list(APPEND _scfa_sim_files "${PROJECT_SOURCE_DIR}/src/${_src}")
-  endif()
-endforeach()
-list(LENGTH _scfa_sim_files _scfa_sim_count)
-message(STATUS "scfa_sim: ${_scfa_sim_count} translation units")
-
-file(WRITE "${PROJECT_BINARY_DIR}/win32-alias/windows.h" "#pragma once\n#include <Windows.h>\n")
-
-# Whether the checkout lies on a disk that takes Windows.h and windows.h for one file. It is the disk that decides and
-# not the system: a Mac has both kinds, and Linux meets this one in WSL, where it reads a disk of Windows.
-set(SCFA_DISK_IGNORES_CASE OFF)
-if(EXISTS "${PROJECT_SOURCE_DIR}/cmakelists.TXT")
-  set(SCFA_DISK_IGNORES_CASE ON)
-endif()
-
-# The wire format of server-authoritative sessions (remote/sources.cmake, SCFA_REMOTE_SOURCES),
-# after the engine's sources as in the Windows server-mode build: headless's wire checks
-# use it, and the Linux game server will.
-include("${PROJECT_SOURCE_DIR}/src/remote/sources.cmake")
-# The client half too (SCFA_REMOTE_CLIENT_SOURCES), as Windows' server-mode scfa_engine links it:
-# sim-side server-mode code (SetFocusArmy's driver lookup) calls into it.
-foreach(_src IN LISTS SCFA_REMOTE_SOURCES SCFA_REMOTE_CLIENT_SOURCES)
-  list(APPEND _scfa_sim_files "${PROJECT_SOURCE_DIR}/src/${_src}")
-endforeach()
-
-# On ARM64 one instruction joins a product and a minus, and turns the sign of a NaN that a PC leaves alone. No program has
-# one in the simulation: cmake/engine/gates/check-nan-sign.cmake looks at the linked machine code, in seconds. With SHARED_WITH_DRAWING
-# only at the functions that the objects of the simulation and of its software x87 define. Only an optimized build says it.
-function(scfa_check_nan_sign _target)
-  if(NOT SCFA_ARCH_ARM64)
-    return()
-  endif()
-  # On a Windows host Git brings it, beside the programs in PATH.
-  set(_git "")
-  if(DEFINED ENV{ProgramFiles})
-    set(_git HINTS "$ENV{ProgramFiles}/Git/usr/bin")
-  endif()
-  find_program(SCFA_GREP grep ${_git} OPTIONAL)
-  mark_as_advanced(SCFA_GREP)
-  if(NOT SCFA_GREP OR NOT CMAKE_OBJDUMP OR NOT CMAKE_NM)
-    message(FATAL_ERROR "An ARM64 build looks at its machine code (cmake/engine/gates/check-nan-sign.cmake) with grep "
-      "('${SCFA_GREP}'), llvm-objdump ('${CMAKE_OBJDUMP}') and llvm-nm ('${CMAKE_NM}'). Install what is missing, or name "
-      "it: -DSCFA_GREP=<path>, -DCMAKE_OBJDUMP=<path>, -DCMAKE_NM=<path>. On Windows Git has grep in usr/bin.")
-  endif()
-  set(_options "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DGREP=${SCFA_GREP}" "-DPROGRAM=$<TARGET_FILE:${_target}>")
-  if("${ARGN}" STREQUAL "SHARED_WITH_DRAWING")
-    set(_objects "${CMAKE_CURRENT_BINARY_DIR}/nan-sign-objects-$<CONFIG>.txt")
-    set(_simulation "$<TARGET_OBJECTS:scfa_sim>;$<TARGET_OBJECTS:scfa_x87_soft>")
-    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:${_simulation},EXCLUDE,[.]pch$>,\"\n\">\"\n")
-    list(APPEND _options "-DNM=${CMAKE_NM}" "-DSIMULATION=${_objects}")
-  endif()
-  add_custom_command(TARGET ${_target} POST_BUILD
-    COMMAND "$<IF:$<CONFIG:Debug>,${CMAKE_COMMAND};-E;true,${CMAKE_COMMAND};${_options};-P;${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-nan-sign.cmake>"
-    COMMAND_EXPAND_LISTS
-    COMMENT "Checking the machine code of ${_target} for a joined product and minus"
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    VERBATIM)
-endfunction()
-
-add_library(scfa_sim OBJECT ${_scfa_sim_files})
-include("${PROJECT_SOURCE_DIR}/cmake/engine/archive.cmake")
-scfa_engine_archive(scfa_sim_whole OF scfa_sim FOR "the tests that take the whole simulation")
-# Its compile and link settings, which targets built from a few sim sources
-# (tests/sim_math) share without depending on every scfa_sim object.
-add_library(scfa_sim_settings INTERFACE)
-target_link_libraries(scfa_sim PUBLIC scfa_sim_settings)
-
-# The git commit for scfa/core/diagnostics/BuildInfo.cpp, read on every build.
-include("${PROJECT_SOURCE_DIR}/cmake/engine/build-info.cmake")
-if(SCFA_PLATFORM_MACOS)
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-macos)
-elseif(SCFA_PLATFORM_ANDROID)
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-android)
-else()
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-linux)
-endif()
+include("${PROJECT_SOURCE_DIR}/cmake/engine/objects/simulation.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/nan-sign.cmake")
+scfa_add_simulation()
 
 # The x87 math: its implementation and its checks.
 include("${PROJECT_SOURCE_DIR}/cmake/engine/x87.cmake")
-# scfa::gal::Math without D3DX (plan WPR.12; Windows' scfa_main links it too, #317).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/gal/MatrixPortable.cpp")
-# The Win32 calls the shared code makes, on POSIX (plan WPL.5).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32Shim.cpp")
-# The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp")
-if(SCFA_PLATFORM_MACOS) # the Trash
-  target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
-endif()
-# platform::net (src/platform/Net.h) on BSD sockets, for moho/net's lockstep transport (issue #259).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
-# Android's stack walks for the diagnostics below: bionic declares backtrace(3) from API level 33
-# only (platform/posix/Backtrace.h).
-if(SCFA_PLATFORM_ANDROID)
-  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp")
-endif()
-# The crash diagnostics' headers on POSIX (plan WPL.5).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/core/diagnostics/posix/DiagnosticsPosix.cpp")
-# moho/misc/WinPlatform.cpp's platform services (call stacks, error text, message boxes) and
-# the type_info of client classes the sim names (plan WPL.5).
-target_sources(scfa_sim PRIVATE
-  "${PROJECT_SOURCE_DIR}/src/moho/misc/posix/PlatformPosix.cpp"
-  "${PROJECT_SOURCE_DIR}/src/platform/posix/ClientTypeInfoPosix.cpp")
-# Every thread's floating-point control state as on Windows x64 (plan WPL.9), the main thread's
-# from a constructor. On x86-64 every other thread's x87 control word and MXCSR from
-# pthread_create, wrapped in every program that links the sim (lld --wrap; Linux starts threads
-# at x87 precision 64). On ARM64 a new thread starts at FPCR 0, the simulation's value: macOS's
-# default, and on Linux (Android) its creator's, which is 0 for the engine's threads; every
-# simulation thread loads it again (platform/X87Precision.h).
-# The wrapper also starts a thread with the process's CPUs rather than its creator's, on every
-# architecture of Linux and Android: https://github.com/Draiget/scfa-re/issues/633
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FpEnvPosix.cpp")
-if(NOT SCFA_PLATFORM_MACOS)
-  target_link_options(scfa_sim_settings INTERFACE "-Wl,--wrap=pthread_create")
-endif()
-
-# The Windows build's engine definitions without the Win32 ones (WIN32,
-# _WINDOWS, WIN32_LEAN_AND_MEAN, UNICODE, _CRT_*).
-target_compile_definitions(scfa_sim_settings INTERFACE
-  LUAPLUS_LIB LUA_NUMBER=float
-  # The server-mode build, as Windows' scfa_engine with SCFA_SERVER_MODE (src/CMakeLists.txt):
-  # the Linux programs are the server and the replay runner.
-  SCFA_SERVER_MODE=1)
-target_include_directories(scfa_sim_settings INTERFACE
-  "${PROJECT_SOURCE_DIR}/src"
-  # <Windows.h> and <intrin.h> for the shared code (plan WPL.5), and <windows.h>, the
-  # spelling some files use (the file system is case-sensitive here).
-  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32"
-  "${PROJECT_BINARY_DIR}/win32-alias"
-  "${SCFA_DEPENDENCIES_DIR}/zlib")
-target_link_libraries(scfa_sim_settings INTERFACE scfa_codegen)
-target_link_libraries(scfa_sim PUBLIC scfa_zlib scfa_monocypher scfa_zstd)
-# The client half of server mode (remote/client/ServerConnect.cpp, /connectserver) holds the channel to the server:
-# every program built from scfa_sim links the net channel, as Windows' server-mode scfa_main does.
-target_link_libraries(scfa_sim PUBLIC scfa_netchannel)
-# dlopen/dlsym (Win32Shim's LoadLibrary) and dladdr (symbol names in call stacks): part of
-# glibc's libc since 2.34 and of macOS's libSystem, libdl on bionic.
-if(SCFA_PLATFORM_ANDROID)
-  target_link_libraries(scfa_sim_settings INTERFACE ${CMAKE_DL_LIBS})
-endif()
-
-scfa_options_for(_scfa_sim_options compile own ours)
-target_compile_options(scfa_sim_settings INTERFACE ${_scfa_sim_options})
-target_compile_definitions(scfa_sim_settings INTERFACE $<$<BOOL:${SCFA_PLATFORM_MACOS}>:SCFA_NATIVE_DIALECT=1>)
-
-include("${PROJECT_SOURCE_DIR}/cmake/engine/precompiled-headers.cmake")
-scfa_precompile(scfa_sim)
+scfa_add_simulation_services()
 
 # --- The game client (issue #255, macOS #273) ------------------------------------------------
 if(SCFA_POSIX_CLIENT)
@@ -646,71 +486,11 @@ add_executable(scfa_netbench EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/N
 target_link_libraries(scfa_netbench PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
 target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 
-# The libm gate: the scfa_sim objects call no host libm transcendental outside tests/linux/libm_allowlist.txt; neither
-# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read
-# ThinLTO's objects, and a failure of one fails the gate:
-# https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/MathCalls.h
-# The objects go in a file, as on a Windows host their list is longer than a command line may be: one file per
-# configuration, without the precompiled header, which TARGET_OBJECTS lists and no nm reads.
-include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/gates.cmake")
-set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
-if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87) # the software x87 where the simulation runs it
-  list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
-endif()
-if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP)
-  message(FATAL_ERROR "The libm gate needs nm and objdump of the compiler's release (CMAKE_NM '${CMAKE_NM}', "
-                      "CMAKE_OBJDUMP '${CMAKE_OBJDUMP}').")
-endif()
-# What the gate has to refuse, compiled as the simulation is and linked into nothing.
-add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
-target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
-set(_scfa_libm_gate_objects "$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>")
-set(_scfa_libm_gate_list "${PROJECT_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
-file(GENERATE OUTPUT "${_scfa_libm_gate_list}" CONTENT "$<JOIN:${_scfa_libm_gate_objects},\n>\nend\n")
-set(_scfa_libm_gate_allowed "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt")
-set(_scfa_target "")
-if(DEFINED CMAKE_CXX_COMPILER_TARGET) # only a compiler that builds for another system has it
-  set(_scfa_target "${CMAKE_CXX_COMPILER_TARGET}")
-endif()
-scfa_gate(scfa_sim_libm_gate
-  COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
-  COMMAND "${SCFA_GATES_PROGRAM}" math-calls "nm=${CMAKE_NM}" "objdump=${CMAKE_OBJDUMP}"
-          "compiler=${CMAKE_CXX_COMPILER}" "target=${_scfa_target}" "allowed=${_scfa_libm_gate_allowed}"
-          "planted=$<TARGET_OBJECTS:scfa_libm_gate_planted>" "objects=${_scfa_libm_gate_list}"
-          "facts=${PROJECT_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
-  DEPENDS ${SCFA_GATES_NEEDS} "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" "${_scfa_libm_gate_allowed}"
-          "${_scfa_libm_gate_list}" "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "${_scfa_libm_gate_objects}")
-set(_scfa_programs "")
-foreach(_scfa_program headless scfa_client server) # each alone: nobody builds headless for the other two
-  if(TARGET ${_scfa_program})
-    list(APPEND _scfa_programs ${_scfa_program})
-  endif()
-endforeach()
-include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/math-check.cmake")
-scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
+include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/libm.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/engine/gates/x87-calls.cmake")
+scfa_add_libm_gate(headless scfa_client server)
+scfa_add_x87_calls_gate(headless scfa_client)
 
-# The software x87's objects (legacy/math/x87) call nothing but the compiler's own support: a
-# host math library's results differ between hosts, and a call in a fast path costs more than the path.
-# - __udivti3 and the like: 128-bit integers, in the compiler's runtime.
-if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
-  set(_scfa_x87_soft_calls "__float(un)?tidf|__u?(div|mod)ti3|bzero|mem(cpy|set|move)")
-  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)|__(asan|tsan|ubsan|llvm)_.*")
-  # Unoptimized code still refers to the exception runtime, though nothing in the files throws, and macOS probes the stack
-  # for its larger frames.
-  string(APPEND _scfa_x87_soft_calls
-    "$<$<CONFIG:Debug>:|_Unwind_Resume|_ZSt9terminatev|__cxa_begin_catch|__gxx_personality_v0|__chkstk_darwin>")
-  scfa_gate(scfa_x87_soft_calls_gate
-    COMMENT "Checking that the software x87 calls no math library"
-    COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<PLATFORM_ID:Darwin>"
-            "-DOBJECTS=$<TARGET_OBJECTS:scfa_x87_soft>" "-DALLOWED=${_scfa_x87_soft_calls}"
-            -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-object-calls.cmake"
-    DEPENDS "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-object-calls.cmake" "${CMAKE_NM}" "$<TARGET_OBJECTS:scfa_x87_soft>")
-  add_dependencies(headless scfa_x87_soft_calls_gate)
-  # The game links the same objects, and its build does not include headless.
-  if(TARGET scfa_client)
-    add_dependencies(scfa_client scfa_x87_soft_calls_gate)
-  endif()
-endif()
 # How it was compiled: the tests and checks that keep its options and its fast paths' machine code.
 scfa_x87_codegen_guards()
 
