@@ -260,7 +260,7 @@ scfa_exception(form-kind
     FILE cmake/ScfaLock.cmake USES guard work=7 FILE cmake/ScfaLuaArchive.cmake USES work=18
     FILE cmake/ScfaMacosApp.cmake USES guard work=70 FILE cmake/ScfaMathCheck.cmake USES guard
     FILE cmake/ScfaPgoNames.cmake USES guard work=23 FILE cmake/ScfaPlatform.cmake USES guard work=29
-    FILE cmake/ScfaPosix.cmake USES guard work=457 FILE cmake/ScfaPosixClient.cmake USES guard work=323
+    FILE cmake/ScfaPosix.cmake USES guard work=458 FILE cmake/ScfaPosixClient.cmake USES guard work=323
     FILE cmake/ScfaPrecompiledHeaders.cmake USES guard FILE cmake/ScfaSettings.cmake USES work=42
     FILE cmake/ScfaTests.cmake USES guard FILE cmake/ScfaTrySettings.cmake USES guard work=5
     FILE cmake/ScfaUiFonts.cmake USES guard FILE cmake/ScfaUiTextures.cmake USES work=31
@@ -587,3 +587,5 @@ scfa_exception(bare-command
     FILE tools/sfd-inspect/CMakeLists.txt USES add_executable add_library add_test message:FATAL_ERROR
   BECAUSE "a test with the engine has no function yet, and scripts of tests make faults on purpose"
   ENDS "with step 4 for the targets and tests, with step 7 for the scripts")
+scfa_exception(bare-command FILE cmake/base/record/times.cmake USES file:APPEND=1
+  BECAUSE "the page of a run is GitHub's own file, to which every step of a job adds its part" ENDS "GitHub takes a page another way")

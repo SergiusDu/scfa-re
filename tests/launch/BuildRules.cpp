@@ -664,6 +664,22 @@ namespace
 
   TEST(
     BuildRules,
+    AnOldPlanAndAnotherOrderOfTheEngineAreRefused
+  )
+  {
+    KeepsRule("plan-old", Said("plan 5"));
+    RefusedBy("plan-old", Said("plan 6"));
+    KeepsRule("engine-order", Said("archive a.o b.o c.o"));
+    for (const char* const listed : {"c.o b.o a.o", "a.o c.o b.o", "a.o b.o", "a.o b.o c.o c.o", "nothing"}) {
+      SCOPED_TRACE(listed);
+      RefusedBy("engine-order", Said(std::string("archive ") + listed));
+    }
+    KeepsRule("engine-whole", Said("linker ON"));
+    RefusedBy("engine-whole", Said("linker OFF"));
+  }
+
+  TEST(
+    BuildRules,
     NothingSeenIsAFault
   )
   {

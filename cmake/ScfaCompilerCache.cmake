@@ -128,6 +128,8 @@ set(_scfa_ccache_settings
   # macros that do not compile above.
   # https://ccache.dev/manual/latest.html#_precompiled_headers
   sloppiness=time_macros
+  # What became of each source, for the account of the cache (cmake/base/record/caches.cmake).
+  "stats_log=${CMAKE_BINARY_DIR}/record/ccache.log"
   # What is in the checkout has the same name in every checkout, seen from the build folder. A message of the compiler
   # that comes from the cache still names this one's files.
   "base_dir=${PROJECT_SOURCE_DIR}" absolute_paths_in_stderr=true

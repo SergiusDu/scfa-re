@@ -106,7 +106,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   ScrTextureDimensionsTests.cpp
   ScrSelectUnitsTests.cpp
 )
-target_link_libraries(scfa_lua_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_lua_tests PRIVATE scfa_engine_whole gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""

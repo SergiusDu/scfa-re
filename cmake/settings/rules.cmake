@@ -50,6 +50,12 @@ scfa_rule(mark-private BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
 
 # ---- What runs ----
 
+scfa_rule(engine-order BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#tests-and-the-engine"
+  REASON "a test with another order of static objects tries another engine than the one that plays")
+scfa_rule(engine-whole BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#tests-and-the-engine"
+  REASON "an object that nothing names is left out of the program, and what it registers is missing without a word")
+scfa_rule(plan-old BORDER all HOME run PAGE "README.md#phases"
+  REASON "Ninja builds by an old plan without a word, and what comes out is not what the files say")
 scfa_rule(program-end BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
   REASON "an end that nobody judged is a fault that is passed by")
 scfa_rule(file-stays BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"

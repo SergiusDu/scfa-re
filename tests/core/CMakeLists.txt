@@ -33,7 +33,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   FirstUseSettingsTests.cpp
   HitMarkOverlapsTests.cpp
 )
-target_link_libraries(scfa_core_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_core_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_core_tests PROPERTIES FOLDER "Tests/Core")
 add_test(NAME core COMMAND scfa_core_tests)
 set_tests_properties(core PROPERTIES LABELS "Core")

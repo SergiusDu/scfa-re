@@ -11,6 +11,10 @@ include_guard(GLOBAL)
 #
 # The program is scfa_<name>_tests. ENGINE names the kind of engine that the test links; only `none` is there until the
 # engine has its archive: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
+#
+#   scfa_first_test(<name> BREAKS "<...>" BEFORE <folder>... COMMAND <program> <arg>...)
+#
+# One that every test of these folders needs: when it fails, none of them runs, also when only one was asked for.
 include("${CMAKE_CURRENT_LIST_DIR}/target.cmake")
 define_property(TEST PROPERTY SCFA_BREAKS BRIEF_DOCS "What breaks when the test fails")
 define_property(TEST PROPERTY SCFA_ALONE BRIEF_DOCS "Why the test has a program of its own")
@@ -35,4 +39,18 @@ function(scfa_test name)
   if(DEFINED it_ALONE)
     set_tests_properties(${name} PROPERTIES SCFA_ALONE "${it_ALONE}")
   endif()
+endfunction()
+
+function(scfa_first_test name)
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "BREAKS" "BEFORE;COMMAND")
+  scfa_look_at_marks(scfa_first_test "${name}" it)
+  add_test(NAME ${name} COMMAND ${it_COMMAND})
+  set_tests_properties(${name} PROPERTIES FIXTURES_SETUP ${name} SCFA_BREAKS "${it_BREAKS}")
+  foreach(folder IN LISTS it_BEFORE)
+    get_property(tests DIRECTORY "${folder}" PROPERTY TESTS)
+    list(REMOVE_ITEM tests ${name})
+    if(tests)
+      set_property(TEST ${tests} DIRECTORY "${folder}" APPEND PROPERTY FIXTURES_REQUIRED ${name})
+    endif()
+  endforeach()
 endfunction()

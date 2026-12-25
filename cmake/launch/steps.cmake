@@ -1,6 +1,7 @@
 # The steps that the commands of scfa-re are made of. SCFA_ROOT is the checkout, SCFA_HOST this machine as
 # <os>-<arch>, SCFA_DRY_RUN is ON when nothing may run, and SCFA_SHORT is ON for the short output.
 
+include("${CMAKE_CURRENT_LIST_DIR}/times.cmake")
 include("${SCFA_ROOT}/cmake/ScfaDelete.cmake")
 include("${SCFA_ROOT}/cmake/ScfaLock.cmake")
 include("${SCFA_ROOT}/cmake/ScfaLongLists.cmake")
@@ -43,9 +44,8 @@ endfunction()
 
 # ---- Words and endings ----
 
-# Ends the script with <status>, or with 1 when CMake cannot choose the status or <status> is no number, but the name
-# of the signal that ended a program.
 function(scfa_exit status)
+  scfa_show_times()
   if(NOT status MATCHES "^[0-9]+$")
     set(status 1)
   endif()
@@ -629,6 +629,7 @@ function(scfa_configure profile out)
   endif()
   scfa_build_folder("${profile}" folder)
   scfa_lock("${folder}")
+  scfa_times_in("${SCFA_ROOT}/${folder}")
   # The lock ends with the command. When only that was killed, its Ninja goes on, and a second one beside it would write
   # the same files. A dry run writes none, and `test release` asks for one in the folder where ctest runs it.
   if(NOT SCFA_DRY_RUN AND NOT CMAKE_HOST_WIN32 AND EXISTS "${SCFA_ROOT}/${folder}")

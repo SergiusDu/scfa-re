@@ -7,8 +7,11 @@
 #
 # scfa_tests builds every executable here that links gtest (cmake/ScfaTests.cmake).
 
+include("${PROJECT_SOURCE_DIR}/cmake/engine/archive.cmake")
+scfa_engine_archive(scfa_engine_whole OF scfa_engine FOR "the tests that take the whole engine")
+
 add_executable(scfa_net_tests EXCLUDE_FROM_ALL net/NetRobustnessTests.cpp)
-target_link_libraries(scfa_net_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_net_tests PRIVATE scfa_engine_whole gtest_main)
 if(SCFA_SERVER_MODE)
   target_compile_definitions(scfa_net_tests PRIVATE SCFA_SERVER_MODE=1) # the lobby's host on a game server
 endif()
@@ -19,7 +22,7 @@ set_tests_properties(net_robustness PROPERTIES LABELS "Existing")
 # Peer transports of the UDP connector (issue #232): two connectors in one
 # process, over their sockets and through transports.
 add_executable(scfa_peer_transport_tests EXCLUDE_FROM_ALL net/PeerTransportTests.cpp)
-target_link_libraries(scfa_peer_transport_tests PRIVATE scfa_engine gtest)
+target_link_libraries(scfa_peer_transport_tests PRIVATE scfa_engine_whole gtest)
 set_target_properties(scfa_peer_transport_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME net_peer_transport COMMAND scfa_peer_transport_tests)
 set_tests_properties(net_peer_transport PROPERTIES LABELS "Existing")
@@ -46,7 +49,7 @@ set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
-target_link_libraries(scfa_platform_net_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_platform_net_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_platform_net_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME platform_net COMMAND scfa_platform_net_tests)
 set_tests_properties(platform_net PROPERTIES LABELS "Net")
@@ -54,7 +57,7 @@ set_tests_properties(platform_net PROPERTIES LABELS "Net")
 # What the lobby puts on the wire for another player (LOBMSG_NewPeer): the Windows game's
 # bytes; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_lobby_wire_tests EXCLUDE_FROM_ALL net/MatchLobbyWireTests.cpp)
-target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_lobby_wire_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_lobby_wire_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME lobby_wire COMMAND scfa_lobby_wire_tests)
 set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
@@ -62,7 +65,7 @@ set_tests_properties(lobby_wire PROPERTIES LABELS "Net")
 # Who simulates and who carries whom in a game where the slower PCs are carried (moho/net/CarryChoice.h, issue #722).
 add_executable(scfa_carry_choice_tests EXCLUDE_FROM_ALL net/CarryChoiceTests.cpp net/CarryPlanTests.cpp
   net/StateVoteTests.cpp)
-target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_carry_choice_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_carry_choice_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME carry_choice COMMAND scfa_carry_choice_tests)
 set_tests_properties(carry_choice PROPERTIES LABELS "Net")
@@ -70,7 +73,7 @@ set_tests_properties(carry_choice PROPERTIES LABELS "Net")
 # A multiplayer save passed over the lobby link to a player who hasn't got it (moho/net/SessionSave.cpp, issue #576):
 # host and player in one process.
 add_executable(scfa_session_save_transfer_tests EXCLUDE_FROM_ALL net/SessionSaveTransferTests.cpp)
-target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_session_save_transfer_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_session_save_transfer_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME session_save_transfer COMMAND scfa_session_save_transfer_tests)
 set_tests_properties(session_save_transfer PROPERTIES LABELS "Net")
@@ -78,13 +81,13 @@ set_tests_properties(session_save_transfer PROPERTIES LABELS "Net")
 # The game's TCP stream (moho/net/CNetTCPBuf.cpp), launcher link's link and a live replay's stream: what
 # a read takes straight from the socket counts; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL net/TcpStreamTests.cpp)
-target_link_libraries(scfa_tcp_stream_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_tcp_stream_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_tcp_stream_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME net_tcp_stream COMMAND scfa_tcp_stream_tests)
 set_tests_properties(net_tcp_stream PROPERTIES LABELS "Net")
 
 add_executable(scfa_fast_retransmit_tests EXCLUDE_FROM_ALL net/FastRetransmitTests.cpp)
-target_link_libraries(scfa_fast_retransmit_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_fast_retransmit_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_fast_retransmit_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME net_fast_retransmit COMMAND scfa_fast_retransmit_tests)
 set_tests_properties(net_fast_retransmit PROPERTIES LABELS "Existing")
@@ -92,7 +95,7 @@ set_tests_properties(net_fast_retransmit PROPERTIES LABELS "Existing")
 # The game channel (net_GameChannel): two connectors whose transports offer it carry their streams on a net channel
 # over loss, in order, and close as shipped; with the switch off they use the shipped DATA packets.
 add_executable(scfa_game_channel_tests EXCLUDE_FROM_ALL net/GameChannelTests.cpp)
-target_link_libraries(scfa_game_channel_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_game_channel_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_game_channel_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME net_game_channel COMMAND scfa_game_channel_tests)
 set_tests_properties(net_game_channel PROPERTIES LABELS "Net")
@@ -100,13 +103,13 @@ set_tests_properties(net_game_channel PROPERTIES LABELS "Net")
 # Network measurements (docs/measurements/NETWORK_MEASUREMENTS.md): beat delivery between N players over an impaired in-process
 # network, per carrier and console variables; one JSON object per run for tools/netbench. Not a test.
 add_executable(scfa_netbench EXCLUDE_FROM_ALL net/NetBench.cpp)
-target_link_libraries(scfa_netbench PRIVATE scfa_engine)
+target_link_libraries(scfa_netbench PRIVATE scfa_engine_whole)
 set_target_properties(scfa_netbench PROPERTIES FOLDER "Tools")
 
 # The end of a UDP connector: Destroy, its thread's goodbyes, then the connector deleted with its
 # socket and event; Linux runs the same file (cmake/ScfaPosix.cmake).
 add_executable(scfa_udp_connector_lifetime_tests EXCLUDE_FROM_ALL net/UdpConnectorLifetimeTests.cpp)
-target_link_libraries(scfa_udp_connector_lifetime_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_udp_connector_lifetime_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_udp_connector_lifetime_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME net_udp_connector_lifetime COMMAND scfa_udp_connector_lifetime_tests)
 set_tests_properties(net_udp_connector_lifetime PROPERTIES LABELS "Net")
@@ -316,7 +319,7 @@ add_test(NAME device_class COMMAND scfa_device_class_tests)
 set_tests_properties(device_class PROPERTIES LABELS "Render")
 # Both against the registry the engine builds (every table entry a registered feature with those states).
 add_executable(scfa_visual_preset_registry_tests EXCLUDE_FROM_ALL render/VisualPresetRegistryTests.cpp)
-target_link_libraries(scfa_visual_preset_registry_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_visual_preset_registry_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_visual_preset_registry_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME visual_preset_registry COMMAND scfa_visual_preset_registry_tests)
 set_tests_properties(visual_preset_registry PROPERTIES LABELS "Render")
@@ -413,7 +416,7 @@ add_executable(scfa_image_codec_tests EXCLUDE_FROM_ALL image_codec/ImageCodecTes
   image_codec/BlockCompressionTests.cpp image_codec/BlockCompressionCodecTests.cpp
   image_codec/BlockCompressionWarpTests.cpp image_codec/D3dx11TextureTests.cpp)
 target_include_directories(scfa_image_codec_tests PRIVATE ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
-target_link_libraries(scfa_image_codec_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_image_codec_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_image_codec_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME image_codec COMMAND scfa_image_codec_tests)
 set_tests_properties(image_codec PROPERTIES LABELS "Existing")
@@ -432,7 +435,7 @@ set_tests_properties(texture_quality PROPERTIES LABELS "Existing")
 # arithmetic fails the build. `scfa_sim_math_tests --generate <file>` rewrites
 # the golden file (only on Windows x64, see the source).
 add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp sim_math/SimKernelTests.cpp sim_math/CrtMathPathTests.cpp)
-target_link_libraries(scfa_sim_math_tests PRIVATE scfa_engine gtest)
+target_link_libraries(scfa_sim_math_tests PRIVATE scfa_engine_whole gtest)
 set_target_properties(scfa_sim_math_tests PROPERTIES FOLDER "Tests/Existing")
 set(_scfa_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
 # The x86 build's recorded differences from the x64 golden (the file's header
@@ -479,7 +482,7 @@ endif()
 # and run right after it, like sim_math. `scfa_math_types_tests --generate <file>`
 # rewrites the golden file (Windows x64 only).
 add_executable(scfa_math_types_tests math_types/MathTypesTests.cpp)
-target_link_libraries(scfa_math_types_tests PRIVATE scfa_engine gtest)
+target_link_libraries(scfa_math_types_tests PRIVATE scfa_engine_whole gtest)
 set_target_properties(scfa_math_types_tests PROPERTIES FOLDER "Tests/Existing")
 set(_scfa_math_types_golden "${CMAKE_CURRENT_SOURCE_DIR}/math_types/golden.txt")
 if(EXISTS "${_scfa_math_types_golden}")
@@ -494,7 +497,7 @@ endif()
 # Added in our engine implementation (replay timeline): reading a replay's length leaves
 # the stream as it was, and the keyframes the viewer saves itself keep to 5% of the time (tests/replay).
 add_executable(scfa_replay_scan_tests EXCLUDE_FROM_ALL replay/ReplayScanTests.cpp replay/ReplayKeyframePacingTests.cpp)
-target_link_libraries(scfa_replay_scan_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_replay_scan_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_replay_scan_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME replay_scan COMMAND scfa_replay_scan_tests)
 set_tests_properties(replay_scan PROPERTIES LABELS "Existing")
@@ -541,7 +544,7 @@ endif()
 
 # CZipFile reads entries whose data starts at or past 2 GiB.
 add_executable(scfa_zip_offset_tests EXCLUDE_FROM_ALL zip/ZipOffsetTests.cpp)
-target_link_libraries(scfa_zip_offset_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_zip_offset_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_zip_offset_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME zip_offset COMMAND scfa_zip_offset_tests)
 set_tests_properties(zip_offset PROPERTIES LABELS "Existing")
@@ -549,7 +552,7 @@ set_tests_properties(zip_offset PROPERTIES LABELS "Existing")
 # Added in our engine implementation: scfa-lua.nx2, FAF UI Lua that scfa-re ships, is used only
 # for the FAF files it was made from (moho/misc/ScfaLuaOverrides.h).
 add_executable(scfa_fa_lua_tests EXCLUDE_FROM_ALL zip/ScfaLuaOverridesTests.cpp)
-target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_fa_lua_tests PRIVATE scfa_engine_whole gtest_main)
 # The archive the build ships, which the engine's zip reader must be able to read whole.
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 add_dependencies(scfa_fa_lua_tests scfa_fa_lua_archive)
@@ -561,7 +564,7 @@ set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
 
 # Added in our engine implementation: sealed console lines (moho/console/ConsoleTrailSeal.h).
 add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL console/ConsoleTrailSealTests.cpp console/ConsoleTrailHookTests.cpp)
-target_link_libraries(scfa_console_trail_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_console_trail_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_console_trail_tests PROPERTIES FOLDER "Tests/Console")
 add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
 set_tests_properties(console_trail_seal PROPERTIES LABELS "Console")
@@ -569,7 +572,7 @@ set_tests_properties(console_trail_seal PROPERTIES LABELS "Console")
 # Added in our engine implementation (#247): the user preferences from several
 # threads at once (tests/prefs); fails without USER_PreferencesLock.
 add_executable(scfa_prefs_thread_tests EXCLUDE_FROM_ALL prefs/PrefsThreadTests.cpp)
-target_link_libraries(scfa_prefs_thread_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_prefs_thread_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_prefs_thread_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME prefs_threads COMMAND scfa_prefs_thread_tests)
 set_tests_properties(prefs_threads PROPERTIES LABELS "Existing")
@@ -577,7 +580,7 @@ set_tests_properties(prefs_threads PROPERTIES LABELS "Existing")
 # Added in our engine implementation: the skeleton a model builds the first time it is asked for, from a model
 # made in memory (tests/resource): its bones, one skeleton for threads that ask together, what it keeps alive.
 add_executable(scfa_scm_skeleton_tests EXCLUDE_FROM_ALL resource/ScmSkeletonTests.cpp)
-target_link_libraries(scfa_scm_skeleton_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_scm_skeleton_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_scm_skeleton_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME scm_skeleton COMMAND scfa_scm_skeleton_tests)
 set_tests_properties(scm_skeleton PROPERTIES LABELS "Existing")
@@ -585,14 +588,14 @@ set_tests_properties(scm_skeleton PROPERTIES LABELS "Existing")
 # Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): what
 # the static initialisers of scfa_main's objects registered (tests/registry).
 add_executable(scfa_registration_dump EXCLUDE_FROM_ALL registry/RegistrationDump.cpp)
-target_link_libraries(scfa_registration_dump PRIVATE scfa_engine)
+target_link_libraries(scfa_registration_dump PRIVATE scfa_engine_whole)
 
 # Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): every map in a
 # list loaded with the client's and the headless terrain resource, compared
 # (tests/terrain). Needs the game data: run it from a folder staged like the game's bin
 # folder with --maps <list> /init <init.lua>; without them its test is skipped.
 add_executable(scfa_terrain_check EXCLUDE_FROM_ALL terrain/TerrainCheck.cpp)
-target_link_libraries(scfa_terrain_check PRIVATE scfa_engine gtest)
+target_link_libraries(scfa_terrain_check PRIVATE scfa_engine_whole gtest)
 set_target_properties(scfa_terrain_check PROPERTIES FOLDER "Tests/Terrain")
 
 # Added in our engine implementation (dedicated-server plan WPR.21): the
@@ -615,21 +618,21 @@ add_subdirectory(netcore)
 
 # Entity update scroll snapshots and payload ownership.
 add_executable(scfa_recon_scroll_packet_tests EXCLUDE_FROM_ALL sim/ReconScrollPacketTests.cpp)
-target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_recon_scroll_packet_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 set_tests_properties(recon_scroll_packet PROPERTIES TIMEOUT 120 LABELS "Existing")
 
 # Allied range-ring sync overrides (Sim -> SSyncData).
 add_executable(scfa_allied_range_rings_tests EXCLUDE_FROM_ALL sim/AlliedRangeRingsTests.cpp)
-target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_allied_range_rings_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
 set_tests_properties(allied_range_rings PROPERTIES TIMEOUT 120 LABELS "Sim")
 
 # Allied intel range-ring profile classification and unit-mode filtering.
 add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL render/AlliedRangeFilterTests.cpp)
-target_link_libraries(scfa_allied_range_filter_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_allied_range_filter_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_allied_range_filter_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
 set_tests_properties(allied_range_filter PROPERTIES TIMEOUT 120 LABELS "Render")
@@ -645,7 +648,7 @@ set_tests_properties(numa_node_search PROPERTIES TIMEOUT 60 LABELS "Sim")
 # Added in our engine implementation: the default animation skeleton saved through a pose's
 # shared_ptr (issue #578).
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL sim/DefaultSkeletonArchiveTests.cpp)
-target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_default_skeleton_archive_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
 set_tests_properties(default_skeleton_archive PROPERTIES LABELS "Sim")
@@ -653,7 +656,7 @@ set_tests_properties(default_skeleton_archive PROPERTIES LABELS "Sim")
 # Added in our engine implementation: a pose update reuses the pose it retired earlier once the client let go of it
 # (sim_PoseSpare).
 add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL sim/PoseSpareTests.cpp)
-target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_pose_spare_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 set_tests_properties(pose_spare PROPERTIES LABELS "Sim")
@@ -661,7 +664,7 @@ set_tests_properties(pose_spare PROPERTIES LABELS "Sim")
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
-target_link_libraries(scfa_transport_preorder_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_transport_preorder_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_transport_preorder_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME transport_preorders COMMAND scfa_transport_preorder_tests)
 set_tests_properties(transport_preorders PROPERTIES LABELS "Sim")
@@ -669,14 +672,14 @@ set_tests_properties(transport_preorders PROPERTIES LABELS "Sim")
 # Added in our engine implementation: the sim job stream's FinishAll with the pool's one worker
 # held by an older job.
 add_executable(scfa_jobstream_tests EXCLUDE_FROM_ALL sim/JobStreamTests.cpp)
-target_link_libraries(scfa_jobstream_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_jobstream_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers).
 add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp)
-target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
 set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
@@ -691,21 +694,21 @@ set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Added in our engine implementation: the load records of headless --load-trace (issue #779).
 add_executable(scfa_sim_load_trace_tests EXCLUDE_FROM_ALL sim/SimLoadTraceTests.cpp)
-target_link_libraries(scfa_sim_load_trace_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_sim_load_trace_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_sim_load_trace_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the sim-speed probe's curve text and when it is measured again (issue #779).
 add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp sim/SimProbePumpTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
-target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
 set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: headless plays a replay only with the mod versions it was recorded with.
 add_executable(scfa_replay_mod_check_tests EXCLUDE_FROM_ALL sim/ReplayModCheckTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayModCheck.cpp)
-target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_replay_mod_check_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME replay_mod_check COMMAND scfa_replay_mod_check_tests)
 set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
@@ -723,7 +726,7 @@ set_tests_properties(keyframe_file PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the lobby's sim-speed prediction against tools/simspeed/lobby.py (issue #779).
 add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL sim/SimSpeedPredictTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
-target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_sim_speed_predict_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_speed_predict COMMAND scfa_sim_speed_predict_tests)
 set_tests_properties(sim_speed_predict PROPERTIES LABELS "Sim")
@@ -766,7 +769,7 @@ set_tests_properties(water_rivers PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the map's water queries with water bodies.
 add_executable(scfa_water_bodies_map_tests EXCLUDE_FROM_ALL sim/WaterBodiesMapTests.cpp)
-target_link_libraries(scfa_water_bodies_map_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_water_bodies_map_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_water_bodies_map_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME water_bodies_map COMMAND scfa_water_bodies_map_tests)
 set_tests_properties(water_bodies_map PROPERTIES TIMEOUT 120 LABELS "Sim")
@@ -774,7 +777,7 @@ set_tests_properties(water_bodies_map PROPERTIES TIMEOUT 120 LABELS "Sim")
 # Added in our engine implementation: path cluster builds whose boundary contacts outgrow the node list's inline
 # storage.
 add_executable(scfa_cluster_build_tests EXCLUDE_FROM_ALL sim/ClusterBuildTests.cpp)
-target_link_libraries(scfa_cluster_build_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_cluster_build_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
@@ -782,21 +785,21 @@ set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 # Added in our engine implementation: a path search without the cluster edges that can't change it
 # (sim_PathSkipReached).
 add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathReachedNodesTests.cpp)
-target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
 set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Added in our engine implementation: intel grid writes held on worker threads and made later, grouped by grid.
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL sim/IntelGridDeferredTests.cpp)
-target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
-target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
@@ -804,14 +807,14 @@ set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
   sim/MapFileLimitsTests.cpp sim/WldSessionEndTests.cpp)
-target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
 set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # Lua coroutine tests (coroutine.create / resume / yield / status / wrap).
 add_executable(scfa_coroutine_tests EXCLUDE_FROM_ALL lua/CoroutineTests.cpp)
-target_link_libraries(scfa_coroutine_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_coroutine_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_coroutine_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME lua_coroutine COMMAND scfa_coroutine_tests)
 set_tests_properties(lua_coroutine PROPERTIES LABELS "Existing")
@@ -943,7 +946,7 @@ set_tests_properties(water_banks PROPERTIES LABELS "Render")
 #   cmake --build --preset clang-x64-release --target scfa_water_detail_patch_tests
 add_executable(scfa_water_detail_patch_tests EXCLUDE_FROM_ALL water/WaterDetailPatchTests.cpp)
 target_compile_definitions(scfa_water_detail_patch_tests PRIVATE SCFA_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
-target_link_libraries(scfa_water_detail_patch_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_water_detail_patch_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_water_detail_patch_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME water_detail_patch COMMAND scfa_water_detail_patch_tests)
 set_tests_properties(water_detail_patch PROPERTIES LABELS "Render")
@@ -1115,21 +1118,21 @@ add_test(NAME water_waterfalls COMMAND scfa_waterfall_tests)
 
 # Rendering-only bounded terrain splat output; no game data or renderer required.
 add_executable(scfa_splat_budget_tests EXCLUDE_FROM_ALL terrain/splat_budget/SplatBudgetTests.cpp)
-target_link_libraries(scfa_splat_budget_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_splat_budget_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_splat_budget_tests PROPERTIES FOLDER "Tests/Terrain")
 add_test(NAME splat_budget COMMAND scfa_splat_budget_tests)
 set_tests_properties(splat_budget PROPERTIES TIMEOUT 120 LABELS "Terrain")
 
 # Regression for lua damage stack; no game data required.
 add_executable(scfa_damage_callback_stack_tests EXCLUDE_FROM_ALL "lua/DamageCallbackStackTests.cpp")
-target_link_libraries(scfa_damage_callback_stack_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_damage_callback_stack_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_damage_callback_stack_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME damage_callback_stack COMMAND scfa_damage_callback_stack_tests)
 set_tests_properties(damage_callback_stack PROPERTIES LABELS "Sim")
 
 # Regression for collision allocator; no game data required.
 add_executable(scfa_occupation_manager_tests EXCLUDE_FROM_ALL "collision_allocator/OccupationManagerTests.cpp")
-target_link_libraries(scfa_occupation_manager_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_occupation_manager_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_occupation_manager_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME occupation_manager COMMAND scfa_occupation_manager_tests)
 set_tests_properties(occupation_manager PROPERTIES LABELS "Sim")
@@ -1289,7 +1292,7 @@ add_executable(scfa_editor_bake_tests EXCLUDE_FROM_ALL editor/TextureBakeTests.c
   ${CMAKE_SOURCE_DIR}/src/editor/graph/EdTextureGraph.cpp ${CMAKE_SOURCE_DIR}/src/editor/graph/EdNodeGraph.cpp ${CMAKE_SOURCE_DIR}/src/editor/doc/EdJson.cpp
   editor/ThemeTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/ui/EdTheme.cpp)
 target_include_directories(scfa_editor_bake_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(scfa_editor_bake_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_editor_bake_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_editor_bake_tests PROPERTIES FOLDER "Tests/Editor")
 add_test(NAME editor_texture_bake COMMAND scfa_editor_bake_tests)
 set_tests_properties(editor_texture_bake PROPERTIES LABELS "Editor")
@@ -1300,7 +1303,7 @@ set_tests_properties(editor_texture_bake PROPERTIES LABELS "Editor")
 add_executable(scfa_audio_tests EXCLUDE_FROM_ALL audio/AudioCueRecoveryTests.cpp audio/DistantSoundsTests.cpp
   audio/MissingVoicesTests.cpp audio/ScriptSoundReapTests.cpp)
 target_include_directories(scfa_audio_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(scfa_audio_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_audio_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_audio_tests PROPERTIES FOLDER "Tests/Audio")
 add_test(NAME audio_cue_recovery COMMAND scfa_audio_tests)
 set_tests_properties(audio_cue_recovery PROPERTIES LABELS "Audio")
@@ -1308,7 +1311,7 @@ set_tests_properties(audio_cue_recovery PROPERTIES LABELS "Audio")
 # A developer window takes its owner only when shown (src/platform/sdl/ToolWindow.cpp, issue #593). It
 # makes real windows, so it skips where the window system can't start.
 add_executable(scfa_shell_tool_window_tests EXCLUDE_FROM_ALL shell/ToolWindowOwnerTests.cpp)
-target_link_libraries(scfa_shell_tool_window_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_shell_tool_window_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_shell_tool_window_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_tool_window_owner COMMAND scfa_shell_tool_window_tests)
 set_tests_properties(shell_tool_window_owner PROPERTIES LABELS "Shell")
@@ -1317,7 +1320,7 @@ set_tests_properties(shell_tool_window_owner PROPERTIES LABELS "Shell")
 # WM_MOUSEWHEEL's (src/platform/shell/mouse.h). Shell.cpp is a client file, in scfa_engine here;
 # the Linux client links it into the client alone.
 add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp)
-target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
@@ -1335,7 +1338,7 @@ set_tests_properties(display_rules PROPERTIES LABELS "Shell")
 # replaces are Windows'.
 if(SCFA_PLATFORM_WINDOWS)
   add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL shell/FullscreenWindowTests.cpp)
-  target_link_libraries(scfa_fullscreen_window_tests PRIVATE scfa_engine gtest_main)
+  target_link_libraries(scfa_fullscreen_window_tests PRIVATE scfa_engine_whole gtest_main)
   set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
   add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)
   set_tests_properties(fullscreen_window PROPERTIES LABELS "Shell")
@@ -1361,7 +1364,7 @@ add_test(NAME display COMMAND scfa_display_tests)
 set_tests_properties(display PROPERTIES LABELS "Shell")
 
 add_executable(scfa_slab_tests EXCLUDE_FROM_ALL entity/FixedSlabPoolTests.cpp)
-target_link_libraries(scfa_slab_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_slab_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_slab_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME slab_tests COMMAND scfa_slab_tests)
 set_tests_properties(slab_tests PROPERTIES LABELS "Sim")
@@ -1421,7 +1424,7 @@ add_subdirectory(plan)
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG
 # bytes and the table the texture loader reads them from.
 add_executable(scfa_ui_art_tests EXCLUDE_FROM_ALL ui/UiArtTests.cpp)
-target_link_libraries(scfa_ui_art_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_ui_art_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_ui_art_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 set_tests_properties(ui_art PROPERTIES LABELS "UI")
@@ -1441,14 +1444,14 @@ add_executable(
   ui/UiQuietFramesTests.cpp
   ui/UiLazyVarTests.cpp
 )
-target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 set_tests_properties(ui_shape PROPERTIES LABELS "UI")
 
 # The cell under the cursor that the `Camera_Cursor_OCell` engine stat shows (moho/ui/CursorCell.h).
 add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp)
-target_link_libraries(scfa_ui_cursor_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_ui_cursor_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_ui_cursor_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_cursor COMMAND scfa_ui_cursor_tests)
 set_tests_properties(ui_cursor PROPERTIES LABELS "UI")
@@ -1456,14 +1459,14 @@ set_tests_properties(ui_cursor PROPERTIES LABELS "UI")
 # The window's mouse capture goes with the Maui event mapper that took it (moho/ui/CMauiEventMapper.cpp): a frame
 # replaced while the mouse is captured no longer leaves the window holding every mouse event.
 add_executable(scfa_ui_capture_tests EXCLUDE_FROM_ALL ui/MouseCaptureTests.cpp)
-target_link_libraries(scfa_ui_capture_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_ui_capture_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_ui_capture_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_capture COMMAND scfa_ui_capture_tests)
 set_tests_properties(ui_capture PROPERTIES LABELS "UI")
 
 # Planned factory ghost selection and pre-orders switch and state tests
 add_executable(scfa_planned_factory_preorders_tests EXCLUDE_FROM_ALL sim/PlannedFactoryPreOrdersTests.cpp)
-target_link_libraries(scfa_planned_factory_preorders_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_planned_factory_preorders_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_planned_factory_preorders_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_tests)
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
@@ -1472,7 +1475,7 @@ set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 # where one goes whose place is taken, with Snap Blocked Buildings (ui_SnapBlockedBuildings, BuildSnapTests.cpp). Linux
 # and macOS build the same file in cmake/ScfaPosixClient.cmake.
 add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp sim/BuildSnapTests.cpp)
-target_link_libraries(scfa_build_placement_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_build_placement_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_placement COMMAND scfa_build_placement_tests)
 set_tests_properties(build_placement PROPERTIES LABELS "Sim")
@@ -1480,7 +1483,7 @@ set_tests_properties(build_placement PROPERTIES LABELS "Sim")
 # Added in our engine implementation: a released command issue helper on a unit's command queue (server mode). Linux
 # and macOS build the same file in cmake/ScfaPosixClient.cmake.
 add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL sim/UserCommandQueueTests.cpp)
-target_link_libraries(scfa_user_command_queue_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_user_command_queue_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_user_command_queue_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
 set_tests_properties(user_command_queue PROPERTIES LABELS "Sim")
@@ -1509,7 +1512,7 @@ set_tests_properties(stratum_mask_size PROPERTIES LABELS "Render")
 
 # CFormationInstance / CAiFormationInstance dispatch through IUnit* for non-Unit implementations (UserUnit)
 add_executable(scfa_formation_iunit_tests EXCLUDE_FROM_ALL ai/FormationInstanceIUnitTests.cpp)
-target_link_libraries(scfa_formation_iunit_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_formation_iunit_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_formation_iunit_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME formation_iunit COMMAND scfa_formation_iunit_tests)
 set_tests_properties(formation_iunit PROPERTIES LABELS "Sim")
@@ -1524,7 +1527,7 @@ set_tests_properties(log_view_model PROPERTIES LABELS "UI")
 
 # Axis-aligned quad, MSDF glyph, and line clipping helpers (`src/moho/render/d3d/PrimClip.h`).
 add_executable(scfa_prim_clip_tests EXCLUDE_FROM_ALL render/PrimClipTests.cpp)
-target_link_libraries(scfa_prim_clip_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_prim_clip_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_prim_clip_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME prim_clip COMMAND scfa_prim_clip_tests)
 set_tests_properties(prim_clip PROPERTIES LABELS "Render")
@@ -1532,7 +1535,7 @@ set_tests_properties(prim_clip PROPERTIES LABELS "Render")
 # Coarser triangle lists generated for models (moho/mesh/MeshAutoLod.h): what they keep (bones, seams) and which one
 # a view picks.
 add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp)
-target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_mesh_auto_lod_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME mesh_auto_lod COMMAND scfa_mesh_auto_lod_tests)
 set_tests_properties(mesh_auto_lod PROPERTIES LABELS "Render")

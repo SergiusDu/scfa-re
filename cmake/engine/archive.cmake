@@ -1,0 +1,53 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1066
+#
+# Puts the engine's objects into one archive for the tests. A test that names them one by one makes CMake write some
+# thousand paths for each program, which is most of a configure's time on Windows.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
+#
+#   scfa_engine_archive(<name> OF <object library> FOR "<which tests take it>")
+#
+# A test links <name>, and gets every object of the archive, also one that nothing names: they register themselves when the
+# program starts.
+include("${CMAKE_CURRENT_LIST_DIR}/../base/marks/target.cmake")
+
+# Stops when the linker cannot take each object of an archive.
+function(scfa_look_at_linker)
+  if(NOT CMAKE_CXX_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED AND NOT CMAKE_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED)
+    scfa_fault(engine-whole FOUND "the linker ${CMAKE_CXX_COMPILER_LINKER} takes no archive whole" NEEDED "a linker that does"
+      NEXT "Take the linker of cmake/settings/tools.cmake")
+  endif()
+endfunction()
+
+function(scfa_engine_archive name)
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "OF;FOR" "")
+  scfa_look_at_linker()
+  # LLVM's archiver for Windows writes its objects from the last to the first, and the linker reads them as they lie there.
+  set(members "$<TARGET_OBJECTS:${it_OF}>")
+  if(MSVC)
+    set(members "$<LIST:REVERSE,${members}>")
+  endif()
+  scfa_target(${name}_archive KIND STATIC FOR "${it_FOR}" SOURCES "${members}" EXCLUDE_FROM_ALL)
+  set_target_properties(${name}_archive PROPERTIES LINKER_LANGUAGE CXX)
+  set(objects "${CMAKE_CURRENT_BINARY_DIR}/${name}-objects-$<CONFIG>.txt")
+  file(GENERATE OUTPUT "${objects}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${it_OF}>,\n>\n")
+  set(lister "${CMAKE_AR}")
+  if(MSVC) # llvm-lib /list turns the order round, and so hides it; llvm-ar tells it as it is
+    cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH programs)
+    set(lister "${programs}/llvm-ar${CMAKE_HOST_EXECUTABLE_SUFFIX}")
+  endif()
+  scfa_step(${name}_order DOES "Comparing the order of the objects in ${name} with the engine's"
+    BECAUSE "another order makes the engine's static objects in another order than in the game"
+    IN ${name}_archive "${objects}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
+    OUT "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp"
+    COMMAND "${CMAKE_COMMAND}" "-DAR=${lister}" "-DARCHIVE=$<TARGET_FILE:${name}_archive>" "-DOBJECTS=${objects}"
+      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
+    COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp")
+  scfa_target(${name} KIND INTERFACE FOR "${it_FOR}")
+  add_dependencies(${name} ${name}_order)
+  # What the engine asks of its users comes from the object library; its objects come with it only for a target that links it
+  # itself. https://cmake.org/cmake/help/latest/command/target_link_libraries.html#linking-object-libraries
+  target_link_libraries(${name} INTERFACE ${it_OF} "$<LINK_LIBRARY:WHOLE_ARCHIVE,${name}_archive>")
+endfunction()

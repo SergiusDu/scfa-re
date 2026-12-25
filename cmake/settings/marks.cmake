@@ -18,6 +18,8 @@ scfa_marks(scfa_step GIVEN DOES BECAUSE ONE_OF IN AFTER PLAIN IN OUT AFTER COMMA
   STANDS_FOR add_custom_command add_custom_target LIES_IN cmake/base/marks/)
 scfa_marks(scfa_test GIVEN SOURCES ENGINE BREAKS PLAIN SOURCES ENGINE NEEDS
   STANDS_FOR add_test gtest_discover_tests LIES_IN cmake/base/marks/)
+scfa_marks(scfa_first_test GIVEN BREAKS BEFORE COMMAND PLAIN BEFORE COMMAND
+  LIES_IN cmake/base/marks/)
 scfa_marks(scfa_run GIVEN WHY COMMAND PLAIN COMMAND
   STANDS_FOR execute_process LIES_IN cmake/base/run/)
 scfa_marks(scfa_ask GIVEN WHY ENDS COMMAND PLAIN ENDS COMMAND
