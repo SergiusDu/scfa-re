@@ -550,7 +550,8 @@ namespace
             for (std::smatch more; std::regex_search(name, more, variable);) {
               name = more.suffix();
             }
-            name = Normal("/" + name);
+            name.erase(0, name.find_first_not_of('/')); // `//launch` is a computer to a path of Windows
+            name = "/" + Normal(name);
             there = std::ranges::any_of(
                       texts,
                       [&](const auto& entry) {
