@@ -20,6 +20,17 @@ endfunction()
 function(scfa_owner)
 endfunction()
 
+function(scfa_answer_for_build)
+  set_property(GLOBAL PROPERTY SCFA_ANSWER_FOR_BUILD "${ARGN}")
+endfunction()
+
+# Sets <out> to the logins of those who answer for the build. An issue that the build makes is assigned to them alone.
+function(scfa_who_answers_for_build out)
+  include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../settings/owners.cmake")
+  get_property(logins GLOBAL PROPERTY SCFA_ANSWER_FOR_BUILD)
+  set(${out} "${logins}" PARENT_SCOPE)
+endfunction()
+
 # Of the exceptions only the files that lie in no layer yet: their rows say which one answers for them.
 function(scfa_exception rule)
   cmake_parse_arguments(PARSE_ARGV 1 row "" "LAYER;BECAUSE;ENDS;UNTIL" "FILE;USES")

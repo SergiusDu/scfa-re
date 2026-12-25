@@ -8,6 +8,7 @@
 #   scfa_layer(<folder of cmake/> FOR "<what it alone answers for>")          a layer uses itself and those before it
 #   scfa_entry(<file, or folder/> LAYER <layer> KIND <kind> FOR "<what it is for>")     the longest path counts
 #   scfa_owner(<pattern of CODEOWNERS> <login>...)                             in the order of .github/CODEOWNERS
+#   scfa_answer_for_build(<login>...)                                          who gets the work that the build finds
 #
 # A kind is entry, module, table or script:
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#form-of-a-file
@@ -44,6 +45,8 @@ scfa_entry(tests/launch/ LAYER launch KIND script FOR "the tests of the commands
 scfa_entry(tools/ LAYER programs KIND entry FOR "programs for people who work on the engine, each a project of its own")
 
 # ---- People ----
+
+scfa_answer_for_build(SergiusDu Draiget)
 
 scfa_owner("*" Draiget)
 scfa_owner(/android/ Draiget M3RT1N99)

@@ -76,12 +76,14 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `CMAKE_SOURCE_DIR`, `CMAKE_BINARY_DIR` | `PROJECT_*_DIR`, the file's own folder | text |
 | `macro` | `function`; a macro only where it has to act for its caller, with the reason | text |
 | `find_*` without its end | CMake stops by itself (`CMAKE_FIND_REQUIRED`); `OPTIONAL` with `scfa_instead` | CMake, text |
-| `if("${x}" ...)` | `if(x ...)`; text in quotes only as the other side of a comparison | text |
 | own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work | text, gate |
 | `cmake_policy(SET ... OLD)`, a diagnostic made weaker | nothing: the cause is cured | text |
 | list of files by pattern | rows; a pattern only for data, with `CONFIGURE_DEPENDS` | text |
 | links without `PRIVATE`, `PUBLIC` or `INTERFACE` | with it | text |
 | building all tests for one | `test_prep/<test>` | text |
+
+**Not old:** `if("${x}" STREQUAL ...)` with its quotes. Without them a variable that nobody has set is compared by its own
+name, without a word: `if(x MATCHES "x")` is true. With them the configure stops.
 
 The files of a library are not ours: `deps/` alone relaxes the diagnostics around them (`block(SCOPE_FOR DIAGNOSTICS)`).
 The same line in a file of ours still stops, which a planted fault shows.
@@ -92,7 +94,8 @@ A newer release of a tool or library stops nothing. It becomes work that somebod
 
 1. The nightly look at versions finds it and makes one issue for that release: what is new, from the makers' own notes,
    as a list to go through, and the vulnerabilities that it closes.
-2. The issue is assigned to the two who answer for the build, a row in `settings/`. Its text names nobody else.
+2. The issue is assigned to the two who answer for the build, the row `scfa_answer_for_build` of
+   [`owners.cmake`](../../../cmake/settings/owners.cmake). Its text names nobody else.
 3. The pull request that raises the version goes through the list: taken and where, or not taken and why.
 4. The issue closes when each line has its answer. What was taken gets its row in [Old ways](#old-ways): what it replaces
    is refused from then on.
