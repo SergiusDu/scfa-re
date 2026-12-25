@@ -485,6 +485,9 @@ namespace
         const std::string second = (*it)[2];
         const std::string third = (*it)[3];
         std::string wrong;
+        if (command == "help") { // cmake/launch/help.cmake, which has no file among the commands
+          continue;
+        }
         if (!texts.contains(commands + command + ".cmake")) {
           wrong = "there is no command " + command;
         } else if (verbs.contains(command)) {
