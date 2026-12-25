@@ -1,7 +1,10 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # What the job of each night makes of the answers of servers, with answers of the test's own: known vulnerabilities
 # (cmake/ScfaToolAdvisories.cmake) and the rows that are raised (cmake/ScfaToolRaise.cmake). ctest runs it as
 # `tool_updates`. It uses no network and writes nothing.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaToolRaise.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaToolAdvisories.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaToolUpdates.cmake")

@@ -1,10 +1,13 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # A build tool that is missing or older than its row is fetched, and nothing else is (cmake/ScfaBringTools.cmake): with a
 # tool of the test's own, whose archive lies in a folder in place of a server. ctest runs it as `bring_tools`:
 #
 #   cmake -DWORK=<a folder of its own> -P tests/launch/bring-tools.cmake
 #
 # It uses no network and writes some kB, on Windows some MB, all of them into WORK.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaBringTools.cmake")
 
 scfa_this_computer(computer)

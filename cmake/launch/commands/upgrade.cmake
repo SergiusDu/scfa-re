@@ -1,3 +1,5 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # upgrade: brings the build tools and libraries that this checkout names
 #
 # Group:     Get the newest version
@@ -19,6 +21,7 @@
 #            with the program zstd 280 MB on Windows, 1200 MB on Linux.
 # Results:   The folders of the tools, for a build with plain cmake.
 # Exit:      0, or 1 when something could not be fetched.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 
 include("${SCFA_ROOT}/cmake/launch/upgrade.cmake")
 
@@ -29,7 +32,7 @@ function(scfa_upgrade)
   if(COMMAND scfa_system_upgrade AND NOT SCFA_DRY_RUN AND NOT SCFA_SHORT)
     scfa_system_upgrade()
   endif()
-  scfa_run("" cmake -P cmake/ScfaDependencies.cmake)
+  scfa_run_shown("" cmake -P cmake/ScfaDependencies.cmake)
   scfa_build_tools(tools)
   scfa_bring_tools(folders wrong ON "ALL cmake" ${tools})
   foreach(folder IN LISTS folders)

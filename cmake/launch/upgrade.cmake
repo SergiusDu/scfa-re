@@ -1,7 +1,10 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # What each command does before its work: a build tool that is older than its row in cmake/settings/tools.cmake is
 # fetched (cmake/ScfaBringTools.cmake), with one line that says so, and the command goes on with it. When nothing is older
 # that is a look at the disk, without a network.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#an-older-tool-is-replaced-by-itself
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 
 include("${SCFA_ROOT}/cmake/ScfaBringTools.cmake")
 

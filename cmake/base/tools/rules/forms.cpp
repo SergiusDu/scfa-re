@@ -15,6 +15,16 @@ namespace rules
   {
     constexpr long kLines = 400;
 
+    /** Whether a library's own configure wrote the file, into cmake/deps/<library>/generated: it keeps that one's form.
+     */
+    bool IsMade(
+      const std::string& name
+    )
+    {
+      static const std::regex made("cmake/deps/[^/]+/generated/.+");
+      return std::regex_match(name, made);
+    }
+
     /** The comment at the beginning, without its marks. */
     std::string HeadOf(
       const std::string& text
@@ -23,7 +33,10 @@ namespace rules
       std::string head;
       std::istringstream lines(text);
       for (std::string line; std::getline(lines, line);) {
-        if (line.starts_with("#!") || line.starts_with("include_guard") || line.contains("/least.cmake\"")) {
+        if (
+          line.starts_with("#!") || line.starts_with("include_guard") || line.contains("/least.cmake\"") ||
+          line.contains("/any-cmake.cmake\"")
+        ) {
           continue; // what has to be the first line
         }
         const std::size_t from = line.starts_with('#') ? 1 : line.starts_with("//") ? 2 : 0;
@@ -108,7 +121,8 @@ namespace rules
            "Write entry, module, table or script"}
         );
       }
-      if (commands.empty() || name == kLeast || name == kAnyCMake) { // that one is the first line of others, and works there
+      if (commands.empty() || name == kLeast || name == kAnyCMake) { // that one is the first line of others, and works
+                                                                     // there
         return;
       }
       if (table) {
@@ -200,8 +214,8 @@ namespace rules
     for (const std::string& name : tree.names) {
       const std::string own = name.substr(name.rfind('/') + 1);
       if (
-        IsBuildFile(name) && (name.starts_with("cmake/") || own.ends_with(".cmake")) && own != "CMakeLists.txt" &&
-        !std::regex_match(own, good)
+        !IsMade(name) && IsBuildFile(name) && (name.starts_with("cmake/") || own.ends_with(".cmake")) &&
+        own != "CMakeLists.txt" && !std::regex_match(own, good)
       ) {
         faults.push_back(
           {"form-name",
@@ -214,7 +228,7 @@ namespace rules
       }
     }
     for (const auto& [name, text] : tree.texts) {
-      if (!IsBuildFile(name) || !HasHead(name)) {
+      if (!IsBuildFile(name) || !HasHead(name) || IsMade(name)) {
         continue;
       }
       Heads(name, text, faults);

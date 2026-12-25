@@ -57,6 +57,7 @@ namespace rules
               " as the first line of a script or project; a module has the policies of who includes it"
           );
         } else if (
+          !BringsCMake(name) && // the two that bring the right one have to ask for it
           (command.name == "if" || command.name == "elseif") &&
           command.Has(std::regex("^(\\$\\{)?CMAKE_(MAJOR_|MINOR_|PATCH_)?VERSION\\}?$"))
         ) {

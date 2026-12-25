@@ -1,4 +1,6 @@
 include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/1090): raises rows of
 # cmake/settings/tools.cmake. cmake/ScfaToolUpdates.cmake finds what is newer and writes it into a list with the digests;
 # this script enters the list, and nothing else of what a server has answered.
@@ -11,6 +13,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 # A line of the list: <row> <word> <value>, as in "LIBRARY zstd SHA256 any 0a1b...". Each value has to have the form of its
 # word, so that the list can come from a job with fewer rights.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#changing-a-version
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")

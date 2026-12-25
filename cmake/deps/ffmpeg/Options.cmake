@@ -5,6 +5,7 @@
 # What of FFmpeg the game takes, for its configure script on each system: cmake/ScfaPosixClient.cmake runs it in the
 # build, and Generate.cmake here once for Windows. The movies of the game need these parts and no others:
 # https://github.com/Draiget/scfa-re/blob/master/docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaSources.cmake")

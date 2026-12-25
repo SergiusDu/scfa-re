@@ -6,6 +6,7 @@
 # and a shell, so clang-cl compiles here what its configure script and makefiles have said once (Generate.cmake). The other
 # systems run these themselves (cmake/ScfaPosixClient.cmake). The program takes FFmpeg::FFmpeg; SCFA_FFMPEG_TARGETS names
 # the libraries, for options of the build.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 include("${CMAKE_CURRENT_LIST_DIR}/Options.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/generated/both/sources.cmake")

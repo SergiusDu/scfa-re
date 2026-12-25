@@ -100,6 +100,17 @@ namespace
       << Told(verdict.faults);
   }
 
+  /** The files with something added that no rule refuses. */
+  void Passes(
+    const std::function<void(Tree&)>& add
+  )
+  {
+    Tree tree = Real();
+    add(tree);
+    const rules::Verdict verdict = rules::Judge(tree, kToday);
+    EXPECT_TRUE(verdict.faults.empty()) << Told(verdict.faults);
+  }
+
   void Put(
     Tree& tree,
     const std::string& file,
@@ -281,6 +292,14 @@ namespace
       });
     }
 
+    // What a library's configure wrote keeps its form, in this one folder and in no other of that name.
+    Passes([](Tree& tree) {
+      Put(tree, "cmake/deps/planted/generated/Its_List.h", std::string(500, '\n'));
+    });
+    RefusedBy("form-name", "cmake/engine/generated/Its_List.h", 1, "lower case", [](Tree& tree) {
+      Put(tree, "cmake/engine/generated/Its_List.h", kHead);
+    });
+
     KeepsRule("form-kind");
     RefusedBy("form-kind", kModule, 8, "message(...) at file level", [](Tree& tree) {
       Put(tree, kModule, Module("") + "message(\"loaded\")\n");
@@ -366,6 +385,13 @@ namespace
         Put(tree, kModule, Module(line));
       });
     }
+    // Only the two scripts that bring the right CMake may ask which one runs; the least one stays a fault there too.
+    Passes([](Tree& tree) {
+      Add(tree, "cmake/launch/scfa.cmake", "if(CMAKE_VERSION VERSION_LESS 4.5)\nendif()\n");
+    });
+    RefusedBy("cmake-least", "cmake/launch/scfa.cmake", 0, "a second least CMake", [](Tree& tree) {
+      Add(tree, "cmake/launch/scfa.cmake", "cmake_policy(VERSION 3.25)\n");
+    });
     RefusedBy("cmake-least", kEntry, 1, "does not say the least CMake", [](Tree& tree) {
       Put(tree, kEntry, Entry("project(planted)"));
     });

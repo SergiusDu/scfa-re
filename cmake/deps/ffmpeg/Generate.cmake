@@ -11,6 +11,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../base/least.cmake" NO_POLICY_SCOPE)
 # it is due: after a change in Options.cmake, or a release of FFmpeg with other parts. It takes a few minutes.
 #   generated/both/         the files that are the same for x64 and x86, and sources.cmake for CMakeLists.txt here
 #   generated/x64/, x86/    the other ones
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 if(NOT CMAKE_HOST_WIN32)
   message(FATAL_ERROR "FFmpeg's configure script asks clang-cl and the Windows SDK, so this runs on Windows. The other \

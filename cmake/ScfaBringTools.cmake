@@ -1,3 +1,5 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/1090): brings the build tools of
 # cmake/settings/tools.cmake that this computer lacks or has too old, so that a raise of a version stops nobody. Nothing
 # goes into the system, and no administrator has to be asked: a tool is an entry of the cache that all checkouts share
@@ -9,6 +11,7 @@
 #
 # It runs under any CMake from the first number in cmake/base/any-cmake.cmake on, as one of the tools is CMake.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#an-older-tool-is-replaced-by-itself
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#states
 
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")

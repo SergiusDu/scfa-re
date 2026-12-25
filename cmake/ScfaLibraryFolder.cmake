@@ -1,4 +1,7 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # In a file of its own: cmake/deps asks it too where SCFA_FETCH_DEPENDENCIES=OFF leaves ScfaDependencies.cmake out.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 
 # Sets <folder> to where the library <name> is: a folder of somebody's own, which <variable> or the environment names and

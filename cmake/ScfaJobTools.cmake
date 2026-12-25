@@ -1,4 +1,6 @@
 include("${CMAKE_CURRENT_LIST_DIR}/base/any-cmake.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/1103): the build tools of a workflow's
 # job. A job uses none that its computer brings, but those of cmake/settings/tools.cmake, and says which it used.
 #
@@ -11,6 +13,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/base/any-cmake.cmake" NO_POLICY_SCOPE)
 #
 # The CMake of the computer runs the first, as nothing else is there yet.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#the-tools-of-a-workflow
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#states
 
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaBringTools.cmake")

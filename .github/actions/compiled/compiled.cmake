@@ -1,10 +1,13 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # The steps of .github/actions/compiled around the restore of the entry. Which object fits is decided by
 # SCFA_COMPILER_CACHE and SCFA_LINKER_CACHE alone (cmake/ScfaCompilerCache.cmake, cmake/ScfaLinkCache.cmake), here as on
 # a developer's computer. tmp/compiled.cmake turns them on: the configure of the job takes it with -C.
 #
 #   PART=<part> SAVES=<true|false> [ENTRY=<key>] cmake -DWHEN=<before|taken|after> -P compiled.cmake
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
-cmake_minimum_required(VERSION 3.25)
 set(root "${CMAKE_CURRENT_LIST_DIR}/../../..")
 include("${root}/cmake/ScfaTools.cmake")
 set(part "$ENV{PART}")

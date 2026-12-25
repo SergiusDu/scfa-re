@@ -109,6 +109,8 @@ A newer release of a tool or library stops nothing. It becomes work that somebod
 | table | `settings/`, `tests/` | rows |
 | script | every layer | run with `-P`, with its inputs named in its head |
 
+What a library's own configure wrote lies in `deps/<library>/generated/` and keeps the names and the form of that library.
+
 | Part | Rule |
 |---|---|
 | Name | lower case with hyphens, its duty; the folder says the layer |

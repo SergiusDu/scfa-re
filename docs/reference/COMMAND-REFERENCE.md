@@ -17,6 +17,7 @@ engine, from any folder. Without a shell:
                    results and logs are, its exit status. <command> --help and
                    <command> -h are the same
   --dry-run        prints the programs it would run and runs none
+  --times          what took how long, and what came from the cache, when the command ends
   --quiet          the command in full when it starts, one line when it has
                    ended well, and else one for each failure, with its log. So
                    it is by itself when the output goes to no terminal, but to
@@ -147,6 +148,8 @@ Exit:      0 when all that was asked for is up to date, 1 when something was
 Systems: Linux, macOS, Windows
 
 ```text
+scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 upgrade: brings the build tools and libraries that this checkout names
 
 Group:     Get the newest version
@@ -168,6 +171,7 @@ Time:      A second when nothing is new; else the downloads, with a compiler of
            with the program zstd 280 MB on Windows, 1200 MB on Linux.
 Results:   The folders of the tools, for a build with plain cmake.
 Exit:      0, or 1 when something could not be fetched.
+https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 ```
 
 ## Play
