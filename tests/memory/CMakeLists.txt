@@ -10,6 +10,7 @@ if(WIN32 AND SCFA_TARGET_ARCH STREQUAL "x86")
   foreach(_case IN ITEMS Normal Low High Map Separate)
     string(TOLOWER "${_case}" _name)
     add_test(NAME allocator_bounds_${_name} COMMAND scfa_allocator_bounds_tests --gtest_filter=AllocatorBounds.${_case})
+    scfa_test_starts(allocator_bounds_${_name} scfa_allocator_bounds_tests)
     set_tests_properties(allocator_bounds_${_name} PROPERTIES RUN_SERIAL TRUE)
     # Exit 77 is deliberately NOT SKIP_RETURN_CODE: unavailable required evidence fails the gate.
   endforeach()

@@ -524,7 +524,7 @@ scfa_exception(bare-command
     FILE cmake/programs/legacy-targets.cmake USES add_custom_target=1
     FILE cmake/programs/macos-app.cmake USES add_custom_target=1 configure_file=1 execute_process=6 file:REMOVE_RECURSE=4 message:FATAL_ERROR=6
     FILE cmake/programs/server.cmake USES add_executable=3
-    FILE cmake/programs/test-programs.cmake USES add_custom_target=3 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
+    FILE cmake/programs/test-programs.cmake USES add_custom_target=1 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
     FILE cmake/programs/tools.cmake USES add_executable=9
     FILE cmake/programs/tracy-profiler.cmake USES file:REMOVE_RECURSE=1 file:WRITE=1 message:FATAL_ERROR=1
   BECAUSE "it is older than the functions that ask for the marks"

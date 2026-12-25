@@ -42,6 +42,12 @@ function(scfa_engine_for_tests engine)
   set_property(GLOBAL PROPERTY "SCFA_TESTS_ENGINE_${engine}" ${ARGN})
 endfunction()
 
+# Notes that the test <name> of this folder starts <program>. By what the program links, the test gets the label Engine
+# (cmake/programs/test-programs.cmake). Each row says it by itself, only an add_test beside the rows calls it.
+function(scfa_test_starts name program)
+  set_property(GLOBAL APPEND PROPERTY SCFA_TESTS_START "${name}" "${program}" "${CMAKE_CURRENT_SOURCE_DIR}")
+endfunction()
+
 # Says whether this build has <part>: <there> is ON or OFF.
 function(scfa_build_has part there)
   set(here no)
@@ -207,6 +213,7 @@ function(scfa_test name)
   endif()
   # ---- The test ----
   add_test(NAME ${name} COMMAND ${program} ${all_ARGUMENTS} ${needs})
+  scfa_test_starts(${name} ${program})
   scfa_value_of(label it_LABEL)
   _scfa_mark_test(${name} "${it_BREAKS}" "${label}" "${all_ENVIRONMENT}")
   if(NOT label STREQUAL "")
@@ -247,6 +254,7 @@ function(scfa_test_again name)
     return() # the row is not for this build
   endif()
   add_test(NAME "${name}" COMMAND ${program} ${it_ARGUMENTS})
+  scfa_test_starts("${name}" ${program})
   scfa_value_of(label it_LABEL)
   scfa_value_of(environment it_ENVIRONMENT)
   _scfa_mark_test("${name}" "${it_BREAKS}" "${label}" "${environment}")

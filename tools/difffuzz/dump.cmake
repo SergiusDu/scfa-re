@@ -34,3 +34,4 @@ add_custom_command(TARGET scfa_math_dump POST_BUILD
   COMMENT "Checking the engine's math against retail (tests/math_dump/golden.txt, retail_values.txt)"
   VERBATIM)
 add_test(NAME math_dump COMMAND "$<TARGET_FILE:scfa_math_dump>" --check "${_scfa_math_dump_golden}" --values "${_scfa_math_dump_values}")
+scfa_test_starts(math_dump scfa_math_dump)

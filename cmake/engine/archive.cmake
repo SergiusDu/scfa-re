@@ -29,6 +29,7 @@ function(scfa_engine_archive name)
   if(MSVC)
     set(members "$<LIST:REVERSE,${members}>")
   endif()
+  set_property(GLOBAL APPEND PROPERTY SCFA_ENGINES ${it_OF}) # who links it needs the whole engine: the label Engine
   scfa_target(${name}_archive KIND STATIC FOR "${it_FOR}" SOURCES "${members}" EXCLUDE_FROM_ALL)
   set_target_properties(${name}_archive PROPERTIES LINKER_LANGUAGE CXX)
   set(objects "${CMAKE_CURRENT_BINARY_DIR}/${name}-objects-$<CONFIG>.txt")
