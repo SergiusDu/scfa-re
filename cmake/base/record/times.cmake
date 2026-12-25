@@ -1,6 +1,6 @@
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-# Engine addition: https://github.com/Draiget/scfa-re/issues/1141
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
 #
 # What took how long in a build or a test run, as a table: <build folder>/record/<time>.md, and on GitHub the page of the
 # run. CMake measures each step by itself and starts this file behind the work, with the list of what it has measured.
