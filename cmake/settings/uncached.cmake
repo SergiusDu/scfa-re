@@ -12,3 +12,9 @@
 
 scfa_uncached(recache SOURCE "/CMakeFiles/scfa-ccache[.]cpp$"
   BECAUSE "the configure compiles this empty file to see that ccache works now, and an old object would say nothing of that")
+
+scfa_uncached(not_handed SOURCE "/src/legacy/math/X87Math64[.]S$"
+  BECAUSE "it is assembler, made in a fraction of a second, and the launcher of the cache is for the languages of C alone")
+
+scfa_uncached(not_handed SOURCE "/src/moho/app/MohoResources[.]rc$"
+  BECAUSE "it is a file of Windows resources: another program than the compiler makes it, and ccache has no such language")
