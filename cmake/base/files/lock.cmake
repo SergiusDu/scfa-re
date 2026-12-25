@@ -166,10 +166,13 @@ endfunction()
 # Takes the lock <file> as soon as the other process gives it back, however long that is.
 function(scfa_wait_for_lock file who)
   scfa_lock_closed(why "${file}")
-  if(why)
+  if(NOT why)
+    file(LOCK "${file}" GUARD PROCESS RESULT_VARIABLE why)
+  endif()
+  # "already locked": by this very process. CMake can begin a configure again by itself, and then knows no lock of before.
+  if(why AND NOT why STREQUAL "File already locked")
     message(FATAL_ERROR "${file} is locked by ${why}.")
   endif()
-  file(LOCK "${file}" GUARD PROCESS)
   _scfa_have_lock("${file}" "${who}")
 endfunction()
 
