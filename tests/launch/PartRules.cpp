@@ -390,7 +390,11 @@ namespace
      "set_property",
      {"DIRECTORY", "${PROJECT_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
      "ctest never reads the file"},
-    {"cmake/programs/test-programs.cmake", "scfa_add_tests_target", "_scfa_tests_fail_when_empty", {}, "nobody writes the file"},
+    {"cmake/programs/test-programs.cmake",
+     "scfa_add_tests_target",
+     "_scfa_tests_fail_when_empty",
+     {},
+     "nobody writes the file"},
   };
 } // namespace
 

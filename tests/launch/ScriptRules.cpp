@@ -649,6 +649,98 @@ namespace
     );
   }
 
+  /**
+   * A step of an action starts in the job's checkout, and the action lies in a copy of its own. CMake looks for
+   * variables that nobody has set only below the folder where it starts, so a script that starts elsewhere is refused
+   * by cmake/base/least.cmake, on GitHub alone.
+   */
+  Breaches ActionsThatStartElsewhere(
+    const Texts& texts
+  )
+  {
+    const std::string folder = "cd \"$GITHUB_ACTION_PATH/../../..\"";
+    static const std::regex script(R"re(\s-P\s+("?[^\s]+))re");
+    static const std::regex step(R"(^    - )");
+    static const std::regex here(R"(CMAKE_(CURRENT_)?(SOURCE|BINARY)_DIR)");
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (!file.starts_with(".github/actions/")) {
+        continue;
+      }
+      bool there = false; // the step has gone to the action's checkout
+      for (const auto& [number, line] : Lines(text)) {
+        if (std::regex_search(line, step)) {
+          there = false;
+        }
+        there = there || line.contains(folder);
+        const std::size_t first = line.find_first_not_of(' ');
+        const bool comment = first != std::string::npos && line[first] == '#';
+        std::smatch found;
+        if (!file.ends_with(".cmake") && !comment && std::regex_search(line, found, script)) {
+          const std::string path = found[1];
+          if (!there || !(path.starts_with("cmake/") || path.starts_with(".github/"))) {
+            breaches.push_back(
+              {file,
+               number,
+               "it starts " + path + " in the job's checkout",
+               "the script is refused, and every workflow that uses the action stops, on GitHub alone",
+               "Write cd \"$GITHUB_ACTION_PATH/../../..\" on a line before it, and the path from there"}
+            );
+          }
+        }
+        if (file.ends_with(".cmake") && !comment && std::regex_search(line, here)) {
+          breaches.push_back(
+            {file,
+             number,
+             "it takes the folder in which it starts for the job's checkout",
+             "that is the action's own copy: what it writes there is found by nobody",
+             "Take the variable GITHUB_WORKSPACE of the environment"}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    ScriptRules,
+    AnActionStartsItsScriptsInItsOwnCheckout
+  )
+  {
+    ExpectKept(ActionsThatStartElsewhere);
+  }
+
+  TEST(
+    ScriptRules,
+    AnActionStartsItsScriptsInItsOwnCheckout_FindsOneThatDoesNot
+  )
+  {
+    const std::string tidy = ".github/actions/tidy-compiled/action.yml";
+    const std::string folder = "        cd \"$GITHUB_ACTION_PATH/../../..\"\n";
+    ExpectFound(ActionsThatStartElsewhere, Planted(Checkout(), tidy, folder, ""), tidy, "in the job's checkout");
+    // Of the two steps of this one only the second goes there.
+    const std::string python = ".github/actions/python/action.yml";
+    ExpectFound(
+      ActionsThatStartElsewhere,
+      Planted(Checkout(), python, folder + "        cmake -DUSED", "        cmake -DUSED"),
+      python,
+      "job-tools.cmake"
+    );
+    ExpectFound(
+      ActionsThatStartElsewhere,
+      Planted(Checkout(), tidy, "-P .github/actions/tidy-compiled", "-P \"$GITHUB_ACTION_PATH\""),
+      tidy,
+      "in the job's checkout"
+    );
+    const std::string compiled = ".github/actions/compiled/compiled.cmake";
+    ExpectFound(
+      ActionsThatStartElsewhere,
+      Planted(Checkout(), compiled, "${workspace}/tmp", "${CMAKE_CURRENT_SOURCE_DIR}/tmp"),
+      compiled,
+      "takes the folder"
+    );
+  }
+
   /** Starts of ctest that are green when there is no test. A preset says it for all that use it. */
   Breaches TestsThatMayBeNone(
     const Texts& texts
@@ -870,14 +962,15 @@ namespace
   // Lists that look as if they grew, and do not. A function that only hands its arguments on is here too: its callers
   // are looked at themselves.
   const std::regex kShortLists{
-    R"(cmake/cache/build-once-run\.cmake run_recipe (environment|ARGN))" // the few variables that a recipe names
-    R"(|cmake/options/apply-settings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake
-    R"(|cmake/options/try-settings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
+    R"(cmake/cache/build-once-run\.cmake run_recipe (environment|ARGN))"  // the few variables that a recipe names
+    R"(|cmake/options/apply-settings\.cmake _scfa_try_processor options)" // a processor's, and three rows of
+                                                                          // exact.cmake
+    R"(|cmake/options/try-settings\.cmake _scfa_try_run commands)"      // four small files with the options of the rows
     R"(|cmake/cache/submodule-state\.cmake  what)"                      // one command of git
     R"(|cmake/cache/bring-tools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
-    R"(|cmake/launch/check-presets\.cmake  programs)"                    // one for each processor, with four words
-    R"(|cmake/launch/scfa\.cmake  typed)"                            // what somebody typed
-    R"(|cmake/cache/cache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
+    R"(|cmake/launch/check-presets\.cmake  programs)"                   // one for each processor, with four words
+    R"(|cmake/launch/scfa\.cmake  typed)"                               // what somebody typed
+    R"(|cmake/cache/cache\.cmake _scfa_cache_who_writes folders)"       // five of the cache, or those above it
     R"(|cmake/deps/dependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/cache/find-ccache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names
@@ -888,7 +981,7 @@ namespace
     R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
     R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
-    R"(|cmake/options/pgo-share\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
+    R"(|cmake/options/pgo-share\.cmake scfa_pgo_matches batch)"        // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)" // one for each process of one game
     R"(|cmake/launch/steps\.cmake scfa_(try|run_shown|run_logged|configure|build_profile|run_tests) ARGN)"
   };

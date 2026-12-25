@@ -29,12 +29,13 @@ namespace
     "      URL <address, with <release> in place of the version>\n"
     "      SHA256 any <digest>)\n"
     "   ";
-  constexpr const char* kToolRow = "Give it a row and read it from there with scfa_tool_of (cmake/base/tools/versions.cmake):\n"
-                                   "    scfa_tool(<system, or ALL> <name> RELEASE <version>\n"
-                                   "      FREE|PROOF \"<how it may be raised>\"\n"
-                                   "      NEWEST <where to ask>\n"
-                                   "      SHA256 <platform> <digest>)\n"
-                                   "   ";
+  constexpr const char* kToolRow =
+    "Give it a row and read it from there with scfa_tool_of (cmake/base/tools/versions.cmake):\n"
+    "    scfa_tool(<system, or ALL> <name> RELEASE <version>\n"
+    "      FREE|PROOF \"<how it may be raised>\"\n"
+    "      NEWEST <where to ask>\n"
+    "      SHA256 <platform> <digest>)\n"
+    "   ";
   constexpr const char* kImageRow =
     "Give it a row, and write the same text here, which no other file can give to Docker:\n"
     "    scfa_image(<name> RELEASE <image>:<tag>@sha256:<digest>\n"
@@ -199,7 +200,8 @@ namespace
   {
     static const std::vector<Fetcher> fetchers{
       {R"(cmake/cache/downloads\.cmake)", "every download of a build, compared with the digest of its row"},
-      {R"(cmake/(base/tools/advisories\.cmake|base/tools/updates\.cmake))", "asks for the newest releases and for known vulnerabilities"},
+      {R"(cmake/(base/tools/advisories\.cmake|base/tools/updates\.cmake))",
+       "asks for the newest releases and for known vulnerabilities"},
       {R"(CMakeLists\.txt|tests/memory/LuaArenaTests\.cmake)", "FetchContent with address and digest of a row"},
       {R"(cmake/launch/commands/update\.cmake)", "the mods of the player, in the version that their author gives"},
       {R"(cmake/launch/with\.cmake|tests/launch/on-windows\.cmake)", "commits of the project itself"},
@@ -861,8 +863,9 @@ namespace
           todo = std::string("Leave it out and link ") + kTools + ", or the source at that release (/blob/<release>/)";
         } else if (one.form == kFetch) {
           why = "what comes this way can come in any version, without a digest";
-          todo = "Fetch it with scfa_download and a row (cmake/cache/downloads.cmake), or name the file in Fetchers with "
-                 "the reason (tests/launch/VersionRules.cpp)";
+          todo =
+            "Fetch it with scfa_download and a row (cmake/cache/downloads.cmake), or name the file in Fetchers with "
+            "the reason (tests/launch/VersionRules.cpp)";
         } else if (one.form == kAdded) {
           why = "Docker takes whatever bytes the server gives that day";
           todo = "Write `ADD --checksum=sha256:<digest> <address>`, both equal to those of a row";

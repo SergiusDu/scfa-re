@@ -131,7 +131,8 @@ namespace
     build.statements =
       "cmake_ninja_workdir = C$:/w/build/\n"
       "build build.ninja: RERUN_CMAKE | C$:/w/CMakeLists.txt C$:/w/src/sources.cmake C$:/w/src/sim_sources.cmake "
-      "C$:/w/cmake/programs/test-programs.cmake C$:/w/cmake/options/pgo/names.txt C$:/tools/cmake/Modules/CMakeCXXInformation.cmake\n"
+      "C$:/w/cmake/programs/test-programs.cmake C$:/w/cmake/options/pgo/names.txt "
+      "C$:/tools/cmake/Modules/CMakeCXXInformation.cmake\n"
       "build generated/Switches.h: CUSTOM_COMMAND C$:/w/docs/SWITCHES.md || cmake_object_order_depends_target_x\n"
       "  COMMAND = cmake -P gen.cmake\n"
       "build generated/Names.h: CUSTOM_COMMAND\n" // runs for every build and names nothing that it reads
@@ -618,9 +619,12 @@ namespace
     AChangeToWhatCMakeReadsAsksForEverything
   )
   {
-    for (const char* path : {
-           "src/sources.cmake", "CMakeLists.txt", "cmake/programs/test-programs.cmake", "cmake/New.cmake", "tests/new/CMakeLists.txt"
-         }) {
+    for (const char* path :
+         {"src/sources.cmake",
+          "CMakeLists.txt",
+          "cmake/programs/test-programs.cmake",
+          "cmake/New.cmake",
+          "tests/new/CMakeLists.txt"}) {
       const Answer plan = PlanOf({{'M', path}});
       EXPECT_EQ(plan.Configuration().String("state"), "everything") << path;
       EXPECT_FALSE(plan.Configuration().Get("reasons")->items.empty()) << path;

@@ -458,7 +458,9 @@ namespace
     }
     Breaches breaches;
     if (!docs.contains("docs/reference/SWITCHES.md")) {
-      breaches.push_back({"cmake/engine/build-info.cmake", 0, "this rule no longer sees SWITCHES.md", kUnseen, "Mend it."});
+      breaches.push_back(
+        {"cmake/engine/build-info.cmake", 0, "this rule no longer sees SWITCHES.md", kUnseen, "Mend it."}
+      );
     }
     for (const auto& [file, text] : checkout) {
       if (!file.starts_with(".github/workflows/")) {

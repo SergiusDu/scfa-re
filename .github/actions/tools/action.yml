@@ -41,20 +41,29 @@ outputs:
 runs:
   using: composite
   steps:
+    # Each script of ours starts in the checkout that it lies in, here the action's own: CMake looks for variables that nobody
+    # has set only below the folder where it starts (cmake/base/least.cmake). By `cd`, as github.action_path is the folder of
+    # the host inside a container: https://github.com/actions/runner/issues/2185
+    #
     # The CMake of the computer runs this one step. https://github.com/Draiget/scfa-re/issues/1103
     - shell: bash
       env:
         TOOLS: cmake ninja ${{ inputs.more }}
-      run: >-
-        cmake "-DTOOLS=$TOOLS" "-DFOLDER=$RUNNER_TEMP/build-tools" "-DPATHS=$GITHUB_PATH"
-        "-DVARIABLES=$GITHUB_ENV"
-        -P "$GITHUB_ACTION_PATH/../../../cmake/launch/job-tools.cmake"
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DTOOLS=$TOOLS" "-DFOLDER=$RUNNER_TEMP/build-tools" "-DPATHS=$GITHUB_PATH" "-DVARIABLES=$GITHUB_ENV" \
+          -P cmake/launch/job-tools.cmake
     - shell: bash
       env:
         USED: cmake ninja ${{ inputs.more }}
-      run: cmake "-DUSED=$USED" -P "$GITHUB_ACTION_PATH/../../../cmake/launch/job-tools.cmake"
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DUSED=$USED" -P cmake/launch/job-tools.cmake
     - id: read
       shell: bash
       env:
         COMMIT: ${{ inputs.commit }}
-      run: cmake "-DCOMMIT=$COMMIT" "-DOUTPUTS=$GITHUB_OUTPUT" -P "$GITHUB_ACTION_PATH/../../../cmake/base/tools/tool-of.cmake"
+      # The commit is asked of the job's checkout, as the action's own is no repository.
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DCOMMIT=$COMMIT" "-DCHECKOUT=$GITHUB_WORKSPACE" "-DOUTPUTS=$GITHUB_OUTPUT" -P cmake/base/tools/tool-of.cmake

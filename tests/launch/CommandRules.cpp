@@ -1949,9 +1949,14 @@ namespace
       "\nset(SCFA_NOT_HERE_test_races \"nothing\")\n",
       "`test races` on Windows x64"
     );
-    plant(kGuide, "([why](../../cmake/options/pgo-names.cmake))", "", "`profile` on Windows x64: the reason has no proof");
     plant(
-      kGuide, "([why](../../cmake/cache/known-checks.cmake))", "", "configure checks on Linux x64: the reason has no proof"
+      kGuide, "([why](../../cmake/options/pgo-names.cmake))", "", "`profile` on Windows x64: the reason has no proof"
+    );
+    plant(
+      kGuide,
+      "([why](../../cmake/cache/known-checks.cmake))",
+      "",
+      "configure checks on Linux x64: the reason has no proof"
     );
     plant(
       kGuide,

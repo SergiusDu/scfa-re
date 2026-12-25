@@ -9,4 +9,6 @@ runs:
     - shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: cmake -P "$GITHUB_ACTION_PATH/tidy.cmake"
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake -P .github/actions/tidy-compiled/tidy.cmake

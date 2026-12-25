@@ -150,7 +150,7 @@ if [ -n "$object" ] && [ -n "$list" ] &&
   export SCFA_COMPILE_TEXT="$object.text"
   : > "$SCFA_COMPILE_TEXT" || exit # no digest of an earlier compile
   # ccache looks for these programs in path, so that all may have spaces in their folders.
-  through_ccache "prefix_command=${0##*/}" prefix_command_cpp=cmake/options/compile/preprocess.sh "path=${0%/*}" "$@" && exit
+  through_ccache "prefix_command=${0##*/}" prefix_command_cpp=preprocess.sh "path=${0%/*}" "$@" && exit
   unset SCFA_COMPILE_TEXT
 fi
 # The compiler itself has the last word, on a source with a mistake too: it reads the files as they are now.

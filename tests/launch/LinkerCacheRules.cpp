@@ -1,8 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// On Windows a link of the game takes what ThinLTO compiled before from the shared cache (cmake/cache/link-cache.cmake):
-// in the builds of the launch commands and in no build for others, bounded in size, and never in the way of a build.
+// On Windows a link of the game takes what ThinLTO compiled before from the shared cache
+// (cmake/cache/link-cache.cmake): in the builds of the launch commands and in no build for others, bounded in size, and
+// never in the way of a build.
 #include "Rules.h"
 
 namespace

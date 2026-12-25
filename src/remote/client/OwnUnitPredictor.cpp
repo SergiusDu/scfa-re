@@ -232,8 +232,8 @@ namespace scfa::remote::client
     }
 
     /**
-     * The length of (x, z). Not std::hypot, a libm call that the simulation's gate refuses (cmake/engine/gates/MathCalls.h);
-     * the square root is one instruction.
+     * The length of (x, z). Not std::hypot, a libm call that the simulation's gate refuses
+     * (cmake/engine/gates/MathCalls.h); the square root is one instruction.
      */
     [[nodiscard]] float PlaneLength(
       const float x,

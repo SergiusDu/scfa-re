@@ -134,28 +134,29 @@ function Invoke-CMake([string[]]$cmakeArgs) {
 }
 
 function Invoke-Build([hashtable]$t) {
-  if (-not $script:cmake) { $script:cmake = Find-CMake }
-  Push-Location $repo
-  try {
-    $cache = Join-Path $repo "build\$($t.Preset)\CMakeCache.txt"
-    Write-Host "== Configuring $($t.Preset)" -ForegroundColor Cyan
-    # Test builds take the launcher link (/gpgnet) from the command line for the multiplayer test rigs; the exe
-    # players get never does (CMakeLists.txt, SCFA_EXTERNAL_LAUNCH_LINK). One source file sees it.
-    $link = if (Test-IsTestBuild) { 'ON' } else { 'OFF' }
-    $linkArg = "-DSCFA_EXTERNAL_LAUNCH_LINK=$link"
-    # Server mode is on by default since 2026-11-28, but a build folder configured before then keeps the old
-    # default (off) in its cache and builds a game our servers refuse. Such a folder is configured again with it
-    # on; only the *-noserver presets build without it. The old name goes too, or cmake/base/legacy-names.cmake would
-    # carry its OFF over the new value.
-    $serverArgs = @()
-    if ($t.Preset -notlike '*noserver*' -and (Test-Path $cache) -and
-        (Select-String -Path $cache -Quiet -Pattern '^(SCFA|FAF)_SERVER_MODE:BOOL=OFF$')) {
-      Write-Host "   server mode was off in this build folder (the default before 2026-11-28): turning it on" -ForegroundColor Yellow
-      $serverArgs = @('-UFAF_SERVER_MODE', '-DSCFA_SERVER_MODE=ON')
-    }
-    if ($Rebuild) { Invoke-CMake @('--preset', $t.Preset, '--fresh', $linkArg) }
-    elseif (-not (Test-Path $cache)) { Invoke-CMake @('--preset', $t.Preset, $linkArg) }
-    elseif ($serverArgs.Count -gt 0 -or
+    if (-not $script:cmake) { $script:cmake = Find-CMake }
+    Push-Location $repo
+    try {
+        $cache = Join-Path $repo "build\$($t.Preset)\CMakeCache.txt"
+        Write-Host "== Configuring $($t.Preset)" -ForegroundColor Cyan
+        # Test builds take the launcher link (/gpgnet) from the command line for the multiplayer test rigs; the exe
+        # players get never does (CMakeLists.txt, SCFA_EXTERNAL_LAUNCH_LINK). One source file sees it.
+        $link = if (Test-IsTestBuild) { 'ON' } else { 'OFF' }
+        $linkArg = "-DSCFA_EXTERNAL_LAUNCH_LINK=$link"
+        # Server mode is on by default since 2026-11-28, but a build folder configured before then keeps the old
+        # default (off) in its cache and builds a game our servers refuse. Such a folder is configured again with it
+        # on; only the *-noserver presets build without it. The old name goes too, or
+        # cmake/base/legacy-names.cmake would carry its OFF over the new value.
+        $serverArgs = @()
+        if ($t.Preset -notlike '*noserver*' -and (Test-Path $cache) -and
+            (Select-String -Path $cache -Quiet -Pattern '^(SCFA|FAF)_SERVER_MODE:BOOL=OFF$')) {
+            Write-Host -ForegroundColor Yellow (
+                "   server mode was off in this build folder (the default before 2026-11-28): turning it on")
+            $serverArgs = @('-UFAF_SERVER_MODE', '-DSCFA_SERVER_MODE=ON')
+        }
+        if ($Rebuild) { Invoke-CMake @('--preset', $t.Preset, '--fresh', $linkArg) }
+        elseif (-not (Test-Path $cache)) { Invoke-CMake @('--preset', $t.Preset, $linkArg) }
+        elseif ($serverArgs.Count -gt 0 -or
             -not (Select-String -Path $cache -SimpleMatch -Quiet "SCFA_EXTERNAL_LAUNCH_LINK:BOOL=$link")) {
       Invoke-CMake (@('--preset', $t.Preset, $linkArg) + $serverArgs)
     }

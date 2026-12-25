@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The checks that stop a build (cmake/engine/gates): what they refuse, and that they look at what has changed and at nothing
-// else. The system is one in memory, whose tools print what llvm-nm and llvm-objdump print; the real ones read the
-// planted object of tests/linux/LibmGatePlanted.cpp in every build.
+// The checks that stop a build (cmake/engine/gates): what they refuse, and that they look at what has changed and at
+// nothing else. The system is one in memory, whose tools print what llvm-nm and llvm-objdump print; the real ones read
+// the planted object of tests/linux/LibmGatePlanted.cpp in every build.
 
 #include "cmake/engine/gates/MathCalls.h"
 #include "cmake/engine/gates/System.h"

@@ -23,7 +23,9 @@ namespace rules
       const std::string& file
     )
     {
-      static const std::regex module("(?!Scfa)[A-Z][A-Za-z0-9]*"); // include(CheckCXXSourceCompiles), one of CMake's own
+      static const std::regex module(
+        "(?!Scfa)[A-Z][A-Za-z0-9]*"
+      ); // include(CheckCXXSourceCompiles), one of CMake's own
       std::vector<Use> uses;
       for (const Command& command : CommandsIn(tree, file)) {
         for (std::size_t at = 0; at < command.words.size(); ++at) {

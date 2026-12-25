@@ -97,7 +97,8 @@ namespace
     if (std::regex_search(deed, std::regex(" (OUTPUT|ERROR)_FILE "))) {
       return false;
     }
-    // scfa_lock_holder of cmake/base/files/lock.cmake: who holds a lock file that is there. One that takes a lock says `busy`.
+    // scfa_lock_holder of cmake/base/files/lock.cmake: who holds a lock file that is there. One that takes a lock says
+    // `busy`.
     if (
       std::regex_search(deed, std::regex(R"(^file LOCK \S+ (GUARD PROCESS RESULT_VARIABLE held TIMEOUT 0|RELEASE)\])"))
     ) {

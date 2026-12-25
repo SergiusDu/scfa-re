@@ -159,9 +159,9 @@ namespace platform
    *
    * It costs nothing. On ARM64 the compiler no longer sees the product, so the minus becomes part of the sum (`fnmsub`,
    * which is a * b - c) and not of the product (`fnmul`): the same bits in as many instructions. Without it the check
-   * of the machine code (cmake/engine/gates/check-nan-sign.cmake) could tell this minus from a wrong one only by the name of the
-   * function, and that name is lost when the compiler copies a fast path into its caller, as it does with a recorded
-   * profile.
+   * of the machine code (cmake/engine/gates/check-nan-sign.cmake) could tell this minus from a wrong one only by the
+   * name of the function, and that name is lost when the compiler copies a fast path into its caller, as it does with a
+   * recorded profile.
    */
   template <FloatOrDouble Real>
   [[nodiscard, gnu::always_inline]] constexpr Real Product(
