@@ -62,7 +62,8 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | Old | New | Held by |
 |---|---|---|
 | option, or `CMAKE_<LANG>_FLAGS`, for a whole folder | on a target, from a row | CMake (`CMD_NON_TARGET_DIRECTIVE`), text |
-| deprecated command, old policy | what the message says | CMake (`CMD_DEPRECATED`, `CMD_POLICY`) |
+| deprecated command | what the message says | CMake (`CMD_DEPRECATED`) |
+| behaviour of an older CMake | the policies of the least version, all new. A policy that a newer CMake brings only warns, so a newer CMake passes | CMake |
 | a variable read before it is set | set, or asked with `DEFINED` in an `if` of its own | CMake (`CMD_UNINITIALIZED`) |
 | a question which CMake runs, `cmake_policy` | the least version | text |
 | `execute_process` outside `base/run/` | `scfa_run`, `scfa_ask` | text |

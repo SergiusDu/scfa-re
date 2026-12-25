@@ -128,6 +128,10 @@ Files that serve two layers are cut before they move:
 
 - **An include defines, a call works.** `CMakeLists.txt` calls one function for each step, on every system in this order;
   systems differ in rows, never in order. A step that finds the one before it not done stops.
+- **A library is its release and our patches.** Both have their digest in its row, the patches lie in `deps/<name>/` and go
+  on in the order of the row. The copy is made beside its place, patched, marked with both digests and put there whole. A
+  repeated configure compares the mark and asks nobody. Another release or patch makes it anew; a change that somebody
+  made by hand in it is named, and never overwritten without being asked for.
 - **What costs is asked last and once.** Everything that can be refused without a program or the network is refused in
   phase 1. A trial, a library and a verdict are kept by the digest of what they hang on.
 - **A failed configure leaves no plan that looks good:**
