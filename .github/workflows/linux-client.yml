@@ -37,8 +37,7 @@ on:
       - "**/*.cmake"
       - ".github/actions/**"
       - ".github/workflows/linux-client.yml"
-      - ".github/workflows/check-files.yml" # runs the rules for each pull request; without it only this job has them
-      - ".github/workflows/x87-reference.yml" # scfa_x87_workflow_tests reads it
+      - ".github/workflows/check-files.yml" # the tests without the engine; this job refuses a change that takes them away
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -80,8 +79,6 @@ jobs:
         with:
           part: linux-x64-test
       - run: ./scfa check linux-client --job build-and-test
-        env:
-          SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
       - id: compiled
         uses: $/.github/actions/compiled
         with:

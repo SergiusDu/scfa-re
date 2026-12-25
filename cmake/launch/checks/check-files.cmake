@@ -10,9 +10,11 @@ scfa_check_run(node .github/scripts/pr-guards.js)
 # Comments that spread malware, and ordinary ones: scam-comments.yml has to tell them apart.
 scfa_check_run(node .github/scripts/scam-comments.js)
 scfa_check_job(rules)
-# The rules of tests/launch. On another system they are part of `test`.
-scfa_check_setup("apt-get install" "tools/linux/toolchain.sh")
+# Each test that needs no engine, the rules of tests/launch among them: red within minutes, while the Linux client still
+# builds. That one runs the others, those with the label Engine. On another system all are part of `test`.
+scfa_check_setup("apt-get install" "toolchain.sh --client")
 scfa_check_needs(SYSTEM linux TOOLCHAIN)
-scfa_check_configure(linux-clang-x64-release-plain)
-scfa_check_build(linux-clang-x64-release-plain --target scfa_launch_tests)
-scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error --parallel "${SCFA_CHECK_JOBS}" -R "^launch_")
+scfa_check_configure(linux-clang-x64-release-plain -DSCFA_POSIX_CLIENT=ON)
+scfa_check_build(linux-clang-x64-release-plain --target scfa_quick_tests)
+scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error
+  --parallel "${SCFA_CHECK_JOBS}" --timeout 1000000000 -LE "^Engine$") # no limit, see testPresets in CMakePresets.json

@@ -67,6 +67,7 @@ flowchart LR
   P["CMakeLists.txt: which parts this build has"] --> T
   T --> R["program and test, with their marks"]
   R --> A["scfa_tests, scfa_tests_&lt;part&gt;, existing_tests"]
+  R --> Q["label Engine, or scfa_quick_tests"]
 ```
 
 | Question | Answer |
@@ -76,9 +77,16 @@ flowchart LR
 | It cannot run somewhere | `ONLY <system or part>`, and `BECAUSE` for a system: whoever adds a system sees whether the reason holds there too |
 | It differs somewhere | `ON <system or part>` adds sources, libraries or another engine to the row |
 | One program, several tests | `scfa_test_again` with the words for that run; a run that chooses no case fails |
+| Which job runs it? | It follows from what its program links or waits for, at any distance. With the engine it gets the label `Engine`. An `add_test` beside the rows says its program with `scfa_test_starts` |
 
 **Fails loudly:** a row without what breaks, a system without a reason, a word or part that nobody knows, an engine that the
-build has not ([`BuildRules`](../../../tests/launch/BuildRules.cpp), `ATestIsWrittenOnceForAllSystems`).
+build has not ([`BuildRules`](../../../tests/launch/BuildRules.cpp), `ATestIsWrittenOnceForAllSystems`); a build in which no
+library is known as the engine's (`ATestGetsItsJobByWhatItsProgramTakes`).
+
+**Short tests first:** most tests need no engine, and GitHub shows a red job only when the whole job has ended. So they have
+a job of their own, `rules` in [`check-files.yml`](../../../.github/workflows/check-files.yml), which ends while the engine
+still compiles. The Linux client runs the others. A test has the label or has it not, so a new one is in one of the two jobs
+without a list; one that wrongly has no label fails in `rules`, where its program is not built.
 
 ## Failing: first, loud, seen
 

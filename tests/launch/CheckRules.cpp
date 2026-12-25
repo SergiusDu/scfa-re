@@ -27,8 +27,8 @@ namespace
      {"scfa_check_run(cmake -P cmake/launch/check-files.cmake)",
       "scfa_check_run(cmake -DPROVE=ON -P cmake/launch/check-files.cmake)"}},
     {kRules,
-     {"scfa_check_run(ctest --test-dir \"${SCFA_CHECK_BUILD}\" --output-on-failure --no-tests=error"
-      " --parallel \"${SCFA_CHECK_JOBS}\" -R \"^launch_\")"}},
+     {"scfa_check_run(ctest --test-dir \"${SCFA_CHECK_BUILD}\" --output-on-failure --no-tests=error\n"
+      "  --parallel \"${SCFA_CHECK_JOBS}\" --timeout 1000000000 -LE \"^Engine$\")"}},
   };
   constexpr const char* kOnPurpose =
     "CONTRIBUTING.md, \"How to connect a check\", says how to change this rule on purpose";

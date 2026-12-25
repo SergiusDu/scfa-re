@@ -811,10 +811,10 @@ cmake/launch/workflows.cmake does it, so that `check` and this check see the sam
   # This file and tests/launch guard each other.
   look_at_guard("this check" files "cmake -P cmake/launch/check-files[.]cmake")
   look_at_guard("the proof of this check" files "cmake -DPROVE=ON -P cmake/launch/check-files[.]cmake")
-  look_at_guard("the tests of tests/launch" rules
-    "ctest --test-dir <BUILD> --output-on-failure --no-tests=error --parallel <JOBS> -R \\^launch_")
-  # A pull request that takes the workflow of these guards away starts none of them. Another one with the same tests has
-  # to start for that file.
+  set(tests "ctest --test-dir <BUILD> --output-on-failure --no-tests=error --parallel <JOBS>( --timeout [0-9]+)?")
+  look_at_guard("the tests that need no engine, those of tests/launch among them" rules "${tests} -LE \\^Engine\\$")
+  # A pull request that takes the workflow of these guards away starts none of them. Another one that runs this check has to
+  # start for that file. The same one runs the other tests, so that each has its place.
   get_property(guards GLOBAL PROPERTY GUARDS)
   list(REMOVE_DUPLICATES guards)
   foreach(guard IN LISTS guards)
@@ -826,15 +826,13 @@ cmake/launch/workflows.cmake does it, so that `check` and this check see the sam
           AND text MATCHES "run: [.]/scfa check ${name} --job ")
         read_file(${name})
         get_property(lines GLOBAL PROPERTY LINES)
-        list(FILTER lines INCLUDE REGEX
-          "^ctest --test-dir <BUILD> --output-on-failure --no-tests=error --parallel <JOBS>( --[a-z]+ [0-9]+)?$") # and no -R, which would choose among them
-        if(lines)
+        if("cmake -P cmake/launch/check-files.cmake" IN_LIST lines AND "${lines}" MATCHES "(^|;)${tests} -L \\^Engine\\$(;|$)")
           set(watched ON)
         endif()
       endif()
     endforeach()
     if(NOT watched)
-      wrong("No other workflow that runs all tests has .github/workflows/${guard}.yml in its paths, so nobody sees a pull \
+      wrong("No other workflow that runs this check and the tests of the engine has .github/workflows/${guard}.yml in its paths, so nobody sees a pull \
 request that takes it away. CONTRIBUTING.md, \"How to connect a check\", says how to change this on purpose.")
     endif()
   endforeach()
@@ -1080,6 +1078,13 @@ block()
   endforeach()
   expect("nobody watches the workflow of the guards" look_at_the_whole "in its paths, so nobody sees")
 endblock()
+# The one that watches them runs this check, and all the tests that the job of the quick ones leaves out.
+foreach(words "-P cmake/launch/check-files.cmake" "-L \"^Engine$\"")
+  block()
+    string(REPLACE "${words}" "" FILE_linux-client "${FILE_linux-client}")
+    expect("the Linux client without ${words}" look_at_the_whole "in its paths, so nobody sees")
+  endblock()
+endforeach()
 foreach(source IN LISTS TEST_SOURCES)
   block()
     string(REPLACE "/${source}\"" "" TESTS "${TESTS}")
