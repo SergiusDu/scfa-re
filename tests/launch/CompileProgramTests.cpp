@@ -1012,7 +1012,10 @@ namespace
     }
     // A word that only holds one of these hides nothing.
     for (const char* const line :
-         {"#define M_NOFREE 0x40000 /* do not free mbuf - it is embedded in the cluster */", "// list.includesText"}) {
+         {"#define M_NOFREE 0x40000 /* do not free mbuf - it is embedded in the cluster */",
+          "// list.includesText",
+          "// -U__"
+          "DATE__"}) {
       const std::size_t before = computer.cache.size();
       computer.Write(kSourceFile, std::string(line) + "\n");
       ASSERT_EQ(Build(computer), 0);

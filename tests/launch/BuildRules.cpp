@@ -973,6 +973,12 @@ namespace
       RefusedBy("cache-used", said);
       EXPECT_TRUE(said.contains(named)) << said;
     }
+    // What never came to ccache has no counter there. CMake's own measurement of each compile has it.
+    EXPECT_TRUE(
+      Said("compiles beside the calls ON").contains("missed: 1 not_handed /src/two.cpp;1 not_handed /src/three.c\n")
+    );
+    EXPECT_TRUE(Said("compiles beside the calls OFF").contains("missed: 4 cache_off /b\n"));
+    RefusedBy("cache-used", Said("cache with unhanded local_storage_write 3"));
     const std::string& script = Real().texts.at(".github/actions/compiled/compiled.cmake");
     EXPECT_TRUE(script.contains("\nscfa_judge_cache_use(")) << "the jobs with a cache do not ask it";
   }

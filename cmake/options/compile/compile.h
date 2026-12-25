@@ -135,7 +135,7 @@ namespace scfa::compile
       }
     }
     for (const std::string_view name : {"__" "DATE__", "__" "TIME__", "__" "TIMESTAMP__"}) {
-      if (line.contains(name)) {
+      if (HasWord(line, name)) {
         return true;
       }
     }
