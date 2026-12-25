@@ -189,6 +189,11 @@ add_test(NAME compiler_cache COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINAR
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(compiler_cache PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
 
+# When `scfa` leaves CMake out, with the real git and CMake on a small repository in its own folder.
+add_test(NAME configured COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/configured-test"
+  "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/configured.cmake")
+set_tests_properties(configured PROPERTIES LABELS "Launch")
+
 # From the root: CMake looks for a variable that nobody has set only in scripts below the folder in which it was started.
 get_property(_scfa_launch_tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${_scfa_launch_tests} PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")

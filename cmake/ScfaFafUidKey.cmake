@@ -29,6 +29,8 @@ function(scfa_faf_uid_key out_header)
     set(_pem "$ENV{SCFA_FAF_UID_PUBLIC_KEY_PEM}")
   endif()
   set(_hex "")
+  # cmake/launch/configured.cmake runs CMake again while it is ON.
+  set(SCFA_FAF_UID_DOWNLOAD_FAILED OFF CACHE INTERNAL "The last configure could not download faf-uid")
   if(NOT _pem STREQUAL "")
     string(STRIP "${_pem}" _pem)
     string(REPLACE "\r" "" _pem "${_pem}")
@@ -81,6 +83,7 @@ function(_scfa_faf_uid_key_from_release out_hex)
   scfa_use_download(faf-uid "${_library_FILE}" "${_library_SHA256}")
   scfa_download(_file "${_library_FILE}" "${_library_SHA256}" ${_urls})
   if(NOT _file AND _urls)
+    set(SCFA_FAF_UID_DOWNLOAD_FAILED ON CACHE INTERNAL "The last configure could not download faf-uid")
     scfa_instead(WANTED "FAF's key in the game, from a download that failed:${_file_failure}"
       TAKEN "a game that starts a faf-uid program (SCFA_UID) to sign in to the lobby"
       RIGHT_BECAUSE "that program holds the same key, and a game alone needs neither")

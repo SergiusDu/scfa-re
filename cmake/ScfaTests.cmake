@@ -26,20 +26,6 @@ function(_scfa_collect_gtest_targets directory out)
   set(${out} "${found}" PARENT_SCOPE)
 endfunction()
 
-# Windows has no d3dx9_43.dll of its own: it comes with the DirectX runtime of June 2010, which a player installs. A test
-# with the engine in it starts without it, as the game does (src/CMakeLists.txt). A build for coverage keeps the functions
-# that no test calls (cmake/settings/diagnose.cmake), so there each test asks for it, and none started: the program ended
-# with 0xC0000135 and no word.
-function(_scfa_load_direct3d_9_late)
-  foreach(target IN LISTS ARGN)
-    get_target_property(libraries ${target} LINK_LIBRARIES)
-    if("scfa_engine" IN_LIST libraries)
-      target_link_options(${target} PRIVATE /DELAYLOAD:d3dx9_43.dll)
-      target_link_libraries(${target} PRIVATE delayimp)
-    endif()
-  endforeach()
-endfunction()
-
 # What the commands start ctest with: it names the tests that stand and where (tools/testwatch/TestWatch.cpp).
 # cmake/launch/steps.cmake knows its place in the build folder.
 function(_scfa_add_test_watch)
@@ -136,9 +122,6 @@ function(scfa_add_tests_target directory)
     endif()
   endforeach()
   list(REMOVE_DUPLICATES targets)
-  if(WIN32)
-    _scfa_load_direct3d_9_late(${targets})
-  endif()
   # Target dependencies, not DEPENDS: the same build order, and the list stays readable as the target's
   # MANUALLY_ADDED_DEPENDENCIES (cmake/ScfaLegacyTargets.cmake links the old program names from it).
   add_custom_target(scfa_tests)
