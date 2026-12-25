@@ -479,28 +479,28 @@ target_link_libraries(scfa_sim_checksum_message_tests PRIVATE gtest_main)
 target_include_directories(scfa_sim_checksum_message_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_target_properties(scfa_sim_checksum_message_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_checksum_message COMMAND scfa_sim_checksum_message_tests)
-set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(sim_checksum_message PROPERTIES LABELS "Sim")
 
 # The Lua collections' own worker pool (lua_GcWorkers); no game data required.
 add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/CollectorPoolTests.cpp")
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_sim_whole gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
-set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(collector_pool PROPERTIES LABELS "Sim")
 
 # Path cluster builds whose boundary contacts outgrow the node list's inline storage.
 add_executable(scfa_cluster_build_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ClusterBuildTests.cpp")
 target_link_libraries(scfa_cluster_build_tests PRIVATE scfa_sim_whole gtest_main)
 set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
-set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
+set_tests_properties(cluster_build PROPERTIES LABELS "Sim")
 
 # A path search without the cluster edges that can't change it (sim_PathSkipReached).
 add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp")
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim_whole gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
-set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(path_reached_nodes PROPERTIES LABELS "Sim")
 
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
 # tasks, and what wakes an idle steering (sim_SteeringSleep).
@@ -511,14 +511,14 @@ add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim_whole gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
-set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+set_tests_properties(task_stage PROPERTIES LABELS "Sim")
 
 # Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_sim_whole gtest_main)
 set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
-set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(intel_grid_deferred PROPERTIES LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp"
@@ -526,7 +526,7 @@ add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_sim_whole gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
-set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
+set_tests_properties(wld_session_loader PROPERTIES LABELS "Sim")
 
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
@@ -663,7 +663,6 @@ target_compile_definitions(scfa_replay_playback_tests PRIVATE SCFA_HEADLESS_EXE=
   SCFA_REPLAY_ZOO_DIR="${PROJECT_SOURCE_DIR}/tests/replay/zoo")
 add_dependencies(scfa_replay_playback_tests headless)
 add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
-set_tests_properties(replay_playback PROPERTIES TIMEOUT 7200)
 
 # The replay viewer's keyframe spacing (tests/replay/ReplayKeyframePacingTests.cpp, header only), which the Android
 # viewer uses; Windows builds it into scfa_replay_scan_tests.

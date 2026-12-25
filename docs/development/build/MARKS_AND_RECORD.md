@@ -116,6 +116,10 @@ Each thing that a cache can give says what became of it. The cache of compiled c
 all of them goes what the cache itself costs: asking, keeping, fetching a store. A cache that costs more than it gives is
 named in the report.
 
+**Is it used at all?** A job of GitHub with the cache of compiled code stops when nothing came from it and nothing went
+into it, by ccache's own counters ([`judge-use.cmake`](../../../cmake/cache/judge-use.cmake)). A path that ccache could not
+start made each compiler go past it, and every job stayed green.
+
 **How sure is a number?** Each one says it: *measured* in this build, *from an earlier build* with its number and
 computer, or *not known*. Sums say how much of them is of each kind. An unknown is never counted as saved.
 

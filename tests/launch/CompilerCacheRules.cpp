@@ -165,7 +165,7 @@ namespace
     {kCompile,
      "",
      "sh",
-     {"prefix_command_cpp=cmake/options/compile/preprocess.sh"},
+     {"prefix_command_cpp=preprocess.sh"},
      "ccache would write the whole text of each source to the drive to compare it, more than 20 GB for one build"},
     {kCompile,
      "",

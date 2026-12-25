@@ -905,6 +905,28 @@ namespace
     }
   }
 
+  TEST(
+    BuildRules,
+    ABuildThatGoesPastItsCacheStops
+  )
+  {
+    KeepsRule("cache-used", Said("compiled 1400 3 3 called_for_link"));
+    KeepsRule("cache-used", Said("compiled 1403 0 0 called_for_link"));    // all of it was there
+    KeepsRule("cache-used", Said("compiled 0 1403 1403 called_for_link")); // the first one with this compiler
+    // It asked for nothing, it was refused each time, nothing that it compiled was kept, and nobody can tell.
+    for (const char* const build :
+         {"compiled 0 0 0 stats_updated_timestamp",
+          "compiled 0 0 0 bad_compiler_arguments",
+          "compiled 0 1403 0 disabled",
+          "compiled without counters"}) {
+      SCOPED_TRACE(build);
+      RefusedBy("cache-used", Said(build));
+    }
+    EXPECT_TRUE(Said("compiled 0 0 0 internal_error").contains("internal_error 1441"));
+    const std::string& script = Real().texts.at(".github/actions/compiled/compiled.cmake");
+    EXPECT_TRUE(script.contains("\nscfa_judge_cache_use(")) << "the jobs with a cache do not ask it";
+  }
+
   // GitHub sets a variable of `env:` that has no value to nothing. On Windows CMake calls it defined and stops when it
   // is read, and only this call makes one there: `set` and the runtime library take the variable away.
   TEST(

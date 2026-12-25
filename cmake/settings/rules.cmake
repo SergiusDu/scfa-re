@@ -43,6 +43,8 @@ scfa_rule(files-judged BORDER all HOME run PAGE "README.md#phases"
   REASON "a build that is described wrongly is found out by its results, much later and by somebody else")
 scfa_rule(app-whole BORDER launch HOME run PAGE "CHECKS.md#checks"
   REASON "Gradle packs what it finds and says nothing of the rest, so a player would be the first to see that the app does not start")
+scfa_rule(cache-used BORDER cache HOME run PAGE "MARKS_AND_RECORD.md#caches"
+  REASON "a build whose compiler goes past the cache is right, only slow, so every check stays green")
 
 # ---- Old ways ----
 

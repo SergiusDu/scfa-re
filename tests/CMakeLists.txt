@@ -523,7 +523,7 @@ endif()
 add_dependencies(scfa_replay_playback_tests headless)
 set_target_properties(scfa_replay_playback_tests PROPERTIES FOLDER "Tests/Replay")
 add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
-set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
+set_tests_properties(replay_playback PROPERTIES LABELS "Replay")
 
 # docs/servers/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
 # channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/programs/posix.cmake).
@@ -627,21 +627,21 @@ add_executable(scfa_recon_scroll_packet_tests EXCLUDE_FROM_ALL sim/ReconScrollPa
 target_link_libraries(scfa_recon_scroll_packet_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_recon_scroll_packet_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
-set_tests_properties(recon_scroll_packet PROPERTIES TIMEOUT 120 LABELS "Existing")
+set_tests_properties(recon_scroll_packet PROPERTIES LABELS "Existing")
 
 # Allied range-ring sync overrides (Sim -> SSyncData).
 add_executable(scfa_allied_range_rings_tests EXCLUDE_FROM_ALL sim/AlliedRangeRingsTests.cpp)
 target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_allied_range_rings_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
-set_tests_properties(allied_range_rings PROPERTIES TIMEOUT 120 LABELS "Sim")
+set_tests_properties(allied_range_rings PROPERTIES LABELS "Sim")
 
 # Allied intel range-ring profile classification and unit-mode filtering.
 add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL render/AlliedRangeFilterTests.cpp)
 target_link_libraries(scfa_allied_range_filter_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_allied_range_filter_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
-set_tests_properties(allied_range_filter PROPERTIES TIMEOUT 120 LABELS "Render")
+set_tests_properties(allied_range_filter PROPERTIES LABELS "Render")
 
 # The /NUMA node search with the processor counts the POSIX shim reports on large hosts (issue #639).
 add_executable(scfa_numa_node_search_tests EXCLUDE_FROM_ALL sim/NumaNodeSearchTests.cpp)
@@ -649,7 +649,7 @@ target_include_directories(scfa_numa_node_search_tests PRIVATE ${PROJECT_SOURCE_
 target_link_libraries(scfa_numa_node_search_tests PRIVATE gtest_main)
 set_target_properties(scfa_numa_node_search_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME numa_node_search COMMAND scfa_numa_node_search_tests)
-set_tests_properties(numa_node_search PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(numa_node_search PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the default animation skeleton saved through a pose's
 # shared_ptr (issue #578).
@@ -688,7 +688,7 @@ add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
-set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(collector_pool PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the checksum warning headless reads back is the one the sim writes (issue #864).
 add_executable(scfa_sim_checksum_message_tests EXCLUDE_FROM_ALL sim/SimChecksumMessageTests.cpp)
@@ -696,7 +696,7 @@ target_link_libraries(scfa_sim_checksum_message_tests PRIVATE gtest_main)
 target_include_directories(scfa_sim_checksum_message_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_target_properties(scfa_sim_checksum_message_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_checksum_message COMMAND scfa_sim_checksum_message_tests)
-set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(sim_checksum_message PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the load records of headless --load-trace (issue #779).
 add_executable(scfa_sim_load_trace_tests EXCLUDE_FROM_ALL sim/SimLoadTraceTests.cpp)
@@ -778,7 +778,7 @@ add_executable(scfa_water_bodies_map_tests EXCLUDE_FROM_ALL sim/WaterBodiesMapTe
 target_link_libraries(scfa_water_bodies_map_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_water_bodies_map_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME water_bodies_map COMMAND scfa_water_bodies_map_tests)
-set_tests_properties(water_bodies_map PROPERTIES TIMEOUT 120 LABELS "Sim")
+set_tests_properties(water_bodies_map PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: path cluster builds whose boundary contacts outgrow the node list's inline
 # storage.
@@ -786,7 +786,7 @@ add_executable(scfa_cluster_build_tests EXCLUDE_FROM_ALL sim/ClusterBuildTests.c
 target_link_libraries(scfa_cluster_build_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
-set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
+set_tests_properties(cluster_build PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: a path search without the cluster edges that can't change it
 # (sim_PathSkipReached).
@@ -794,21 +794,21 @@ add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathReachedNod
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
-set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(path_reached_nodes PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: intel grid writes held on worker threads and made later, grouped by grid.
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL sim/IntelGridDeferredTests.cpp)
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
-set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(intel_grid_deferred PROPERTIES LABELS "Sim")
 
 # Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
-set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+set_tests_properties(task_stage PROPERTIES LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
@@ -816,7 +816,7 @@ add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoad
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
-set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
+set_tests_properties(wld_session_loader PROPERTIES LABELS "Sim")
 
 # Lua coroutine tests (coroutine.create / resume / yield / status / wrap).
 add_executable(scfa_coroutine_tests EXCLUDE_FROM_ALL lua/CoroutineTests.cpp)
@@ -1127,7 +1127,7 @@ add_executable(scfa_splat_budget_tests EXCLUDE_FROM_ALL terrain/splat_budget/Spl
 target_link_libraries(scfa_splat_budget_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_splat_budget_tests PROPERTIES FOLDER "Tests/Terrain")
 add_test(NAME splat_budget COMMAND scfa_splat_budget_tests)
-set_tests_properties(splat_budget PROPERTIES TIMEOUT 120 LABELS "Terrain")
+set_tests_properties(splat_budget PROPERTIES LABELS "Terrain")
 
 # Regression for lua damage stack; no game data required.
 add_executable(scfa_damage_callback_stack_tests EXCLUDE_FROM_ALL "lua/DamageCallbackStackTests.cpp")

@@ -163,6 +163,15 @@ elseif(CASE MATCHES "^archive (.+)$")
   set(AR ar)
   set(ARCHIVE engine.a)
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/engine/archive-order.cmake")
+elseif(CASE MATCHES "^compiled ([0-9]+) ([0-9]+) ([0-9]+) ([a-z_]+)$") # hits, misses, kept, and what ccache counted besides
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
+  scfa_judge_cache_use(hits misses linux-x64-test "bad_compiler_arguments\t0\ncache_miss\t${CMAKE_MATCH_2}\n\
+direct_cache_hit\t${CMAKE_MATCH_1}\nlocal_storage_write\t${CMAKE_MATCH_3}\nmax_cache_size_kibibyte\t625000\n\
+preprocessed_cache_hit\t0\n${CMAKE_MATCH_4}\t1441\n")
+  message("${hits} taken, ${misses} compiled")
+elseif(CASE STREQUAL "compiled without counters")
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
+  scfa_judge_cache_use(hits misses linux-x64-test "cache_miss\t5\n")
 elseif(CASE MATCHES "^linker (ON|OFF)$")
   set(CMAKE_CXX_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED ${CMAKE_MATCH_1})
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/engine/archive.cmake")

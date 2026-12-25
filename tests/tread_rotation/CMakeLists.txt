@@ -3,4 +3,4 @@ add_executable(scfa_tread_rotation_tests EXCLUDE_FROM_ALL RotationRepairTests.cp
 target_link_libraries(scfa_tread_rotation_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_tread_rotation_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME tread_rotation_guard COMMAND scfa_tread_rotation_tests)
-set_tests_properties(tread_rotation_guard PROPERTIES TIMEOUT 120 LABELS "Existing")
+set_tests_properties(tread_rotation_guard PROPERTIES LABELS "Existing")

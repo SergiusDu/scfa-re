@@ -66,6 +66,7 @@ set(_framed SlerpSphericalBlend)
 
 set(_code "")
 set(_symbols "")
+set(_prefix "")
 if(APPLE_NAMES)
   set(_prefix "_")
 endif()

@@ -220,7 +220,7 @@ scfa_exception(form-kind
     FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=42
     FILE cmake/options/try-settings.cmake USES guard work=5
     FILE cmake/programs/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=70
-    FILE cmake/programs/posix-client.cmake USES guard work=151 FILE cmake/programs/posix.cmake USES guard work=335
+    FILE cmake/programs/posix-client.cmake USES guard work=151 FILE cmake/programs/posix.cmake USES guard work=334
     FILE cmake/programs/test-programs.cmake USES guard FILE cmake/settings/exact.cmake USES work=3
     FILE cmake/settings/flags.cmake USES work=15 FILE cmake/settings/never.cmake USES work=1
     FILE cmake/settings/parts.cmake USES work=4 FILE cmake/settings/points.cmake USES work=2
