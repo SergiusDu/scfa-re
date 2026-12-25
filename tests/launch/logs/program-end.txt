@@ -1,0 +1,8 @@
+Compared with the list of the workflow
+[ RUN      ] X87Workflow.PathFilterIsExactlyWhatTheChecksAreBuiltFrom
+add to the workflow: tests/x87_soft/New.cpp
+CMake Error at cmake/base/marks/fault.cmake:30 (message):
+  program-end: cmake ended with 1; why it was started: the tests of the workflow
+
+    Needed: each program of the chain ends with 0
+

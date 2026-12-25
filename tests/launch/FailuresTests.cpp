@@ -20,6 +20,21 @@ namespace
   }
 } // namespace
 
+// What a program said before scfa_run judged its end: its fault names the end alone.
+TEST(
+  Failures,
+  OfAProgramThatAScriptStartedAreItsOwnWords
+)
+{
+  EXPECT_EQ(Failures("program-end.txt"), R"text(Compared with the list of the workflow
+[ RUN      ] X87Workflow.PathFilterIsExactlyWhatTheChecksAreBuiltFrom
+add to the workflow: tests/x87_soft/New.cpp
+CMake Error at cmake/base/marks/fault.cmake:30 (message):
+  program-end: cmake ended with 1; why it was started: the tests of the workflow
+    Needed: each program of the chain ends with 0
+)text");
+}
+
 // Without the command lines and the warnings. Army.cpp stops at the same line of the header as Unit.cpp.
 TEST(
   Failures,

@@ -251,7 +251,7 @@ function(scfa_failures out file)
   endif()
   # A script that says each finding and ends with "see above", or starts a program that fails, points into the log, which
   # nobody can open on GitHub.
-  if(NOT SCFA_FAILURES_BRIEF AND text MATCHES "see above|failed command indexes")
+  if(NOT SCFA_FAILURES_BRIEF AND text MATCHES "see above|named above|failed command indexes|program-end: ")
     string(FIND "${log}" ";CMake Error" at)
     if(at GREATER 0)
       string(SUBSTRING "${log}" 0 ${at} said)
