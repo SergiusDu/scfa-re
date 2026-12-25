@@ -805,7 +805,7 @@ namespace
       "keys: the mark is k+ and 64 hex digits, no further '+'"
     );
     const std::string prefix = kOurUfragPrefix;
-    for (const std::string marks :
+    for (const std::string& marks :
          {std::string(""), std::string("c+"), std::string("w+c+"), std::string("c+s+"), std::string("w+c+s+")}) {
       const std::optional<LinkPublicKey> back = KeyFromUfrag(prefix + marks + mark, prefix);
       Check(back && *back == a.Public(), ("keys: read back after \"" + prefix + marks + "\"").c_str());

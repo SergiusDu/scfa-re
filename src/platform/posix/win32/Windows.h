@@ -12,6 +12,8 @@
 // files opened by CreateFile, interlocked operations on 32-bit values, the performance
 // counter, the calling thread's id.
 
+#include "platform/PlatformDefines.h"
+
 #if SCFA_PLATFORM_WINDOWS
 #error "platform/posix/win32/Windows.h is for builds without the Windows SDK"
 #endif

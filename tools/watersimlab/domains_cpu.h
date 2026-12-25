@@ -263,7 +263,6 @@ namespace domains
       seed = seed * 1664525u + 1013904223u;
       return static_cast<float>(seed >> 8) * (1.0f / 16777216.0f);
     };
-    int maps = 0;
     int bad = 0;
     int badFetch = 0;
     double worst = 0.0;
@@ -313,7 +312,6 @@ namespace domains
       const std::vector<float> levels = moho::water::DomainLevels(table);
       const std::vector<float> got = moho::water::ComputeShoreDistanceDomains(rawAt, domainAt, levels, hw, hh, 1.1f);
       const std::size_t samples = static_cast<std::size_t>(hw) * hh;
-      ++maps;
       for (int d = 0; d < seeds; ++d) {
         if (levels[d] <= kDryLevelRaw * 0.5f) {
           continue;

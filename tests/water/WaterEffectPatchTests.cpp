@@ -59,7 +59,7 @@ namespace
 
   void TestRefusesUnknownText()
   {
-    for (const std::string original :
+    for (const std::string& original :
          {std::string(),
           std::string("float4 main() : COLOR { return 0; }\n"),
           std::string("float4 HighFidelityPS(int x) : COLOR { return tex2D(ReflectionSampler, p); }\n")}) {
@@ -73,7 +73,7 @@ namespace
 
   void TestReflectionRefusesUnknownText()
   {
-    for (const std::string original :
+    for (const std::string& original :
          {std::string(),
           std::string("float4 main() : COLOR { return 0; }\n"),
           std::string("float4 HighFidelityPS(int x) : COLOR { return tex2D(ReflectionSampler, p); }\n")}) {
@@ -267,7 +267,7 @@ namespace
   void TestDetailReflections()
   {
     CheckDetailReflections(kDetailReflectionExcerpt, "excerpt");
-    for (const std::string original : {
+    for (const std::string& original : {
            std::string(), std::string(kDetailExcerpt), std::string(kDetailReflectionExcerpt) + kDetailReflectionExcerpt
          }) {
       std::string text = original;
@@ -288,7 +288,7 @@ namespace
   {
     CheckDetailQuality(kDetailExcerpt, "excerpt");
     // text it does not recognise is refused and left untouched
-    for (const std::string original :
+    for (const std::string& original :
          {std::string(),
           std::string("float4 WaterHdPS(int x) : COLOR { return tex2D(ReflectionSampler, refractionPos); }\n"),
           std::string(kDetailExcerpt) + kDetailExcerpt}) {

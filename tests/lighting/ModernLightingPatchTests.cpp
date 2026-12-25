@@ -93,7 +93,7 @@ TEST(
   RefusesUnknownTextAndLeavesItAlone
 )
 {
-  for (const std::string original : {std::string(), std::string("float4 main() : COLOR0 { return 0; }")}) {
+  for (const std::string& original : {std::string(), std::string("float4 main() : COLOR0 { return 0; }")}) {
     std::string mesh = original;
     const PatchResult m = PatchMeshLighting(mesh);
     EXPECT_FALSE(m.patched);

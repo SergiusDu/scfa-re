@@ -96,7 +96,7 @@ TEST(
   RefusesUnknownTextAndLeavesItAlone
 )
 {
-  for (const std::string original : {std::string(), std::string("float4 main() : COLOR0 { return 0; }")}) {
+  for (const std::string& original : {std::string(), std::string("float4 main() : COLOR0 { return 0; }")}) {
     std::string text = original;
     const auto r = PatchTerrainDecalEarlyOut(text);
     EXPECT_FALSE(r.patched);

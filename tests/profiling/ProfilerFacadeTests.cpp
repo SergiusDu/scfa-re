@@ -14,8 +14,7 @@ TEST(
   {
     SCFA_PROFILE_ZONE();
     SCFA_PROFILE_ZONE_NAMED("TestZone");
-    const char* tag = "info";
-    SCFA_PROFILE_ZONE_TEXT(tag, 4);
+    SCFA_PROFILE_ZONE_TEXT("info", 4);
   }
   SCFA_PROFILE_SET_THREAD_NAME("MainTestThread");
 

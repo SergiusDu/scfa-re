@@ -156,7 +156,7 @@ TEST(
   RefusesUnknownText
 )
 {
-  for (const std::string original : {std::string(), std::string("float4 main() : COLOR { return 0; }\n")}) {
+  for (const std::string& original : {std::string(), std::string("float4 main() : COLOR { return 0; }\n")}) {
     std::string text = original;
     const moho::ParticleEffectPatchResult result = moho::PatchParticleEffect(text);
     EXPECT_TRUE(!result.patched);
