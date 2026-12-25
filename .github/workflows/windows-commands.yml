@@ -74,7 +74,7 @@ jobs:
       - run: ./scfa.cmd check windows-commands --job commands
         env:
           SCFA_CCACHE_NEEDED: 1
-          SCFA_KEYS_NEEDED: 1 # keyboard_read presses real keys, which go to whatever window is in front
+          SCFA_KEYS_NEEDED: 1 # keyboard_read presses real keys: only on a machine nobody works at
       - id: compiled
         uses: $/.github/actions/compiled
         with:

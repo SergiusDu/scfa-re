@@ -1315,8 +1315,7 @@ namespace
       const std::size_t start = help.find("\nArguments:");
       const std::string arguments =
         start == std::string::npos ? "" : help.substr(start, help.find("\nExample:") - start);
-      const std::size_t usage = help.find("\n" + command.substr(0, command.find(' ')));
-      const std::string typed = usage == std::string::npos ? "" : help.substr(usage, help.find(": ", usage) - usage);
+      const std::string typed = help.substr(0, help.find(": ")); // its first line: how one types it, and what it does
       std::set<std::string> words;
       std::istringstream listed(match[2]);
       for (std::string word; listed >> word;) {

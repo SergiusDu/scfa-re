@@ -265,12 +265,16 @@ namespace
     static const std::regex folder(R"(--test-dir +\S+|\$\{SCFA_CHECK_JOBS\})");
     Breaches breaches;
     static const std::regex registered(R"re(\b(?:add_test\(\s*NAME +|scfa_test(?:_again|_script)?\()"?([\w.-]+))re");
+    static const std::regex parts(R"re(\bscfa_(?:add_test_in_parts\((\w+) |test\((\w+)[^)]* PARTS ))re");
     static const std::regex selected(R"re(-R +["']?\^([\w.-]+)\$?(["']|\s|$))re");
     std::set<std::string> tests;
     for (const auto& [file, text] : checkout) {
       if (file.ends_with("CMakeLists.txt") || file.ends_with(".cmake")) {
         for (std::sregex_iterator it(text.begin(), text.end(), registered), end; it != end; ++it) {
           tests.insert((*it)[1]);
+        }
+        for (std::sregex_iterator it(text.begin(), text.end(), parts), end; it != end; ++it) {
+          tests.insert(((*it)[1].matched ? (*it)[1] : (*it)[2]).str() + "_"); // <name>_1 and on
         }
       }
     }
