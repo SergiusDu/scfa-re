@@ -29,6 +29,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/tools
+        with:
+          more: node
       # The rules of the build, before anything is built: docs/development/build/CHECKS.md. Their program is made here first.
       - run: cmake -P cmake/launch/check-rules.cmake
       - run: cmake -P cmake/launch/check-files.cmake
@@ -56,8 +58,16 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
-          key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake --preset linux-clang-x64-release-plain
+      # The same objects as in linux-client.yml, which saves them.
+      - uses: $/.github/actions/compiled
+        with:
+          part: linux-x64-test
+      - run: cmake --preset linux-clang-x64-release-plain -C tmp/compiled.cmake
       - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_launch_tests
+      - uses: $/.github/actions/compiled
+        with:
+          part: linux-x64-test
+          done: "true"
       - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 -R "^launch_"

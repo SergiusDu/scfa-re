@@ -35,6 +35,7 @@ on:
       - "**/CMakeLists.txt" # also the root one: `**/` takes zero folders
       - "CMakePresets.json"
       - "**/*.cmake"
+      - ".github/actions/**"
       - ".github/workflows/linux-client.yml"
       - ".github/workflows/check-files.yml" # runs the rules for each pull request; without it only this job has them
       - ".github/workflows/x87-reference.yml" # scfa_x87_workflow_tests reads it
@@ -52,6 +53,7 @@ concurrency:
 cache-mode: read
 jobs:
   build-and-test:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
@@ -72,10 +74,18 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
-          key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
+      - uses: $/.github/actions/compiled
+        with:
+          part: linux-x64-test
+      - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON -C tmp/compiled.cmake
       - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_tests
+      - id: compiled
+        uses: $/.github/actions/compiled
+        with:
+          part: linux-x64-test
+          done: "true"
       - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600
         env:
           SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
@@ -92,9 +102,15 @@ jobs:
       - run: |
           left=$(git ls-files -o --directory --exclude-per-directory=.gitignore)
           test -z "$left" || { echo "Not in .gitignore: $left"; exit 1; }
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-linux-x64-test-${{ steps.compiled.outputs.version }}
 
   # The client as people get it: with the profile, ThinLTO and direct virtual calls.
   released-client:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
@@ -103,7 +119,34 @@ jobs:
       - *checkout
       - *toolchain
       - *downloads
-      - run: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON
+      - uses: $/.github/actions/compiled
+        with:
+          part: linux-x64-release
+      - run: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON -C tmp/compiled.cmake
       - run: cmake --build --preset linux-clang-x64-release --target scfa_client
+      - id: compiled
+        uses: $/.github/actions/compiled
+        with:
+          part: linux-x64-release
+          done: "true"
       # The oldest glibc that players have, the row LINUX oldest-glibc of cmake/settings/tools.cmake.
       - run: python3 tools/release/linux/elf_glibc_versions.py --report build/linux-clang-x64-release/scfa_client
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-linux-x64-release-${{ steps.compiled.outputs.version }}
+
+  # What the entries above have replaced goes, or they would push the maps of the replay checks out of the cache.
+  tidy:
+    needs: [build-and-test, released-client]
+    if: ${{ !cancelled() && github.repository == 'Draiget/scfa-re' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # the checkout
+      actions: write # deletes entries
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/tidy-compiled

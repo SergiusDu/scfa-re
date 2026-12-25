@@ -31,7 +31,7 @@ namespace rules
       }
     });
     ForEachCMake(tree, [&](const std::string& name, const Commands& commands) {
-      if (name == kLeast) {
+      if (name == kLeast || name == kAnyCMake) {
         return;
       }
       const auto wrong = [&](const int line, const std::string& found, const std::string& next) {
@@ -83,19 +83,19 @@ namespace rules
     if (tools == tree.texts.end() || presets == tree.texts.end()) {
       return;
     }
-    static const std::regex row(R"(\nscfa_tool\(ALL cmake RELEASE ([0-9.]+)[^)]*\n  FLOOR ([0-9.]+))");
+    static const std::regex row(R"(\nscfa_tool\(ALL cmake RELEASE ([0-9.]+))");
     static const std::regex least(
       R"re("cmakeMinimumRequired": *\{ *"major": *([0-9]+), *"minor": *([0-9]+), *"patch": *([0-9]+) *\})re"
     );
     std::smatch match;
-    if (!std::regex_search(tools->second, match, row) || match[1] != match[2]) {
+    if (!std::regex_search(tools->second, match, row)) {
       faults.push_back(
         {"cmake-least",
          kTools,
          1,
          "version",
-         "FLOOR of ALL cmake is not its RELEASE",
-         "Write the number of RELEASE at both"}
+         "no row ALL cmake with its RELEASE",
+         "Write scfa_tool(ALL cmake RELEASE <number>"}
       );
       return;
     }
@@ -110,7 +110,7 @@ namespace rules
          1,
          "version",
          "cmakeMinimumRequired is not " + wanted,
-         std::string("Write that number, FLOOR in ") + kTools}
+         std::string("Write that number, RELEASE of ALL cmake in ") + kTools}
       );
     }
   }

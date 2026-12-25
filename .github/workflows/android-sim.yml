@@ -40,6 +40,7 @@ concurrency:
 cache-mode: read
 jobs:
   build:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -55,14 +56,28 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
-          key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake --preset android-${{ matrix.abi }}-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
+      - if: matrix.abi == 'x64'
+        run: cmake --preset android-x64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
+      # Pull requests build arm64 alone, so master keeps what it compiles for that one.
+      - if: matrix.abi == 'arm64'
+        uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-sim
+      - if: matrix.abi == 'arm64'
+        run: cmake --preset android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON -C tmp/compiled.cmake
       # The preset's targets: headless, which for arm64 also checks its machine code (cmake/ScfaCheckX87Shape.cmake,
       # ScfaCheckNanSign.cmake), scfa_sim_math_tests, the four scfa_x87_*_tests, scfa_jobstream_tests,
       # scfa_nan_sign_tests, scfa_path_reached_nodes_tests, scfa_task_stage_tests, scfa_lua_tests,
       # scfa-sim-link and the toolchain check.
       - run: cmake --build --preset android-${{ matrix.abi }}-release
+      - id: compiled
+        if: matrix.abi == 'arm64'
+        uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-sim
+          done: "true"
       # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/reference/SWITCHES.md, "Your own
       # profile".
       - name: The stored profile fits
@@ -99,6 +114,11 @@ jobs:
             build/android-arm64-release/scfa_lua_tests
             build/android-arm64-release/scfa-linux-toolchain-check
           retention-days: 7
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-android-arm64-sim-${{ steps.compiled.outputs.version }}
 
   test-arm64:
     if: github.repository == 'Draiget/scfa-re'
@@ -127,4 +147,18 @@ jobs:
           bin/scfa_nan_sign_tests
           bin/scfa_path_reached_nodes_tests
           bin/scfa_task_stage_tests
-          bin/scfa_lua_tests --gtest_filter='*LuaNanSign*' # the others read the game's Lua files, which are not here
+          bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*' # the others read the game's Lua files, which are not here
+
+  # What the entries above have replaced goes, or they would push the maps of the replay checks out of the cache.
+  tidy:
+    needs: build
+    if: ${{ !cancelled() && github.repository == 'Draiget/scfa-re' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # the checkout
+      actions: write # deletes entries
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/tidy-compiled

@@ -1,11 +1,14 @@
 name: Versions of the tools
 description: >-
-  What cmake/settings/tools.cmake names, for the steps after this one, and its CMake on PATH, where GitHub's machine has an
-  older one. On a Mac it also chooses the newest Xcode that has the clang of that file.
+  Installs the CMake and Ninja of cmake/settings/tools.cmake, whatever the computer brings, and gives the other versions
+  there to the steps after this one. It chooses no Xcode: the configure does, by cmake/ScfaXcode.cmake.
   docs/development/TOOLCHAINS.md
 inputs:
   commit:
     description: Takes the versions of this commit, which the checkout has or can fetch; its file is only read. Without it, the commit of the workflow
+    default: ""
+  more:
+    description: More tools of the file to install, such as "ccache node", or llvm on a Mac
     default: ""
 outputs:
   windows-llvm:
@@ -15,7 +18,7 @@ outputs:
     description: The container that builds for Linux
     value: ${{ steps.read.outputs.linux-image }}
   windows-llvm-sha256:
-    description: The digest of its installer
+    description: The digest of its archive, the .tar.zst
     value: ${{ steps.read.outputs.windows-llvm-sha256 }}
   android-ndk:
     description: The NDK that builds for Android
@@ -35,15 +38,18 @@ outputs:
 runs:
   using: composite
   steps:
+    # The CMake of the computer runs this one step. https://github.com/Draiget/scfa-re/issues/1103
     - shell: bash
       env:
-        COMMIT: ${{ inputs.commit }}
-      run: |- # zizmor: ignore[github-env] # a folder that the script made
-        folder=$(bash "$GITHUB_ACTION_PATH/get-cmake.sh" "$RUNNER_TEMP/cmake" "$COMMIT")
-        if [ -n "$folder" ]; then
-          if command -v cygpath > /dev/null; then folder=$(cygpath -w "$folder"); fi
-          echo "$folder" >> "$GITHUB_PATH"
-        fi
+        TOOLS: cmake ninja ${{ inputs.more }}
+      run: >-
+        cmake "-DTOOLS=$TOOLS" "-DFOLDER=$RUNNER_TEMP/build-tools" "-DPATHS=$GITHUB_PATH"
+        "-DVARIABLES=$GITHUB_ENV"
+        -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaJobTools.cmake"
+    - shell: bash
+      env:
+        USED: cmake ninja ${{ inputs.more }}
+      run: cmake "-DUSED=$USED" -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaJobTools.cmake"
     - id: read
       shell: bash
       env:

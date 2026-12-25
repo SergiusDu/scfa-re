@@ -121,8 +121,8 @@ function Find-CMake {
             return $exe
         }
     }
-    throw ("cmake not found: winget install --exact --id Kitware.CMake, and Ninja-build.Ninja. " +
-        "cmake/settings/tools.cmake names the oldest that will do.")
+    throw "cmake not found: put CMake and Ninja on PATH (from their RELEASE in cmake/settings/tools.cmake on), " +
+    "or install Visual Studio 2022 with 'C++ CMake tools for Windows'."
 }
 
 function Invoke-CMake([string[]]$cmakeArgs) {

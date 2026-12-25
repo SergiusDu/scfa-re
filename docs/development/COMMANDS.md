@@ -53,6 +53,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa path` | makes `scfa` work in every folder | once on each computer, before all others | a line for your shell; `path --remove` takes it back | `./scfa path` | `scfa help`, in any folder |
 | **Get the newest version** | | | | | |
 | `scfa update` | gets the newest version of the engine and your mods | before you play with a friend, and before you start a change | this checkout and your mods in a newer version. It builds and starts nothing | `scfa update` | `play` |
+| `scfa upgrade` | brings the build tools and libraries that this checkout names | before a journey without a network; else every command does it by itself | the tools in the cache that all checkouts share, and their folders | `scfa upgrade` | `build` |
 | **Play** | | | | | |
 | `scfa play release` | builds the game and starts it on FAF's files | you want to play, or, with `dev`, to see your change in the game | the game in `build/<system>-play`, with a log of each game | `scfa play release /windowed 1920 1080` | `debug` when it fails, `perf` when it is slow |
 | **Change the engine** | | | | | |
@@ -172,7 +173,7 @@ Each command and each cache, for each system and processor that the engine is bu
 
 | | Windows x64 | Linux x64 | macOS ARM64 | Windows x86 (legacy) | Android ARM64 | Android x64 |
 |---|---|---|---|---|---|---|
-| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update` | yes | yes | yes | - | - | - |
+| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update`, `upgrade` | yes | yes | yes | - | - | - |
 | `package` | yes | yes | yes | yes | yes | - |
 | `test memory` | yes | yes | yes | - | - | - |
 | `test races` | yes | yes | yes | - | - | - |
@@ -185,7 +186,7 @@ Each command and each cache, for each system and processor that the engine is bu
 | recorded profile | yes | yes | yes | - | - | - |
 | saved points | yes | yes | yes | - | - | - |
 | FFmpeg | no: there it is compiled with the engine, and comes from the compiler cache ([the movies](../graphics/SCFA_SFD_COMPATIBILITY.md)) | yes | yes | no: as Windows x64 | no: only packages are built for Android, each in a folder of its own ([where](../../cmake/ScfaPosixClient.cmake)) | no: as Android ARM64 |
-| DXC | no: Microsoft's release is downloaded ([its entry](../../cmake/ScfaDependencies.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | no: only packages are built for Android, each in a folder of its own ([where](../../cmake/ScfaPosixClient.cmake)) | no: as Android ARM64 |
+| DXC | no: Microsoft's release is downloaded ([its entry](../../cmake/ScfaDependencies.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | yes | yes |
 | configure checks | no: only Apple's SDK is one version of all that a check reads ([why](../../cmake/ScfaKnownChecks.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | no: as Windows x64 | no: as Windows x64 |
 
 - **`-`:** the commands build for the computer that you work on, and none but `package` builds for another pair. Android x64 is for emulators. `build.ps1` builds Windows x86, and [README.md](../../README.md#android) says how Android is built.
@@ -212,7 +213,7 @@ Each command and each cache, for each system and processor that the engine is bu
 clang for Windows has no ThreadSanitizer: LLVM builds its runtime [for other systems only](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.7/compiler-rt/cmake/config-ix.cmake#L866-L874). So the command hands itself over to `./scfa test races` in WSL, in the same checkout and with the same words. [WSL](https://learn.microsoft.com/windows/wsl/about) is Microsoft's way to run a Linux inside Windows, beside the other programs. The output and the exit status are those of Linux. `scfa test races -N` goes the same way.
 
 - **What it finds:** races in the code that the systems share, with the build of Linux. What only Windows compiles is not looked at.
-- **What it needs:** WSL 2 with Ubuntu 22.04, the system of our [Linux toolchain](TOOLCHAINS.md), as its default Linux (`wsl --install -d Ubuntu-22.04`; without the name you get a newer Ubuntu, for which our tools are not made), and in it what a build needs: `wsl sudo bash tools/linux/toolchain.sh --client`, typed in the folder of the checkout. `scfa health` says what is missing. No command of ours installs or changes any of it. Do not choose another default Linux (`wsl --set-default`) while a command runs: each step asks the one that is the default at that moment.
+- **What it needs:** WSL 2 with the Ubuntu of the row `LINUX image` of [`tools.cmake`](../../cmake/settings/tools.cmake), the system of our [Linux toolchain](TOOLCHAINS.md), as its default Linux (`wsl --install -d Ubuntu-<release>`; without the release you get a newer Ubuntu, for which our tools are not made), and in it what a build needs: `wsl sudo bash tools/linux/toolchain.sh --client`, typed in the folder of the checkout. `scfa health` says what is missing. No command of ours installs or changes any of it. Do not choose another default Linux (`wsl --set-default`) while a command runs: each step asks the one that is the default at that moment.
 - **Without that** `test races` starts nothing, says what to install and ends with 1. `test release` names it at its end, under "NOT TESTED here".
 - **It is slow on a disk of Windows,** as [Microsoft says](https://learn.microsoft.com/windows/wsl/filesystems#file-storage-and-performance-across-file-systems). A clone inside WSL is faster: run `./scfa test races` there, in Linux.
 - **A checkout made by `git worktree add` on Windows** cannot be used: its `.git` names the repository by a path that Linux does not know. The command says so.
@@ -303,7 +304,7 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 
 ## GitHub's cache
 
-It has 10 GB for the whole repository, and what was not read for longest goes first. [`cache-downloads.yml`](../../.github/workflows/cache-downloads.yml) fills it with what the builds download.
+It has 10 GB for the whole repository, and what was not read for longest goes first. [`cache-downloads.yml`](../../.github/workflows/cache-downloads.yml) fills it with what the builds download, and the checks with [compiled code](WORKFLOWS.md). What each kind may take stands in [`stores.txt`](../../.github/actions/stores.txt).
 
 | Decision | Reason | To change it |
 |---|---|---|
@@ -312,6 +313,8 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | **One content has one key** | it is saved twice, and each job finds only one of them | the same rule compares the formulas |
 | **An entry goes when a newer one of its kind is there,** in the last job of `cache-downloads.yml` | three replaced ones of LLVM's installer took 3.4 GB, and the maps of the replay checks were gone | the same rule compares the keys that the job keeps with those that are saved, and asks for the same line ends on Linux and Windows |
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
+| **All kinds of entries fit into the 10 GB together,** each at its largest | above it GitHub deletes what was not read for longest, also what the next check needs | a new kind gets a row in [`stores.txt`](../../.github/actions/stores.txt): `ActionsCacheRules.WhatIsKeptHasARowAndAllRowsFit` |
+| **A job takes and keeps compiled code in one order:** the entry before the configure, the save behind the last check | the cache does nothing, or keeps what no check has seen | [WORKFLOWS.md](WORKFLOWS.md#giving-a-job-the-compiled-code), `ActionsCacheRules.CompiledCodeIsTakenAndKeptInOrder` |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
 
 ## Cleaning
@@ -391,6 +394,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 | Decision | Reason | To change it |
 |---|---|---|
 | **What root installs is fetched into a folder of `mktemp -d`** | anyone can make a file in `/tmp` first, and change it between the check of its digest and `sudo install`: another user's program then ran as root | [`toolchain.sh`](../../tools/linux/toolchain.sh); `LinuxRules.RootInstallsNothingFromAFolderOfEverybody` finds a fixed name |
+| **The key ring of a former run goes before apt is called** | it can hold more keys than LLVM's, and apt would install what they have signed | [`toolchain.sh`](../../tools/linux/toolchain.sh), `LinuxRules.AptBelievesNoKeyOfAFormerRun` |
 | **A newer `ccache` of the user stays** | the script replaced any other version, newer ones too | the comparison in [`toolchain.sh`](../../tools/linux/toolchain.sh) |
 | **A container's limits decide the number of jobs,** those of both versions of control groups | a container has fewer threads and less memory than its computer, and the system ends a build that takes more | `scfa_cgroup_limits` in [`linux.cmake`](../../cmake/launch/systems/linux.cmake), and `group_limits` in [`render.py`](../../tools/ui-textures/render.py) with its test in `test_render.py` |
 | **`/proc` tells who uses a build folder,** also for a game of another user, whose command alone can be read | `clean` deleted the program of a game that root had started | [`linux-programs.sh`](../../cmake/launch/systems/linux-programs.sh) |
@@ -461,7 +465,6 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `CommandRules.WslStaysItsOwners` | WSL is the person's: no file of ours switches it off, ends or deletes a Linux in it, or writes its settings |
 | `Programs.AStretchIsReadInEachFormAndRefusedInAnyOther` | [a stretch of a game](#a-stretch-of-a-recorded-game) means the same beats in every form, and a word that is none is refused before anything is built |
 | `Programs.OnlyAWholePointIsKeptAndUsed`, `KeyframeFile.TakesExactlyItsLimitAndNotOneByteMore` | a [saved point](#what-a-saved-point-is) that was cut would let a stretch start from a wrong state, and one without a limit could fill the disk |
-| `Programs.AnOlderPythonGetsWhatItLacks` | `test replays` runs with the python3 that a computer has: one that cannot unpack zstd gets the package `zstandard` in `tmp/python`, by its digest, and nothing goes into the user's own Python |
 | `Programs.TheOldestPointGoesAndNoneInUse` | the oldest [saved points](#a-stretch-of-a-recorded-game) go when there are too many, and one that a game starts from stays |
 | `Programs.ARunWritesNoMoreForItsPointsThanItMay` | a run writes no more for its [saved points](#a-stretch-of-a-recorded-game) than their share of the free disk, and sets aside what each copy takes before anybody writes it; on macOS and Linux the system also stops a file that would fill the disk, and on Windows headless alone keeps to its limit |
 | `Programs.ThePointsTakeWhatAPersonAllows` | `SCFA_POINTS_SHARE` and `SCFA_POINTS_KEPT` count when somebody sets them, a wrong word is refused before a build, and the line that says what the points took comes out whole |
@@ -517,7 +520,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `OptimizeRules.EachPresetStopsAtAWarningOfCMake`, `ScriptRules.NoWarningOfOursStopsNothing` | CMake prints its warnings among hundreds of lines, and nobody reads them there |
 | `OptimizeRules.AGainLeftOutForAFaultHasItsIssue` | [every gain stays and the cause is cured](../rules/every-gain-stays-and-the-cause-is-cured.md): a game that goes without an option because of a fault names the issue |
 | `ScriptRules.ACommandDeletesForGood` | [a command deletes for good](../rules/a-command-deletes-for-good.md): no script or build file moves something to the system's trash |
-| `PartRules.EachCombinationRunsOrSaysWhy`, `PartRules.EachWrittenCommandRuns`, `PartRules.EachPartStartsOnlyItsOwnTests`, `PartRules.AnOldSpellingIsAnsweredWithTheNewOne`, `PartRules.OnlyWhatFailedAndWasAskedForRunsAgain`, `PartRules.ATestWhoseProgramDidNotBuildIsNamed`, `PartRules.WhatWasNamedRunsOrIsRefused`, `PartRules.ABuildThatFailedNamesALineThatRuns`, `PartRules.OnlyListingTheTestsKeepsTheCountsOfCoverage`, `PartRules.OnlyThePartAppMeansAndroid`, `LineRules.AFlagMeansTheSameAtEachPlace`, `LineRules.TheOrderOfFlagsChangesNoStep`, `LineRules.ADryRunOnlyAsks` | [a command says what it does and guesses nothing](../rules/a-command-says-what-it-does-and-guesses-nothing.md) |
+| `PartRules.EachCombinationRunsOrSaysWhy`, `PartRules.ATestProgramThatRunsNothingFails`, `PartRules.EachWrittenCommandRuns`, `PartRules.EachPartStartsOnlyItsOwnTests`, `PartRules.AnOldSpellingIsAnsweredWithTheNewOne`, `PartRules.OnlyWhatFailedAndWasAskedForRunsAgain`, `PartRules.ATestWhoseProgramDidNotBuildIsNamed`, `PartRules.WhatWasNamedRunsOrIsRefused`, `PartRules.ABuildThatFailedNamesALineThatRuns`, `PartRules.OnlyListingTheTestsKeepsTheCountsOfCoverage`, `PartRules.OnlyThePartAppMeansAndroid`, `LineRules.AFlagMeansTheSameAtEachPlace`, `LineRules.TheOrderOfFlagsChangesNoStep`, `LineRules.ADryRunOnlyAsks` | [a command says what it does and guesses nothing](../rules/a-command-says-what-it-does-and-guesses-nothing.md) |
 | `PartRules.OutputIsShort`, `PartRules.AWorkflowShowsWhatFailed`, `Programs.AWorkflowTellsAStepThatStandsFromOneThatWorks` | [a program prints only what one acts on](../rules/a-program-prints-only-what-one-acts-on.md) |
 | `ScriptRules.NothingIsLeftForNowWithoutItsIssue` | [the best design comes before a trade](../rules/the-best-design-comes-before-a-trade.md): what a comment calls a workaround, a hack or "for now" has an issue |
 | `OptimizeRules.NothingThatMakesTheGameFastIsLeftOut`, `NoDirectCallReachesTheWrongClass` | a [released game](../reference/SWITCHES.md#headless) is as fast as the compiler makes it, and still calls the right function |

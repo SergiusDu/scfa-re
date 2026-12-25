@@ -277,6 +277,7 @@ function(comparable out line)
   string(REGEX REPLACE "^python3 " "python " line "${line}")
   string(REGEX REPLACE "^(build|bin|<BUILD>)/([^ ]*/)?([^ /]+)" "\\3" line "${line}")
   string(REGEX REPLACE " (-j|--parallel|--timeout) [^ ]+" "" line "${line}")
+  string(REGEX REPLACE " -C [^ ]*/compiled[.]cmake" "" line "${line}") # where a job takes objects from: docs/development/WORKFLOWS.md
   string(REGEX REPLACE " -P[A-Za-z]+=<[A-Z]+>" "" line "${line}")
   string(REPLACE "<value>/" "" line "${line}")
   string(REGEX REPLACE "  +" " " line "${line}")

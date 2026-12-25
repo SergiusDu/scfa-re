@@ -108,7 +108,7 @@ namespace rules
            "Write entry, module, table or script"}
         );
       }
-      if (commands.empty() || name == kLeast) { // that one is the first line of others, and works there
+      if (commands.empty() || name == kLeast || name == kAnyCMake) { // that one is the first line of others, and works there
         return;
       }
       if (table) {

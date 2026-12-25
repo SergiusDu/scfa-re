@@ -252,7 +252,7 @@ namespace rules
     const Command& command
   )
   {
-    return command.name == "include" && Resolve(tree, file, command.At(0)) == kLeast &&
+    return command.name == "include" && Resolve(tree, file, command.At(0)) == (BringsCMake(file) ? kAnyCMake : kLeast) &&
       command.At(1) == "NO_POLICY_SCOPE";
   }
 

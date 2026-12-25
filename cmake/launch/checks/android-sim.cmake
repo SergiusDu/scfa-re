@@ -1,5 +1,6 @@
 # The simulation's arithmetic built for Android. Its programs run on a Linux with the same processor.
-scfa_check_only_on_github("the build for x64 runs there after a merge, not for a pull request" "build/android-x64-release/")
+scfa_check_only_on_github("the build for x64 runs there after a merge, not for a pull request" "build/android-x64-release/"
+  "--preset android-x64-release")
 scfa_check_needs(ANDROID)
 scfa_check_configure(android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON)
 scfa_check_build(android-arm64-release)
@@ -15,4 +16,4 @@ scfa_check_run("${SCFA_CHECK_BUILD}/scfa_jobstream_tests" --gtest_repeat=20)
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_nan_sign_tests")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_path_reached_nodes_tests")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_task_stage_tests")
-scfa_check_run("${SCFA_CHECK_BUILD}/scfa_lua_tests" "--gtest_filter=*LuaNanSign*")
+scfa_check_run("${SCFA_CHECK_BUILD}/scfa_lua_tests" --gtest_fail_if_no_test_selected "--gtest_filter=*LuaNanSign*")

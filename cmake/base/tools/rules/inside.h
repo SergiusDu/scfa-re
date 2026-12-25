@@ -21,6 +21,16 @@ namespace rules
   constexpr const char* kCodeOwners = ".github/CODEOWNERS";
   constexpr const char* kPresets = "CMakePresets.json";
   constexpr const char* kLeast = "cmake/base/least.cmake";
+  /** The first line of the two scripts that bring the right CMake, and so have to run in an older one. */
+  constexpr const char* kAnyCMake = "cmake/base/any-cmake.cmake";
+
+  inline bool BringsCMake(
+    const std::string& file
+  )
+  {
+    return file == "cmake/launch/scfa.cmake" || file == "cmake/ScfaJobTools.cmake";
+  }
+
 
   // ---- What kind of file ----
 

@@ -40,12 +40,6 @@ if(SCFA_FLOWFIELD_PATHING)
   add_compile_definitions(SCFA_FLOWFIELD_PATHING=1)
 endif()
 
-# No source here or in a dependency has a C++20 module. A dependency that is written for CMake 3.28 or later, as SDL3 is,
-# would have its C++ files read for modules before each is compiled: that takes time, and puts options into a file that the
-# check of the settings (cmake/ScfaCheckSettings.cmake) does not let pass.
-# https://cmake.org/cmake/help/latest/variable/CMAKE_CXX_SCAN_FOR_MODULES.html
-set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-
 # What the build is for, before CMake asks for a configuration: cmake/settings/modes.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaSettings.cmake")
 scfa_choose_mode()
@@ -174,12 +168,9 @@ add_subdirectory(cmake/deps/sdl3)
 # --- Profiler (optional Tracy integration) --------------------------------------------
 if(SCFA_ENABLE_TRACY)
   include(FetchContent)
-  FetchContent_Declare(
-    tracy
-    GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-    GIT_TAG        v0.14.1
-    GIT_SHALLOW    TRUE
-  )
+  include(ScfaTools)
+  scfa_library_of(_scfa_tracy tracy)
+  FetchContent_Declare(tracy URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256})
   # Tracy's own CMake builds the TracyClient target. A static client that only
   # collects while a profiler is connected.
   set(TRACY_ENABLE ON)

@@ -3,7 +3,7 @@
 
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
-scfa_tool_of(SCFA_CCACHE_OLDEST ALL ccache FLOOR)
+scfa_tool_of(SCFA_CCACHE_OLDEST ALL ccache RELEASE)
 
 # Runs ccache with these arguments, for the function below, and sets _answer to what it prints. When that fails, what it
 # said is the reason.
