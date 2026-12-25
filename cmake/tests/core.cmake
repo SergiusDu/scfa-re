@@ -183,8 +183,8 @@ scfa_test(library_memory LABEL Core ENGINE simulation
 
 scfa_test(launcher_files LABEL Core ENGINE simulation
   BREAKS "the launcher looks for the game or its maps in a wrong folder, or an update of FAF's files goes astray"
-  SOURCES tests/online/LauncherPathTextTests.cpp tests/online/GameFilesUpdateTests.cpp src/moho/app/LauncherPaths.cpp
-    src/update/Utf8Path.cpp)
+  SOURCES tests/online/LauncherPathTextTests.cpp tests/online/GameFilesUpdateTests.cpp src/update/Utf8Path.cpp
+  ON others SOURCES src/moho/app/LauncherPaths.cpp BECAUSE "on Windows the engine that is linked has the launcher's paths")
 
 scfa_test(glibc_hypot LABEL Platform ENGINE none
   BREAKS "a build for an older Linux asks its C library for a function that is not there, and does not start"
