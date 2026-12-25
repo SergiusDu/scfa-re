@@ -45,6 +45,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/owners.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/read.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/rows.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/sources.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/uses.cpp")
 target_link_libraries(scfa_launch_tests PRIVATE gtest_main $<$<PLATFORM_ID:Windows>:ws2_32>)
 target_include_directories(scfa_launch_tests PRIVATE

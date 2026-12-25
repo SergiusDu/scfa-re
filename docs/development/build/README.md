@@ -121,7 +121,7 @@ Files that serve two layers are cut before they move:
 
 | Phase | What happens | May start programs | May write |
 |---|---|---|---|
-| 1. open | version and generator; the lock of the folder; a new number in `plan-wanted` | no | lock, `plan-wanted` |
+| 1. open | version and generator; the lock of the folder; a new number in `plan-wanted`; the rules of the text | git, the program of the rules | lock, `plan-wanted`; that program, once for each change of it |
 | 2. compiler | CMake reads the toolchain and tries the compiler; then system, processor and compiler are facts | the compiler | its own files |
 | 3. libraries | each library is fetched beside its place, checked, and put there whole | git, downloads | `dependencies/`, one library at a time |
 | 4. describe | names of sources, then options and profile, then how a compile starts; then a call for each layer | trials | the cache of trials |
@@ -186,7 +186,7 @@ All steps are one pull request, a commit for each. Each leaves everything workin
 
 1. The rows of rules, owners and exceptions; the least CMake is the released one; the functions of the marks; the rules of
    layers, form and marks, with today's exceptions as rows. The program of the rules has a start of its own, by `scfa` and
-   as the first job of a pull request; step 2 lets the gate call the same.
+   as the first job of a pull request; each configure asks the same.
 2. Phases 1, 5 and 7: the plan that proves itself, the two locks.
 3. CMake's diagnostics as errors; the ban of old ways, each with today's exceptions.
 4. The archive for the tests.

@@ -7,6 +7,7 @@
 #
 #   scfa_layer(<folder of cmake/> FOR "<what it alone answers for>")          a layer uses itself and those before it
 #   scfa_entry(<file, or folder/> LAYER <layer> KIND <kind> FOR "<what it is for>")     the longest path counts
+#   scfa_sources(<folder/, or folder/*/ for each in it> FOR "<what lies there>")   where a source may lie, outside of cmake/
 #   scfa_owner(<pattern of CODEOWNERS> <login>...)                             in the order of .github/CODEOWNERS
 #   scfa_answer_for_build(<login>...)                                          who gets the work that the build finds
 #
@@ -43,6 +44,26 @@ scfa_entry(src/netlink/ LAYER programs KIND entry FOR "the relay of a game's con
 scfa_entry(tests/ LAYER tests KIND entry FOR "the test programs of a folder")
 scfa_entry(tests/launch/ LAYER launch KIND script FOR "the tests of the commands and what they start")
 scfa_entry(tools/ LAYER programs KIND entry FOR "programs for people who work on the engine, each a project of its own")
+
+# ---- Sources ----
+
+scfa_sources(src/editor/ FOR "the map editor")
+scfa_sources(src/headless/ FOR "the game without a window, and its measurements")
+scfa_sources(src/legacy/ FOR "what the original took from its compiler and libraries: algorithms, containers, threads, math")
+scfa_sources(src/lua/ FOR "the engine's own Lua")
+scfa_sources(src/moho/ FOR "the game: simulation, units, drawing, interface, sound, net")
+scfa_sources(src/netlink/ FOR "the relay of a game's connections")
+scfa_sources(src/online/ FOR "FAF's services and what else is asked over the network")
+scfa_sources(src/platform/ FOR "the system: windows, files, threads, input")
+scfa_sources(src/remote/ FOR "a game that another computer reckons")
+scfa_sources(src/scfa/ FOR "the core library and the layer above the graphics interface")
+scfa_sources(src/server/ FOR "the dedicated server")
+scfa_sources(src/update/ FOR "fetching the files of the game and of FAF")
+scfa_sources(tests/*/ FOR "the tests of a part, each part in its folder")
+scfa_sources(tools/*/ FOR "programs for people who work on the engine, each in its folder")
+scfa_sources(android/app/ FOR "the Android app around the game")
+scfa_sources(data/scfa/ FOR "the effects that the game compiles when it runs")
+scfa_sources(scripts/ FOR "small helpers that no build makes")
 
 # ---- People ----
 

@@ -10,4 +10,4 @@ cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks 
 project(scfa_rules LANGUAGES CXX)
 include("${CMAKE_CURRENT_LIST_DIR}/../program.cmake")
 scfa_tool_program(rules FOR "says which files of the build break a rule"
-  SOURCES main.cpp files.cpp forms.cpp judge.cpp least.cpp marks.cpp owners.cpp read.cpp rows.cpp uses.cpp)
+  SOURCES main.cpp files.cpp forms.cpp judge.cpp least.cpp marks.cpp owners.cpp read.cpp rows.cpp sources.cpp uses.cpp)

@@ -9,12 +9,13 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | **CMake** | unset variables, old commands, options of a whole folder; unused arguments, asked for by presets and by `scfa`; all of them end the configure | what is never run | each configure |
 | **targets** (phase 5) | targets, their marks and links | finished commands | each configure |
 | **gate** (phase 7) | finished commands of compiler, archiver, linker | what tests do | a plan that changed |
-| **text** | every file, for all systems at once | what a variable holds | in the gate, when a file of the build changed; the first job of a pull request |
+| **text** | every file, for all systems at once | what a variable holds | at the start of each configure, which only a changed file of the build brings about; the first job of a pull request |
 | **run** | what really ran | what nobody started | workflows |
 
 | Between | Check | Home | Planted faults |
 |---|---|---|---|
 | all | a file without owner; an unknown folder; an entry file that does what its kind may not | text | a loose file, one of another kind, a link, each kind of entry |
+| all | a source that lies in no folder for sources | text | one beside the folders of `src/`, `tests/`, `tools/`, in the root, in a new folder |
 | all | a use that goes upwards; a path that is not written out | text | an include, a script, a computed path |
 | all | a target or a made file that takes one of a layer above | targets | each |
 | all | work, or a variable that others read, at file level | text | each |

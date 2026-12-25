@@ -58,6 +58,9 @@ namespace rules
       Fields fields = FieldsOf(command, {"LAYER", "KIND", "FOR"});
       rows.entries[command.At(0)] = {Joined(fields["LAYER"]), Joined(fields["KIND"]), command.line};
     });
+    ForEachRow(texts, kOwners, "scfa_sources", [&](const Command& command) {
+      rows.sources[command.At(0)] = command.line;
+    });
     ForEachRow(texts, kOwners, "scfa_owner", [&](const Command& command) {
       std::string line = command.At(0);
       for (std::size_t at = 1; at < command.words.size(); ++at) {

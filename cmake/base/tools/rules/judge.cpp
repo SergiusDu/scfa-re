@@ -139,6 +139,7 @@ namespace rules
       return verdict;
     }
     Owners(tree, rows, verdict.faults);
+    Sources(tree, rows, verdict.faults);
     Uses(tree, rows, verdict.faults);
     Least(tree, verdict.faults);
     Forms(tree, rows, verdict.faults);

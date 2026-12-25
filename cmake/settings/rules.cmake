@@ -17,6 +17,8 @@
 
 scfa_rule(file-owner BORDER all HOME text PAGE "README.md#layers"
   REASON "a file that lies in no layer is found by nobody, and soon has company")
+scfa_rule(source-place BORDER all HOME text PAGE "README.md#layers"
+  REASON "a source beside the folders belongs to nothing, and the next one is put beside it")
 scfa_rule(form-name BORDER all HOME text PAGE "CHECKS.md#form-of-a-file"
   REASON "a name of another kind says nothing of the layer, and two spellings hide one from a search")
 scfa_rule(form-head BORDER all HOME text PAGE "CHECKS.md#form-of-a-file"
@@ -36,6 +38,9 @@ scfa_rule(path-computed BORDER all HOME text PAGE "README.md#layers"
   REASON "a path that a variable makes hides which file is used, so no check of the layers sees it")
 scfa_rule(cmake-least BORDER all HOME text PAGE "README.md#what-it-is-for"
   REASON "parts of one build would accept different releases of CMake, or follow different policies")
+
+scfa_rule(files-judged BORDER all HOME run PAGE "README.md#phases"
+  REASON "a build that is described wrongly is found out by its results, much later and by somebody else")
 
 # ---- Marks ----
 

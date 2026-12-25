@@ -263,6 +263,36 @@ namespace
 
   TEST(
     BuildRules,
+    EachSourceLiesInAFolderForIt
+  )
+  {
+    KeepsRule("source-place");
+    for (const char* const file :
+         {"src/stray.cpp",
+          "src/stray.h",
+          "src/helpers/stray.cpp",
+          "stray.cpp",
+          "tests/StrayTests.cpp",
+          "tools/stray.c",
+          "data/stray.fx",
+          "android/Stray.java",
+          "docs/stray.cpp"}) {
+      RefusedBy("source-place", file, 1, "no folder for sources", [&](Tree& tree) {
+        tree.names.insert(file);
+      });
+    }
+    Passes([](Tree& tree) { // in a folder for it; of a library; and what is no source
+      tree.names.insert(
+        {"src/moho/new/part/Fresh.cpp", "tests/fresh/FreshTests.cpp", "dependencies/x/x.c", "src/notes.md"}
+      );
+    });
+    RefusedBy("source-place", kOwners, 0, "has no source any more", [](Tree& tree) {
+      Add(tree, kOwners, "scfa_sources(src/gone/ FOR \"what is gone\")\n");
+    });
+  }
+
+  TEST(
+    BuildRules,
     AFileHasItsForm
   )
   {
@@ -689,6 +719,25 @@ namespace
       }
     }
     );
+  }
+
+  TEST(
+    BuildRules,
+    AConfigureAsksTheRulesFirst
+  )
+  {
+    const std::string kept = Said("configure where nothing breaks");
+    KeepsRule("files-judged", kept);
+    EXPECT_TRUE(kept.contains("The rules of the build took ")) << kept;
+    RefusedBy("files-judged", Said("configure where something breaks"));
+    const std::string copied = Said("configure where git is not"); // told, and not passed by
+    KeepsRule("files-judged", copied);
+    EXPECT_TRUE(copied.contains("asked of every file that git knows")) << copied;
+
+    const std::string& project = Real().texts.at("CMakeLists.txt");
+    const std::size_t asked = project.find("\nscfa_judge_files()\n");
+    ASSERT_NE(asked, std::string::npos) << "CMakeLists.txt does not ask the rules";
+    EXPECT_LT(asked, project.find("project(scfa_engine")) << "it asks them after it has begun to work";
   }
 
   TEST(

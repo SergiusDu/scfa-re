@@ -16,6 +16,10 @@ function(scfa_entry path)
   set_property(GLOBAL PROPERTY "SCFA_LAYER_OF_${path}" "${row_LAYER}")
 endfunction()
 
+# For cmake/base/tools/rules alone, which looks for each source of the project in these folders.
+function(scfa_sources)
+endfunction()
+
 # The people are for .github/CODEOWNERS, which cmake/base/tools/rules compares with their rows.
 function(scfa_owner)
 endfunction()

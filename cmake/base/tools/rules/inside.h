@@ -92,6 +92,7 @@ namespace rules
   // ---- The rules, each group in a file of its own ----
 
   void Owners(const Tree& tree, const Rows& rows, Faults& faults);  ///< owners.cpp
+  void Sources(const Tree& tree, const Rows& rows, Faults& faults); ///< sources.cpp
   void Uses(const Tree& tree, const Rows& rows, Faults& faults);    ///< uses.cpp
   void Least(const Tree& tree, Faults& faults);                     ///< least.cpp
   void Forms(const Tree& tree, const Rows& rows, Faults& faults);   ///< forms.cpp

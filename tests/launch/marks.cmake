@@ -98,6 +98,22 @@ elseif(CASE STREQUAL "run whose first fails")
 elseif(CASE STREQUAL "a file that stays")
   scfa_delete(/nowhere/mine.txt IN /nowhere WHY "nobody reads it any more")
 
+# ---- The rules at the start of a configure ----
+elseif(CASE MATCHES "^configure where (nothing breaks|something breaks|git is not)$")
+  set(how "${CMAKE_MATCH_1}")
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/launch/rules.cmake")
+  function(scfa_ask_rules broken) # the program itself is asked by the other tests
+    set(${broken} OFF PARENT_SCOPE)
+    if(how STREQUAL "something breaks")
+      set(${broken} ON PARENT_SCOPE)
+    endif()
+  endfunction()
+  cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH CMAKE_CURRENT_SOURCE_DIR)
+  if(NOT how STREQUAL "git is not") # tests/ has no .git, the folder above it has
+    cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH CMAKE_CURRENT_SOURCE_DIR)
+  endif()
+  scfa_judge_files()
+
 # ---- A plan of another configure, and the engine's archive ----
 elseif(CASE MATCHES "^plan (5|6)$")
   set(NUMBER ${CMAKE_MATCH_1})
