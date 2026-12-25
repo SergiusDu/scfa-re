@@ -14,7 +14,7 @@ function(scfa_made_folder out lacks place name maker)
     return()
   endif()
   # Whole at once: what a stopped run left has another name.
-  scfa_delete(kept "${SCFA_ROOT}/tmp/${place}" "${folder}.new")
+  scfa_delete_made(kept "${SCFA_ROOT}/tmp/${place}" "${folder}.new")
   if(kept)
     set(${lacks} "${kept}" PARENT_SCOPE)
     return()

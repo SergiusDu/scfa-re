@@ -46,7 +46,7 @@ namespace
      "the digests of the files must be compared at every use: a power failure leaves files with other content"},
     {kShared,
      "scfa_cache_fetch",
-     "scfa_delete",
+     "scfa_delete_made",
      {"${dir}", "${path}"},
      "a damaged entry must go, or every build finds it damaged again and none replaces it"},
     {kShared,
@@ -328,12 +328,12 @@ namespace
     {kShared,
      "scfa_cache_use",
      "^scfa_write_file",
-     R"(^scfa_delete .*\$\{others\})",
+     R"(^scfa_delete_made .*\$\{others\})",
      "`clean unused` may look between the two, and must find a note of this checkout at every moment"},
     {kShared,
      "scfa_cache_delete",
      "^scfa_move",
-     R"(^scfa_delete .*\$\{dir\}/\$\{entry\})",
+     R"(^scfa_delete_made .*\$\{dir\}/\$\{entry\})",
      "a deletion that is stopped halfway would leave half an entry under the name of a whole one"},
     {kStore, "", "^file WRITE .*SHA256SUMS", "^if NOT have STREQUAL sums", "the list is compared after it is written"},
     {kStore,
@@ -446,13 +446,13 @@ namespace
      "Take the RESULT_VARIABLE and go on as without a cache",
      "execute_process(COMMAND x COMMAND_ERROR_IS_FATAL ANY)"},
     {R"(cmake/ScfaCache\.cmake)",
-     "scfa_delete|file|execute_process",
+     "scfa_delete_made|file|execute_process",
      R"((^kept \$\{dir\}|REMOVE|REMOVE_RECURSE|RENAME|-E rm)( .*)? \$\{dir\}(/(downloads|built|locks|used-by)|/CACHEDIR\.TAG)?( |$))",
      "",
      "other builds are at work in these folders: they wait for locks there, or have just looked whether the folder is "
      "there",
      "Delete single entries, each under its lock",
-     "scfa_delete(kept \"${dir}\" \"${dir}/locks\")"},
+     "scfa_delete_made(kept \"${dir}\" \"${dir}/locks\")"},
   };
 
   const std::vector<Never> kElsewhere{
@@ -549,13 +549,13 @@ namespace
         ours.insert(command.At(0));
         continue;
       }
-      static const std::regex deletes("scfa_(delete|replace|move|make_room)");
+      static const std::regex deletes("scfa_(delete_made|replace|move|make_room)");
       const bool file =
         (command.name == "file" && std::regex_match(command.At(0), writes)) || std::regex_match(command.name, deletes);
       const std::string line = Line(command);
       if (
         !file &&
-        !((command.name == "execute_process" || command.name == "scfa_run") && std::regex_search(line, changes))
+        !((command.name == "execute_process" || command.name == "scfa_run_shown") && std::regex_search(line, changes))
       ) {
         continue;
       }
@@ -590,7 +590,7 @@ namespace
   {
     for (const char* const write :
          {"file(REMOVE_RECURSE \"${there}/x\")",
-          "scfa_delete(kept \"${there}\" \"${there}/x\")",
+          "scfa_delete_made(kept \"${there}\" \"${there}/x\")",
           "execute_process(COMMAND \"${CMAKE_COMMAND}\" -E rm -rf \"${there}\")"}) {
       const std::string planted =
         std::string("\nfunction(f)\n  scfa_cache_dir(there)\n  ") + write + "\nendfunction()\n";

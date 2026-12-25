@@ -127,7 +127,7 @@ function(_scfa_get_file failure own entry sha256)
         endif()
         scfa_download_error(status "${status}")
       endif()
-      scfa_delete(kept "${folder}" "${made}")
+      scfa_delete_made(kept "${folder}" "${made}")
       string(REPLACE "\n  ${url}: ${status}" "" failures "${failures}") # the same again
       string(APPEND failures "\n  ${url}: ${status}")
     endforeach()

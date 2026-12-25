@@ -53,7 +53,7 @@ function(scfa_plan_tool out)
       -DCMAKE_BUILD_TYPE=Release "-DCMAKE_TOOLCHAIN_FILE=${SCFA_ROOT}/${toolchain}")
     if(NOT status EQUAL 0)
       # A computer that only plans has no compiler for the engine: the planner asks less, any one for C++23 will do.
-      scfa_delete(kept "${SCFA_ROOT}" "${SCFA_ROOT}/${folder}") # without a line: --json prints the plan alone
+      scfa_delete_made(kept "${SCFA_ROOT}" "${SCFA_ROOT}/${folder}") # without a line: --json prints the plan alone
       _scfa_plan_ask(status said "${CMAKE_COMMAND}" -S "${SCFA_ROOT}/tools/plan" -B "${SCFA_ROOT}/${folder}" -G Ninja
         -DCMAKE_BUILD_TYPE=Release)
     endif()

@@ -392,7 +392,7 @@ function(scfa_take_back out work)
     if(old)
       set(${out} "nobody knows what ${work}/old was. Look, then delete ${work}" PARENT_SCOPE)
     else()
-      scfa_delete(kept "${vault}" "${work}")
+      scfa_delete_made(kept "${vault}" "${work}")
     endif()
     return()
   endif()
@@ -425,7 +425,7 @@ function(scfa_take_back out work)
       set(${out} "somebody else put ${new_place} there. The old one is in ${work}/old" PARENT_SCOPE)
       return()
     elseif(there AND NOT settings_wait) # that was the last step
-      scfa_delete(kept "${vault}" "${work}/old" "${work}") # the plan after the old mod
+      scfa_delete_made(kept "${vault}" "${work}/old" "${work}") # the plan after the old mod
       set(${out} done PARENT_SCOPE)
       return()
     endif()
@@ -445,9 +445,9 @@ function(scfa_take_back out work)
   if(settings)
     get_filename_component(folder "${settings}" DIRECTORY)
     scfa_made("${settings}") # its name is that of this folder
-    scfa_delete(kept "${folder}" "${settings}")
+    scfa_delete_made(kept "${folder}" "${settings}")
   endif()
-  scfa_delete(kept "${vault}" "${work}")
+  scfa_delete_made(kept "${vault}" "${work}")
 endfunction()
 
 # Puts <work>/new/<new> in the place of <folder> in <mods>, and <work>/settings, when it is there, in that of the game's
@@ -792,7 +792,7 @@ function(scfa_update_mods mods)
       if(status EQUAL 0)
         scfa_replace_mod("${mods}" "${folder}" "${name}" "${uid}" ${version} ${newest} "${work}" why)
         if(NOT EXISTS "${work}/plan" AND NOT EXISTS "${work}/old")
-          scfa_delete(kept "${vault}" "${work}") # it did not come as far as the swap
+          scfa_delete_made(kept "${vault}" "${work}") # it did not come as far as the swap
         endif()
       endif()
       if(why)

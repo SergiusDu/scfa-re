@@ -16,7 +16,7 @@ function(scfa_release_pack package build folder version suffix)
     list(APPEND files server_x64.exe) # with which a player's game hosts its own server games
   endif()
   foreach(file IN LISTS files)
-    scfa_run("" cmake -E copy "${build}/src/${file}" "${folder}/${file}")
+    scfa_run_shown("" cmake -E copy "${build}/src/${file}" "${folder}/${file}")
   endforeach()
   if(NOT SCFA_DRY_RUN)
     file(READ "${SCFA_ROOT}/tools/release/INSTALL_${machine}.txt" text)
@@ -49,11 +49,11 @@ function(scfa_release_pack package build folder version suffix)
 
   set(name "scfa-engine-${version}-${machine}${suffix}.zip")
   # From inside the folder, so that the archive has no folder around the files.
-  scfa_run("" cmake -E chdir "${folder}" cmake -E tar cf "../${name}" --format=zip -- ${files})
+  scfa_run_shown("" cmake -E chdir "${folder}" cmake -E tar cf "../${name}" --format=zip -- ${files})
   scfa_release_made("${name}")
-  scfa_run("" python3 tools/release/check_embedded_data.py --data data/scfa "${SCFA_RELEASES}/${name}")
+  scfa_run_shown("" python3 tools/release/check_embedded_data.py --data data/scfa "${SCFA_RELEASES}/${name}")
   if(machine STREQUAL "x64" AND suffix STREQUAL "") # the installer runs on every computer
-    scfa_run("" cmake -E copy "${build}/tools/setup/scfa-re-setup.exe" "${SCFA_RELEASES}/scfa-re-setup.exe")
+    scfa_run_shown("" cmake -E copy "${build}/tools/setup/scfa-re-setup.exe" "${SCFA_RELEASES}/scfa-re-setup.exe")
     scfa_release_made(scfa-re-setup.exe)
   endif()
 endfunction()

@@ -141,7 +141,7 @@ if(NOT EXISTS "${init}")
   if(NOT EXISTS "${init}")
     fail("Cannot make ${init}: ${failed}")
   elseif(NOT failed EQUAL 0) # another start made it meanwhile
-    scfa_delete(kept "${folders}" "${new}")
+    scfa_delete_made(kept "${folders}" "${new}")
   endif()
 endif()
 # What the init files take from beside the bin folder: the game data, co-op's movies and voices, the maps and mods

@@ -430,9 +430,9 @@ elseif(CASE STREQUAL "deletes") # what the checkout has in place of somebody's f
   endfunction()
   set(ours "${SCFA_ROOT}/tests/launch/logs")
 
-  scfa_delete(kept "${SCFA_ROOT}" "${ours}" "${SCFA_ROOT}/README.md" "${SCFA_ROOT}/not there")
+  scfa_delete_made(kept "${SCFA_ROOT}" "${ours}" "${SCFA_ROOT}/README.md" "${SCFA_ROOT}/not there")
   tell("${kept}")
-  scfa_delete(kept "${SCFA_ROOT}/cmake" "${ours}")
+  scfa_delete_made(kept "${SCFA_ROOT}/cmake" "${ours}")
   tell("${kept}")
   if(NOT CMAKE_HOST_WIN32) # /etc of a Mac and /bin/sh of a Linux are behind a link or are one
     set(link /etc/hosts)
@@ -440,7 +440,7 @@ elseif(CASE STREQUAL "deletes") # what the checkout has in place of somebody's f
       set(link /proc/self/status)
     endif()
     scfa_made("${link}")
-    scfa_delete(kept / "${link}")
+    scfa_delete_made(kept / "${link}")
     if(NOT kept MATCHES "stays: it is behind the link /(etc|proc/self)$")
       tell("through a link: ${kept}")
     endif()
@@ -463,7 +463,7 @@ elseif(CASE STREQUAL "deletes") # what the checkout has in place of somebody's f
 
   # What these commands made goes, and its mark last.
   scfa_made("${ours}")
-  scfa_delete(kept "${SCFA_ROOT}/tests" "${ours}")
+  scfa_delete_made(kept "${SCFA_ROOT}/tests" "${ours}")
 
 elseif(CASE STREQUAL "client") # the list of programs comes, the one with their arguments does not
   include("${SCFA_ROOT}/cmake/launch/commands/update.cmake")
@@ -529,7 +529,7 @@ elseif(CASE MATCHES "^(swap|edited)$")
       set(${out} ON PARENT_SCOPE)
     endif()
   endfunction()
-  function(scfa_delete kept folder) # the case "deletes" tries the real one
+  function(scfa_delete_made kept folder) # the case "deletes" tries the real one
     foreach(path IN LISTS ARGN)
       file(REMOVE "${path}")
     endforeach()
@@ -1154,7 +1154,7 @@ elseif(CASE STREQUAL "old-python") # what a command and a part of `check` say of
   foreach(its_version 5.1.9 5.2.0 6.0 "")
     message("[${its_version}]")
     set_property(GLOBAL PROPERTY "SCFA_VERSION_OF_/bin/python3") # it is asked once
-    scfa_run("" python3 a.py)
+    scfa_run_shown("" python3 a.py)
     scfa_check_run(python3 b.py)
     set(SCFA_CHECK_LACKS "")
   endforeach()
@@ -1353,7 +1353,7 @@ elseif(CASE STREQUAL "options") # what configure gets for the game, for the test
   scfa_configure(play build -DSCFA_PROCESSOR=a -DSCFA_MISSPELT=ON)
   scfa_configure(test build "-DOTHER:BOOL=a=b" -DCMAKE_CXX_COMPILER=c)
   include("${SCFA_ROOT}/cmake/launch/commands/package.cmake")
-  foreach(nothing scfa_print scfa_profile_of_release scfa_build_command scfa_remove scfa_run scfa_release_made)
+  foreach(nothing scfa_print scfa_profile_of_release scfa_build_command scfa_remove scfa_run_shown scfa_release_made)
     cmake_language(EVAL CODE "function(${nothing})\nendfunction()")
   endforeach()
   scfa_release_package(linux-x64 v3 2026.1.1 -DSCFA_MISSPELT=ON)

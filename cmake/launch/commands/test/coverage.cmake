@@ -33,7 +33,7 @@ function(scfa_test_coverage)
   if(NOT only_lists AND NOT "--rerun-failed" IN_LIST ARGV)
     # The counts of an earlier run would add up with these.
     scfa_remove("${results}/raw")
-    scfa_run("" cmake -E make_directory "${results}/raw")
+    scfa_run_shown("" cmake -E make_directory "${results}/raw")
   endif()
   scfa_test_command(tests coverage ${ARGV}) # its test preset names the files of the counts
   scfa_try_logged(status "${SCFA_HOST}-coverage-test" "" ${tests})

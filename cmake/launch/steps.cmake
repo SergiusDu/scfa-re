@@ -290,7 +290,7 @@ function(scfa_failed status hint)
 endfunction()
 
 # Runs a command that must succeed. <hint>, which may be "", tells what to do when it fails.
-function(scfa_run hint)
+function(scfa_run_shown hint)
   scfa_run_logged("${hint}" "" ${ARGN})
 endfunction()
 
@@ -313,14 +313,14 @@ endfunction()
 
 # ---- Deleting ----
 
-# Prints and deletes the paths <...> of the checkout, and sets <kept> like scfa_delete.
+# Prints and deletes the paths <...> of the checkout, and sets <kept> like scfa_delete_made.
 function(scfa_remove_or_tell kept)
   set(lines "")
   scfa_command_line(line cmake -E rm -rf ${ARGN})
   scfa_print("> ${line}")
   set(index 1)
   while(index LESS ARGC AND NOT SCFA_DRY_RUN) # not a list, which a `;` in a path would cut
-    scfa_delete(line "${SCFA_ROOT}" "${SCFA_ROOT}/${ARGV${index}}")
+    scfa_delete_made(line "${SCFA_ROOT}" "${SCFA_ROOT}/${ARGV${index}}")
     string(APPEND lines "\n${line}")
     math(EXPR index "${index} + 1")
   endwhile()
@@ -567,8 +567,8 @@ endfunction()
 
 # ---- Building ----
 
-# Sets <out> to what the folder of play keeps about this machine, as -D arguments for scfa_run: the settings that its
-# toolchain file reads, such as another compiler, and the folders of the dependencies and of the shared cache. Given
+# Sets <out> to what the folder of play keeps about this machine, as -D arguments for scfa_run_shown: the settings that
+# its toolchain file reads, such as another compiler, and the folders of the dependencies and of the shared cache. Given
 # once to `build release`, they are true for every profile, also what is off or empty: that takes an earlier value back.
 function(scfa_machine_settings out)
   set(settings "")
@@ -841,7 +841,7 @@ function(scfa_remove_outdated_tests folder)
   foreach(program IN LISTS programs)
     string(REPLACE "${top}/" "" file "${program}")
     if(file IN_LIST outdated AND EXISTS "${program}")
-      scfa_delete(kept "${top}" "${program}")
+      scfa_delete_made(kept "${top}" "${program}")
       if(kept)
         message(FATAL_ERROR "${kept}")
       endif()
@@ -997,7 +997,7 @@ endfunction()
 function(scfa_start_game profile launcher debugger)
   scfa_build_folder("${profile}" folder)
   set(game "${folder}/${SCFA_GAME}")
-  scfa_run("" ${SCFA_LAUNCHER} --show --program "${game}")
+  scfa_run_shown("" ${SCFA_LAUNCHER} --show --program "${game}")
   scfa_build_profile("${profile}")
   if(profile STREQUAL "play")
     scfa_tell_of_profile("${folder}")

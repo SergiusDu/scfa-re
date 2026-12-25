@@ -107,7 +107,7 @@ function(scfa_report_toolchain)
     -P "${SCFA_ROOT}/cmake/launch/toolchain.cmake" WORKING_DIRECTORY "${scratch}"
     RESULT_VARIABLE status OUTPUT_VARIABLE other ERROR_VARIABLE text)
   get_filename_component(folder "${scratch}" DIRECTORY)
-  scfa_delete(kept "${folder}" "${scratch}")
+  scfa_delete_made(kept "${folder}" "${scratch}")
   string(REGEX REPLACE "CMake (Error|Warning)[^\n]*\n|Call Stack[^\n]*\n(  [^\n]*\n)*" "" text "${text}")
   # CMake wraps a message, but not a line of it that starts with spaces: a command to type, which keeps its line here.
   string(ASCII 30 own_line)

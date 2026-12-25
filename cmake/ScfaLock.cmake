@@ -28,7 +28,7 @@ function(_scfa_no_locks why folder)
       scfa_made("${probe}")
       execute_process(COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" -- "${probe}"
         RESULT_VARIABLE status ERROR_VARIABLE failed)
-      scfa_delete(kept "${folder}" "${probe}")
+      scfa_delete_made(kept "${folder}" "${probe}")
       string(REGEX REPLACE "[ \r\n]+" " " failed "${failed}")
       string(STRIP "${failed}" failed)
       if(status EQUAL 0 AND failed STREQUAL "")
@@ -79,14 +79,14 @@ endfunction()
 function(_scfa_forget_holder file)
   get_filename_component(folder "${file}" DIRECTORY)
   scfa_made("${file}.holder")
-  scfa_delete(kept "${folder}" "${file}.holder")
+  scfa_delete_made(kept "${folder}" "${file}.holder")
 endfunction()
 
 # Deletes the lock <file>, which nobody has and nobody can wait for.
 function(scfa_delete_lock file)
   get_filename_component(folder "${file}" DIRECTORY)
   _scfa_forget_holder("${file}")
-  scfa_delete(kept "${folder}" "${file}") # a lock is an empty file
+  scfa_delete_made(kept "${folder}" "${file}") # a lock is an empty file
 endfunction()
 
 # Notes that this process has the lock <file>, and for those who wait <who> that is. The words are in a file beside it,

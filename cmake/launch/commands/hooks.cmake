@@ -105,7 +105,7 @@ function(scfa_hooks_uninstall)
     if(NOT SCFA_DRY_RUN)
       # The helper deletes only a file whose first lines say that a command of ours made it.
       get_filename_component(folder "${file}" DIRECTORY)
-      scfa_delete(kept "${folder}" "${file}")
+      scfa_delete_made(kept "${folder}" "${file}")
       if(kept)
         message("${kept}")
         scfa_exit(1)

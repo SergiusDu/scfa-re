@@ -263,7 +263,7 @@ endfunction()
 
 # Deletes the files and folders <paths>... below <folder>. Sets <kept> to a line for each that stays, "<path> stays: it
 # ...", and to "" when all are gone.
-function(scfa_delete kept folder)
+function(scfa_delete_made kept folder)
   set(lines "")
   set(index 2)
   while(index LESS ARGC) # not a list, which a `;` or a lone bracket in a path would cut
@@ -344,7 +344,7 @@ function(scfa_make_room failed folder path)
   set(${failed} 0 PARENT_SCOPE)
   scfa_why_it_stays(why "${folder}" "${path}")
   if(NOT why)
-    scfa_delete(kept "${folder}" "${path}")
+    scfa_delete_made(kept "${folder}" "${path}")
     if(kept)
       set(${failed} "${kept}" PARENT_SCOPE)
     endif()

@@ -19,7 +19,7 @@ namespace
 
   const std::vector<Never> kNevers{
     {R"(cmake/launch/.*\.cmake)",
-     "execute_process|scfa_run|scfa_try",
+     "execute_process|scfa_run_shown|scfa_try",
      "-E (cmake_)?echo( |$)",
      "",
      "a text of more than 32,767 characters, as a long list is, would not be printed on Windows, without a word",
@@ -46,14 +46,14 @@ namespace
      "",
      "a developer then sees one failure for each run instead of all of them",
      "Let all of it run",
-     "scfa_run(\"\" ctest --stop-on-failure)"},
+     "scfa_run_shown(\"\" ctest --stop-on-failure)"},
     {kOurScripts.c_str(),
      ".*",
      R"((^| )((-j|--jobs|--parallel)[ =]*[0-9]+|-j)( |$))",
      "",
      "a fixed number leaves threads of a large computer idle and overloads a small one",
      "Take the number of scfa_jobs (cmake/launch/steps.cmake), which reads the machine",
-     "scfa_run(\"\" cmake --build x --parallel 8)"},
+     "scfa_run_shown(\"\" cmake --build x --parallel 8)"},
     {R"(cmake/launch/.*)",
      "cmake_host_system_information",
      "NUMBER_OF_(LOGICAL|PHYSICAL)_CORES",
@@ -68,7 +68,7 @@ namespace
      "",
      "a Mac runs such a program on its slow cores only",
      "Start the program as it is",
-     "scfa_run(\"\" nice cmake)"},
+     "scfa_run_shown(\"\" nice cmake)"},
   };
 
   // The words of a script stand in one line here, so each program is asked for right before its options.
@@ -881,7 +881,7 @@ namespace
     R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
     R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)" // one for each process of one game
-    R"(|cmake/launch/steps\.cmake scfa_(try|run|run_logged|configure|build_profile|run_tests) ARGN)"
+    R"(|cmake/launch/steps\.cmake scfa_(try|run_shown|run_logged|configure|build_profile|run_tests) ARGN)"
   };
 
   /** Lists that grow with what is on the disk, and go to a program on one command line. */
@@ -1537,7 +1537,7 @@ namespace
            "it uses the system's trash: " + line,
            "the disk stays full, and the user's trash fills with files that nobody wants back "
            "(docs/rules/a-command-deletes-for-good.md)",
-           "Delete with scfa_delete (cmake/ScfaDelete.cmake)"}
+           "Delete with scfa_delete_made (cmake/ScfaDelete.cmake)"}
         );
       }
     }
@@ -1590,7 +1590,7 @@ namespace
     for (const char* const line :
          {"# Never call gio trash",
           "set(trash \"${dir}\")",
-          "scfa_delete(kept \"${dir}\" \"${path}\")",
+          "scfa_delete_made(kept \"${dir}\" \"${path}\")",
           "file(REMOVE_RECURSE \"${path}\")",
           "set(sim_RecyclePose 1)"}) {
       EXPECT_TRUE(FillsATrash(with(script, line)).empty()) << line;

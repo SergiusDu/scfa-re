@@ -33,7 +33,7 @@ if(NOT CMAKE_HOST_WIN32) # what a system gives to new folders can let a group wr
   execute_process(COMMAND chmod -R go-w "${MADE}" OUTPUT_QUIET ERROR_QUIET)
 endif()
 get_filename_component(dir "${ENTRY}/../.." ABSOLUTE) # of the cache
-scfa_delete(kept "${dir}" "${ENTRY}")
+scfa_delete_made(kept "${dir}" "${ENTRY}")
 if(NOT kept)
   scfa_move(kept "${MADE}" "${ENTRY}")
 endif()

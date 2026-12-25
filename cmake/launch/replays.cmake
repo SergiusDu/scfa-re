@@ -141,7 +141,7 @@ function(scfa_play_replays kind set ids slots headless options forged_alliance v
   endif()
   scfa_lock("${work}")
   scfa_remove("${work}/plan" "${results}" "${old}")
-  scfa_run("" cmake -E make_directory "${work}/plan" "${work}/downloads")
+  scfa_run_shown("" cmake -E make_directory "${work}/plan" "${work}/downloads")
   # plan.py spreads the replays over GitHub's machines (its --jobs) and minutes. Here this machine plays them all.
   set(machines 1)
   set(plan python3 ${tools}/plan.py --corpus "${tools}/corpus/${version}.tsv.gz" --index "${work}/plan" --set "${set}"
@@ -191,7 +191,7 @@ function(scfa_play_replays kind set ids slots headless options forged_alliance v
     scfa_remove("${work}/unfinished" "${pack}/fa")
     scfa_run_logged("" replays-your-game python3 ${tools}/make_pack.py retail --fa "${forged_alliance}"
       --out "${work}/unfinished")
-    scfa_run("" cmake -E make_directory "${pack}")
+    scfa_run_shown("" cmake -E make_directory "${pack}")
     scfa_rename("${work}/unfinished/fa" "${pack}/fa")
     if(NOT SCFA_DRY_RUN)
       file(WRITE "${SCFA_ROOT}/${pack}-fa.txt" "${retail}")

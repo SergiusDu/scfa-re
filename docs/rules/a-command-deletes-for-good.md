@@ -8,7 +8,7 @@
 
 ## How
 
-1. Delete with `scfa_delete` ([`ScfaDelete.cmake`](../../cmake/ScfaDelete.cmake)). It also refuses a folder that `scfa` did not make.
+1. Delete with `scfa_delete_made` ([`ScfaDelete.cmake`](../../cmake/ScfaDelete.cmake)). It also refuses a folder that `scfa` did not make.
 2. A test that needs a trash uses one of its own, or takes its file out again.
 
 ## Example
@@ -16,7 +16,7 @@
 | | A cache is cleared |
 |---|---|
 | wrong | `gio trash "$dir"` |
-| right | `scfa_delete(kept "${dir}" "${path}")` |
+| right | `scfa_delete_made(kept "${dir}" "${path}")` |
 
 ## Guard
 
