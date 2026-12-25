@@ -189,7 +189,7 @@ scfa_exception(form-kind
     FILE cmake/launch/systems/linux.cmake USES guard work=4 FILE cmake/launch/systems/macos.cmake USES guard work=15
     FILE cmake/launch/systems/windows.cmake USES guard work=8 FILE cmake/launch/upgrade.cmake USES guard
     FILE cmake/launch/with.cmake USES guard work=2 FILE cmake/launch/workflows.cmake USES guard work=3
-    FILE cmake/launch/wsl.cmake USES work=1 FILE cmake/options/address-sanitizer.cmake USES guard work=12
+    FILE cmake/launch/wsl.cmake USES work=1 FILE cmake/options/address-sanitizer.cmake USES guard work=11
     FILE cmake/options/apply-settings.cmake USES guard work=153 FILE cmake/engine/codegen.cmake USES guard work=15
     FILE cmake/options/compile/compile-files.cmake USES guard FILE cmake/options/compile/compiler-cache.cmake USES guard work=55
     FILE cmake/options/compile/compiler-cache-windows.cmake USES guard work=17 FILE cmake/deps/faf-uid-key.cmake USES guard
@@ -261,7 +261,7 @@ scfa_exception(form-constant
     FILE cmake/launch/steps.cmake USES constant=12 FILE cmake/launch/stretch.cmake USES constant=2
     FILE cmake/launch/systems/linux.cmake USES constant=22 FILE cmake/launch/systems/macos.cmake USES constant=18
     FILE cmake/launch/systems/windows.cmake USES constant=33 FILE cmake/launch/with.cmake USES constant=2
-    FILE cmake/launch/wsl.cmake USES constant=5 FILE cmake/options/address-sanitizer.cmake USES constant=6
+    FILE cmake/launch/wsl.cmake USES constant=5 FILE cmake/options/address-sanitizer.cmake USES constant=7
     FILE cmake/options/apply-settings.cmake USES constant=48 FILE cmake/engine/codegen.cmake USES constant=1
     FILE cmake/options/compile/compiler-cache.cmake USES constant=29 FILE cmake/options/compile/compiler-cache-windows.cmake USES constant=10
     FILE cmake/deps/faf-uid-key.cmake USES constant=2 FILE cmake/engine/gates/gates.cmake USES constant=6
@@ -402,7 +402,7 @@ scfa_exception(way-silence
   BECAUSE "the files of a library are not ours to change, and the function for them lies here still"
   ENDS "with step 7, which cuts the file and moves its parts into their layers")
 scfa_exception(way-option
-  FILE cmake/options/address-sanitizer.cmake USES add_compile_definitions add_link_options
+  FILE cmake/options/address-sanitizer.cmake USES add_compile_definitions
     FILE cmake/options/apply-settings.cmake USES add_compile_definitions add_compile_options add_link_options link_libraries
     FILE cmake/options/compile/compiler-cache.cmake USES add_compile_options add_link_options
     FILE cmake/options/linux-libcxx.cmake USES link_directories FILE cmake/options/pgo-names.cmake USES add_compile_options

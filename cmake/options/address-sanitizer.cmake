@@ -12,18 +12,20 @@ scfa_compiler_library(_scfa_asan_thunk "clang_rt.asan_static_runtime_thunk-${_sc
 set(SCFA_ASAN_LINK "/WHOLEARCHIVE:${_scfa_asan_thunk}" "${_scfa_asan_import}")
 # GUARDED(build): the malloc of the runtime stands before the objects of each program, and its import library after them.
 #   Why: the linker takes a function from the first file that has it, and says "duplicate symbol" when an object brings it
-#     afterwards (https://github.com/Draiget/scfa-re/issues/903). Ninja gives it the objects and libraries in one file and
-#     the options of add_link_options after that. src/CMakeLists.txt names libucrt.lib, so malloc has to come before.
-#     The import library has operator new too, and the engine has its own, so that library has to come behind.
+#     afterwards (https://github.com/Draiget/scfa-re/issues/903). src/CMakeLists.txt names libucrt.lib, so malloc has to
+#     come before. The import library has operator new too, and the engine has its own, in objects or in the archive of the
+#     tests, so that library comes behind all others. An option of add_link_options does not: it stands behind them only
+#     when Ninja puts objects and libraries into a file, which it leaves out for a short command.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/OptimizeRules.cpp, and each link of the build.
 #   To change it: link scfa_core_tests of the preset windows-x64-memory, which has both.
 foreach(rule IN ITEMS LINK_EXECUTABLE CREATE_SHARED_LIBRARY CREATE_SHARED_MODULE)
   foreach(language IN ITEMS C CXX)
     string(REPLACE "<OBJECTS>" "\"/WHOLEARCHIVE:${_scfa_asan_thunk}\" <OBJECTS>" CMAKE_${language}_${rule}
       "${CMAKE_${language}_${rule}}")
+    string(REPLACE "<LINK_LIBRARIES>" "<LINK_LIBRARIES> \"${_scfa_asan_import}\"" CMAKE_${language}_${rule}
+      "${CMAKE_${language}_${rule}}")
   endforeach()
 endforeach()
-add_link_options("${_scfa_asan_import}")
 
 # Whoever adds that component later gets it with the next build.
 set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS

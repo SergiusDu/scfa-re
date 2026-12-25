@@ -1311,7 +1311,8 @@ namespace
          {"foreach(rule IN ITEMS LINK_EXECUTABLE CREATE_SHARED_LIBRARY CREATE_SHARED_MODULE)\n"
           "foreach(language IN ITEMS C CXX)\nstring(REPLACE <OBJECTS> ",
           "/WHOLEARCHIVE:${_scfa_asan_thunk}\\\" <OBJECTS> CMAKE_${language}_${rule} ${CMAKE_${language}_${rule}})",
-          "\nadd_link_options(${_scfa_asan_import})\n"}) {
+          "string(REPLACE <LINK_LIBRARIES> <LINK_LIBRARIES> \\\"${_scfa_asan_import}\\\" CMAKE_${language}_${rule} "
+          "${CMAKE_${language}_${rule}})"}) {
       if (!all.contains(need)) {
         breaches.push_back(
           {kRuntime,
@@ -1319,7 +1320,8 @@ namespace
            std::string("no longer ") + need,
            "the linker takes malloc from libucrt.lib, or operator new from the runtime, and then finds a second one: "
            "duplicate symbol",
-           "Keep malloc before the objects in the rules of the linker, and the import library in add_link_options"}
+           "Keep malloc before the objects in the rules of the linker, and the import library behind the libraries "
+           "there"}
         );
       }
     }
@@ -1338,7 +1340,7 @@ namespace
     for (const auto& [from, to] : std::initializer_list<std::pair<const char*, const char*>>{
            {"IN ITEMS LINK_EXECUTABLE ", "IN ITEMS "},
            {"${_scfa_asan_thunk}\\\" <OBJECTS>", "${_scfa_asan_import}\\\" <OBJECTS>"},
-           {"add_link_options(\"${_scfa_asan_import}\")", "link_libraries(\"${_scfa_asan_import}\")"},
+           {"<LINK_LIBRARIES> \\\"${_scfa_asan_import}\\\"", "\\\"${_scfa_asan_import}\\\" <LINK_LIBRARIES>"},
          }) {
       ExpectFound(RuntimeInTheWrongPlace, Planted(texts, file, from, to), file, "no longer");
     }
