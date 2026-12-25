@@ -16,6 +16,9 @@ include("${SCFA_ROOT}/cmake/launch/steps.cmake")
 
 if(CASE STREQUAL "nothing in a dry run")
   set(SCFA_DRY_RUN ON)
+elseif(CASE STREQUAL "nothing to do in a dry run")
+  set(SCFA_DRY_RUN ON)
+  scfa_did("nothing to delete")
 elseif(CASE STREQUAL "one that did something")
   scfa_did("7 files")
 elseif(CASE STREQUAL "one that answered")
@@ -40,6 +43,8 @@ elseif(CASE MATCHES "^linters for (.*)$") # the files of the kind `shell`
       set(${kinds} shell PARENT_SCOPE)
       set(SCFA_LINT_FILES_shell "${files}" PARENT_SCOPE)
     endif()
+  endfunction()
+  function(_scfa_lint_look_at_list clean) # it asks git for upstream's master, which not each checkout has
   endfunction()
   scfa_lint(right left_out)
   set(SCFA_DRY_RUN OFF)

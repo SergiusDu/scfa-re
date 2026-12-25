@@ -967,6 +967,7 @@ namespace
       {"one that did something", "ok: 7 files"},
       {"one that answered", "shell python"},
       {"a part", "scripts: 7 files"},
+      {"nothing to do in a dry run", "dry run: nothing to delete"},
       {"a step with a log", "ok: dev-test ("},
       {"linters for none",
        "ok: no script, workflow or Python file is changed (every one: scfa test dev scripts --all)"},

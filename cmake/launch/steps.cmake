@@ -230,7 +230,9 @@ function(scfa_try_logged status_out log text_out)
   string(TIMESTAMP end "%s")
   math(EXPR seconds "${end} - ${start}")
   string(REGEX REPLACE "^${SCFA_HOST}-" "" result "${log}")
-  if(log AND NOT file AND status EQUAL 0) # its output, with the number of the tests, stands above
+  if(log AND SCFA_DRY_RUN)
+    scfa_did("${result}")
+  elseif(log AND NOT file AND status EQUAL 0) # its output, with the number of the tests, stands above
     scfa_did("${result} (${seconds} s)")
   endif()
   if(file)

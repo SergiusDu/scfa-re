@@ -33,11 +33,13 @@ function(scfa_say_what_was_done command)
       NEEDED "what it ran and how many, or that there was nothing to do"
       NEXT "Call scfa_did or scfa_show_answer (cmake/launch/said.cmake) where the command does its work, or has none")
   endif()
-  if(SCFA_DRY_RUN OR NOT done)
+  if(NOT done)
     return()
   endif()
   scfa_environment(part SCFA_PART_OF) # the part of another command that this one is
-  if(part STREQUAL "")
+  if(SCFA_DRY_RUN) # it has done nothing, and would do this
+    set(part "dry run")
+  elseif(part STREQUAL "")
     set(part ok)
   endif()
   list(JOIN done ", " done)
