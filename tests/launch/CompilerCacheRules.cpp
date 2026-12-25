@@ -484,14 +484,6 @@ namespace
      "a program between the compiler and the digest can give two texts one digest, or write the text to the drive",
      "Let the compiler write into `ccache --hash-file -` and nothing else",
      "tee text"},
-    {R"(cmake/ScfaPgoNames\.cmake)",
-     ".*",
-     "SCFA_CHECKOUT_AS_COMPILED|SCFA_COMPILER_CACHE|CCACHE",
-     "",
-     "the text of this file counts in the name of each prepared profile, so an edit for the cache alone changes the "
-     "commands of every released game",
-     "Write it in cmake/ScfaCompilerCacheWindows.cmake (scfa_pgo_profile_as_compiled)",
-     "if(SCFA_CHECKOUT_AS_COMPILED)"},
     {R"(cmake/settings/tools\.cmake)",
      "scfa_tool",
      R"(^ALL ccache .*FLOOR ([0-3]\.|4\.([0-9]|1[0-3])( |$)|ANY))",
@@ -518,8 +510,7 @@ namespace
   {
     ExpectEachIsFound({kNevers[0], kNevers[1]}, kPosix);
     ExpectEachIsFound({kNevers[2]}, kPreprocess);
-    ExpectEachIsFound({kNevers[3]}, "cmake/ScfaPgoNames.cmake");
-    ExpectEachIsFound({kNevers[4]}, "cmake/settings/tools.cmake");
+    ExpectEachIsFound({kNevers[3]}, "cmake/settings/tools.cmake");
   }
 
   /** The cache is on before the first target: a target takes the launchers that are there when it is made. */

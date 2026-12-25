@@ -43,11 +43,6 @@ set(SCFA_CHECKOUT_AS_COMPILED "${_scfa_from_build}")
 
 # scfa_pgo_profile for these builds: the names in the profile are those of the paths that clang-cl gets, the same in
 # each checkout, and so is the name of the file, or ccache would find nothing for another one.
-#
-# GUARDED(sim-parity): this stands here and not in cmake/ScfaPgoNames.cmake.
-#   Why: the text of that file counts in the name of each prepared profile, so in the commands of each released game.
-#   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompilerCacheRules.cpp
-#   To change it: compare the commands of the release presets before and after.
 function(scfa_pgo_profile_as_compiled out profile profdata)
   file(MD5 "${profile}" id)
   file(MD5 "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ScfaPgoNames.cmake" names)

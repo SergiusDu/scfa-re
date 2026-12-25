@@ -166,6 +166,8 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/.github/actions/**"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaSettings.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaApplySettings.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/base/least.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/base/rows/settings.cmake"
   # What every configured build reads (tests/launch/ActionsCacheRules.cpp, WhatABuildReadsIsInItsFilter). After such a
   # change the comparison with the base's program says whether the sets run.
   "${PROJECT_SOURCE_DIR}/.gitmodules"

@@ -259,20 +259,19 @@ scfa_exception(form-kind
     FILE cmake/ScfaLinkCache.cmake USES guard FILE cmake/ScfaLinuxLibcxx.cmake USES guard work=13
     FILE cmake/ScfaLock.cmake USES guard work=7 FILE cmake/ScfaLuaArchive.cmake USES work=18
     FILE cmake/ScfaMacosApp.cmake USES guard work=70 FILE cmake/ScfaMathCheck.cmake USES guard
-    FILE cmake/ScfaPgoNames.cmake USES guard work=23 FILE cmake/ScfaPlatform.cmake USES guard work=29
-    FILE cmake/ScfaPosix.cmake USES guard work=457 FILE cmake/ScfaPosixClient.cmake USES guard work=323
-    FILE cmake/ScfaPrecompiledHeaders.cmake USES guard FILE cmake/ScfaSettings.cmake USES work=42
-    FILE cmake/ScfaTests.cmake USES guard FILE cmake/ScfaTrySettings.cmake USES guard work=5
-    FILE cmake/ScfaUiFonts.cmake USES guard FILE cmake/ScfaUiTextures.cmake USES work=31
-    FILE cmake/ScfaWriteFile.cmake USES guard work=10 FILE cmake/ScfaX87.cmake USES guard work=79
-    FILE cmake/ScfaX87Codegen.cmake USES guard FILE cmake/ScfaXcode.cmake USES guard
-    FILE cmake/settings/exact.cmake USES work=3 FILE cmake/settings/flags.cmake USES work=14
-    FILE cmake/settings/never.cmake USES work=1 FILE cmake/settings/parts.cmake USES work=4
-    FILE cmake/settings/points.cmake USES work=2 FILE cmake/settings/strict.cmake USES work=1
-    FILE cmake/toolchains/android-arm64.cmake USES guard FILE cmake/toolchains/android-common.cmake USES guard work=12
-    FILE cmake/toolchains/android-x64.cmake USES guard FILE cmake/toolchains/clang-cl-common.cmake USES guard work=56
-    FILE cmake/toolchains/clang-cl-x64.cmake USES guard FILE cmake/toolchains/clang-cl-x86.cmake USES guard
-    FILE cmake/toolchains/linux-clang-tools.cmake USES guard
+    FILE cmake/ScfaPlatform.cmake USES guard work=29 FILE cmake/ScfaPosix.cmake USES guard work=457
+    FILE cmake/ScfaPosixClient.cmake USES guard work=323 FILE cmake/ScfaPrecompiledHeaders.cmake USES guard
+    FILE cmake/ScfaSettings.cmake USES work=42 FILE cmake/ScfaTests.cmake USES guard
+    FILE cmake/ScfaTrySettings.cmake USES guard work=5 FILE cmake/ScfaUiFonts.cmake USES guard
+    FILE cmake/ScfaUiTextures.cmake USES work=31 FILE cmake/ScfaWriteFile.cmake USES guard work=10
+    FILE cmake/ScfaX87.cmake USES guard work=79 FILE cmake/ScfaX87Codegen.cmake USES guard
+    FILE cmake/ScfaXcode.cmake USES guard FILE cmake/settings/exact.cmake USES work=3
+    FILE cmake/settings/flags.cmake USES work=14 FILE cmake/settings/never.cmake USES work=1
+    FILE cmake/settings/parts.cmake USES work=4 FILE cmake/settings/points.cmake USES work=2
+    FILE cmake/settings/strict.cmake USES work=1 FILE cmake/toolchains/android-arm64.cmake USES guard
+    FILE cmake/toolchains/android-common.cmake USES guard work=12 FILE cmake/toolchains/android-x64.cmake USES guard
+    FILE cmake/toolchains/clang-cl-common.cmake USES guard work=56 FILE cmake/toolchains/clang-cl-x64.cmake USES guard
+    FILE cmake/toolchains/clang-cl-x86.cmake USES guard FILE cmake/toolchains/linux-clang-tools.cmake USES guard
     FILE cmake/toolchains/linux-clang-x64.cmake USES guard work=10
     FILE cmake/toolchains/macos-clang-arm64.cmake USES guard work=17 FILE cmake/toolchains/ndk.cmake USES guard work=1
     FILE cmake/toolchains/scfa-legacy-names.cmake USES guard work=3
@@ -328,13 +327,12 @@ scfa_exception(form-constant
     FILE cmake/ScfaGitVariables.cmake USES constant=1 FILE cmake/ScfaLegacyNames.cmake USES constant=10
     FILE cmake/ScfaLegacyTargets.cmake USES constant=9 FILE cmake/ScfaLinuxLibcxx.cmake USES constant=2
     FILE cmake/ScfaLuaArchive.cmake USES constant=9 FILE cmake/ScfaMacosApp.cmake USES constant=19
-    FILE cmake/ScfaPgoNames.cmake USES constant=12 FILE cmake/ScfaPlatform.cmake USES constant=31
-    FILE cmake/ScfaPosix.cmake USES constant=54 FILE cmake/ScfaPosixClient.cmake USES constant=79
-    FILE cmake/ScfaPrecompiledHeaders.cmake USES constant=2 FILE cmake/ScfaSettings.cmake USES constant=21
-    FILE cmake/ScfaTrySettings.cmake USES constant=6 FILE cmake/ScfaUiFonts.cmake USES constant=1
-    FILE cmake/ScfaUiTextures.cmake USES constant=24 FILE cmake/ScfaWriteFile.cmake USES constant=4
-    FILE cmake/ScfaX87.cmake USES constant=9 FILE cmake/ScfaX87Codegen.cmake USES constant=2
-    FILE cmake/toolchains/android-arm64.cmake USES constant=1
+    FILE cmake/ScfaPlatform.cmake USES constant=31 FILE cmake/ScfaPosix.cmake USES constant=54
+    FILE cmake/ScfaPosixClient.cmake USES constant=79 FILE cmake/ScfaPrecompiledHeaders.cmake USES constant=2
+    FILE cmake/ScfaSettings.cmake USES constant=21 FILE cmake/ScfaTrySettings.cmake USES constant=6
+    FILE cmake/ScfaUiFonts.cmake USES constant=1 FILE cmake/ScfaUiTextures.cmake USES constant=24
+    FILE cmake/ScfaWriteFile.cmake USES constant=4 FILE cmake/ScfaX87.cmake USES constant=9
+    FILE cmake/ScfaX87Codegen.cmake USES constant=2 FILE cmake/toolchains/android-arm64.cmake USES constant=1
     FILE cmake/toolchains/android-common.cmake USES constant=5 FILE cmake/toolchains/android-x64.cmake USES constant=1
     FILE cmake/toolchains/clang-cl-common.cmake USES constant=32
     FILE cmake/toolchains/clang-cl-x64.cmake USES constant=5 FILE cmake/toolchains/clang-cl-x86.cmake USES constant=5
@@ -409,14 +407,6 @@ scfa_exception(path-computed
     FILE tests/particles/upload_host/CMakeLists.txt USES path FILE tools/sfd-inspect/CMakeLists.txt USES path
   BECAUSE "a variable names the script or folder"
   ENDS "with step 6, in which the starts are sorted out")
-scfa_exception(cmake-least
-  FILE CMakeLists.txt USES version=1
-  BECAUSE "policy CMP0156 names each static library once in a link line, which is another command for the simulation"
-  ENDS "with recorded games of a program that is linked so, on each pair of system and processor")
-scfa_exception(cmake-least
-  FILE cmake/ScfaPgoNames.cmake USES version=2
-  BECAUSE "its text is in the name of each prepared profile, so in the commands of a released game"
-  ENDS "with the next profile that is recorded, which has another name anyway")
 
 # ---- Marks ----
 scfa_exception(mark-missing

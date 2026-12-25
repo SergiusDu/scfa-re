@@ -182,7 +182,7 @@ Files that serve two layers are cut before they move:
 
 ## Order of building it
 
-Each step is a pull request of its own, leaves everything working, and is of use without the next.
+All steps are one pull request, a commit for each. Each leaves everything working.
 
 1. The rows of rules, owners and exceptions; the least CMake is the released one; the functions of the marks; the rules of
    layers, form and marks, with today's exceptions as rows. The program of the rules has a start of its own, by `scfa` and

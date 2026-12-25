@@ -39,6 +39,8 @@ on:
       - cmake/ScfaSettings.cmake
       - cmake/ScfaX87.cmake
       - cmake/ScfaX87Codegen.cmake
+      - cmake/base/least.cmake
+      - cmake/base/rows/settings.cmake
       - cmake/launch/checks/x87-reference.cmake
       - cmake/launch/commands/check.cmake
       - cmake/pgo/apple-to-ndk.txt

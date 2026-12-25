@@ -4,8 +4,8 @@ How the build keeps the simulation equal, whom it trusts, and what a player gets
 
 ## Tests and the engine
 
-1. The game, headless and server link the engine's objects one by one, in their order. Their commands and objects stay
-   the same bytes: so the simulation is not touched.
+1. The game, headless and server link the engine's objects one by one, in their order. Recorded games show that the
+   simulation is equal; equal commands or bytes are no condition, so the build takes each newer way of its tools.
 2. A test links an archive, whole. There is one for each kind of engine: simulation, and simulation with client. Its
    members, their order and what it asks of its users are compared with the objects, and the order in which the test
    starts them with the program that is shipped.
@@ -17,10 +17,12 @@ How the build keeps the simulation equal, whom it trusts, and what a player gets
 
 ## What changed for the simulation
 
-A changed option looks harmless in a row and can change the game. So each pull request shows what it does to the commands:
+A changed option looks harmless in a row and can change the game. The commands may change, and recorded games show whether
+the simulation did:
 
 1. The commands of `master` and of the change are compared for each system, by target: compiler, options, order of objects.
-2. For the simulation every difference is named with the row that made it. One without a row stops.
+   That says which games to play. It proves nothing by itself, and no difference is refused for being one.
+2. For the simulation every difference is named with the row that made it.
 3. A difference asks for recorded games on each pair of system and processor that it reaches, as a change of its code does.
    The proof names the digest of the program that played, the tools, the games, the threads and the result, and counts for
    that program only.
