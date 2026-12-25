@@ -69,7 +69,8 @@ if [ "${found%% *}" != "$digest" ]; then
   exit 1
 fi
 case $name in
-  *.zip) unzip -q -o "$archive" -d "$folder" ;;
+  # The tar of Windows itself: Git's shell has no unzip, and its own tar reads no zip.
+  *.zip) "$(cygpath -u "${SYSTEMROOT:?}")/System32/tar.exe" -xf "$(cygpath -w "$archive")" -C "$(cygpath -w "$folder")" ;;
   *) tar -xzf "$archive" -C "$folder" ;;
 esac
 rm -f "$archive"

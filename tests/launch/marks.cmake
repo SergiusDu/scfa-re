@@ -95,6 +95,26 @@ elseif(CASE STREQUAL "run whose first fails")
 # ---- A file that stays ----
 elseif(CASE STREQUAL "a file that stays")
   scfa_delete(/nowhere/mine.txt IN /nowhere WHY "nobody reads it any more")
+
+# ---- A plan of another configure, and the engine's archive ----
+elseif(CASE MATCHES "^plan (5|6)$")
+  set(NUMBER ${CMAKE_MATCH_1})
+  set(BUILD "${CMAKE_CURRENT_LIST_DIR}/plan") # its plan-wanted has 5
+  function(scfa_write)
+  endfunction()
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/plan/judge-plan.cmake")
+elseif(CASE MATCHES "^archive (.+)$")
+  string(REPLACE " " "\n" listed "${CMAKE_MATCH_1}")
+  function(scfa_ask out)
+    set(${out} "${listed}\n" PARENT_SCOPE)
+  endfunction()
+  set(OBJECTS "${CMAKE_CURRENT_LIST_DIR}/plan/objects.txt") # a.o, b.o, c.o
+  set(ARCHIVE engine.a)
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/engine/archive-order.cmake")
+elseif(CASE MATCHES "^linker (ON|OFF)$")
+  set(CMAKE_CXX_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED ${CMAKE_MATCH_1})
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/engine/archive.cmake")
+  scfa_look_at_linker()
 else()
   message(FATAL_ERROR "There is no case ${CASE}")
 endif()

@@ -8,6 +8,7 @@
 #                    results and logs are, its exit status. <command> --help and
 #                    <command> -h are the same
 #   --dry-run        prints the programs it would run and runs none
+#   --times          what took how long, and what came from the cache, when the command ends
 #   --quiet          the command in full when it starts, one line when it has
 #                    ended well, and else one for each failure, with its log. So
 #                    it is by itself when the output goes to no terminal, but to
@@ -253,6 +254,7 @@ if(SCFA_SHORT OR DEFINED ENV{SCFA_INSIDE} OR DEFINED ENV{SCFA_DOUBLE_CLICK} OR c
 endif()
 set(ENV{SCFA_INSIDE} 1) # a command that this one starts is no command of the person's
 cmake_language(CALL "scfa_${name}" ${arguments})
+scfa_show_times()
 get_property(done GLOBAL PROPERTY SCFA_DONE)
 if(SCFA_SHORT AND done AND NOT DEFINED ENV{SCFA_PART_OF})
   list(JOIN done ", " done)

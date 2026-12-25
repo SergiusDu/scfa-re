@@ -8,7 +8,7 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
 # scfa_flags(<command>... FLAGS <flag>...): `=<what>` stands behind a flag that takes the next word.
-scfa_flags(every FLAGS --dry-run --quiet --verbose --help -h)
+scfa_flags(every FLAGS --dry-run --quiet --verbose --times --help -h)
 scfa_flags(build play debug perf test package FLAGS --target=<system>)
 scfa_flags(play package FLAGS --processor=<row>)
 scfa_flags(package FLAGS --version=<tag> --fa-lua=<folder> --list)

@@ -5,7 +5,7 @@
 #   cmake --build --preset clang-x64-release --target scfa_netcore_tests
 #   ctest --test-dir build/clang-x64-release -L Net --output-on-failure
 add_executable(scfa_netcore_tests EXCLUDE_FROM_ALL NetCoreTests.cpp NetStampTests.cpp)
-target_link_libraries(scfa_netcore_tests PRIVATE scfa_engine gtest_main)
+target_link_libraries(scfa_netcore_tests PRIVATE scfa_engine_whole gtest_main)
 set_target_properties(scfa_netcore_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME netcore COMMAND scfa_netcore_tests /rejoinkeyfile "${CMAKE_CURRENT_BINARY_DIR}/rejoin_test_seat.key")
 set_tests_properties(netcore PROPERTIES LABELS "Net")

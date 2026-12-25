@@ -123,7 +123,8 @@ set(SCFA_PULL_REQUEST "^(#?[1-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?|https://github\\.
 # Reads the packed words <...> of a line. Sets <out_command> to its command and <out_arguments> to the other words, then
 # the flags with their values, then, of a command that starts no other program, the settings for CMake (-D). <out_handed>
 # has what goes to the program that the command starts: each option that is no flag of ours, with its values, and what
-# stands behind `--`. --dry-run, --quiet and --verbose are in none of them: they set SCFA_DRY_RUN, and <out_output>.
+# stands behind `--`. --dry-run, --times, --quiet and --verbose are in none of them: they set SCFA_DRY_RUN,
+# SCFA_SHOW_TIMES, and <out_output>.
 # `with <pull requests>` is in none of them either: the property SCFA_WITH has their numbers, SCFA_WITH_TRUST the names
 # behind --trust, and SCFA_WITH_LINE the packed words of the line without the two.
 function(scfa_read_line out_command out_arguments out_handed out_output)
@@ -329,6 +330,9 @@ function(scfa_read_line out_command out_arguments out_handed out_output)
 
   if("--dry-run" IN_LIST given)
     set(SCFA_DRY_RUN ON PARENT_SCOPE)
+  endif()
+  if("--times" IN_LIST given)
+    set(SCFA_SHOW_TIMES ON PARENT_SCOPE)
   endif()
   if("--quiet" IN_LIST given)
     set(${out_output} quiet PARENT_SCOPE)

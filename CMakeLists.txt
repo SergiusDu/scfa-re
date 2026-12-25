@@ -19,6 +19,10 @@ cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaStrict.cmake")
 scfa_strict()
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/plan/plan.cmake")
+scfa_open_plan()
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/record/record.cmake")
+scfa_record()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyNames.cmake")
 
 # Temporary: branches written before the gpg -> scfa namespace rename still compile. Remove once they have moved over.
@@ -56,6 +60,7 @@ if(CMAKE_TOOLCHAIN_FILE MATCHES "/((linux|macos)-clang|android)-[^/]*\\.cmake$")
   include(cmake/ScfaPosix.cmake)
   include(cmake/ScfaLegacyTargets.cmake)
   scfa_check_settings()
+  scfa_close_plan()
   return()
 endif()
 
@@ -209,3 +214,4 @@ add_subdirectory(tests)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyTargets.cmake")
 
 scfa_check_settings()
+scfa_close_plan()
