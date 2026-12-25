@@ -14,3 +14,7 @@ string(REGEX MATCH "\nscfa_tool\\(ALL cmake RELEASE ([0-9.]+)" _scfa_release "${
 set(_scfa_release "${CMAKE_MATCH_1}")
 # The first number is the oldest CMake that has what cmake/ScfaBringTools.cmake calls.
 cmake_policy(VERSION 3.22...${_scfa_release})
+# For what these two reach: only here somebody asks which CMake runs.
+if(CMAKE_VERSION VERSION_LESS _scfa_release)
+  set_property(GLOBAL PROPERTY SCFA_OLDER_CMAKE ON)
+endif()

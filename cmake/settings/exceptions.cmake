@@ -133,20 +133,21 @@ scfa_exception(form-head
     cmake/launch/commands/profile.cmake cmake/launch/commands/test.cmake cmake/launch/commands/test/coverage.cmake
     cmake/launch/commands/test/memory.cmake cmake/launch/commands/test/races.cmake
     cmake/launch/commands/test/replays.cmake cmake/launch/commands/test/scripts.cmake
-    cmake/launch/commands/update.cmake cmake/launch/disk.cmake cmake/launch/failures.cmake cmake/launch/help.cmake
-    cmake/launch/last-lines.cmake cmake/launch/line.cmake cmake/launch/lint.cmake cmake/launch/linters/actions.cmake
-    cmake/launch/linters/nothing.cmake cmake/launch/linters/powershell.cmake
-    cmake/launch/linters/programs/yamlfmt.cmake cmake/launch/linters/python.cmake cmake/launch/linters/shell.cmake
-    cmake/launch/linters/workflows.cmake cmake/launch/needs.cmake cmake/launch/packages.cmake cmake/launch/parts.cmake
-    cmake/launch/plan.cmake cmake/launch/posix-path.cmake cmake/launch/profiles.cmake cmake/launch/progress.cmake
-    cmake/launch/reference.cmake cmake/launch/release/android.cmake cmake/launch/release/linux.cmake
-    cmake/launch/release/macos.cmake cmake/launch/release/windows.cmake cmake/launch/replays.cmake
-    cmake/launch/scfa.cmake cmake/launch/steps.cmake cmake/launch/stretch.cmake cmake/launch/systems/linux-programs.sh
-    cmake/launch/systems/linux-terminal.sh cmake/launch/systems/linux.cmake cmake/launch/systems/macos.cmake
-    cmake/launch/systems/windows.cmake cmake/launch/systems/wsl-programs.sh cmake/launch/toolchain.cmake
-    cmake/launch/with.cmake cmake/launch/workflows.cmake cmake/launch/wsl.cmake cmake/ScfaAddressSanitizer.cmake
-    cmake/ScfaApplySettings.cmake cmake/ScfaBuildInfo.cmake cmake/ScfaBuildOnce.cmake cmake/ScfaBuildOnceRun.cmake
-    cmake/ScfaCache.cmake cmake/ScfaCacheStore.cmake cmake/ScfaCheckNanSign.cmake cmake/ScfaCheckObjectCalls.cmake
+    cmake/launch/commands/update.cmake cmake/launch/commands/upgrade.cmake cmake/launch/disk.cmake
+    cmake/launch/failures.cmake cmake/launch/help.cmake cmake/launch/last-lines.cmake cmake/launch/line.cmake
+    cmake/launch/lint.cmake cmake/launch/linters/actions.cmake cmake/launch/linters/nothing.cmake
+    cmake/launch/linters/powershell.cmake cmake/launch/linters/programs/yamlfmt.cmake
+    cmake/launch/linters/python.cmake cmake/launch/linters/shell.cmake cmake/launch/linters/workflows.cmake
+    cmake/launch/needs.cmake cmake/launch/packages.cmake cmake/launch/parts.cmake cmake/launch/plan.cmake
+    cmake/launch/posix-path.cmake cmake/launch/profiles.cmake cmake/launch/progress.cmake cmake/launch/reference.cmake
+    cmake/launch/release/android.cmake cmake/launch/release/linux.cmake cmake/launch/release/macos.cmake
+    cmake/launch/release/windows.cmake cmake/launch/replays.cmake cmake/launch/scfa.cmake cmake/launch/steps.cmake
+    cmake/launch/stretch.cmake cmake/launch/systems/linux-programs.sh cmake/launch/systems/linux-terminal.sh
+    cmake/launch/systems/linux.cmake cmake/launch/systems/macos.cmake cmake/launch/systems/windows.cmake
+    cmake/launch/systems/wsl-programs.sh cmake/launch/toolchain.cmake cmake/launch/with.cmake
+    cmake/launch/workflows.cmake cmake/launch/wsl.cmake cmake/ScfaAddressSanitizer.cmake cmake/ScfaApplySettings.cmake
+    cmake/ScfaBuildInfo.cmake cmake/ScfaBuildOnce.cmake cmake/ScfaBuildOnceRun.cmake cmake/ScfaCache.cmake
+    cmake/ScfaCacheStore.cmake cmake/ScfaCheckNanSign.cmake cmake/ScfaCheckObjectCalls.cmake
     cmake/ScfaCheckPresets.cmake cmake/ScfaCheckSettings.cmake cmake/ScfaCheckX87Commands.cmake
     cmake/ScfaCheckX87Layers.cmake cmake/ScfaCheckX87Shape.cmake cmake/ScfaCodegen.cmake cmake/ScfaCommandName.cmake
     cmake/ScfaCompile.cpp cmake/ScfaCompile.h cmake/ScfaCompile.sh cmake/ScfaCompileFiles.cmake
@@ -272,13 +273,13 @@ scfa_exception(form-kind
     FILE cmake/ScfaTrySettings.cmake USES guard work=5 FILE cmake/ScfaUiFonts.cmake USES guard
     FILE cmake/ScfaUiTextures.cmake USES work=31 FILE cmake/ScfaWriteFile.cmake USES guard work=10
     FILE cmake/ScfaX87.cmake USES guard work=79 FILE cmake/ScfaX87Codegen.cmake USES guard
-    FILE cmake/ScfaXcode.cmake USES guard FILE cmake/settings/exact.cmake USES work=3
-    FILE cmake/settings/flags.cmake USES work=15 FILE cmake/settings/never.cmake USES work=1
-    FILE cmake/settings/parts.cmake USES work=4 FILE cmake/settings/points.cmake USES work=2
-    FILE cmake/settings/strict.cmake USES work=1 FILE cmake/toolchains/android-arm64.cmake USES guard
-    FILE cmake/toolchains/android-common.cmake USES guard work=12 FILE cmake/toolchains/android-x64.cmake USES guard
-    FILE cmake/toolchains/clang-cl-common.cmake USES guard work=60 FILE cmake/toolchains/clang-cl-x64.cmake USES guard
-    FILE cmake/toolchains/clang-cl-x86.cmake USES guard FILE cmake/toolchains/linux-clang-tools.cmake USES guard
+    FILE cmake/settings/exact.cmake USES work=3 FILE cmake/settings/flags.cmake USES work=15
+    FILE cmake/settings/never.cmake USES work=1 FILE cmake/settings/parts.cmake USES work=4
+    FILE cmake/settings/points.cmake USES work=2 FILE cmake/settings/strict.cmake USES work=1
+    FILE cmake/toolchains/android-arm64.cmake USES guard FILE cmake/toolchains/android-common.cmake USES guard work=12
+    FILE cmake/toolchains/android-x64.cmake USES guard FILE cmake/toolchains/clang-cl-common.cmake USES guard work=60
+    FILE cmake/toolchains/clang-cl-x64.cmake USES guard FILE cmake/toolchains/clang-cl-x86.cmake USES guard
+    FILE cmake/toolchains/linux-clang-tools.cmake USES guard
     FILE cmake/toolchains/linux-clang-x64.cmake USES guard work=10
     FILE cmake/toolchains/macos-clang-arm64.cmake USES guard work=29 FILE cmake/toolchains/ndk.cmake USES guard work=2
     FILE cmake/toolchains/scfa-legacy-names.cmake USES guard work=3
@@ -519,7 +520,7 @@ scfa_exception(bare-command
     FILE cmake/ScfaLegacyTargets.cmake USES add_custom_target=1
     FILE cmake/ScfaLinkCached.cmake USES file:REMOVE=1 message:FATAL_ERROR=1
     FILE cmake/ScfaLinuxLibcxx.cmake USES execute_process=2 message:FATAL_ERROR=1
-    FILE cmake/ScfaLock.cmake USES execute_process=2 message:FATAL_ERROR=1
+    FILE cmake/ScfaLock.cmake USES execute_process=3 message:FATAL_ERROR=1
     FILE cmake/ScfaLongLists.cmake USES execute_process=2 FILE cmake/ScfaLostFiles.cmake USES file:WRITE=3
     FILE cmake/ScfaLuaArchive.cmake USES add_custom_command=1 add_custom_target=1 add_executable=1 message:FATAL_ERROR=1
     FILE cmake/ScfaMacosApp.cmake USES add_custom_target=1 configure_file=1 execute_process=6 file:REMOVE_RECURSE=4 message:FATAL_ERROR=6

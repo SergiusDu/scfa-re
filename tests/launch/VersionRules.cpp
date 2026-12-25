@@ -182,7 +182,7 @@ namespace
        ""},
       {R"(android/README\.md|android/app/.*\.java)", {kDigest}, "the certificate that the app is signed with", ""},
       {R"(dependencies/patches/.*\.md)", {kText}, "measured with that release, which is a fact about it", ""},
-      {R"(cmake/ScfaTools\.cmake)", {"an image"}, "words that its own check of a version has to refuse", ""},
+      {R"(cmake/base/tools/tool-of\.cmake)", {"an image"}, "words that its own check of a version has to refuse", ""},
       {R"(docs/rules/.*\.md)", {kAddress}, "the example of what is wrong", ""},
     };
     return homes;

@@ -1350,9 +1350,9 @@ elseif(CASE STREQUAL "options") # what configure gets for the game, for the test
   function(scfa_profile_fits out)
     set(${out} TRUE PARENT_SCOPE)
   endfunction()
-  function(scfa_space_in_path out)
-    set(${out} "" PARENT_SCOPE)
-  endfunction()
+  foreach(empty scfa_space_in_path scfa_other_compiler scfa_other_ninja) # the last two read this checkout's build folders
+    cmake_language(EVAL CODE "function(${empty} out)\nset(\${out} \"\" PARENT_SCOPE)\nendfunction()")
+  endforeach()
   scfa_configure(play build -DSCFA_PROCESSOR=a -DSCFA_MISSPELT=ON)
   scfa_configure(test build "-DOTHER:BOOL=a=b" -DCMAKE_CXX_COMPILER=c)
   include("${SCFA_ROOT}/cmake/launch/commands/package.cmake")

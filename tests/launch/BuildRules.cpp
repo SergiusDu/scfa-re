@@ -415,7 +415,7 @@ namespace
     RefusedBy("cmake-least", kPresets, 1, "cmakeMinimumRequired is not", [](Tree& tree) {
       Replace(tree, kPresets, "\"cmakeMinimumRequired\": { \"major\": ", "\"cmakeMinimumRequired\": { \"major\": 1");
     });
-    RefusedBy("cmake-least", kTools, 1, "is not its RELEASE", [](Tree& tree) {
+    RefusedBy("cmake-least", kPresets, 1, "cmakeMinimumRequired is not 1", [](Tree& tree) {
       Replace(tree, kTools, "scfa_tool(ALL cmake RELEASE ", "scfa_tool(ALL cmake RELEASE 1");
     });
   }

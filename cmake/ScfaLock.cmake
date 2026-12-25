@@ -12,7 +12,6 @@ endif()
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDelete.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaWriteFile.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/base/run/run.cmake")
 
 # Sets <why> to why Windows has no locks in <folder>, which is there and can be written, with the remedy; to "" when it
 # has. \\wsl.localhost has none, for one. With a TIMEOUT, CMake asks such a file system again and again, without an end
@@ -70,9 +69,19 @@ function(scfa_lock_closed why file)
     set(${why} "${text}" PARENT_SCOPE)
     return()
   endif()
-  # Not if(IS_WRITABLE): this runs in the older CMake too that fetches the right one, and that has no such word.
-  scfa_ask(closed WHY "whether this user can write there" ENDS 0 1 COMMAND test -w "${place}")
-  if(closed_END EQUAL 1)
+  # The one that only fetches the right CMake does not know the word IS_WRITABLE. Else no program is started for it: `scfa
+  # clean` asks for each of some hundred entries.
+  get_property(older GLOBAL PROPERTY SCFA_OLDER_CMAKE)
+  set(closed OFF)
+  if(older)
+    execute_process(COMMAND test -w "${place}" RESULT_VARIABLE status ERROR_QUIET)
+    if(status EQUAL 1)
+      set(closed ON)
+    endif()
+  elseif(NOT IS_WRITABLE "${place}")
+    set(closed ON)
+  endif()
+  if(closed)
     set(${why} "another user, who owns ${place}, as after a command with sudo. To repair that: \
 sudo chown -R \"$(id -un)\" '${place}'" PARENT_SCOPE)
   endif()

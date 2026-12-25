@@ -253,6 +253,12 @@ namespace
      {"tar", "xf", "${_own}", "OUTPUT_VARIABLE", "_said", "ERROR_VARIABLE", "_said"},
      "file(ARCHIVE_EXTRACT) ends the configure at the first complaint, before anybody looks at the files, #874"},
 
+    {"cmake/ScfaBringTools.cmake",
+     "_scfa_unpack_tool",
+     "file",
+     {"TOUCH_NOCREATE", "${files}"},
+     "a tool's files would be as old as in their archive, and what an older release compiled would count as newer"},
+
     // ---- The interface has its typeface, Exo 2 ----
     {kClient,
      "",
@@ -485,14 +491,16 @@ namespace
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "file",
      R"(^ARCHIVE_EXTRACT (?!.* TOUCH( |$)))",
-     "cmake/launch/.*", // programs and packages, which nothing compiles
+     // Programs and packages, which nothing compiles; and the tools, whose files get their time by TOUCH_NOCREATE.
+     R"(cmake/launch/.*|cmake/ScfaBringTools\.cmake _scfa_unpack_tool)",
      "files as old as in their archive look older than the objects of the version before, which then stay in the game",
      "Add TOUCH before PATTERNS",
      "file(ARCHIVE_EXTRACT INPUT a.zip DESTINATION b)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "execute_process|add_custom_command",
      R"(-E tar -?x\w* (?!.* --touch( |$)))",
-     "cmake/launch/.*", // programs and packages, which nothing compiles
+     // Programs and packages, which nothing compiles; and the tools, whose files get their time by TOUCH_NOCREATE.
+     R"(cmake/launch/.*|cmake/ScfaBringTools\.cmake _scfa_unpack_tool)",
      "files as old as in their archive look older than the objects of the version before, which then stay in the game",
      "Add --touch behind the name of the archive",
      "execute_process(COMMAND x -E tar xf a.zip)"},
@@ -507,7 +515,7 @@ namespace
      "execute_process|add_custom_command",
      R"((^| )(curl|wget|clone|fetch|pull|ls-remote)( |$))",
      // A commit of this repository by its full name, and what is known of a release: no file.
-     R"(cmake/ScfaDownloads\.cmake scfa_download_commit|cmake/ScfaTools\.cmake _scfa_tools_for_workflow)"
+     R"(cmake/ScfaDownloads\.cmake scfa_download_commit|cmake/base/tools/tool-of\.cmake _scfa_tools_for_workflow)"
      R"(|cmake/ScfaToolAdvisories\.cmake _scfa_ask_osv)",
      "what is fetched here has no digest that somebody compares, and every checkout fetches it again",
      "Call scfa_download or scfa_download_commit (cmake/ScfaDownloads.cmake)",
