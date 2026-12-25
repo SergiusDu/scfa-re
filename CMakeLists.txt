@@ -42,23 +42,43 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/options/settings.cmake")
 scfa_choose_mode()
 
-# Engine addition (dedicated-server plan WPL.2): the Linux and macOS builds, chosen by their
-# toolchain files (cmake/base/toolchains/linux-clang-*.cmake, macos-clang-*.cmake, read by project())
-# and described in cmake/programs/posix.cmake. The Android toolchains (cmake/base/toolchains/android-*.cmake)
-# build the Linux project against bionic. Nothing below this block runs for them.
+# The build for Linux, macOS and Android is chosen by its toolchain file (cmake/base/toolchains), which project() reads.
+set(_scfa_posix OFF)
+set(_scfa_languages C CXX RC)
 if(CMAKE_TOOLCHAIN_FILE MATCHES "/((linux|macos)-clang|android)-[^/]*\\.cmake$")
-  project(scfa_engine LANGUAGES C CXX)
-  include(cmake/base/platform.cmake)
+  set(_scfa_posix ON)
+  list(REMOVE_ITEM _scfa_languages RC)
+endif()
+project(scfa_engine LANGUAGES ${_scfa_languages})
+include(cmake/base/platform.cmake)
+
+# --- Build-wide settings ------------------------------------------------------------
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_C_STANDARD 17)
+# compile_commands.json for editors (VS Code's C/C++ extension, clangd).
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# --- Locations ------------------------------------------------------------------------
+set(SCFA_DEPENDENCIES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dependencies" CACHE PATH
+    "Third-party tree (dependencies/ in the repository)")
+# Submodules, pinned downloads and patches: see cmake/deps/dependencies.cmake.
+option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
+
+if(_scfa_posix)
+  include(cmake/options/posix.cmake)
+  scfa_options_of_posix()
+  if(SCFA_PLATFORM_MACOS AND SCFA_POSIX_CLIENT)
+    enable_language(OBJC) # SDL3 does the same, but the compiler of its checks has to be known before
+  endif()
   include(cmake/programs/posix.cmake)
   include(cmake/programs/legacy-targets.cmake)
   scfa_check_settings()
   scfa_give_every_target()
   scfa_close_plan()
-  return()
+  return() # what follows is Windows
 endif()
-
-project(scfa_engine LANGUAGES C CXX RC)
-include(cmake/base/platform.cmake)
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
   message(FATAL_ERROR "This build expects clang-cl: use a preset from CMakePresets.json.")
@@ -77,14 +97,6 @@ if(SCFA_TARGET_ARCH STREQUAL "x64")
 endif()
 
 
-# --- Build-wide settings ------------------------------------------------------------
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_C_STANDARD 17)
-# compile_commands.json for editors (VS Code's C/C++ extension, clangd).
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 # Static C/C++ runtime everywhere (/MT): no MSVCP140/VCRUNTIME140/api-ms-win-crt
 # imports.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -102,11 +114,6 @@ string(REGEX REPLACE "/EH[a-z-]+" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 string(REGEX REPLACE "/W[0-4]" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
 string(REGEX REPLACE "/W[0-4]" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 
-# --- Locations ------------------------------------------------------------------------
-set(SCFA_DEPENDENCIES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dependencies" CACHE PATH
-    "Third-party tree (dependencies/ in the repository)")
-# Submodules, pinned downloads and patches: see cmake/deps/dependencies.cmake.
-option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
   include("${PROJECT_SOURCE_DIR}/cmake/deps/dependencies.cmake")
 endif()

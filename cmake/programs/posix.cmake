@@ -24,41 +24,7 @@ if(SCFA_EXTERNAL_LAUNCH_LINK)
     APPEND PROPERTY COMPILE_DEFINITIONS SCFA_EXTERNAL_LAUNCH_LINK=1)
 endif()
 
-if(NOT SCFA_PLATFORM_POSIX)
-  message(FATAL_ERROR "cmake/programs/posix.cmake needs a Linux, macOS or Android toolchain (cmake/base/toolchains/linux-clang-x64.cmake, macos-clang-arm64.cmake, android-*.cmake).")
-endif()
-if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
-  message(FATAL_ERROR "The POSIX build expects clang with the GNU driver: use a linux-clang-*, macos-clang-* or android-* preset.")
-endif()
-
-# --- Build-wide settings ------------------------------------------------------------
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_C_STANDARD 17)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-if(SCFA_PLATFORM_ANDROID)
-  # Android's executables link bionic dynamically, as every program on a device does (the
-  # emulator's ARM translation runs no other kind). SCFA_ANDROID_STATIC_EXECUTABLES links it
-  # statically, so the same file also runs on a Linux host of its architecture, which has
-  # no Android dynamic linker: CI runs the tests there.
-  option(SCFA_ANDROID_STATIC_EXECUTABLES "Link bionic statically, to run the executables on a Linux host" OFF)
-  if(SCFA_ANDROID_STATIC_EXECUTABLES)
-    scfa_every_target(LINK_OPTIONS "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:-static>")
-  endif()
-endif()
-
-# --- Locations ------------------------------------------------------------------------
-set(SCFA_DEPENDENCIES_DIR "${PROJECT_SOURCE_DIR}/dependencies" CACHE PATH
-    "Third-party tree (dependencies/ in the repository)")
-
 include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
-# CMake builds with the compiler that a folder was first configured with, whatever the toolchain file names now.
-if(SCFA_PLATFORM_MACOS AND NOT CMAKE_CXX_COMPILER STREQUAL SCFA_MACOS_CLANGXX)
-  message(FATAL_ERROR "${PROJECT_BINARY_DIR} was configured for another compiler, ${CMAKE_CXX_COMPILER}, and the build now "
-    "takes ${SCFA_MACOS_CLANGXX}. Configure it with --fresh; a command of scfa does that by itself.")
-endif()
 # Every option of the compiler and the linker, before the first target: cmake/settings has them.
 include("${PROJECT_SOURCE_DIR}/cmake/options/apply-settings.cmake")
 include("${PROJECT_SOURCE_DIR}/cmake/options/compile/compiler-cache.cmake") # after them: it lets the compiler open the profile that they chose
@@ -81,38 +47,8 @@ target_link_libraries(scfa-linux-toolchain-check PRIVATE scfa_codegen gtest_main
 target_include_directories(scfa-linux-toolchain-check PRIVATE "${PROJECT_SOURCE_DIR}/src")
 add_test(NAME linux_toolchain COMMAND scfa-linux-toolchain-check)
 
-# --- Language dialect ---------------------------------------------------------------------
-# clang-cl compiles the Windows build with -fms-extensions -fms-compatibility
-# -fms-compatibility-version=19.33 -fms-volatile, also under /permissive-
-# (`clang-cl -### /permissive-`). Linux takes the Microsoft keywords and
-# intrinsics (-fms-extensions) and volatile semantics (-fms-volatile), not
-# -fms-compatibility: without a Windows target it stops defining __GNUC__,
-# __STDC__, __EXCEPTIONS and __GXX_RTTI, which glibc, libc++ and boost read.
-# Code that relies on Microsoft lookup rules (unqualified names from dependent
-# bases) is fixed in the source instead. clang defines no _MSC_VER or _WIN32
-# here, so platform code takes its POSIX branches.
-#
-# macOS builds as plain native C++ without the Microsoft keywords: the shared code's
-# Microsoft spellings are defined in platform/PlatformDefines.h and PosixCompat.h instead.
-# -fms-volatile stays on both: a volatile access is acquire/release, as MSVC makes it, which
-# matters on ARM64's weaker memory ordering for code that publishes through volatile fields.
-
-# --- Dependencies -----------------------------------------------------------------------
-# Fetched and patched first (cmake/deps/dependencies.cmake; its Windows-only ones are skipped), as
-# adding one reads its tree (cmake/deps): zlib; Monocypher for the net channel
-# (src/remote/net); zstd; GoogleTest; Mbed TLS and libplum for scfa_online (below). With
-# SCFA_FETCH_DEPENDENCIES=OFF they must already be in dependencies/. Only Mbed TLS may be missing,
-# and only in a build without the client, which then leaves scfa_online out.
-option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
-if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY zlib monocypher zstd googletest mbedtls libplum)
-  include("${PROJECT_SOURCE_DIR}/cmake/deps/dependencies.cmake")
-endif()
-# zlib, with the Windows builds' source list.
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${PROJECT_BINARY_DIR}/deps/zlib")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${PROJECT_BINARY_DIR}/deps/monocypher")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${PROJECT_BINARY_DIR}/deps/zstd")
-add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/googletest" "${PROJECT_BINARY_DIR}/deps/googletest")
+include("${PROJECT_SOURCE_DIR}/cmake/deps/of-posix.cmake")
+scfa_add_libraries_of_posix()
 add_subdirectory("${PROJECT_SOURCE_DIR}/src/remote/net" "${PROJECT_BINARY_DIR}/remote/net")
 add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/NetChannelTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp"
@@ -305,10 +241,7 @@ include("${PROJECT_SOURCE_DIR}/cmake/engine/precompiled-headers.cmake")
 scfa_precompile(scfa_sim)
 
 # --- The game client (issue #255, macOS #273) ------------------------------------------------
-option(SCFA_POSIX_CLIENT "Build the Linux / macOS / Android game client" OFF)
-# The option's earlier name, which existing command lines and workflows pass.
-option(SCFA_LINUX_CLIENT "Old name of SCFA_POSIX_CLIENT" OFF)
-if(SCFA_POSIX_CLIENT OR SCFA_LINUX_CLIENT)
+if(SCFA_POSIX_CLIENT)
   include("${PROJECT_SOURCE_DIR}/cmake/programs/posix-client.cmake")
 endif()
 
@@ -317,11 +250,7 @@ endif()
 # build, built only for what asks for it (scfa_online_tests, scfa_online_probe, and the client once it links them).
 # Without the Mbed TLS download (SCFA_FETCH_DEPENDENCIES=OFF, or no network) a build without the client leaves them out;
 # the client links scfa_online, so there cmake/deps/mbedtls stops with what to fetch.
-if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_tls.c" OR SCFA_POSIX_CLIENT
-   OR SCFA_LINUX_CLIENT)
-  if(NOT TARGET scfa_mbedtls)
-    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/mbedtls" "${PROJECT_BINARY_DIR}/deps/mbedtls" EXCLUDE_FROM_ALL)
-  endif()
+if(TARGET scfa_mbedtls)
   add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${PROJECT_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
   # What the launcher and scfa-re-setup share (issue #648), and scfa-re-setup itself.
   add_subdirectory("${PROJECT_SOURCE_DIR}/src/update" "${PROJECT_BINARY_DIR}/update" EXCLUDE_FROM_ALL)
@@ -451,18 +380,8 @@ scfa_check_start_order(headless)
 scfa_check_memory_functions(headless)
 target_compile_definitions(headless PRIVATE SCFA_SERVER_MODE=1)
 scfa_check_nan_sign(headless)
-# Issue #529: headless as one player of a live lockstep game (`--live-match`, src/headless/LiveLockstep.cpp) links
-# the other players over the game's native links (src/netlink on libjuice and libdatachannel), as the client does.
-# Off by default: it needs those downloads, and only the network comparison (tools/netcompare) uses it.
-option(SCFA_HEADLESS_LIVE "headless: the live lockstep player (--live-match), on the native links" OFF)
 if(SCFA_HEADLESS_LIVE)
   if(NOT TARGET scfa_netlink)
-    if(SCFA_FETCH_DEPENDENCIES)
-      set(SCFA_DEPENDENCIES_ONLY libjuice libdatachannel usrsctp plog mbedtls)
-      include("${PROJECT_SOURCE_DIR}/cmake/deps/dependencies.cmake")
-    endif()
-    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libjuice" "${PROJECT_BINARY_DIR}/deps/libjuice")
-    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libdatachannel" "${PROJECT_BINARY_DIR}/deps/libdatachannel")
     add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${PROJECT_BINARY_DIR}/netlink")
   endif()
   target_link_libraries(headless PRIVATE scfa_netlink)

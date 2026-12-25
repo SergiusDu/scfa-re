@@ -534,7 +534,7 @@ namespace
       if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
         wanted.erase("docs/reference/SWITCHES.md"); // their few programs do without the step
       }
-      if (!commands.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
+      if (!commands.contains("-DSCFA_POSIX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
         wanted.erase("docs/images/logo.png"); // the icon of these two clients
       }
       for (const std::vector<std::string>& filter : filters) {

@@ -268,7 +268,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The native Linux engine (the Linux client, SCFA_LINUX_CLIENT, issue #255) with the pinned toolchain
+  # The native Linux engine (the Linux client, SCFA_POSIX_CLIENT, issue #255) with the pinned toolchain
   # (cmake/settings/tools.cmake) and the headers SDL3 builds its X11,
   # Wayland and audio backends against. It links its libraries in and starts with the oldest glibc that players have
   # (issue #394; tools/release/linux/package.sh checks it). A .tar.gz, as a zip would lose the

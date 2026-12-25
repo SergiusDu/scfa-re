@@ -4,7 +4,7 @@
 #
 # FFmpeg for Windows, as static libraries, from its unchanged sources. FFmpeg's own build needs make
 # and a shell, so clang-cl compiles here what its configure script and makefiles have said once (Generate.cmake). The other
-# systems run these themselves (cmake/programs/posix-client.cmake). The program takes FFmpeg::FFmpeg; SCFA_FFMPEG_TARGETS names
+# systems run these themselves (cmake/deps/ffmpeg/configured.cmake). The program takes FFmpeg::FFmpeg; SCFA_FFMPEG_TARGETS names
 # the libraries, for options of the build.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 

@@ -25,7 +25,7 @@
 # What is missing is fetched, extracted and patched at the same time, by a process for each dependency.
 #
 # SCFA_DEPENDENCIES_ONLY, a list of names (dxsdk for the DirectX SDK), limits a run to those;
-# the Linux build (cmake/programs/posix.cmake) names its own list. For example:
+# the Linux build (cmake/deps/of-posix.cmake) names its own list. For example:
 #   cmake -DSCFA_DEPENDENCIES_ONLY="zlib;monocypher" -P cmake/deps/dependencies.cmake
 # A run without it takes what Windows needs, and with SCFA_DEPENDENCIES_OF_ALL=ON also what only Linux, macOS and Android
 # do. SCFA_DEPENDENCIES_BUT, such a list too, leaves those out.

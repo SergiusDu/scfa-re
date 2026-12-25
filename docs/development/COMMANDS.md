@@ -187,7 +187,7 @@ Each command and each cache, for each system and processor that the engine is bu
 | interface pictures | yes | yes | yes | yes | yes | yes |
 | recorded profile | yes | yes | yes | - | - | - |
 | saved points | yes | yes | yes | - | - | - |
-| FFmpeg | no: there it is compiled with the engine, and comes from the compiler cache ([the movies](../graphics/SCFA_SFD_COMPATIBILITY.md)) | yes | yes | no: as Windows x64 | no: only packages are built for Android, each in a folder of its own ([where](../../cmake/programs/posix-client.cmake)) | no: as Android ARM64 |
+| FFmpeg | no: there it is compiled with the engine, and comes from the compiler cache ([the movies](../graphics/SCFA_SFD_COMPATIBILITY.md)) | yes | yes | no: as Windows x64 | no: only packages are built for Android, each in a folder of its own ([where](../../cmake/deps/ffmpeg/configured.cmake)) | no: as Android ARM64 |
 | DXC | no: Microsoft's release is downloaded ([its entry](../../cmake/deps/dependencies.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | yes | yes |
 | configure checks | no: only Apple's SDK is one version of all that a check reads ([why](../../cmake/cache/known-checks.cmake)) | no: as Windows x64 | yes | no: as Windows x64 | no: as Windows x64 | no: as Windows x64 |
 

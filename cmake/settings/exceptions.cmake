@@ -220,7 +220,7 @@ scfa_exception(form-kind
     FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=42
     FILE cmake/options/try-settings.cmake USES guard work=5
     FILE cmake/programs/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=70
-    FILE cmake/programs/posix-client.cmake USES guard work=323 FILE cmake/programs/posix.cmake USES guard work=466
+    FILE cmake/programs/posix-client.cmake USES guard work=230 FILE cmake/programs/posix.cmake USES guard work=440
     FILE cmake/programs/test-programs.cmake USES guard FILE cmake/settings/exact.cmake USES work=3
     FILE cmake/settings/flags.cmake USES work=15 FILE cmake/settings/never.cmake USES work=1
     FILE cmake/settings/parts.cmake USES work=4 FILE cmake/settings/points.cmake USES work=2
@@ -294,8 +294,8 @@ scfa_exception(form-constant
     FILE cmake/options/compile/compiler-cache.cmake USES constant=29
     FILE cmake/options/linux-libcxx.cmake USES constant=2 FILE cmake/options/settings.cmake USES constant=21
     FILE cmake/options/try-settings.cmake USES constant=6 FILE cmake/programs/legacy-targets.cmake USES constant=9
-    FILE cmake/programs/macos-app.cmake USES constant=19 FILE cmake/programs/posix-client.cmake USES constant=89
-    FILE cmake/programs/posix.cmake USES constant=52 FILE src/editor/sources.cmake USES constant=1
+    FILE cmake/programs/macos-app.cmake USES constant=19 FILE cmake/programs/posix-client.cmake USES constant=19
+    FILE cmake/programs/posix.cmake USES constant=39 FILE src/editor/sources.cmake USES constant=1
     FILE src/headless/sources.cmake USES constant=2 FILE src/remote/sources.cmake USES constant=2
     FILE src/sim_sources.cmake USES constant=7 FILE src/sources.cmake USES constant=1
     FILE tests/memory/LuaArenaTests.cmake USES constant=3 FILE tools/difffuzz/dump.cmake USES constant=1
@@ -311,8 +311,8 @@ scfa_exception(form-length
     FILE cmake/launch/stretch.cmake USES lines=500 FILE cmake/launch/systems/windows.cmake USES lines=500
     FILE cmake/launch/with.cmake USES lines=600 FILE cmake/options/check-settings.cmake USES lines=600
     FILE cmake/options/compile/compile.cpp USES lines=700 FILE cmake/options/compile/compile.h USES lines=900
-    FILE cmake/options/settings.cmake USES lines=900 FILE cmake/programs/posix-client.cmake USES lines=900
-    FILE cmake/programs/posix.cmake USES lines=1200 FILE cmake/settings/exceptions.cmake USES lines=600
+    FILE cmake/options/settings.cmake USES lines=900 FILE cmake/programs/posix-client.cmake USES lines=600
+    FILE cmake/programs/posix.cmake USES lines=1100 FILE cmake/settings/exceptions.cmake USES lines=700
     FILE cmake/settings/tools.cmake USES lines=900 FILE src/CMakeLists.txt USES lines
     FILE src/sources.cmake USES lines FILE tests/CMakeLists.txt USES lines FILE tests/launch/programs.cmake USES lines
     FILE tests/launch/with.cmake USES lines
@@ -456,8 +456,11 @@ scfa_exception(bare-command
     FILE cmake/cache/store.cmake USES execute_process=1 file:WRITE=1 message:FATAL_ERROR=2
     FILE cmake/deps/dependencies.cmake USES execute_process=9 file:REMOVE=2 file:REMOVE_RECURSE=8 file:WRITE=5 message:FATAL_ERROR=15
     FILE cmake/deps/directxtex/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/directxtex/portable.cmake USES add_library=1
+    FILE cmake/deps/dxc/build.cmake USES add_custom_command=1 add_custom_target=1
     FILE cmake/deps/faf-uid-key.cmake USES file:WRITE=1 message:FATAL_ERROR=3
     FILE cmake/deps/ffmpeg/CMakeLists.txt USES add_library=3 configure_file=1 file:CONFIGURE=1 message:FATAL_ERROR=2
+    FILE cmake/deps/ffmpeg/configured.cmake USES add_library=2 message:FATAL_ERROR=1
     FILE cmake/deps/ffmpeg/Generate.cmake USES execute_process=1 file:CONFIGURE=2 file:REMOVE_RECURSE=2 file:WRITE=1 message:FATAL_ERROR=4
     FILE cmake/deps/ffmpeg/Makefiles.cmake USES message:FATAL_ERROR=2
     FILE cmake/deps/freetype/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=2
@@ -470,8 +473,10 @@ scfa_exception(bare-command
     FILE cmake/deps/lunasvg/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/mbedtls/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/meshoptimizer/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/moltenvk/beside.cmake USES add_custom_command=1 add_custom_target=1
     FILE cmake/deps/monocypher/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/msdfgen/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/once-macos.cmake USES execute_process=2
     FILE cmake/deps/sdl3/CMakeLists.txt USES message:FATAL_ERROR=1
     FILE cmake/deps/xz/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
     FILE cmake/deps/zlib/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
@@ -526,13 +531,14 @@ scfa_exception(bare-command
     FILE cmake/options/linux-libcxx.cmake USES execute_process=2 message:FATAL_ERROR=1
     FILE cmake/options/pgo-names.cmake USES execute_process=3 file:REMOVE=2 file:WRITE=3 message:FATAL_ERROR=8
     FILE cmake/options/pgo-share.cmake USES execute_process=2 file:REMOVE_RECURSE=2 file:WRITE=3 message:FATAL_ERROR=8
+    FILE cmake/options/posix.cmake USES message:FATAL_ERROR=3
     FILE cmake/options/settings.cmake USES execute_process=3 message:FATAL_ERROR=4
     FILE cmake/options/try-settings.cmake USES execute_process=1 file:REMOVE_RECURSE=1 message:FATAL_ERROR=6
     FILE cmake/programs/headless-imports.cmake USES execute_process=1 message:FATAL_ERROR=2
     FILE cmake/programs/legacy-targets.cmake USES add_custom_target=1
     FILE cmake/programs/macos-app.cmake USES add_custom_target=1 configure_file=1 execute_process=6 file:REMOVE_RECURSE=4 message:FATAL_ERROR=6
-    FILE cmake/programs/posix-client.cmake USES add_custom_command=3 add_custom_target=2 add_executable=29 add_library=8 add_test=29 execute_process=2 file:WRITE=1 message:FATAL_ERROR=1
-    FILE cmake/programs/posix.cmake USES add_custom_command=4 add_executable=64 add_library=5 add_test=60 file:WRITE=1 message:FATAL_ERROR=5
+    FILE cmake/programs/posix-client.cmake USES add_custom_command=1 add_executable=29 add_library=5 add_test=29 file:WRITE=1
+    FILE cmake/programs/posix.cmake USES add_custom_command=4 add_executable=64 add_library=5 add_test=60 file:WRITE=1 message:FATAL_ERROR=2
     FILE cmake/programs/test-programs.cmake USES add_custom_target=2 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
     FILE cmake/programs/tracy-profiler.cmake USES file:REMOVE_RECURSE=1 file:WRITE=1 message:FATAL_ERROR=1
   BECAUSE "it is older than the functions that ask for the marks"

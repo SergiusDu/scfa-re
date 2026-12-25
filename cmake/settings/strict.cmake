@@ -83,6 +83,6 @@ scfa_setting(ffmpeg compile "what FFmpeg's own sources do is not ours to change"
   MACOS -w
   ANDROID -w)
 
-# On Linux, macOS and Android FFmpeg's own configure builds it (cmake/programs/posix-client.cmake). It takes -O3 by itself, and
+# On Linux, macOS and Android FFmpeg's own configure builds it (cmake/deps/ffmpeg/configured.cmake). It takes -O3 by itself, and
 # FFmpeg picks its code for newer processors as the game runs. So the rows FOR everything are not for it, and only the
 # system and its SDK are named there.

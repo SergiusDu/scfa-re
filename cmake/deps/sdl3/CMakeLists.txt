@@ -2,7 +2,7 @@
 # message boxes, file and folder pickers (platform/Window.h, src/platform/sdl) and the renderer
 # the developer windows draw Dear ImGui with (src/platform/sdl/ToolWindow.cpp). dependencies/SDL3
 # is the release archive, its row in cmake/settings/tools.cmake. The Linux client
-# builds the same tree with its audio, for FAudio (cmake/programs/posix-client.cmake).
+# builds the same tree with its audio, for FAudio (cmake/deps/sdl3/with-audio.cmake).
 
 set(_sdl "${SCFA_DEPENDENCIES_DIR}/SDL3")
 if(NOT EXISTS "${_sdl}/CMakeLists.txt")

@@ -7,7 +7,7 @@
 #   scfa_imgui_sdl   + the SDL3 platform backend and SDL's renderer: the developer windows
 #                   (src/platform/sdl/ToolWindow.cpp, issue #412), on every platform.
 #
-# The SDL3 targets (cmake/deps/sdl3, cmake/programs/posix-client.cmake) are named, not required here.
+# The SDL3 targets (cmake/deps/sdl3, cmake/deps/sdl3/with-audio.cmake) are named, not required here.
 
 set(_imgui "${SCFA_DEPENDENCIES_DIR}/imgui")
 if(NOT EXISTS "${_imgui}/imgui.cpp")

@@ -7,7 +7,7 @@
 #
 #   tools/linux/toolchain.sh            the toolchain
 #   tools/linux/toolchain.sh --client   plus the headers SDL3 builds its X11, Wayland and audio
-#                                       backends against (SCFA_LINUX_CLIENT), the packaging tools and ccache
+#                                       backends against (SCFA_POSIX_CLIENT), the packaging tools and ccache
 #
 # Why that old a system: cmake/settings/tools.cmake, at LINUX image. Its own archive has no new enough clang, so there LLVM
 # comes from its release, whose digest is checked, and only what a build uses is unpacked. Another system gets the packages

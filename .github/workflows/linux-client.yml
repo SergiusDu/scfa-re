@@ -1,6 +1,6 @@
 name: Linux client
 
-# The native Linux engine (SCFA_LINUX_CLIENT, issue #255) with the pinned toolchain, the same build as the
+# The native Linux engine (SCFA_POSIX_CLIENT, issue #255) with the pinned toolchain, the same build as the
 # nightly release's build-linux job: scfa_client, then every GoogleTest program of the Linux build
 # (scfa_tests, cmake/programs/test-programs.cmake) and ctest. Before this job nothing built the Linux client on a pull
 # request, so a change that broke it, or a Linux client fix with a test, was first built by the nightly.
