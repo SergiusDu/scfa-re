@@ -4,6 +4,7 @@
 
 
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")
 scfa_tool_of(SCFA_ANDROID_RELEASED_NDK ANDROID ndk RELEASE)
 set(SCFA_ANDROID_INSTALLS "sdkmanager --install \"ndk;${SCFA_ANDROID_RELEASED_NDK}\"")
@@ -30,7 +31,9 @@ function(scfa_find_android_ndk out)
     endif()
   endforeach()
   set(there "")
-  foreach(folder IN LISTS folders others ITEMS "$ENV{ANDROID_NDK_ROOT}" "$ENV{ANDROID_NDK_HOME}")
+  scfa_environment(root ANDROID_NDK_ROOT)
+  scfa_environment(home ANDROID_NDK_HOME)
+  foreach(folder IN LISTS folders others ITEMS "${root}" "${home}")
     if(folder AND EXISTS "${folder}/build/cmake/android.toolchain.cmake")
       list(APPEND there "${folder}")
     endif()

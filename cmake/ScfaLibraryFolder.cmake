@@ -6,9 +6,11 @@
 # cache: it would look like somebody's own at the next configure, and the library would stay at its old release. A build
 # folder that has it there from before loses it. https://github.com/Draiget/scfa-re/issues/884
 function(scfa_library_folder folder ours name variable)
-  set(own "${${variable}}")
+  set(own "")
   if(DEFINED ENV{${variable}})
     file(TO_CMAKE_PATH "$ENV{${variable}}" own)
+  elseif(DEFINED ${variable})
+    set(own "${${variable}}")
   endif()
   set(usual "${SCFA_DEPENDENCIES_DIR}/${name}")
   # One folder has many spellings: with a slash at its end, from the build folder, or with other capitals on Windows.

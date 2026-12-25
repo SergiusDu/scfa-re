@@ -11,6 +11,14 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 
+# Sets <once> to the words that a row of tools.cmake can have one time, and <several> to those that it can repeat. The only
+# list of them: the reader refuses each other word, and gives every row a value for each of these.
+function(_scfa_tool_words once several)
+  set(${once} RELEASE NEWEST HELD PACKAGE SIGNED UNCHECKED UNASKED LICENSE FOR SUBMODULE COMMIT TAG FREE PROOF NOTES
+    PARENT_SCOPE)
+  set(${several} SHA256 URL MIRROR FOLDER FILE PATCH JUDGED PARENT_SCOPE)
+endfunction()
+
 # Sets <names> to the rows of <text>, a tools.cmake, as "<SYSTEM> <name>", and <out>_<SYSTEM>_<name>_<KEY> to each value.
 # A library's system is LIBRARY, that of a server's image IMAGE.
 #
@@ -26,7 +34,7 @@ function(scfa_read_tools text names out) # OF_ANOTHER_COMMIT behind them: a word
   string(REGEX REPLACE "\nscfa_library\\(" "\nscfa_tool(LIBRARY " text "${text}")
   string(REGEX REPLACE "\nscfa_image\\(" "\nscfa_tool(IMAGE " text "${text}")
   string(REGEX MATCHALL "(^|\n)scfa_tool\\([^\n]+(\n  [A-Z0-9]+ [^\n]+)*" rows "${text}")
-  set(several SHA256 URL MIRROR FOLDER FILE PATCH JUDGED) # words that a row can have more than once
+  _scfa_tool_words(once several)
   set(all "")
   foreach(row IN LISTS rows)
     if(NOT row MATCHES "scfa_tool\\(([A-Z]+) ([A-Za-z0-9-]+) (RELEASE [^\n]+.*)\\)[ \n]*$")
@@ -34,6 +42,9 @@ function(scfa_read_tools text names out) # OF_ANOTHER_COMMIT behind them: a word
     endif()
     set(name "${CMAKE_MATCH_1} ${CMAKE_MATCH_2}")
     set(place "${out}_${CMAKE_MATCH_1}_${CMAKE_MATCH_2}")
+    foreach(key IN LISTS once) # a word that the row does not have is empty: whoever asks needs no question before it
+      set("${place}_${key}" "" PARENT_SCOPE)
+    endforeach()
     string(REGEX REPLACE "\n *" ";" words "${CMAKE_MATCH_3}")
     foreach(key IN LISTS several)
       set(all_${key} "")
@@ -47,7 +58,7 @@ function(scfa_read_tools text names out) # OF_ANOTHER_COMMIT behind them: a word
       endif()
       if(key IN_LIST several)
         list(APPEND all_${key} "${value}")
-      elseif(key MATCHES "^(RELEASE|NEWEST|HELD|PACKAGE|SIGNED|UNCHECKED|UNASKED|LICENSE|FOR|SUBMODULE|COMMIT|TAG|FREE|PROOF|NOTES)$")
+      elseif(key IN_LIST once)
         set("${place}_${key}" "${value}" PARENT_SCOPE)
       elseif(NOT "${ARGN}" STREQUAL "OF_ANOTHER_COMMIT")
         message(FATAL_ERROR "cmake/settings/tools.cmake, ${name}: no such word as in `${word}`")
@@ -74,10 +85,10 @@ function(_scfa_load_tools)
   endif()
   file(READ "${file}" text)
   scfa_read_tools("${text}" names tool)
+  _scfa_tool_words(once several)
   foreach(name IN LISTS names)
     string(REPLACE " " "_" place "${name}")
-    foreach(key IN ITEMS RELEASE NEWEST HELD PACKAGE SIGNED UNCHECKED UNASKED LICENSE FOR SUBMODULE COMMIT TAG FREE PROOF NOTES SHA256
-        URL MIRROR FOLDER FILE PATCH)
+    foreach(key IN LISTS once several)
       set_property(GLOBAL PROPERTY "SCFA_TOOL_${place}_${key}" "${tool_${place}_${key}}")
     endforeach()
     if(name MATCHES "^LIBRARY (.*)$")
