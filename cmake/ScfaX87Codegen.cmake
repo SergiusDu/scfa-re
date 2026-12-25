@@ -53,11 +53,11 @@ function(scfa_x87_codegen_guards)
   set(_commands "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}" "-DBUILD=${PROJECT_BINARY_DIR}"
     "-DPLATFORM=${_platform}" "-DARCH=${_arch}" "-DCONFIG=$<CONFIG>" "-DMULTI_CONFIG=${_multi_config}"
     -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Commands.cmake")
-  add_test(NAME x87_compile_commands COMMAND ${_commands})
+  add_test(NAME x87_compile_commands COMMAND ${_commands} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   # The marks in the sources.
   set(_layers "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
     -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Layers.cmake")
-  add_test(NAME x87_layers COMMAND ${_layers})
+  add_test(NAME x87_layers COMMAND ${_layers} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   # Which files may include which: every source counts.
   scfa_glob_pattern(_root "${PROJECT_SOURCE_DIR}")
   # One pattern for each folder: a build walks through the folder once more for each.
@@ -68,7 +68,7 @@ function(scfa_x87_codegen_guards)
   list(JOIN _sources "\n" _lines)
   file(CONFIGURE OUTPUT "${_list}" CONTENT "${_lines}\nend\n" @ONLY)
   set(_includes "${SCFA_GATES_PROGRAM}" x87-includes "root=${PROJECT_SOURCE_DIR}" "files=${_list}")
-  add_test(NAME x87_includes COMMAND ${_includes})
+  add_test(NAME x87_includes COMMAND ${_includes} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
   # Before the simulation and the software compile, so every program that contains one is checked, whichever is built.
   file(GLOB_RECURSE _x87 CONFIGURE_DEPENDS "${_root}/src/legacy/math/x87/*.h" "${_root}/src/legacy/math/x87/*.cpp")
@@ -122,7 +122,8 @@ function(scfa_x87_codegen_guards)
     set(_shape_script -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Shape.cmake")
     set(_shape_arguments
       "-DOBJECTS=$<JOIN:$<TARGET_OBJECTS:scfa_x87_soft>,|>" ${_shape_script})
-    add_test(NAME x87_codegen_shape COMMAND ${_shape} ${_shape_arguments})
+    add_test(NAME x87_codegen_shape COMMAND ${_shape} ${_shape_arguments}
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     scfa_gate(scfa_x87_codegen_gate
       COMMENT "Checking the machine code of the software x87"
       COMMAND ${_shape} ${_shape_arguments}
@@ -155,7 +156,7 @@ function(scfa_x87_codegen_guards)
       # The bitcode of the routines keeps the shape in the machine code the linker makes of it.
       add_test(NAME x87_codegen_shape_thinlto COMMAND ${_shape}
         "-DOBJECTS=$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_x87_thinlto_tests>,INCLUDE,legacy/math/x87/>,|>"
-        ${_shape_script})
+        ${_shape_script} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
       list(APPEND _names x87_codegen_shape_thinlto)
     endif()
   endif()

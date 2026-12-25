@@ -213,6 +213,7 @@ function(scfa_check_nan_sign _target)
     COMMAND "$<IF:$<CONFIG:Debug>,${CMAKE_COMMAND};-E;true,${CMAKE_COMMAND};${_options};-P;${PROJECT_SOURCE_DIR}/cmake/ScfaCheckNanSign.cmake>"
     COMMAND_EXPAND_LISTS
     COMMENT "Checking the machine code of ${_target} for a joined product and minus"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     VERBATIM)
 endfunction()
 

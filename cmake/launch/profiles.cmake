@@ -3,6 +3,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/ScfaPgoShare.cmake")
 include("${SCFA_ROOT}/cmake/ScfaSettings.cmake")
@@ -211,7 +212,8 @@ function(scfa_choose_profile settings used folder)
   _scfa_pick_profile(profile kind unfit "${folder}")
   foreach(old IN LISTS unfit)
     string(REGEX MATCH "^([0-9]+) (.*)$" old "${old}")
-    scfa_print("Not used, because it fits only ${CMAKE_MATCH_1} % of the functions by now: ${CMAKE_MATCH_2}
+    scfa_matched(matched_2 2)
+    scfa_print("Not used, because it fits only ${CMAKE_MATCH_1} % of the functions by now: ${matched_2}
 To record a new one: ${SCFA_COMMAND} profile")
   endforeach()
   set(${used} "${profile}" PARENT_SCOPE)

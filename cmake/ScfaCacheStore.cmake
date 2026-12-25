@@ -4,7 +4,7 @@
 #   cmake -DFOLDER=<folder> -DNAMES=<names in it> -DMADE=<where to make it> -DENTRY=<its place> -P ScfaCacheStore.cmake
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/641
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDelete.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")

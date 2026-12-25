@@ -14,7 +14,9 @@
 #   cmake -DROOT=<sources> -DBUILD=<build folder> -DPLATFORM=<Apple|Android|Linux> -DARCH=<arm64|x86_64>
 #         -DCONFIG=<configuration> -DMULTI_CONFIG=<bool> -P ScfaCheckX87Commands.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
+
 set(_doc "docs/development/X87_MATH.md, Compiler settings")
 set(_commands "${BUILD}/compile_commands.json")
 if(NOT EXISTS "${_commands}")
@@ -175,8 +177,8 @@ foreach(_line IN LISTS _lines)
 
   foreach(_entry IN LISTS _wanted)
     string(REGEX MATCH "^([^|]*)\\|(.*)$" _ "${_entry}")
-    set(_want "${CMAKE_MATCH_1}")
-    set(_why "${CMAKE_MATCH_2}")
+    scfa_matched(_want 1)
+    scfa_matched(_why 2)
     # The option's family: -fno-x, -fx and -fx=value cancel each other, as the levels of -O and -g do.
     if(_want MATCHES "^-(O|g)")
       set(_family "-${CMAKE_MATCH_1}.*")

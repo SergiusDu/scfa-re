@@ -1,10 +1,10 @@
 # Runs one logged step as the commands do when no person watches, with a build folder as the checkout: a program that
 # ends well, or with FAILED=<n> one whose log has that many failed tests; with WORKFLOW=ON as on GitHub. For the tests
 # PartRules.OutputIsShort and AWorkflowShowsWhatFailed.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
 cmake_path(SET checkout NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 set(SCFA_ROOT "${checkout}")
-set(SCFA_COMMAND scfa)
 set(SCFA_HOST linux-x64)
 set(SCFA_DRY_RUN OFF)
 set(SCFA_SHORT ON)
@@ -22,7 +22,7 @@ if(FAILED)
       "[  FAILED  ] Suite.Case${number} (1 ms)\n")
   endforeach()
   file(WRITE "${WORK}/failed.txt" "${text}70% tests passed, ${FAILED} tests failed out of 134\n")
-  set(line -P "${CMAKE_CURRENT_LIST_DIR}/print-and-fail.cmake" "${WORK}/failed.txt")
+  set(line -DSCFA_STARTS_ELSEWHERE=the-folder-of-the-test -P "${CMAKE_CURRENT_LIST_DIR}/print-and-fail.cmake" "${WORK}/failed.txt")
 else()
   set(line -E echo "100% tests passed out of 134")
 endif()

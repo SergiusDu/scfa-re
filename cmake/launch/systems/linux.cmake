@@ -1,5 +1,8 @@
 # What the commands of scfa-re need to know about Linux. Its presets are linux-x64-<profile>.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
+
 # Finds the game, FAF's data folder and the vault as the Linux release does, and starts the engine on them.
 set(SCFA_SYSTEM_TITLE "Linux") # in the guides
 set(SCFA_LAUNCHER sh tools/release/linux/scfa-launch)
@@ -23,9 +26,11 @@ set(SCFA_IMPORTS_READER "")
 set(SCFA_GAME_FOLDERS "SCFA_FA_PATH, SCFA_DATA_DIR and SCFA_VAULT_PATH")
 
 # The game's settings, which name the mods that are selected.
-set(SCFA_GAME_SETTINGS "$ENV{XDG_DATA_HOME}")
+scfa_environment(env_xdg_data_home XDG_DATA_HOME)
+set(SCFA_GAME_SETTINGS "${env_xdg_data_home}")
 if(SCFA_GAME_SETTINGS STREQUAL "")
-  set(SCFA_GAME_SETTINGS "$ENV{HOME}/.local/share")
+  scfa_environment(env_home HOME)
+  set(SCFA_GAME_SETTINGS "${env_home}/.local/share")
 endif()
 string(APPEND SCFA_GAME_SETTINGS "/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
 
@@ -164,7 +169,7 @@ function(scfa_machine_limits threads_out memory_mib_out cores_out)
     file(STRINGS /proc/self/cgroup groups REGEX "^[0-9]+:([^:]*,)?(cpu|memory|)(,[^:]*)?:/" ENCODING UTF-8)
     foreach(line IN LISTS groups)
       string(REGEX MATCH "^[0-9]+:([^:]*):(.*)$" line "${line}")
-      set(group "${CMAKE_MATCH_2}")
+      scfa_matched(group 2)
       set(root /sys/fs/cgroup)
       if(CMAKE_MATCH_1 MATCHES "(^|,)(cpu|memory)(,|$)")
         string(APPEND root "/${CMAKE_MATCH_2}")

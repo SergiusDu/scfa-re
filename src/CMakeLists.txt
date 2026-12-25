@@ -558,7 +558,7 @@ add_custom_command(TARGET headless POST_BUILD
           "-DEXE=$<TARGET_FILE:headless>" "-DTRACY=$<BOOL:${SCFA_ENABLE_TRACY}>"
           "-DASAN=$<BOOL:${SCFA_ASAN}>" -P "${PROJECT_SOURCE_DIR}/cmake/HeadlessImports.cmake"
   COMMENT "Checking headless's imports: no UI, graphics or audio"
-  VERBATIM)
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
 
 if(SCFA_ARCH_X86)
   include("${PROJECT_SOURCE_DIR}/cmake/ScfaX87Registers.cmake")

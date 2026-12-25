@@ -1,9 +1,9 @@
 # Prints for each build preset of <HOST> that `build` or `test` makes the line that makes it again, as after a failure:
 # cmake -DHOST=<os>-<arch> -P again.cmake. Ends with an error and the refusal when one does not run. For the test
 # PartRules.ABuildThatFailedNamesALineThatRuns.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
 cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(SCFA_COMMAND scfa)
 set(SCFA_HOST "${HOST}")
 include("${SCFA_ROOT}/cmake/launch/steps.cmake")
 file(READ "${SCFA_ROOT}/CMakePresets.json" json)

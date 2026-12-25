@@ -1,7 +1,7 @@
 # Shows the end of the log that was written last: cmake -P cmake/launch/last-lines.cmake
 # For a workflow that was cancelled, whose step could not say any more what it did.
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
-include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
 cmake_path(GET root PARENT_PATH root)
 include("${root}/cmake/ScfaGlob.cmake")

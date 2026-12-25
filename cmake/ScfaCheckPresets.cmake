@@ -19,7 +19,7 @@
 # 32 bits of the system's random source, about 4,000,000,000 names, and only two starts that draw the same one within the
 # same moment would meet.
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH ROOT)
 if(NOT WORK)
@@ -142,6 +142,9 @@ if(workers LESS 1)
 endif()
 message(STATUS "${count} presets, ${workers} at once")
 set(programs "")
+if(NOT DEFINED ANDROID) # -DANDROID=ON looks at those of Android too
+  set(ANDROID "")
+endif()
 foreach(number RANGE 1 ${workers}) # a chain of programs runs at the same time, and none of these prints into the next
   list(APPEND programs COMMAND "${CMAKE_COMMAND}" "-DWORKER=${number}" "-DWORK=${WORK}" "-DANDROID=${ANDROID}"
     -P "${CMAKE_CURRENT_LIST_FILE}")

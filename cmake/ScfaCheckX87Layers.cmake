@@ -5,7 +5,7 @@
 #
 #   cmake -DROOT=<source tree> -P ScfaCheckX87Layers.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 scfa_glob_pattern(_root "${ROOT}")
 set(_doc "docs/development/X87_MATH.md, Compiler settings")

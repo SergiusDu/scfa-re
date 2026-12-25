@@ -9,7 +9,7 @@
 #
 # It is for a machine of its own, not for a developer's: it starts and ends programs. on-each-system.cmake beside it types
 # the command itself, after `path`.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
 cmake_path(GET SOURCE PARENT_PATH SOURCE)
@@ -224,7 +224,8 @@ file(SHA256 "${folder}/game.exe" plain)
 set(cache "${folder}/the cache")
 function(link_cached what pattern)
   file(REMOVE "${folder}/game.exe")
-  execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_LINK_CACHE=${cache}" -DSCFA_LINK_SYSTEM=Windows -P "${SOURCE}/cmake/ScfaLinkCached.cmake" --
+  execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_LINK_CACHE=${cache}" -DSCFA_LINK_SYSTEM=Windows
+    -DSCFA_STARTS_ELSEWHERE=paths-of-the-link -P "${SOURCE}/cmake/ScfaLinkCached.cmake" --
     ${link} ${ARGN} WORKING_DIRECTORY "${folder}" RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE text)
   set(game "no program")
   if(EXISTS "${folder}/game.exe")

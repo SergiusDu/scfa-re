@@ -44,7 +44,7 @@ function(scfa_submodule_state out target dir folder)
     COMMAND "${CMAKE_COMMAND}" "-DSCFA_GIT=${git}" "-DSOURCE=${dir}" "-DOUT=${state}"
       -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ScfaSubmoduleState.cmake"
     BYPRODUCTS "${state}"
-    COMMENT "Looking for edits in ${name}" VERBATIM)
+    COMMENT "Looking for edits in ${name}" WORKING_DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." VERBATIM)
   set(${out} "${state}" PARENT_SCOPE)
 endfunction()
 
@@ -57,9 +57,11 @@ function(scfa_lost_files out target folder)
   add_custom_target(${target}_lost_files
     COMMAND "${CMAKE_COMMAND}" "-DFOLDER=${folder}" -P "${script}"
     BYPRODUCTS "${folder}/lost.txt"
-    COMMENT "Looking for lost files in ${folder}" VERBATIM)
+    COMMENT "Looking for lost files in ${folder}" WORKING_DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." VERBATIM)
   list(JOIN ARGN "," parts)
-  set(${out}_list "${CMAKE_COMMAND}" "-DFOLDER=${folder}" "-DPARTS=${parts}" -DLIST=ON -P "${script}" PARENT_SCOPE)
+  # Another project starts it as a step of its own, wherever that is.
+  set(${out}_list "${CMAKE_COMMAND}" -E chdir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." "${CMAKE_COMMAND}"
+    "-DFOLDER=${folder}" "-DPARTS=${parts}" -DLIST=ON -P "${script}" PARENT_SCOPE)
   set(${out} "${folder}/lost.txt" PARENT_SCOPE)
 endfunction()
 
@@ -116,6 +118,6 @@ function(scfa_build_once target)
     DEPENDS ${watched} "${lost}"
     # Ninja shows what a step prints only when it has ended, so a wait has to be told before.
     COMMENT "${TITLE} (made once: waits while another build makes it)"
-    VERBATIM)
+    WORKING_DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." VERBATIM)
   add_custom_target(${target} DEPENDS ${FILES})
 endfunction()

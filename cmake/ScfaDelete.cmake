@@ -15,6 +15,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 include_guard(GLOBAL)
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCommandName.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaWriteFile.cmake")
@@ -55,7 +56,8 @@ endfunction()
 # Sets <out> to <path> as this system calls it: a build that WSL made in a checkout of Windows has /mnt/c for C:.
 function(scfa_path_here out path)
   if(CMAKE_HOST_WIN32 AND "${path}" MATCHES "^/mnt/([a-z])(/.*)?$")
-    set(path "${CMAKE_MATCH_1}:${CMAKE_MATCH_2}")
+    scfa_matched(matched_2 2)
+    set(path "${CMAKE_MATCH_1}:${matched_2}")
   endif()
   set(${out} "${path}" PARENT_SCOPE)
 endfunction()

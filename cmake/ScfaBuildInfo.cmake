@@ -12,7 +12,7 @@
 # The same file is the step's script (cmake -P), which reads git and writes the
 # header.
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 if(CMAKE_SCRIPT_MODE_FILE)
@@ -234,7 +234,7 @@ function(scfa_build_info target arch)
         ${development}
         -P "${_scfa_build_info_script}"
       COMMENT "Reading the git commit for BuildInfo"
-      VERBATIM)
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   endif()
   add_dependencies(${target} scfa_build_info)
   target_include_directories(${target} PRIVATE "${_scfa_build_info_dir}")

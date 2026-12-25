@@ -8,6 +8,8 @@
 # into it. What we started there and is left over is ended by our mark (cmake/launch/systems/wsl-programs.sh).
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
+
 # The mark of this checkout, with which that of each run begins.
 # Only the letter of the disk loses its case: Windows can have Repo beside repo.
 file(REAL_PATH "${SCFA_ROOT}" SCFA_WSL_MARK)
@@ -196,7 +198,8 @@ only Windows compiles.")
   endif()
   string(RANDOM LENGTH 8 ALPHABET 0123456789abcdef run)
   scfa_wsl_git(git "${there}")
-  set(output "$ENV{SCFA_OUTPUT}")
+  scfa_environment(env_scfa_output SCFA_OUTPUT)
+  set(output "${env_scfa_output}")
   scfa_wsl(command env ${git} SCFA_INSIDE=1 "SCFA_OUTPUT=${output}" "SCFA_WSL_RUN=${SCFA_WSL_MARK}-${run}"
     sh ./scfa ${ARGN})
   scfa_try(status ${command})

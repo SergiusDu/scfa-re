@@ -68,7 +68,7 @@ function(scfa_check_settings)
     DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckSettings.cmake" "${PROJECT_SOURCE_DIR}/cmake/ScfaSettings.cmake"
             ${files} "${PROJECT_BINARY_DIR}/compile_commands.json"
     COMMENT "Checking the settings of the engine"
-    VERBATIM)
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   add_custom_target(engine_check DEPENDS "${stamp}")
   _scfa_own_targets(targets "${PROJECT_SOURCE_DIR}")
   foreach(target IN LISTS targets)

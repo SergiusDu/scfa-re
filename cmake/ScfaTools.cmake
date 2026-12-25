@@ -8,6 +8,7 @@ include_guard(GLOBAL)
 # asks cmake/base/tools/tool-of.cmake. What brings the right CMake reads the row here too, so an older one has to be able
 # to run this file and what it includes: https://github.com/Draiget/scfa-re/issues/1090
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#one-source
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 
 # Sets <once> to the words that a row of tools.cmake can have one time, and <several> to those that it can repeat. The only
 # list of them: the reader refuses each other word, and gives every row a value for each of these.
@@ -50,7 +51,7 @@ function(scfa_read_tools text names out) # OF_ANOTHER_COMMIT behind them: a word
     foreach(word IN LISTS words)
       string(REGEX MATCH "^([A-Z0-9]+) \"?([^\"]*)" _ "${word}")
       set(key "${CMAKE_MATCH_1}")
-      set(value "${CMAKE_MATCH_2}")
+      scfa_matched(value 2)
       if(key STREQUAL "JUDGED") # an id, then a text in quotes
         string(REGEX REPLACE "^JUDGED +|\"" "" value "${word}")
       endif()
@@ -90,7 +91,7 @@ function(_scfa_load_tools)
       set_property(GLOBAL PROPERTY "SCFA_TOOL_${place}_${key}" "${tool_${place}_${key}}")
     endforeach()
     if(name MATCHES "^LIBRARY (.*)$")
-      set(library "${CMAKE_MATCH_1}")
+      scfa_matched(library 1)
       set_property(GLOBAL PROPERTY "SCFA_LIBRARY_OF_${library}" "${library}")
       set(folder "${tool_${place}_SUBMODULE}")
       cmake_path(GET folder FILENAME folder)
@@ -114,7 +115,7 @@ function(scfa_tool_of out system name key)
     list(FILTER value INCLUDE REGEX "^${ARGV4} ")
     string(REGEX REPLACE "^[^ ]+ " "" value "${value}")
   endif()
-  if(value STREQUAL "")
+  if("${value}" STREQUAL "")
     message(FATAL_ERROR "cmake/settings/tools.cmake has no ${key} ${ARGN} for ${system} ${name}")
   endif()
   set(${out} "${value}" PARENT_SCOPE)

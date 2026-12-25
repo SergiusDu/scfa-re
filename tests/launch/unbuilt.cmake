@@ -1,8 +1,8 @@
 # Prints the program of each test in a folder whose programs are not built, in every form in which CMake writes a test.
 # For the test PartRules.ATestWhoseProgramDidNotBuildIsNamed.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
 cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(SCFA_COMMAND scfa)
 set(SCFA_HOST linux-x64)
 include("${SCFA_ROOT}/cmake/launch/steps.cmake")
 file(WRITE "${WORK}/CTestTestfile.cmake"

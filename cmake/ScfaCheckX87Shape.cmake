@@ -11,7 +11,8 @@
 # of each object alone, as the linker does: the options travel in the bitcode, and each function gets its own
 # section.
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 set(_doc "docs/development/X87_MATH.md, Compiler settings")
 
@@ -282,7 +283,8 @@ endforeach()
 string(REGEX MATCHALL "\n[0-9a-f]+ <${_prefix}_ZN2fa3x87[0-9]+[A-Za-z0-9]+E" _public "${_code}")
 foreach(_symbol IN LISTS _public)
   string(REGEX MATCH "x87([0-9]+)(.*)$" _ "${_symbol}")
-  string(SUBSTRING "${CMAKE_MATCH_2}" 0 ${CMAKE_MATCH_1} _name)
+  scfa_matched(matched_2 2)
+  string(SUBSTRING "${matched_2}" 0 ${CMAKE_MATCH_1} _name)
   # A longer name is a nested namespace's (exact, testing), whose mangling has a second length.
   if(_name MATCHES "^[A-Z]" AND NOT _name IN_LIST _known)
     list(APPEND _errors "${_name}: has no row in cmake/ScfaCheckX87Shape.cmake")

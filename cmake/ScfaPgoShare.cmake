@@ -13,7 +13,8 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 
 # With fewer than so many of a hundred functions found, a profile is not used: the build then says so and goes without.
 # docs/reference/SWITCHES.md, "A profile applies in every checkout".
@@ -88,7 +89,7 @@ endfunction()
 function(scfa_pgo_matches out build profile jobs)
   file(READ "${build}/CMakeCache.txt" cache)
   string(REGEX MATCH "\nCMAKE_HOME_DIRECTORY:INTERNAL=([^\r\n]*)" found "${cache}")
-  set(root "${CMAKE_MATCH_1}")
+  scfa_matched(root 1)
   set(work "${build}/pgo/look")
   file(REMOVE_RECURSE "${work}")
   file(MAKE_DIRECTORY "${work}")
@@ -104,8 +105,8 @@ function(scfa_pgo_matches out build profile jobs)
   set(sources "")
   foreach(command IN LISTS commands)
     string(REGEX MATCH "\"command\": \"([^\n]*)\",?\r?\n[^\n]*\"file\": \"([^\"\n]*)\"" command "${command}")
-    set(line "${CMAKE_MATCH_1}")
-    set(source "${CMAKE_MATCH_2}")
+    scfa_matched(line 1)
+    scfa_matched(source 2)
     string(REPLACE "\\\\" "/" source "${source}")
     cmake_path(RELATIVE_PATH source BASE_DIRECTORY "${root}")
     _scfa_pgo_is_sample(sample "${source}")
@@ -133,7 +134,8 @@ function(scfa_pgo_matches out build profile jobs)
       "-DFOLDER=${build}" -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
     math(EXPR place "(${number} + 1) % ${jobs}")
     if(place EQUAL 0 OR number EQUAL last)
-      execute_process(${batch} OUTPUT_QUIET ERROR_VARIABLE said RESULTS_VARIABLE statuses)
+      execute_process(${batch} WORKING_DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.."
+        OUTPUT_QUIET ERROR_VARIABLE said RESULTS_VARIABLE statuses)
       list(REMOVE_ITEM statuses 0)
       if(statuses)
         message(FATAL_ERROR "The compiler could not show what it finds in ${profile}:\n${said}")

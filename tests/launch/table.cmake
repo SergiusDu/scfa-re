@@ -1,9 +1,9 @@
 # Looks at the table of cmake/settings/parts.cmake: prints each combination without a cell, with two, without
 # its build preset, or with a reason that sends somebody to a line that does not run. For the test PartRules.EachCombinationRunsOrSaysWhy, whose planted rows
 # come with -DPLANT=<code>.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
 cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(SCFA_COMMAND scfa)
 set(SCFA_HOST linux-x64)
 include("${SCFA_ROOT}/cmake/launch/steps.cmake")
 if(PLANT)
@@ -47,7 +47,10 @@ foreach(do IN LISTS SCFA_DOES)
             list(SUBLIST words 0 ${at} words)
           endif()
           list(POP_FRONT words verb)
-          set(way "${SCFA_ONLY_${verb}}")
+          set(way "")
+          if(DEFINED SCFA_ONLY_${verb})
+            set(way "${SCFA_ONLY_${verb}}")
+          endif()
           if(way STREQUAL "" AND words)
             list(POP_FRONT words way)
           endif()

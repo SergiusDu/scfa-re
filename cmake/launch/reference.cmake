@@ -11,7 +11,7 @@
 #   Guard: CommandRules.TheReferenceIsTheHelp fails when the page and the comments differ, and
 #     CommandRules.EachOptionIsInTheHelp when a command takes an option that its comment lacks, or the other way round.
 #   To change it: change the comment at the head of the command's file, then run this.
-include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
 cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)

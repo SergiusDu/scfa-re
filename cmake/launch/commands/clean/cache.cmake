@@ -66,7 +66,11 @@ function(scfa_clean_cache)
   if("objects" IN_LIST parts)
     scfa_list_compiled()
   endif()
-  if(DEFINED SCFA_WSL_BUILD AND EXISTS "${SCFA_ROOT}/${SCFA_WSL_BUILD}")
+  set(wsl "") # only Windows has it; the values stand in an `if` before its first word is looked at
+  if(DEFINED SCFA_WSL_BUILD)
+    set(wsl "${SCFA_WSL_BUILD}")
+  endif()
+  if(wsl AND EXISTS "${SCFA_ROOT}/${wsl}")
     scfa_print("The Linux in WSL has a shared cache of its own, which stays. To see it, in this folder: \
 wsl ./scfa clean cache --dry-run")
   endif()

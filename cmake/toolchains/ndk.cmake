@@ -3,6 +3,7 @@
 # cmake/settings/tools.cmake. Its libc++ is linked statically (ANDROID_STL=c++_static).
 
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")
@@ -22,7 +23,8 @@ function(scfa_find_android_ndk out)
       "HOME:/Android/Sdk")
     string(REGEX MATCH "^([A-Z_]+):?(.*)$" sdk "${sdk}")
     if(DEFINED ENV{${CMAKE_MATCH_1}})
-      set(ndks "$ENV{${CMAKE_MATCH_1}}${CMAKE_MATCH_2}/ndk")
+      scfa_matched(matched_2 2)
+      set(ndks "$ENV{${CMAKE_MATCH_1}}${matched_2}/ndk")
       list(APPEND folders "${ndks}/${SCFA_ANDROID_RELEASED_NDK}")
       scfa_glob_pattern(pattern "${ndks}")
       file(GLOB more "${pattern}/*")

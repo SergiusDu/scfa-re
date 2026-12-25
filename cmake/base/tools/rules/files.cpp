@@ -254,7 +254,7 @@ namespace rules
   {
     return command.name == "include" &&
       Resolve(tree, file, command.At(0)) == (BringsCMake(file) ? kAnyCMake : kLeast) &&
-      command.At(1) == "NO_POLICY_SCOPE";
+      command.At(1) == "NO_POLICY_SCOPE" && (BringsCMake(file) || command.At(2) == "NO_DIAGNOSTIC_SCOPE");
   }
 
   bool IsRead(

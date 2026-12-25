@@ -17,6 +17,8 @@
 #            last three.
 # Exit:      0 when this machine can build, 1 when it cannot.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
 include("${SCFA_ROOT}/cmake/launch/needs.cmake")
@@ -92,19 +94,20 @@ function(scfa_report_toolchain)
   scfa_configure_preset_field("${configure}" toolchainFile toolchain)
   scfa_machine_settings(settings)
   scfa_unpack(settings "${settings}")
-  # A toolchain file may write its probes into the build folder, which for a script is the current one.
+  # A toolchain file may write its probes into the build folder.
   set(scratch "/tmp")
   foreach(variable TEMP TMPDIR)
-    if(NOT "$ENV{${variable}}" STREQUAL "")
-      file(TO_CMAKE_PATH "$ENV{${variable}}" scratch)
+    scfa_environment(named ${variable})
+    if(NOT named STREQUAL "")
+      file(TO_CMAKE_PATH "${named}" scratch)
     endif()
   endforeach()
   string(RANDOM LENGTH 12 suffix)
   set(scratch "${scratch}/scfa-health-${suffix}")
   scfa_made("${scratch}")
   file(MAKE_DIRECTORY "${scratch}")
-  execute_process(COMMAND "${CMAKE_COMMAND}" ${settings} "-DTOOLCHAIN=${SCFA_ROOT}/${toolchain}"
-    -P "${SCFA_ROOT}/cmake/launch/toolchain.cmake" WORKING_DIRECTORY "${scratch}"
+  execute_process(COMMAND "${CMAKE_COMMAND}" ${settings} "-DTOOLCHAIN=${SCFA_ROOT}/${toolchain}" "-DBUILD=${scratch}"
+    -P "${SCFA_ROOT}/cmake/launch/toolchain.cmake" WORKING_DIRECTORY "${SCFA_ROOT}"
     RESULT_VARIABLE status OUTPUT_VARIABLE other ERROR_VARIABLE text)
   cmake_path(GET scratch PARENT_PATH folder)
   scfa_delete_made(kept "${folder}" "${scratch}")
@@ -197,7 +200,8 @@ function(scfa_report_profile)
   _scfa_pick_profile(profile kind unfit "${folder}")
   foreach(old IN LISTS unfit)
     string(REGEX MATCH "^([0-9]+) (.*)$" old "${old}")
-    scfa_report(warning "a profile fits only ${CMAKE_MATCH_1} % of the functions by now, and is not used: ${CMAKE_MATCH_2}"
+    scfa_matched(matched_2 2)
+    scfa_report(warning "a profile fits only ${CMAKE_MATCH_1} % of the functions by now, and is not used: ${matched_2}"
       "To record a new one: ${SCFA_COMMAND} profile")
   endforeach()
   if(NOT profile)

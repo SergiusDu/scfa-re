@@ -1,6 +1,8 @@
 # The steps that the commands of scfa-re are made of. SCFA_ROOT is the checkout, SCFA_HOST this machine as
 # <os>-<arch>, SCFA_DRY_RUN is ON when nothing may run, and SCFA_SHORT is ON for the short output.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/times.cmake")
 include("${SCFA_ROOT}/cmake/ScfaDelete.cmake")
 include("${SCFA_ROOT}/cmake/ScfaLock.cmake")
@@ -233,7 +235,8 @@ function(scfa_try_logged status_out log text_out)
     # A success is "100% tests passed out of 9" or "100% tests passed, 0 tests failed out of 9", by the version of ctest.
     if(text MATCHES "[0-9]+% tests passed(, ([0-9]+) tests? failed)? out of ([0-9]+)")
       if(CMAKE_MATCH_2)
-        string(APPEND result ", ${CMAKE_MATCH_2} of ${CMAKE_MATCH_3} tests")
+        scfa_matched(matched_2 2)
+        string(APPEND result ", ${matched_2} of ${CMAKE_MATCH_3} tests")
       else()
         string(APPEND result ", ${CMAKE_MATCH_3} tests")
       endif()
@@ -644,7 +647,8 @@ endfunction()
 # checkout, else to "". CMake keeps the compiler of a build folder, and that one can be too old by now, or gone.
 function(scfa_other_compiler out folder)
   set(${out} "" PARENT_SCOPE)
-  file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}" now)
+  scfa_environment(env_llvm_root LLVM_ROOT)
+  file(TO_CMAKE_PATH "${env_llvm_root}" now)
   scfa_glob_pattern(pattern "${SCFA_ROOT}/${folder}")
   file(GLOB files "${pattern}/CMakeFiles/*/CMakeCXXCompiler.cmake")
   foreach(file IN LISTS files)

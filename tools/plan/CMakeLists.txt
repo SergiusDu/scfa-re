@@ -8,11 +8,11 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 set(_scfa_plan_alone OFF)
 get_property(_scfa_plan_parent DIRECTORY PROPERTY PARENT_DIRECTORY)
-if(_scfa_plan_parent STREQUAL "")
+if("${_scfa_plan_parent}" STREQUAL "")
   set(_scfa_plan_alone ON)
 endif()
 if(_scfa_plan_alone AND NOT CMAKE_BUILD_TYPE)

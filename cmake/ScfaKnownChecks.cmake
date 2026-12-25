@@ -24,6 +24,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/641
 include_guard(GLOBAL)
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCache.cmake")
 
@@ -172,7 +173,7 @@ function(scfa_keep_checks folder)
   if(DEFINED CMAKE_OBJC_COMPILER)
     set(compiler "${CMAKE_OBJC_COMPILER}")
   endif()
-  if(NOT entry OR NOT EXISTS "${log}" OR NOT objective STREQUAL compiler)
+  if(NOT entry OR NOT EXISTS "${log}" OR NOT "${objective}" STREQUAL compiler)
     return()
   endif()
   # CMake holds back the last few KB of its log. This pushes the last checks out into the file; if CMake held back more,
@@ -195,7 +196,7 @@ function(scfa_keep_checks folder)
     if(event MATCHES "kind: \"try_compile" AND event MATCHES "\n      - \"[^\n]*/?${name}/[^\n]*\"\n"
         AND event MATCHES "\n    buildResult:\n      variable: \"([A-Za-z0-9_]+)\"\n(.*)\n      exitCode: 0")
       set(answer "${CMAKE_MATCH_1}")
-      set(commands "${CMAKE_MATCH_2}")
+      scfa_matched(commands 2)
       foreach(path IN LISTS known)
         string(REPLACE "${path}" "" commands "${commands}")
       endforeach()

@@ -90,7 +90,7 @@ namespace rules
     std::vector<std::string> layers; ///< from the bottom up
     std::map<std::string, Entry> entries;
     std::map<std::string, int> sources; ///< the folders for sources, with the line of the row
-    std::vector<std::string> owners; ///< the lines that .github/CODEOWNERS has to have
+    std::vector<std::string> owners;    ///< the lines that .github/CODEOWNERS has to have
     std::map<std::string, Marks> marks;
     std::vector<Exception> exceptions;
   };

@@ -12,7 +12,8 @@
 #     the next terminal reads and that nothing is left after `--remove` shows only where somebody types it.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CommandRules.cpp asks for the workflow and its systems.
 #   To change it: a new shell or system gets lines of its own; none goes.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/text/matched.cmake")
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
 cmake_path(GET SOURCE PARENT_PATH SOURCE)
@@ -287,8 +288,8 @@ foreach(form
     "--to 2m14s --for 2s=beats 1320 to 1340 "
     "--around 133s --for 20=beats 1320 to 1340 ")
   string(REGEX MATCH "^([^=]*)=(.*)$" _ "${form}")
-  set(options "${CMAKE_MATCH_1}")
-  set(meaning "${CMAKE_MATCH_2}")
+  scfa_matched(options 1)
+  scfa_matched(meaning 2)
   if(CMAKE_HOST_WIN32)
     set(started cmd /d /c "scfa test release replays --dry-run 28013263 ${options}")
   else()

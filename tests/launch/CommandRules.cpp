@@ -690,7 +690,7 @@ namespace
     {"cmake/launch/systems/windows.cmake",
      "scfa_system_health",
      "if",
-     {"$ENV{TEMP}$ENV{TMP}", "MATCHES", "%"},
+     {"${env_temp}${env_tmp}", "MATCHES", "%"},
      "a build fails with \"Unable to create temp file\" for a user with a % in the name, and nothing tells the reason"},
     {"cmake/launch/replays.cmake",
      "scfa_play_replays",

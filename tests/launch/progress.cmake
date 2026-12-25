@@ -1,6 +1,7 @@
 # Runs a step beside the reader of its log, as in a workflow, with a line each second: with WORKS=ON one that counts on,
 # else one that stands. For the test Programs.AWorkflowTellsAStepThatStandsFromOneThatWorks.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
 if(STEP)
   message("[1/9] first ${ODD}")
   foreach(number RANGE 2 5)
@@ -15,7 +16,6 @@ if(STEP)
   message(FATAL_ERROR "the step fails") # status 1
 endif()
 cmake_path(SET checkout NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(SCFA_COMMAND scfa)
 set(SCFA_HOST linux-x64)
 set(SCFA_ROOT "${checkout}")
 include("${checkout}/cmake/launch/steps.cmake")
@@ -24,6 +24,7 @@ file(MAKE_DIRECTORY "${WORK}/tmp/logs")
 set(SCFA_ROOT "${WORK}")
 scfa_pack(odd "-DODD=a b;c]") # an argument that a list would break
 string(REPEAT "clang x " 2000 long) # a command line in which one pattern for all of it looks for hours
-scfa_run_with_progress(status tmp/logs/step.log step "${CMAKE_COMMAND}" -DSTEP=ON "-DWORKS=${WORKS}" "${odd}" "-DLONG=${long}"
+scfa_run_with_progress(status tmp/logs/step.log step "${CMAKE_COMMAND}" -DSTEP=ON
+  -DSCFA_STARTS_ELSEWHERE=the-folder-of-the-test "-DWORKS=${WORKS}" "${odd}" "-DLONG=${long}"
   -P "${CMAKE_CURRENT_LIST_FILE}")
 message("status ${status}")

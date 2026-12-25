@@ -1,4 +1,4 @@
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # What the job of each night makes of the answers of servers, with answers of the test's own: known vulnerabilities
@@ -8,6 +8,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaToolRaise.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaToolAdvisories.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaToolUpdates.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/tools/tool-of.cmake")
 
 string(REPEAT "a" 40 OF_THE_TAG)
 string(REPEAT "1" 64 digest)
@@ -79,7 +80,7 @@ if(DEFINED STOPS)
 endif()
 foreach(STOPS IN ITEMS "no digest" 0123456789012345678901234567890123456789)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DSTOPS=${STOPS}" -P "${CMAKE_CURRENT_LIST_FILE}"
-    WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}" RESULT_VARIABLE status OUTPUT_QUIET ERROR_VARIABLE error)
+    WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../.." RESULT_VARIABLE status OUTPUT_QUIET ERROR_VARIABLE error)
   if(status EQUAL 0)
     message(SEND_ERROR "the versions of another commit, ${STOPS}: it goes on")
   endif()

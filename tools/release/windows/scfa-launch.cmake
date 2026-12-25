@@ -13,7 +13,7 @@
 # init files of its own, in %LocalAppData%\scfa-re\init: they fix those two folders and run FAF's for all else. FAF's
 # files and the game data change together, also when the game installs an update and starts again: a copy would be old.
 # The exit status is the program's.
-include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/ScfaDelete.cmake")
 
 function(fail)
@@ -27,7 +27,12 @@ function(lua_string text name out)
   set(value "")
   set(quoted "\"(([^\"\\\n]|\\\\.)*)\"|'(([^'\\\n]|\\\\.)*)'")
   if(text MATCHES "(^|\n)[ \t]*${name}[ \t]*=[ \t]*(${quoted})")
-    string(REGEX REPLACE "\\\\([\"'])" "\\1" value "${CMAKE_MATCH_3}${CMAKE_MATCH_5}")
+    foreach(group 3 5) # in double or in single quotes; CMake sets no variable for the other
+      if(DEFINED CMAKE_MATCH_${group})
+        string(APPEND value "${CMAKE_MATCH_${group}}")
+      endif()
+    endforeach()
+    string(REGEX REPLACE "\\\\([\"'])" "\\1" value "${value}")
     string(REGEX REPLACE "^\\\\\\\\\\\\\\\\" "//" value "${value}") # \\server, with both written twice
     string(REGEX REPLACE "\\\\+" "/" value "${value}")
   endif()

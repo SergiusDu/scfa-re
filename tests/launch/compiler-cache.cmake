@@ -6,7 +6,7 @@
 #
 # It compiles the source a dozen times and writes less than 10 MB, all of it into WORK, the cache too. Without a ccache
 # it says so and ends; with SCFA_CCACHE_NEEDED in the environment, as in the workflows, that is a failure.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
 cmake_path(GET SOURCE PARENT_PATH SOURCE)

@@ -159,14 +159,14 @@ scfa_exception(form-head
     cmake/ScfaLostFiles.cmake cmake/ScfaLuaArchive.cmake cmake/ScfaMacosApp.cmake cmake/ScfaMathCheck.cmake
     cmake/ScfaMemoryFunctions.cmake cmake/ScfaNetwork.cmake cmake/ScfaPgoNames.cmake cmake/ScfaPgoShare.cmake
     cmake/ScfaPlatform.cmake cmake/ScfaPosix.cmake cmake/ScfaPosixClient.cmake cmake/ScfaPrecompiledHeaders.cmake
-    cmake/ScfaPreprocess.sh cmake/ScfaSettings.cmake cmake/ScfaStartOrder.cmake cmake/ScfaStrict.cmake
-    cmake/ScfaSubmoduleState.cmake cmake/ScfaTests.cmake cmake/ScfaToolUpdates.cmake cmake/ScfaTrySettings.cmake
-    cmake/ScfaUiFonts.cmake cmake/ScfaUiTextures.cmake cmake/ScfaWriteFile.cmake cmake/ScfaX87.cmake
-    cmake/ScfaX87Codegen.cmake cmake/ScfaX87Registers.cmake cmake/ScfaXcode.cmake cmake/settings/compatible.cmake
-    cmake/settings/diagnose.cmake cmake/settings/dimensions.cmake cmake/settings/exact.cmake cmake/settings/fast.cmake
-    cmake/settings/flags.cmake cmake/settings/language.cmake cmake/settings/modes.cmake cmake/settings/never.cmake
-    cmake/settings/parts.cmake cmake/settings/points.cmake cmake/settings/processors.cmake
-    cmake/settings/released.cmake cmake/settings/strict.cmake cmake/settings/support.cmake cmake/settings/tools.cmake
+    cmake/ScfaPreprocess.sh cmake/ScfaSettings.cmake cmake/ScfaStartOrder.cmake cmake/ScfaSubmoduleState.cmake
+    cmake/ScfaTests.cmake cmake/ScfaToolUpdates.cmake cmake/ScfaTrySettings.cmake cmake/ScfaUiFonts.cmake
+    cmake/ScfaUiTextures.cmake cmake/ScfaWriteFile.cmake cmake/ScfaX87.cmake cmake/ScfaX87Codegen.cmake
+    cmake/ScfaX87Registers.cmake cmake/ScfaXcode.cmake cmake/settings/compatible.cmake cmake/settings/diagnose.cmake
+    cmake/settings/dimensions.cmake cmake/settings/exact.cmake cmake/settings/fast.cmake cmake/settings/flags.cmake
+    cmake/settings/language.cmake cmake/settings/modes.cmake cmake/settings/never.cmake cmake/settings/parts.cmake
+    cmake/settings/points.cmake cmake/settings/processors.cmake cmake/settings/released.cmake
+    cmake/settings/strict.cmake cmake/settings/support.cmake cmake/settings/tools.cmake
     cmake/toolchains/android-arm64.cmake cmake/toolchains/android-common.cmake cmake/toolchains/android-x64.cmake
     cmake/toolchains/clang-cl-common.cmake cmake/toolchains/clang-cl-x64.cmake cmake/toolchains/clang-cl-x86.cmake
     cmake/toolchains/linux-clang-tools.cmake cmake/toolchains/linux-clang-x64.cmake
@@ -237,7 +237,7 @@ scfa_exception(form-kind
     FILE cmake/launch/commands/clean/unused.cmake USES guard FILE cmake/launch/commands/debug.cmake USES guard
     FILE cmake/launch/commands/format.cmake USES guard FILE cmake/launch/commands/health.cmake USES guard
     FILE cmake/launch/commands/hooks.cmake USES guard FILE cmake/launch/commands/package.cmake USES guard
-    FILE cmake/launch/commands/path.cmake USES guard FILE cmake/launch/commands/perf.cmake USES guard
+    FILE cmake/launch/commands/path.cmake USES guard FILE cmake/launch/commands/perf.cmake USES guard work=2
     FILE cmake/launch/commands/play.cmake USES guard FILE cmake/launch/commands/profile.cmake USES guard
     FILE cmake/launch/commands/test.cmake USES guard work=3 FILE cmake/launch/commands/test/coverage.cmake USES guard
     FILE cmake/launch/commands/test/memory.cmake USES guard FILE cmake/launch/commands/test/races.cmake USES guard
@@ -249,13 +249,13 @@ scfa_exception(form-kind
     FILE cmake/launch/linters/programs/yamlfmt.cmake USES guard work
     FILE cmake/launch/linters/python.cmake USES guard work FILE cmake/launch/linters/shell.cmake USES guard work
     FILE cmake/launch/linters/workflows.cmake USES guard work FILE cmake/launch/needs.cmake USES guard
-    FILE cmake/launch/packages.cmake USES guard FILE cmake/launch/posix-path.cmake USES guard work=4
+    FILE cmake/launch/packages.cmake USES guard FILE cmake/launch/posix-path.cmake USES guard work=6
     FILE cmake/launch/profiles.cmake USES guard FILE cmake/launch/release/android.cmake USES guard
     FILE cmake/launch/release/linux.cmake USES guard FILE cmake/launch/release/macos.cmake USES guard
     FILE cmake/launch/release/windows.cmake USES guard FILE cmake/launch/replays.cmake USES guard
     FILE cmake/launch/steps.cmake USES guard FILE cmake/launch/stretch.cmake USES guard
-    FILE cmake/launch/systems/linux.cmake USES guard work=2 FILE cmake/launch/systems/macos.cmake USES guard work=14
-    FILE cmake/launch/systems/windows.cmake USES guard work=5 FILE cmake/launch/upgrade.cmake USES guard
+    FILE cmake/launch/systems/linux.cmake USES guard work=4 FILE cmake/launch/systems/macos.cmake USES guard work=15
+    FILE cmake/launch/systems/windows.cmake USES guard work=8 FILE cmake/launch/upgrade.cmake USES guard
     FILE cmake/launch/with.cmake USES guard work=2 FILE cmake/launch/workflows.cmake USES guard work=3
     FILE cmake/launch/wsl.cmake USES work=1 FILE cmake/ScfaAddressSanitizer.cmake USES guard work=12
     FILE cmake/ScfaApplySettings.cmake USES guard work=153 FILE cmake/ScfaCodegen.cmake USES guard work=15
@@ -313,7 +313,7 @@ scfa_exception(form-constant
   FILE cmake/deps/ffmpeg/Options.cmake USES constant=2 FILE cmake/launch/change.cmake USES constant=1
     FILE cmake/launch/commands/check.cmake USES constant=2 FILE cmake/launch/commands/debug.cmake USES constant=1
     FILE cmake/launch/commands/hooks.cmake USES constant=1 FILE cmake/launch/commands/package.cmake USES constant=2
-    FILE cmake/launch/commands/perf.cmake USES constant=1 FILE cmake/launch/commands/profile.cmake USES constant=3
+    FILE cmake/launch/commands/perf.cmake USES constant=2 FILE cmake/launch/commands/profile.cmake USES constant=3
     FILE cmake/launch/commands/test.cmake USES constant=2
     FILE cmake/launch/commands/test/coverage.cmake USES constant=1
     FILE cmake/launch/commands/test/memory.cmake USES constant=2
@@ -363,7 +363,7 @@ scfa_exception(form-length
     FILE cmake/launch/systems/windows.cmake USES lines=500 FILE cmake/launch/with.cmake USES lines=600
     FILE cmake/ScfaBringTools.cmake USES lines=500 FILE cmake/ScfaCache.cmake USES lines=700
     FILE cmake/ScfaCheckSettings.cmake USES lines=600 FILE cmake/ScfaCompile.cpp USES lines=700
-    FILE cmake/ScfaCompile.h USES lines=900 FILE cmake/ScfaDependencies.cmake USES lines=800
+    FILE cmake/ScfaCompile.h USES lines=900 FILE cmake/ScfaDependencies.cmake USES lines=900
     FILE cmake/ScfaPosix.cmake USES lines=1200 FILE cmake/ScfaPosixClient.cmake USES lines=900
     FILE cmake/ScfaSettings.cmake USES lines=900 FILE cmake/ScfaToolUpdates.cmake USES lines=600
     FILE cmake/settings/exceptions.cmake USES lines=700 FILE cmake/settings/tools.cmake USES lines=900

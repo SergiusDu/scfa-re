@@ -58,6 +58,50 @@ namespace rules
       const bool first = to.ends_with("_INIT"); // for a toolchain file, which CMake reads before any target is there
       return !first && std::regex_match(to, flags) ? to : "";
     }
+
+    /**
+     * Follows the variables that get_property leaves unset when nobody has set the property, and says which of them
+     * this command compares by its name: `if(x STREQUAL "")` is false then, as CMake takes the word x itself.
+     */
+    std::string ComparedByName(
+      const Command& command,
+      std::set<std::string>& perhaps
+    )
+    {
+      static const std::regex compares(
+        "(STR)?(EQUAL|LESS|GREATER)(_EQUAL)?|MATCHES|VERSION_[A-Z_]+|IN_LIST|PATH_EQUAL"
+      );
+      static const std::set<std::string> asks{"get_cmake_property", "get_directory_property", "get_property"};
+      static const std::set<std::string> begins{"endfunction", "endmacro", "function", "macro"};
+      if (begins.contains(command.name)) {
+        perhaps.clear();
+      } else if (asks.contains(command.name)) {
+        const std::string last = command.words.empty() ? "" : command.words.back().text;
+        if (last != "SET" && last != "DEFINED") { // these two always answer
+          perhaps.insert(command.At(0));
+        }
+      } else if (command.name == "set") {
+        perhaps.erase(command.At(0));
+      } else if (command.name == "if" || command.name == "elseif" || command.name == "while") {
+        // A word in quotes is itself and no variable.
+        const auto by_name = [&](const std::size_t at) {
+          const Word& word = command.words[at];
+          return !word.quoted && perhaps.contains(word.text);
+        };
+        for (std::size_t at = 1; at + 1 < command.words.size(); ++at) {
+          if (!std::regex_match(command.At(at), compares)) {
+            continue;
+          }
+          if (by_name(at - 1)) {
+            return command.At(at - 1);
+          }
+          if (command.At(at) != "MATCHES" && command.At(at) != "IN_LIST" && by_name(at + 1)) {
+            return command.At(at + 1);
+          }
+        }
+      }
+      return "";
+    }
   } // namespace
 
   void Ways(
@@ -72,11 +116,20 @@ namespace rules
     ForEachCMake(tree, [&](const std::string& name, const Commands& commands) {
       const bool script =
         !commands.empty() && SaysTheLeast(tree, name, commands.front()) && !name.ends_with("CMakeLists.txt");
+      std::set<std::string> perhaps;
       for (const Command& command : commands) {
         const auto old =
           [&](const char* rule, const std::string& what, const std::string& found, const std::string& next) {
           faults.push_back({rule, name, command.line, what, found, next});
         };
+        if (const std::string what = ComparedByName(command, perhaps); !what.empty() && !IsForALibrary(name)) {
+          old(
+            "way-empty",
+            what,
+            command.name + "(" + what + " ...) compares what get_property may have left unset",
+            "Write \"${" + what + "}\" with its quotes"
+          );
+        }
         if (command.name == "get_filename_component") {
           old("way-path", command.name, command.name + "(...)", "Take it apart with cmake_path");
         }

@@ -1,4 +1,4 @@
-include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # The steps of .github/actions/compiled around the restore of the entry. Which object fits is decided by
@@ -10,7 +10,15 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SC
 
 set(root "${CMAKE_CURRENT_LIST_DIR}/../../..")
 include("${root}/cmake/ScfaTools.cmake")
-set(part "$ENV{PART}")
+include("${root}/cmake/base/run/environment.cmake")
+# What the job says; each step leaves out some of it.
+scfa_environment(part PART)
+scfa_environment(its_folder CCACHE_DIR)
+scfa_environment(entry ENTRY)
+scfa_environment(saves SAVES)
+scfa_environment(compiled COMPILED)
+scfa_environment(since COMPILED_SINCE)
+scfa_environment(its_version COMPILED_VERSION)
 set(folder "${CMAKE_CURRENT_SOURCE_DIR}/tmp/compiled")
 set(options "${folder}.cmake") # not in the entry
 
@@ -32,8 +40,8 @@ function(size_of_rest out)
 endfunction()
 
 # Below, ccache is told its size and empties its counters. It must be the one of this job, never that of a developer.
-if(NOT WHEN STREQUAL "before" AND NOT "$ENV{CCACHE_DIR}" STREQUAL "${folder}/objects")
-  message(FATAL_ERROR "CCACHE_DIR is \"$ENV{CCACHE_DIR}\" and not ${folder}/objects, as the step before sets it")
+if(NOT WHEN STREQUAL "before" AND NOT its_folder STREQUAL "${folder}/objects")
+  message(FATAL_ERROR "CCACHE_DIR is \"${its_folder}\" and not ${folder}/objects, as the step before sets it")
 endif()
 
 if(WHEN STREQUAL "before")
@@ -57,7 +65,7 @@ if(WHEN STREQUAL "before")
 endif()
 
 if(WHEN STREQUAL "taken")
-  if("$ENV{ENTRY}" STREQUAL "" AND NOT "$ENV{SAVES}" STREQUAL "true")
+  if(entry STREQUAL "" AND NOT saves STREQUAL "true")
     # To look for each object and to keep it costs time, and here nothing comes of it.
     message(NOTICE "::notice title=Compiled code (${part})::master has kept none for this compiler, so all is compiled")
     file(WRITE "${options}" "# Nothing to take\n")
@@ -71,7 +79,7 @@ if(WHEN STREQUAL "taken")
   set(megabytes ${CMAKE_MATCH_1})
   # Nobody can tell which of these files a build has used. So on master they begin anew, before the build, when a
   # fifth of them can be old ones.
-  if("$ENV{SAVES}" STREQUAL "true" AND EXISTS "${begun}")
+  if(saves STREQUAL "true" AND EXISTS "${begun}")
     file(READ "${begun}" first)
     size_of_rest(now)
     math(EXPR most "${first} * 5 / 4")
@@ -97,14 +105,14 @@ if(WHEN STREQUAL "taken")
   file(WRITE "${options}" "set(SCFA_COMPILER_CACHE ON CACHE BOOL \"\" FORCE)
 set(SCFA_LINKER_CACHE ON CACHE BOOL \"\" FORCE)
 set(SCFA_CACHE_DIR [[${folder}/shared]] CACHE PATH \"\" FORCE)\n")
-  message(NOTICE "Compiled code (${part}): from $ENV{ENTRY}")
+  message(NOTICE "Compiled code (${part}): from ${entry}")
   return()
 endif()
 
 if(NOT WHEN STREQUAL "after")
   message(FATAL_ERROR "WHEN: \"${WHEN}\" is none of before, taken and after")
 endif()
-if(NOT "$ENV{COMPILED}" STREQUAL "ON")
+if(NOT compiled STREQUAL "ON")
   return()
 endif()
 find_program(ccache ccache REQUIRED NO_CACHE)
@@ -128,7 +136,7 @@ endif()
 math(EXPR share "100 * ${hits} / ${all}")
 # What this build did not use belongs to sources that are gone: a hit renews the time that this goes by.
 string(TIMESTAMP now "%s" UTC)
-math(EXPR age "${now} - $ENV{COMPILED_SINCE} + 1")
+math(EXPR age "${now} - ${since} + 1")
 execute_process(COMMAND "${ccache}" --evict-older-than ${age}s OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
 execute_process(COMMAND "${ccache}" --print-stats OUTPUT_VARIABLE statistics COMMAND_ERROR_IS_FATAL ANY)
 string(REGEX MATCH "cache_size_kibibyte\t([0-9]+)" size "${statistics}")
@@ -139,6 +147,6 @@ if(NOT EXISTS "${begun}")
 endif()
 message(NOTICE "::notice title=Compiled code (${part})::${share} % of ${all} objects came from the cache, \
 ${cache_miss} were compiled. This build's objects take ${size} MB, the rest ${others} MB")
-if("$ENV{SAVES}" STREQUAL "true" AND cache_miss GREATER 0)
-  file(APPEND "$ENV{GITHUB_OUTPUT}" "save=true\n" "version=$ENV{COMPILED_VERSION}\n")
+if(saves STREQUAL "true" AND cache_miss GREATER 0)
+  file(APPEND "$ENV{GITHUB_OUTPUT}" "save=true\n" "version=${its_version}\n")
 endif()

@@ -31,7 +31,6 @@ namespace rules
     return file == "cmake/launch/scfa.cmake" || file == "cmake/ScfaJobTools.cmake";
   }
 
-
   // ---- What kind of file ----
 
   bool IsCMake(const std::string& name);

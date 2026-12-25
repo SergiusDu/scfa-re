@@ -8,6 +8,7 @@
 if(NOT CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
   function(scfa_write_file failed file text)
     execute_process(COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" -- "${file}" "${text}"
+      WORKING_DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.."
       RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
     set(${failed} "${result}" PARENT_SCOPE)
   endfunction()

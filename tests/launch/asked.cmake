@@ -1,14 +1,16 @@
 # What `scfa test dev <options>` does up to the build, which only prints "builds" here: cmake -P asked.cmake -- <options>.
 # A dry run does not ask ctest, as that makes a folder. For the test
 # Programs.AnOptionThatCtestDoesNotTakeStopsBeforeTheBuild.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
 cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(SCFA_COMMAND scfa)
 set(SCFA_HOST linux-x64)
 include("${SCFA_ROOT}/cmake/launch/steps.cmake")
 include("${SCFA_ROOT}/cmake/launch/line.cmake")
-function(scfa_try_build)
+function(scfa_try_build profile failure files)
   message("builds")
+  set(${failure} "" PARENT_SCOPE)
+  set(${files} "" PARENT_SCOPE)
 endfunction()
 
 set(line "")

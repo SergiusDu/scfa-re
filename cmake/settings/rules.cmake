@@ -50,6 +50,8 @@ scfa_rule(way-folder BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "in a project that takes this one in, these are the folders of that other project")
 scfa_rule(way-link BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "without the word each user of the target gets the library too, and nobody sees it")
+scfa_rule(way-empty BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "a variable that is not there is compared by its own name, so a question for \"\" is false without a word")
 scfa_rule(way-find BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "what was not found is an empty name, and the fault comes up where it is used")
 scfa_rule(way-macro BORDER all HOME text PAGE "CHECKS.md#old-ways"
@@ -80,6 +82,8 @@ scfa_rule(engine-whole BORDER engine HOME run PAGE "SIMULATION_AND_RELEASE.md#te
   REASON "an object that nothing names is left out of the program, and what it registers is missing without a word")
 scfa_rule(plan-old BORDER all HOME run PAGE "README.md#phases"
   REASON "Ninja builds by an old plan without a word, and what comes out is not what the files say")
+scfa_rule(script-place BORDER all HOME run PAGE "CHECKS.md#old-ways"
+  REASON "CMake looks for variables that nobody has set only below the folder in which a script starts")
 scfa_rule(program-end BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
   REASON "an end that nobody judged is a fault that is passed by")
 scfa_rule(file-stays BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"

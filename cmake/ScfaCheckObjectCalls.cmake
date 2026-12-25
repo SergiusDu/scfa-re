@@ -5,7 +5,7 @@
 #
 #   cmake -DNM=<nm> -DOBJECTS=<object;...> -DALLOWED=<regex> -P ScfaCheckObjectCalls.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 if(NOT NM OR NOT OBJECTS OR NOT ALLOWED)
   message(FATAL_ERROR "ScfaCheckObjectCalls.cmake needs NM ('${NM}'), OBJECTS ('${OBJECTS}') and ALLOWED ('${ALLOWED}')")
 endif()

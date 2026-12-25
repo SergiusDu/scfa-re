@@ -3,6 +3,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/settings/points.cmake")
 
@@ -24,15 +25,9 @@ function(scfa_read_beats out why text)
     set(parts tenths)
   # In this order, because the last match sets CMAKE_MATCH_<n>.
   elseif(NOT text MATCHES ":[0-9]:" AND text MATCHES "^(([0-9]+):)?([0-9]+):([0-9][0-9])(\\.([0-9]+))?$")
-    set(hours "${CMAKE_MATCH_2}")
-    set(minutes "${CMAKE_MATCH_3}")
-    set(seconds "${CMAKE_MATCH_4}")
-    set(tenths "${CMAKE_MATCH_6}")
+    scfa_matched(hours 2 minutes 3 seconds 4 tenths 6)
   elseif(text MATCHES "^(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)(\\.([0-9]+))?s)?$" AND NOT text STREQUAL "")
-    set(hours "${CMAKE_MATCH_2}")
-    set(minutes "${CMAKE_MATCH_4}")
-    set(seconds "${CMAKE_MATCH_6}")
-    set(tenths "${CMAKE_MATCH_8}")
+    scfa_matched(hours 2 minutes 4 seconds 6 tenths 8)
   else()
     set(${why} "${text} is no beat, such as 1325, and no game time, such as 2:12.5 or 2m12.5s" PARENT_SCOPE)
     return()
@@ -450,9 +445,10 @@ that a build computes the same shows only a whole game, played from its start ($
     string(REGEX MATCH "\"id\": ([0-9]+)" _ "${line}")
     set(id "${CMAKE_MATCH_1}")
     string(REGEX MATCH "\"verdict\": \"([^\"]*)\"" _ "${line}")
-    set(verdict "${CMAKE_MATCH_1}")
+    scfa_matched(verdict 1)
     string(REGEX MATCH "\"told\": \"([^\"]*)\"" _ "${line}")
-    string(APPEND said "\n  ${id}: ${CMAKE_MATCH_1}")
+    scfa_matched(matched_1 1)
+    string(APPEND said "\n  ${id}: ${matched_1}")
     math(EXPR count "${count} + 1")
     if(NOT verdict STREQUAL "stretch")
       string(APPEND again " ${id}")

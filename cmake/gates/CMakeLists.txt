@@ -1,6 +1,6 @@
 # scfa_gates (Gates.cpp) on its own, for the machine that builds: a cross build cannot run the program that it builds
 # for its target. cmake/ScfaGates.cmake builds this project then.
-include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 project(ScfaGates LANGUAGES CXX)
 

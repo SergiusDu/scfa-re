@@ -156,29 +156,39 @@ set_tests_properties(launch_parts PROPERTIES LABELS "Launch")
 
 # `scfa ... with <pull requests>` with the real git on small repositories. It writes about 2 MB, into its own folder.
 add_test(NAME with_pull_requests COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/with-test"
-  -P "${CMAKE_CURRENT_LIST_DIR}/with.cmake")
+  -P "${CMAKE_CURRENT_LIST_DIR}/with.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
 
 # `scfa clean` on a small shared cache of its own. It writes about 30 MB, into its own folder.
 add_test(NAME clean_cache COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/clean-cache-test"
-  -P "${CMAKE_CURRENT_LIST_DIR}/clean-cache.cmake")
+  -P "${CMAKE_CURRENT_LIST_DIR}/clean-cache.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(clean_cache PROPERTIES LABELS "Launch")
 
 # A library that the build makes once, with the real Ninja, after a header of it is gone. It writes a few kB.
 add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}"
-  "-DWORK=${PROJECT_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake")
+  "-DWORK=${PROJECT_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
 # What the job of each night makes of the answers of servers.
-add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake")
+add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(tool_updates PROPERTIES LABELS "Launch")
 
 # A build tool that is missing or too old is fetched, from a folder in place of a server.
 add_test(NAME bring_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/bring-tools-test"
-  -P "${CMAKE_CURRENT_LIST_DIR}/bring-tools.cmake")
+  -P "${CMAKE_CURRENT_LIST_DIR}/bring-tools.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(bring_tools PROPERTIES LABELS "Launch")
 
 # The compiler cache with the real ccache and compiler. It writes a few MB, into its own folder.
 add_test(NAME compiler_cache COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}"
-  "-DWORK=${PROJECT_BINARY_DIR}/compiler-cache-test" -P "${CMAKE_CURRENT_LIST_DIR}/compiler-cache.cmake")
+  "-DWORK=${PROJECT_BINARY_DIR}/compiler-cache-test" -P "${CMAKE_CURRENT_LIST_DIR}/compiler-cache.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(compiler_cache PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
+
+# From the root: CMake looks for a variable that nobody has set only in scripts below the folder in which it was started.
+get_property(_scfa_launch_tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${_scfa_launch_tests} PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")

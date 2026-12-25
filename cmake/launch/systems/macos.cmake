@@ -1,5 +1,8 @@
 # What the commands of scfa-re need to know about macOS. Its presets are macos-arm64-<profile>.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
+
 # Without this, the commands would end with the name of a preset that is not there.
 set(SCFA_SYSTEM_TITLE "macOS") # in the guides
 if(NOT SCFA_HOST STREQUAL "macos-arm64")
@@ -47,7 +50,8 @@ set(SCFA_IMPORTS_READER "")
 set(SCFA_GAME_FOLDERS "SCFA_FA_PATH, SCFA_DATA_DIR and SCFA_VAULT_PATH")
 
 # The game's settings, which name the mods that are selected.
-set(SCFA_GAME_SETTINGS "$ENV{HOME}/Library/Application Support/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
+scfa_environment(env_home HOME)
+set(SCFA_GAME_SETTINGS "${env_home}/Library/Application Support/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
 
 # The debugger, with what stands between it and the program. <folder> is the build's, whose lldbinit tells it where the
 # sources are (cmake/ScfaCompilerCache.cmake).
@@ -73,8 +77,10 @@ set(SCFA_BUILD_NEEDS ninja git make python3)
 # Sets <out> to the version of the LLVM that somebody has named for the build, "" without one.
 function(scfa_system_llvm out)
   set(version "")
-  if(EXISTS "$ENV{LLVM_ROOT}/bin/clang++")
-    execute_process(COMMAND "$ENV{LLVM_ROOT}/bin/clang++" --version OUTPUT_VARIABLE banner ERROR_QUIET)
+  scfa_environment(env_llvm_root LLVM_ROOT)
+  if(EXISTS "${env_llvm_root}/bin/clang++")
+    scfa_environment(env_llvm_root LLVM_ROOT)
+    execute_process(COMMAND "${env_llvm_root}/bin/clang++" --version OUTPUT_VARIABLE banner ERROR_QUIET)
     scfa_clang_version(version "${banner}")
   endif()
   set(${out} "${version}" PARENT_SCOPE)
@@ -118,7 +124,7 @@ function(scfa_program_in folder out)
     string(FIND "${process}" "\nfcwd\nn${folder}/" works)
     if(NOT runs EQUAL -1 OR NOT works EQUAL -1)
       string(REGEX MATCH "^([0-9]+)\nc([^\n]*)" head "${process}")
-      set(name "${CMAKE_MATCH_2}")
+      scfa_matched(name 2)
       set(text "${name} (process ${CMAKE_MATCH_1})")
       if((NOT runs EQUAL -1 AND NOT ARGN) OR name MATCHES "^(ninja|make|ctest)$") # not a terminal that stands in the folder
         set(${out} "${text}" PARENT_SCOPE)

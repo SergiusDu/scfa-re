@@ -71,6 +71,8 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | deprecated command | what the message says | CMake (`CMD_DEPRECATED`) |
 | behaviour of an older CMake | the policies of the least version, all new. A policy that a newer CMake brings only warns, so a newer CMake passes | CMake |
 | a variable read before it is set | set, or asked with `DEFINED` in an `if` of its own | CMake (`CMD_UNINITIALIZED`) |
+| what `get_property` gave, compared by its name | `"${x}" STREQUAL ...`: without a value the variable is not there, and CMake takes the word `x` | text |
+| a script that starts outside the checkout | `WORKING_DIRECTORY`: CMake looks for unset variables only below the folder where a script starts | `least.cmake` |
 | a question which CMake runs, `cmake_policy` | the least version | text |
 | `execute_process` outside `base/run/` | `scfa_run`, `scfa_ask` | text |
 | `get_filename_component`, paths put together as text | `cmake_path`; `file(REAL_PATH)` for links, `separate_arguments(PROGRAM)` for a command | text |

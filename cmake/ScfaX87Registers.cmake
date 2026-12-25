@@ -10,7 +10,8 @@
 #   It reads the finished program because only the linker decides (ThinLTO) which x87 block stands inside which caller.
 #   Cost: under two seconds for each link of a program with 9 MB of code.
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 
 if(NOT CMAKE_SCRIPT_MODE_FILE)
   function(scfa_check_x87_registers program)
@@ -28,7 +29,7 @@ if(NOT CMAKE_SCRIPT_MODE_FILE)
               "-DEXE=$<TARGET_FILE:${program}>"
               -P "${script}"
       COMMENT "Checking ${program}: no SSE register lives on over an x87 calculation"
-      VERBATIM)
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   endfunction()
   return()
 endif()
@@ -54,7 +55,8 @@ list(SUBLIST finds 0 20 finds) # more of them say nothing new
 set(places "")
 foreach(find IN LISTS finds)
   string(REGEX MATCH "^ *([0-9a-f]+): ([^\n]*)\n *([0-9a-f]+): (.*)$" find "${find}")
-  set(where "x87 ${CMAKE_MATCH_2} at 0x${CMAKE_MATCH_1}, then ${CMAKE_MATCH_4} at 0x${CMAKE_MATCH_3}")
+  scfa_matched(matched_2 2 matched_4 4)
+  set(where "x87 ${matched_2} at 0x${CMAKE_MATCH_1}, then ${matched_4} at 0x${CMAKE_MATCH_3}")
   # The function with the block, and the ones that it was inlined into, from the .pdb beside the program.
   execute_process(COMMAND "${LLVM}/llvm-symbolizer.exe" "--obj=${EXE}" -p "0x${CMAKE_MATCH_1}"
     OUTPUT_VARIABLE function ERROR_VARIABLE function_error OUTPUT_STRIP_TRAILING_WHITESPACE)

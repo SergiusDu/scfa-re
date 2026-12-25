@@ -11,7 +11,7 @@
 # With SIMULATION a function counts only when one of these objects defines it: the client draws too, and what it draws
 # reaches no checksum.
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 if(NOT OBJDUMP OR NOT GREP OR NOT PROGRAM)
   message(FATAL_ERROR "ScfaCheckNanSign.cmake needs OBJDUMP ('${OBJDUMP}'), GREP ('${GREP}') and PROGRAM ('${PROGRAM}')")
 endif()

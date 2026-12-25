@@ -6,7 +6,7 @@
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#phases
 #
 #   cmake -DNUMBER=<number of the plan> -DBUILD=<build folder> -P judge-plan.cmake
-include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../marks/fault.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../files/write.cmake")
 

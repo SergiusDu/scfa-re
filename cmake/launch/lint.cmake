@@ -25,6 +25,7 @@
 
 include_guard()
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/ScfaLongLists.cmake")
 if(NOT SCFA_DEPENDENCIES_DIR)
@@ -408,7 +409,7 @@ function(_scfa_lint_changed_lines out file)
       string(REGEX MATCH "[+]([0-9]+)(,([0-9]+))?$" place "${place}")
       set(count 1)
       if(CMAKE_MATCH_2)
-        set(count "${CMAKE_MATCH_3}")
+        scfa_matched(count 3)
       endif()
       if(count GREATER 0)
         math(EXPR last "${CMAKE_MATCH_1} + ${count} - 1")

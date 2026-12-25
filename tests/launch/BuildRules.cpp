@@ -219,7 +219,7 @@ namespace
     Put(
       tree,
       "cmake/launch/ask.cmake",
-      "include(\"${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake\" NO_POLICY_SCOPE)\n" + kHead +
+      "include(\"${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake\" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)\n" + kHead +
         "include(\"${CMAKE_CURRENT_LIST_DIR}/../base/planted.cmake\")\nset(x 1)\n"
     );
     const auto verdict = rules::Judge(tree, kToday);
@@ -303,9 +303,10 @@ namespace
         Put(
           tree,
           file,
-          std::string(file).starts_with("tests")
-            ? "include(\"${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake\" NO_POLICY_SCOPE)\n" + kHead
-            : Module("")
+          std::string(file).starts_with("tests") ? "include(\"${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake\" "
+                                                   "NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)\n" +
+              kHead
+                                                 : Module("")
         );
       });
     }
@@ -429,7 +430,10 @@ namespace
       Put(
         tree,
         kEntry,
-        Entry("project(planted)\ninclude(\"${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake\" NO_POLICY_SCOPE)")
+        Entry(
+          "project(planted)\ninclude(\"${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake\" NO_POLICY_SCOPE "
+          "NO_DIAGNOSTIC_SCOPE)"
+        )
       );
     });
     RefusedBy(
@@ -458,6 +462,7 @@ namespace
     KeepsRule("way-path");
     KeepsRule("way-folder");
     KeepsRule("way-link");
+    KeepsRule("way-empty");
     KeepsRule("way-find");
     KeepsRule("way-macro");
     KeepsRule("way-option");
@@ -473,6 +478,12 @@ namespace
       "way-link",
       {{Module("target_link_libraries(a b)"), "without saying for whom"},
        {Module("target_link_libraries(a ${b})"), "without saying for whom"}}
+    );
+    RefusedBy(
+      "way-empty",
+      {{Module("get_property(a GLOBAL PROPERTY A) if(a STREQUAL \"\")\nendif()"), "left unset"},
+       {Module("get_property(a GLOBAL PROPERTY A) if(b AND NOT b STREQUAL a)\nendif()"), "left unset"},
+       {Module("get_property(a GLOBAL PROPERTY A) if(b) elseif(a MATCHES x)\nendif()"), "left unset"}}
     );
     RefusedBy(
       "way-find",
@@ -503,7 +514,9 @@ namespace
           "cmake_path(GET b PARENT_PATH a)\nset(a \"${PROJECT_SOURCE_DIR}/src\")\ntarget_link_libraries(a PRIVATE b)\n"
           "find_program(a NAMES b OPTIONAL)\nfind_package(A REQUIRED)\ntarget_compile_options(a PRIVATE -O1)\n"
           "set(CMAKE_REQUIRED_FLAGS -O1)\nfile(GLOB a CONFIGURE_DEPENDS \"${b}/*.cpp\")\nfile(GLOB a \"${b}/*.txt\")\n"
-          "cmake_diagnostic(SET CMD_DEPRECATED SEND_ERROR)"
+          "cmake_diagnostic(SET CMD_DEPRECATED SEND_ERROR)\nget_property(a GLOBAL PROPERTY A)\n"
+          "if(\"${a}\" STREQUAL \"\")\nendif()\nget_property(b GLOBAL PROPERTY B SET)\nif(b EQUAL "
+          "1)\nendif()\nif(\"${c}\" STREQUAL \"a\")\nendif()"
         )
       );
     });
@@ -613,6 +626,20 @@ namespace
     EXPECT_FALSE(said.contains("it went on")) << said;
   }
 
+  // CMake looks for unset variables only below the folder in which it was started.
+  TEST(
+    BuildRules,
+    AScriptStartsWhereItsVariablesAreSeen
+  )
+  {
+    const std::string script = " -DCASE=right -P \"" + (rules::kSource / "tests/launch/marks.cmake").generic_string();
+    const auto from = [&](const std::filesystem::path& folder) {
+      return rules::Prints("-E chdir \"" + folder.generic_string() + "\" \"" SCFA_TEST_CMAKE "\"" + script + "\"");
+    };
+    KeepsRule("script-place", from(rules::kSource));
+    RefusedBy("script-place", from(rules::kSource / "cmake"));
+  }
+
   TEST(
     BuildRules,
     AFunctionRefusesACallWithoutItsMarks
@@ -623,9 +650,9 @@ namespace
     for (const char* const line :
          {"add_executable: prog;EXCLUDE_FROM_ALL;a.cpp;b.cpp\n",
           "SCFA_FOR;stands for a program;SCFA_NUMBER;launch/target/prog\n",
-          "-E;rm;-f;--;out.txt;COMMAND;copy;a;b;;out.txt;COMMAND;second;COMMAND;",
-          "-E;compare_files;out.txt;out.txt;DEPENDS;in.txt;COMMENT;Copying the text;VERBATIM\n",
-          "add_custom_command: TARGET;prog;POST_BUILD;COMMAND;sign;it;COMMENT;Signing the program;VERBATIM\n",
+          "-E;rm;-f;--;/build/out.txt;COMMAND;copy;a;b;;out.txt;COMMAND;second;COMMAND;",
+          "-E;compare_files;/build/out.txt;/build/out.txt;DEPENDS;in.txt;COMMENT;Copying the text;WORKING_DIRECTORY;",
+          "add_custom_command: TARGET;prog;POST_BUILD;COMMAND;sign;it;COMMENT;Signing the program;WORKING_DIRECTORY;",
           "add_test: NAME;walls;COMMAND;scfa_walls_tests;BUILD_DEPENDS;prog\n",
           "SCFA_BREAKS;units walk through walls\n",
           "run: a;b  c d\n",

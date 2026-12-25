@@ -27,6 +27,7 @@
 # Results:   In tmp/release, and the last lines name each file.
 # Exit:      0 when each package was made and is right, else not 0.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/ScfaSettings.cmake")
 
@@ -265,7 +266,8 @@ function(scfa_package)
     elseif(word STREQUAL "--list")
       set(only_list ON)
     elseif(word MATCHES "^-DSCFA_PROCESSOR=(.*)$")
-      scfa_refuse(package "Write --processor ${CMAKE_MATCH_1}, so that the package's name says it too.")
+      scfa_matched(matched_1 1)
+      scfa_refuse(package "Write --processor ${matched_1}, so that the package's name says it too.")
     elseif(word MATCHES "^-DSCFA_(MODE|RELEASED|COMPILER_CACHE)=")
       scfa_refuse(package "A game that people download is always built with the settings of a release.")
     elseif(word MATCHES "^-DSCFA_WARNINGS_AS_ERRORS=")

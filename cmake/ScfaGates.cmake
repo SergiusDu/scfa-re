@@ -30,6 +30,7 @@ function(scfa_gate target)
     COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
     DEPENDS ${gate_DEPENDS}
     COMMENT "${gate_COMMENT}"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" # where a script starts, by cmake/base/least.cmake
     VERBATIM)
   add_custom_target(${target} DEPENDS "${stamp}")
 endfunction()

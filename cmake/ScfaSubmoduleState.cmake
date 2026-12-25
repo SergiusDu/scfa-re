@@ -8,7 +8,7 @@
 #
 #   cmake -DSCFA_GIT=<git> -DSOURCE=<submodule> -DOUT=<file> -P cmake/ScfaSubmoduleState.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGitVariables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/base/files/write.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/base/run/run.cmake")

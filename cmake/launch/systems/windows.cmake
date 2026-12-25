@@ -2,6 +2,8 @@
 # build.ps1 builds with the same toolchain file and copies the game into FAF's folder; the commands here leave that
 # folder as it is and start the game from their own build folder.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
+
 # Finds FAF's data folder and starts the engine on it.
 set(SCFA_SYSTEM_TITLE "Windows") # in the guides
 set(SCFA_LAUNCHER cmake -P tools/release/windows/scfa-launch.cmake --)
@@ -26,7 +28,8 @@ set(SCFA_FILE_OF_editor src/editor/ScfaEditor_x64.exe)
 set(SCFA_GAME_FOLDERS "SCFA_DATA_DIR. FAF's client names the others in its fa_path.lua")
 
 # The game's settings, which name the mods that are selected.
-file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}" SCFA_GAME_SETTINGS)
+scfa_environment(env_localappdata LOCALAPPDATA)
+file(TO_CMAKE_PATH "${env_localappdata}" SCFA_GAME_SETTINGS)
 string(APPEND SCFA_GAME_SETTINGS "/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
 
 # Both print a line for each program that runs, which begins with its name in quotes.
@@ -269,8 +272,10 @@ function(scfa_system_health)
   endif()
   # LLVM reads a % in the name of a temporary file as a place for a random letter, so llvm-rc looks in a folder that is
   # not there: "Unable to create temp file".
-  if("$ENV{TEMP}$ENV{TMP}" MATCHES "%")
-    scfa_report(ERROR "the compiler cannot use a folder with a % for its temporary files: $ENV{TEMP}"
+  scfa_environment(env_temp TEMP)
+  scfa_environment(env_tmp TMP)
+  if("${env_temp}${env_tmp}" MATCHES "%")
+    scfa_report(ERROR "the compiler cannot use a folder with a % for its temporary files: ${env_temp}"
       "Set TEMP and TMP to a folder without one, such as C:\\Temp")
   endif()
   # CMake's own trials of the compiler take about 130 characters below the checkout, whatever Windows allows.
@@ -289,10 +294,12 @@ endfunction()
 # lacks letters that a path can have.
 include("${CMAKE_CURRENT_LIST_DIR}/../posix-path.cmake")
 unset(SCFA_NO_PATH) # Windows has no HOME of its own
-file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/scfa-re/bin" SCFA_LINK_FOLDER)
+scfa_environment(env_localappdata LOCALAPPDATA)
+file(TO_CMAKE_PATH "${env_localappdata}/scfa-re/bin" SCFA_LINK_FOLDER)
 scfa_command_name(SCFA_LINK)
 string(PREPEND SCFA_LINK "${SCFA_LINK_FOLDER}/")
-if("$ENV{LOCALAPPDATA}" STREQUAL "")
+scfa_environment(env_localappdata LOCALAPPDATA)
+if("${env_localappdata}" STREQUAL "")
   set(SCFA_NO_PATH "LOCALAPPDATA does not name a folder of yours, so nothing can be put there.")
 endif()
 set(SCFA_PATH_CMD [[
@@ -391,7 +398,8 @@ function(scfa_path_add)
 $new = $others + $bin
 $checkout = $folder
 if ($was -eq $folder -and ($new -join [char]59) -eq ($entries -join [char]59)) { exit 3 }")
-  string(REPLACE "\\" "/" now "$ENV{PATH};")
+  scfa_environment(env_path PATH)
+  string(REPLACE "\\" "/" now "${env_path};")
   string(FIND "${now}" "${SCFA_LINK_FOLDER};" found)
   if(found EQUAL -1)
     scfa_print("Open a new terminal, whether cmd, PowerShell or Git Bash: `scfa` works there in every folder.")

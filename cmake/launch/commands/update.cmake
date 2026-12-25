@@ -36,6 +36,8 @@
 # Exit:      0 when all that was asked for is up to date, 1 when something was
 #            left or failed, 2 for an argument that it does not know.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
 include("${SCFA_ROOT}/cmake/ScfaNetwork.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
@@ -246,7 +248,8 @@ endfunction()
 function(scfa_mod_value text name out)
   set(value "")
   if("\n${text}" MATCHES "\n[ \t]*${name}[ \t]*=[ \t]*(\"([^\"\n]*)\"|'([^'\n]*)'|([0-9][0-9.]*))")
-    set(value "${CMAKE_MATCH_2}${CMAKE_MATCH_3}${CMAKE_MATCH_4}")
+    scfa_matched(double 2 single 3 number 4)
+    set(value "${double}${single}${number}")
   endif()
   set(${out} "${value}" PARENT_SCOPE)
 endfunction()
@@ -405,7 +408,7 @@ function(scfa_take_back out work)
   set(place "${CMAKE_MATCH_1}")     # of the old mod
   set(new_place "${CMAKE_MATCH_2}") # of the new one, which can be the same
   set(new "${CMAKE_MATCH_3}")       # where the new one waited
-  set(settings "${CMAKE_MATCH_4}")  # that wait to become the game's, or ""
+  scfa_matched(settings 4)          # that wait to become the game's, or ""
   cmake_path(GET work FILENAME name)
   cmake_path(GET place PARENT_PATH mods)
   cmake_path(GET new_place PARENT_PATH new_mods)
@@ -544,7 +547,8 @@ function(scfa_mod_is_edited why folder files name version work)
   set(${why} "" PARENT_SCOPE)
   set(advice "the mod stays. For the new version move ${folder} out of mods and get the mod in FAF's client")
   if(files MATCHES "^no file (.*)$")
-    set(${why} "${CMAKE_MATCH_1} is a link, or a name with ; or [ in it keeps the files from being compared, so \
+    scfa_matched(matched_1 1)
+    set(${why} "${matched_1} is a link, or a name with ; or [ in it keeps the files from being compared, so \
 ${advice}" PARENT_SCOPE)
     return()
   endif()
@@ -665,7 +669,8 @@ function(scfa_find_vault mods faf)
   if(NOT status EQUAL 0)
     scfa_print("The folders of the game were not all found: ${said}")
   endif()
-  file(TO_CMAKE_PATH "$ENV{SCFA_VAULT_PATH}" vault)
+  scfa_environment(env_scfa_vault_path SCFA_VAULT_PATH)
+  file(TO_CMAKE_PATH "${env_scfa_vault_path}" vault)
   if(vault STREQUAL "" AND found MATCHES "vault: +([^(\n][^\n]*)")
     set(vault "${CMAKE_MATCH_1}")
   endif()
@@ -676,7 +681,8 @@ function(scfa_find_vault mods faf)
   endif()
   set(${faf} "" PARENT_SCOPE)
   if(found MATCHES "FAF data: +([^\n]*)")
-    set(file "${CMAKE_MATCH_1}/fa_path.lua")
+    scfa_matched(matched_1 1)
+    set(file "${matched_1}/fa_path.lua")
     if(EXISTS "${file}")
       file(READ "${file}" text)
       scfa_mod_value("${text}" GameVersion version)

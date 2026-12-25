@@ -6,6 +6,7 @@ include_guard(GLOBAL)
 # Looks at the marks that a function was given: each that its row asks for is there and says something.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#marks
 include("${CMAKE_CURRENT_LIST_DIR}/../rows/marks.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../text/value-of.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/fault.cmake")
 
 # Sets <out> to ON when <text> says no more than <name> does: one word, or the name again.
@@ -21,15 +22,6 @@ function(_scfa_says_nothing out text name)
   endif()
 endfunction()
 
-# Sets <out> to the text of a mark, "" when it was not given.
-function(_scfa_mark_text out variable)
-  set(text "")
-  if(DEFINED ${variable})
-    set(text "${${variable}}")
-  endif()
-  set(${out} "${text}" PARENT_SCOPE)
-endfunction()
-
 # Refuses the call <function>(<name> ...) when a mark of its row is missing, empty or private. The marks are the variables
 # <prefix>_<mark> of the caller, as cmake_parse_arguments sets them.
 function(scfa_look_at_marks function name prefix)
@@ -37,7 +29,7 @@ function(scfa_look_at_marks function name prefix)
   scfa_marks_of(one_of ${function} ONE_OF)
   scfa_marks_of(plain ${function} PLAIN)
   foreach(mark IN LISTS given)
-    _scfa_mark_text(text ${prefix}_${mark})
+    scfa_value_of(text ${prefix}_${mark})
     if(text STREQUAL "")
       scfa_fault(mark-missing FOUND "${function}(${name} ...) says no ${mark}" NEEDED "each of: ${given}"
         NEXT "Say it: ${mark} \"...\"")
@@ -45,7 +37,7 @@ function(scfa_look_at_marks function name prefix)
   endforeach()
   set(some "")
   foreach(mark IN LISTS one_of)
-    _scfa_mark_text(text ${prefix}_${mark})
+    scfa_value_of(text ${prefix}_${mark})
     string(APPEND some "${text}")
   endforeach()
   if(one_of AND some STREQUAL "")
@@ -56,7 +48,7 @@ function(scfa_look_at_marks function name prefix)
     if(mark IN_LIST plain)
       continue()
     endif()
-    _scfa_mark_text(text ${prefix}_${mark})
+    scfa_value_of(text ${prefix}_${mark})
     _scfa_says_nothing(nothing "${text}" "${name}")
     if(nothing)
       scfa_fault(mark-empty FOUND "${function}(${name} ...) has a ${mark} that says nothing: \"${text}\""

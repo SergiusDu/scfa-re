@@ -37,6 +37,7 @@ function(scfa_rules_of_this_checkout broken)
 endfunction()
 
 function(scfa_test_scripts)
+  set(all "")
   if("${ARGV}" STREQUAL "--all")
     set(all ALL)
   elseif(ARGC GREATER 0)

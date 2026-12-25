@@ -2,10 +2,14 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
+
 # Sets <out> to the folder of Forged Alliance that the game would start with.
 function(scfa_find_forged_alliance out)
-  if(IS_DIRECTORY "$ENV{SCFA_FA_PATH}/gamedata")
-    set(${out} "$ENV{SCFA_FA_PATH}" PARENT_SCOPE) # the launcher would also ask for FAF's data
+  scfa_environment(env_scfa_fa_path SCFA_FA_PATH)
+  if(IS_DIRECTORY "${env_scfa_fa_path}/gamedata")
+    scfa_environment(env_scfa_fa_path SCFA_FA_PATH)
+    set(${out} "${env_scfa_fa_path}" PARENT_SCOPE) # the launcher would also ask for FAF's data
     return()
   endif()
   execute_process(COMMAND ${SCFA_LAUNCHER} --show WORKING_DIRECTORY "${SCFA_ROOT}"
@@ -37,7 +41,8 @@ endfunction()
 # Sets <out> to why no recorded game can be played on this computer, or to "".
 function(scfa_replays_lack out)
   set(${out} "" PARENT_SCOPE)
-  if(SCFA_DRY_RUN OR IS_DIRECTORY "$ENV{SCFA_FA_PATH}/gamedata")
+  scfa_environment(env_scfa_fa_path SCFA_FA_PATH)
+  if(SCFA_DRY_RUN OR IS_DIRECTORY "${env_scfa_fa_path}/gamedata")
     return()
   endif()
   execute_process(COMMAND ${SCFA_LAUNCHER} --show WORKING_DIRECTORY "${SCFA_ROOT}"

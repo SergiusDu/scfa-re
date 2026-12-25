@@ -11,14 +11,13 @@
 # builds and copies the result into the FAF run folders. Visual Studio 2022
 # (Open Folder) and VS Code (CMake Tools) use the same presets.
 
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 # CMake 4.5 advises against commands for a whole folder, such as add_compile_options, and our presets take a warning for
 # an error. The options of a build are for every target on purpose (cmake/settings), and the dependencies use them too.
 cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaStrict.cmake")
-scfa_strict()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/plan/plan.cmake")
 scfa_open_plan()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/launch/rules.cmake")

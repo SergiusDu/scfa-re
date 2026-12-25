@@ -19,7 +19,10 @@
 # Exit:      The game's own status, or that of the step that failed; 1 when the
 #            game ended well and there is no report.
 
-set(SCFA_NEEDS ${SCFA_PROFILER_NEEDS})
+set(SCFA_NEEDS "")
+if(DEFINED SCFA_PROFILER_NEEDS) # only where the system's own profiler asks for more
+  set(SCFA_NEEDS ${SCFA_PROFILER_NEEDS})
+endif()
 
 function(scfa_perf)
   scfa_read_words(it perf ${ARGV})

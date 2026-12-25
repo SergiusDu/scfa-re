@@ -13,7 +13,7 @@
 #
 # tests/launch/FailuresTests.cpp compares what it prints for the logs in tests/launch/logs.
 
-include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 set(SCFA_FAILURES_SHOWN 3)
 set(SCFA_FAILURE_FIRST_LINES 35)

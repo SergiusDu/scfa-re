@@ -32,7 +32,8 @@
 #
 # FFmpeg, whose sources nobody changes, is not in dependencies/ but once for all checkouts (cmake/ScfaSources.cmake).
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaLegacyNames.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/base/run/environment.cmake")
@@ -253,8 +254,9 @@ function(scfa_dependency_submodule name)
     # Together, because each configure asks this, and starting git is slow on Windows.
     _scfa_git("${_dir}" _rc rev-parse HEAD --git-path index)
     string(REGEX MATCH "^([^\n]*)\n([^\n]*)" _m "${_scfa_git_output}")
-    set(_have "${CMAKE_MATCH_1}")
-    _scfa_git_path(_index "${_dir}" "${CMAKE_MATCH_2}")
+    scfa_matched(_have 1)
+    scfa_matched(matched_2 2)
+    _scfa_git_path(_index "${_dir}" "${matched_2}")
     if(_have STREQUAL _want)
       if(NOT _rc EQUAL 0 OR EXISTS "${_index}" OR IS_DIRECTORY "${_dir}/.git"
           OR NOT _dir STREQUAL "${_scfa_root}/dependencies/${name}")

@@ -6,6 +6,7 @@
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#an-older-tool-is-replaced-by-itself
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 include("${SCFA_ROOT}/cmake/ScfaBringTools.cmake")
 
 # Sets <out> to the rows that this computer builds with, but CMake, which cmake/launch/scfa.cmake replaces before it reads
@@ -18,7 +19,8 @@ endfunction()
 # Brings the tools for <command>. `health` and a dry run fetch nothing and say what the next command will.
 function(scfa_upgrade_tools command)
   file(SHA256 "${SCFA_ROOT}/cmake/settings/tools.cmake" rows)
-  if(DEFINED SCFA_HOST_ASKED OR "$ENV{SCFA_TOOLS_READY}" MATCHES "^(given|${rows})$") # by a test, or by the command that starts this one
+  scfa_environment(env_scfa_tools_ready SCFA_TOOLS_READY)
+  if(DEFINED SCFA_HOST_ASKED OR "${env_scfa_tools_ready}" MATCHES "^(given|${rows})$") # by a test, or by the command that starts this one
     return()
   endif()
   set(look OFF)
@@ -28,7 +30,10 @@ function(scfa_upgrade_tools command)
   # What a look found holds for a day while the rows, PATH and the folders are the same: starting each tool to ask for its
   # version takes longer than everything else before the work.
   set(note "${SCFA_ROOT}/build/tools/found")
-  string(SHA256 asked "${rows};$ENV{PATH};$ENV{LLVM_ROOT};$ENV{SCFA_CACHE_DIR}")
+  scfa_environment(env_path PATH)
+  scfa_environment(env_llvm_root LLVM_ROOT)
+  scfa_environment(env_scfa_cache_dir SCFA_CACHE_DIR)
+  string(SHA256 asked "${rows};${env_path};${env_llvm_root};${env_scfa_cache_dir}")
   string(TIMESTAMP day "%Y%j")
   set(folders "")
   set(wrong "")

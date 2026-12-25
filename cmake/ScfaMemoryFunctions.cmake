@@ -17,7 +17,7 @@
 #   To change it: a new form of the operators in src/scfa/core/utils/Global.cpp needs SCFA_KEPT_FOR_LIBRARIES there, and
 #     nothing here. On the other systems C++'s library is inside the program, where the linker sees each call.
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 # Sets <out> to the forms of operator new and delete that <file>, an object or a program, shows to others. NM is LLVM's:
 # that of Xcode reads no object that a newer LLVM has written for the optimization across files.
@@ -37,7 +37,7 @@ function(scfa_check_memory_functions program)
   add_custom_command(TARGET ${program} POST_BUILD
     COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
             "-DNM=${CMAKE_NM}" -P "${script}"
-    VERBATIM)
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   set_property(TARGET ${program} APPEND PROPERTY LINK_DEPENDS "${script}")
 endfunction()
 

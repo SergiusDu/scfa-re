@@ -7,7 +7,7 @@
 # docs/development/COMMANDS.md, "Free space".
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1075
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 if("${WORK}" STREQUAL "" OR (EXISTS "${WORK}" AND NOT EXISTS "${WORK}/made-by-clean-cache.cmake"))
   message(FATAL_ERROR "-DWORK needs an empty place: \"${WORK}\"")
 endif()

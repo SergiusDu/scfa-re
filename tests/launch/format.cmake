@@ -2,7 +2,7 @@
 # formatter of the test, tests/launch/formatter.cmake with MODE. That one reads its input, or with OPENS the file by its
 # path. With TEXT that file is the new text instead. Prints "formatted", "nothing to do", or why the file stays as it is.
 # For the test Programs.FormattingAPartKeepsTheRest.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 set(SCFA_HOST linux-x64)
 include("${SCFA_ROOT}/cmake/launch/steps.cmake")
@@ -13,7 +13,7 @@ function(_scfa_lint_changed_lines out file)
   set(${out} "${CHANGED}" PARENT_SCOPE)
 endfunction()
 
-set(command "${CMAKE_COMMAND}" "-DMODE=${MODE}" "-DWORK=${WORK}")
+set(command "${CMAKE_COMMAND}" -DSCFA_STARTS_ELSEWHERE=the-folder-of-the-test "-DMODE=${MODE}" "-DWORK=${WORK}")
 if(OPENS)
   list(APPEND command "-DFILE=<file>")
 endif()

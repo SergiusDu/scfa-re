@@ -7,7 +7,7 @@
 # what it is given: it stands for the one that a trial folder has. About 2 MB are written. It says for each line whether
 # it holds and fails after the last one when any does not. The test
 # with_pull_requests runs it.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 set(ENV{SCFA_TOOLS_READY} given) # its commands are to fetch nothing
 cmake_path(SET SOURCE NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 if("${WORK}" STREQUAL "" OR (EXISTS "${WORK}" AND NOT EXISTS "${WORK}/made-by-with.cmake"))

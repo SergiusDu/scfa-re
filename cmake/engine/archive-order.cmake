@@ -7,7 +7,7 @@
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
 #
 #   cmake -DAR=<ar or llvm-ar; not llvm-lib, whose list hides the order> -DARCHIVE=<file> -DOBJECTS=<file with a line for each object> -P archive-order.cmake
-include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
 
 scfa_ask(there WHY "the objects of the archive, in their order" ENDS 0 COMMAND "${AR}" t "${ARCHIVE}")

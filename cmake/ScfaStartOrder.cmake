@@ -17,7 +17,7 @@
 #     also compares with the link turned round, and fails when it finds no difference.
 #   To change it: another linker needs its own way to be asked in scfa_start_order.
 
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 # Sets <out> to the files (Name.cpp) whose static initializers <program> runs, in that order. The linker's <map> names
 # them. That of Apple's linker does not, so there Apple's own tool reads the program. An object that the linker made of
@@ -87,7 +87,7 @@ function(scfa_check_start_order program)
   add_custom_command(TARGET ${program} POST_BUILD
     COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"
             "-DMAP=${map}" -P "${PROJECT_SOURCE_DIR}/cmake/ScfaStartOrder.cmake"
-    VERBATIM)
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   # After an edit here a program that is linked already is looked at again.
   set_property(TARGET ${program} APPEND PROPERTY LINK_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaStartOrder.cmake")
 endfunction()

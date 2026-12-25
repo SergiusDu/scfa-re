@@ -16,6 +16,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/988
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 
@@ -164,7 +165,7 @@ function(_scfa_with_trust trust numbers others)
   set(asked "")
   foreach(author IN LISTS ARGN)
     string(REGEX MATCH "^([0-9]+)/(.*)$" _ "${author}")
-    set(name "${CMAKE_MATCH_2}")
+    scfa_matched(name 2)
     set(is_known "${known}")
     list(FILTER is_known INCLUDE REGEX "^${CMAKE_MATCH_1}/") # a name can go to somebody else, its number cannot
     if(author STREQUAL SCFA_GONE) # many people, so trust for one of them is none for the next
@@ -385,7 +386,8 @@ function(scfa_start_with)
     string(REGEX MATCH "^(([0-9]+,)*)([0-9]+) ([0-9]+)$" _ "${bytes}")
     set(first ${CMAKE_MATCH_3})
     set(last ${CMAKE_MATCH_4})
-    string(REPLACE "," ";" before "${CMAKE_MATCH_1}")
+    scfa_matched(matched_1 1)
+    string(REPLACE "," ";" before "${matched_1}")
     list(REMOVE_ITEM before "")
     set(form "")
     if(before)
@@ -422,7 +424,7 @@ Try again later.")
     if(NOT owner_id MATCHES "^[0-9]+$") # GitHub says null for an owner who is gone
       string(REGEX MATCH "^([0-9]+)/(.*)$" _ "${SCFA_GONE}")
       set(owner_id "${CMAKE_MATCH_1}")
-      set(owner "${CMAKE_MATCH_2}")
+      scfa_matched(owner 2)
     endif()
     string(JSON upstream_id GET "${answer}" base user id)
     string(APPEND rows "  #${number} ${name} by ${author}")

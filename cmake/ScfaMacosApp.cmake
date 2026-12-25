@@ -140,7 +140,7 @@ add_custom_target(scfa_macos_app
     "-DIDENTITY=${SCFA_MACOS_SIGN_IDENTITY}"
     -P "${CMAKE_CURRENT_LIST_FILE}"
   COMMENT "Making ${SCFA_MACOS_APP_NAME}.app"
-  VERBATIM)
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
 add_dependencies(scfa_macos_app scfa_client scfa_re_setup)
 if(SCFA_MACOS_APP_SERVER)
   add_dependencies(scfa_macos_app server)

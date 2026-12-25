@@ -189,8 +189,8 @@ TEST(
 {
   EXPECT_EQ(
     rules::Prints(
-      "-DRUN=ASK -DJOBS=7 \"-DRECIPE=" + (rules::kSource / "tests/launch/recipe.cmake").generic_string() + "\" -P \"" +
-      (rules::kSource / "cmake/ScfaBuildOnceRun.cmake").generic_string() + "\""
+      "-DRUN=ASK -DPLACE=tests -DJOBS=7 \"-DRECIPE=" + (rules::kSource / "tests/launch/recipe.cmake").generic_string() +
+      "\" -P \"" + (rules::kSource / "cmake/ScfaBuildOnceRun.cmake").generic_string() + "\""
     ),
     "a;b  x]======]y $q \"w\" \\z 7\n"
   );
@@ -723,7 +723,7 @@ TEST(
 {
   const std::string install = ". To install it:\n  get python\n";
   const auto runs = [](const std::string& part) {
-    return "  runs ;;python3;a.py\n  runs check--" + part + ";;python3;b.py\n";
+    return "  runs ;;python3;a.py\n  runs check-scripts-" + part + ";;python3;b.py\n";
   };
   EXPECT_EQ(
     Case("old-python"),

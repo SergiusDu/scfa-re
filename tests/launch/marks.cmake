@@ -1,4 +1,4 @@
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1076
@@ -25,7 +25,9 @@ endfunction()
 set(cmake "${CMAKE_COMMAND}")
 
 # ---- What is right ----
+cmake_path(SET PROJECT_SOURCE_DIR NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..") # a script has no project
 if(CASE STREQUAL "right")
+  set(CMAKE_CURRENT_BINARY_DIR /build)
   scfa_target(prog KIND EXECUTABLE FOR "stands for a program" SOURCES a.cpp b.cpp EXCLUDE_FROM_ALL)
   scfa_target(lib KIND STATIC FOR "stands for a library" SOURCES a.cpp)
   scfa_step(copy DOES "Copying the text" BECAUSE "the program reads it when it starts" IN in.txt OUT out.txt
@@ -127,6 +129,7 @@ elseif(CASE MATCHES "^archive (.+)$")
     set(${out} "${listed}\n" PARENT_SCOPE)
   endfunction()
   set(OBJECTS "${CMAKE_CURRENT_LIST_DIR}/plan/objects.txt") # a.o, b.o, c.o
+  set(AR ar)
   set(ARCHIVE engine.a)
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/engine/archive-order.cmake")
 elseif(CASE MATCHES "^linker (ON|OFF)$")

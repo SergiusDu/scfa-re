@@ -188,7 +188,7 @@ namespace
     {kDisk,
      "scfa_clean_listed",
      "set",
-     {"ask", "$ENV{SCFA_DOUBLE_CLICK}"},
+     {"ask", "${double_click}"},
      "after a double click nobody has seen yet what would be deleted"},
     {"cmake/launch/commands/clean/all.cmake",
      "scfa_clean_all",

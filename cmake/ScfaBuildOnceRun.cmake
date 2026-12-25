@@ -3,15 +3,19 @@
 #
 #   cmake -DRECIPE=<file> -DBUILD=<folder> -DDEPENDENCIES=<folder> [-DSCFA_CACHE_DIR=<folder>] -P ScfaBuildOnceRun.cmake
 #
-# It starts itself again with -DRUN=ASK or -DRUN=COMMAND for the programs of the recipe: a process of its own can have
-# the environment that the recipe names, and what all of them print goes to one place.
+# It starts itself again with -DRUN=ASK or -DRUN=COMMAND for the programs of the recipe, which run in the folder PLACE: a
+# process of its own can have the environment that the recipe names, and what all of them print goes to one place.
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/641
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/run/environment.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaCache.cmake")
 
 set(STEP "${CMAKE_CURRENT_LIST_FILE}")
+if(NOT DEFINED RUN)
+  set(RUN "")
+endif()
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH CHECKOUT)
 cmake_path(GET RECIPE PARENT_PATH FOLDER)
 file(REAL_PATH "${FOLDER}" WORK) # without links, as the programs that run there see it
@@ -30,7 +34,7 @@ function(scfa_recipe keyword)
   endif()
   # As code, because a list would lose an empty word and split one that has a ";" in it. The code only names the words:
   # whatever is in one, it stays a word.
-  set(code "execute_process(COMMAND_ERROR_IS_FATAL ANY COMMAND")
+  set(code "execute_process(COMMAND_ERROR_IS_FATAL ANY WORKING_DIRECTORY \"\${PLACE}\" COMMAND")
   math(EXPR last "${ARGC} - 1")
   foreach(index RANGE 1 ${last})
     set(word_${index} "${ARGV${index}}")
@@ -48,24 +52,28 @@ if(RUN)
 endif()
 
 # As many jobs as the build was told to run, else one for each processor.
-set(JOBS "$ENV{CMAKE_BUILD_PARALLEL_LEVEL}")
+scfa_environment(JOBS CMAKE_BUILD_PARALLEL_LEVEL)
 if(NOT JOBS)
   cmake_host_system_information(RESULT JOBS QUERY NUMBER_OF_LOGICAL_CORES)
 endif()
 
-# Runs the programs that the recipe has after <keyword>, with more options of execute_process, and sets <failed>.
-macro(run_recipe failed keyword)
+# Runs the programs that the recipe has after <keyword> in the folder <place>, with more options of execute_process, and
+# sets <failed>.
+macro(run_recipe failed keyword place)
   set(environment "")
   if(ENVIRONMENT)
     set(environment /usr/bin/env -i ${ENVIRONMENT})
     foreach(name TMPDIR DEVELOPER_DIR) # the user's own folder for temporary files, and choice of an Xcode
-      if(NOT "$ENV{${name}}" STREQUAL "")
-        list(APPEND environment "${name}=$ENV{${name}}")
+      scfa_environment(value ${name})
+      if(NOT value STREQUAL "")
+        list(APPEND environment "${name}=${value}")
       endif()
     endforeach()
   endif()
-  execute_process(COMMAND ${environment} "${CMAKE_COMMAND}" -DRUN=${keyword} "-DRECIPE=${RECIPE}" -DJOBS=${JOBS}
-    -P "${STEP}" RESULT_VARIABLE ${failed} ${ARGN})
+  execute_process(COMMAND ${environment} "${CMAKE_COMMAND}" -DRUN=${keyword} "-DPLACE=${place}" "-DRECIPE=${RECIPE}"
+    -DJOBS=${JOBS}
+    -P "${STEP}" WORKING_DIRECTORY "${CHECKOUT}"
+    RESULT_VARIABLE ${failed} ${ARGN})
 endmacro()
 
 # ---- The digest ----
@@ -96,7 +104,7 @@ endfunction()
 # Sets <out> to a text that differs whenever something differs that decides the result.
 function(make_key out)
   file(READ "${RECIPE}" recipe)
-  run_recipe(failed ASK OUTPUT_VARIABLE answers ERROR_VARIABLE answers)
+  run_recipe(failed ASK "${FOLDER}" OUTPUT_VARIABLE answers ERROR_VARIABLE answers)
   if(failed)
     message(NOTICE "${answers}")
     message(FATAL_ERROR "${TITLE}: failed, because a program did not answer")
@@ -168,7 +176,7 @@ else()
   file(REMOVE_RECURSE "${RESULT}") # what a damaged entry left
   file(MAKE_DIRECTORY "${WORK}" "${RESULT}")
   string(TIMESTAMP start "%s")
-  run_recipe(failed COMMAND WORKING_DIRECTORY "${WORK}" OUTPUT_FILE "${LOG}" ERROR_FILE "${LOG}")
+  run_recipe(failed COMMAND "${WORK}" OUTPUT_FILE "${LOG}" ERROR_FILE "${LOG}")
   string(TIMESTAMP end "%s")
   set(why "")
   foreach(file IN LISTS FILES)

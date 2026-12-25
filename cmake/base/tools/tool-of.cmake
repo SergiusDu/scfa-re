@@ -1,4 +1,4 @@
-include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
@@ -127,6 +127,10 @@ function(_scfa_choose_xcode version)
   endif()
   scfa_run(WHY "gives the next steps of the job this Xcode" COMMAND sudo xcode-select --switch "${folder}")
 endfunction()
+
+if(NOT CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE) # tests/launch/tool-updates.cmake calls the functions above
+  return()
+endif()
 
 if(OUTPUTS)
   _scfa_tools_for_workflow("${OUTPUTS}" "${COMMIT}")

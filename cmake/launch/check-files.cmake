@@ -16,7 +16,7 @@
 #   To change it: https://github.com/Draiget/scfa-re/blob/master/CONTRIBUTING.md#how-to-connect-a-check
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
-include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH ROOT)
 cmake_path(GET ROOT PARENT_PATH ROOT)
@@ -29,6 +29,7 @@ set(INTERFACE scfa_check_needs scfa_check_setup scfa_check_configure scfa_check_
 # WORKFLOW_<name> and FILE_<name>, with their names in WORKFLOWS and FILES. Everything below reads only these variables,
 # so that PROVE can change them.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${ROOT}/cmake/ScfaGitVariables.cmake")
 include("${ROOT}/cmake/launch/workflows.cmake")
@@ -362,7 +363,8 @@ function(commands_of out text)
     set(in "")
     if(row MATCHES "^( *)(- )?run: *([^ ].*)$")
       set(body "${CMAKE_MATCH_3}")
-      string(LENGTH "${CMAKE_MATCH_1}${CMAKE_MATCH_2}" in)
+      scfa_matched(before 1 dash 2)
+      string(LENGTH "${before}${dash}" in)
       if(body MATCHES "^[|>][-+]?$")
         set(body " ")
       endif()
@@ -592,10 +594,17 @@ function(command_for out call words)
   elseif(words MATCHES " (--target|-t)(( +[A-Za-z0-9_]+)+)")
     string(REGEX MATCHALL "[A-Za-z0-9_]+" targets "${CMAKE_MATCH_2}")
   endif()
-  set(command "${COMMAND_${preset}_}")
+  if(targets STREQUAL "")
+    set(targets all)
+  endif()
+  set(command "")
   foreach(target IN LISTS targets)
+    string(REGEX REPLACE "^all$" "" target "${target}")
     string(REGEX REPLACE "^.*_tests$" "scfa_tests" target "${target}")
-    set(command "${COMMAND_${preset}_${target}}")
+    set(command "")
+    if(DEFINED COMMAND_${preset}_${target})
+      set(command "${COMMAND_${preset}_${target}}")
+    endif()
     if(NOT command)
       break() # no command builds all that the line asks for
     endif()
@@ -1047,7 +1056,7 @@ endif()
 foreach(each IN LISTS COVERED)
   string(REGEX MATCH "^([^ ]+) (.*)$" each "${each}")
   set(preset "${CMAKE_MATCH_1}")
-  set(target "${CMAKE_MATCH_2}")
+  scfa_matched(target 2)
   string(REGEX REPLACE "(.+)" " --target \\1" option "${target}")
   prove_guide("cmake --build --preset ${preset}${option};Then `cmake --build build/${preset}${option}`."
     "${COMMAND_${preset}_${target}}")

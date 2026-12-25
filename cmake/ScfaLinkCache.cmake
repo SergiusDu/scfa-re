@@ -19,7 +19,7 @@ function(scfa_use_linker_cache)
   endif()
   scfa_cache_use(thinlto "${entry}")
   foreach(language C CXX)
-    set(CMAKE_${language}_LINKER_LAUNCHER "${CMAKE_COMMAND}" "-DSCFA_LINK_CACHE=${folder}"
+    set(CMAKE_${language}_LINKER_LAUNCHER "${CMAKE_COMMAND}" -DSCFA_STARTS_ELSEWHERE=paths-of-the-link "-DSCFA_LINK_CACHE=${folder}"
       "-DSCFA_LINK_SYSTEM=${CMAKE_SYSTEM_NAME}"
       -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ScfaLinkCached.cmake" -- PARENT_SCOPE)
   endforeach()

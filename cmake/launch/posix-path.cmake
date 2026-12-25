@@ -1,8 +1,11 @@
 # `path` on macOS and Linux, whose files in systems/ include this: a small script in the folder for a person's own
 # programs and, when PATH lacks that folder, a line in the start file of their shell.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
+
 # https://specifications.freedesktop.org/basedir-spec/latest/
-set(SCFA_LINK_FOLDER "$ENV{HOME}/.local/bin")
+scfa_environment(env_home HOME)
+set(SCFA_LINK_FOLDER "${env_home}/.local/bin")
 scfa_command_name(SCFA_LINK)
 # Ends the line in the start file, which is found again by it.
 set(SCFA_PATH_MARK "# added by ${SCFA_LINK} path")
@@ -11,7 +14,8 @@ scfa_command_names(SCFA_PATH_MARKS)
 set(SCFA_PATH_MARKS "# added by ${SCFA_PATH_MARKS} path") # and those of its earlier names
 
 # Without a home folder these would be files of the whole system.
-if(NOT IS_ABSOLUTE "$ENV{HOME}")
+scfa_environment(env_home HOME)
+if(NOT IS_ABSOLUTE "${env_home}")
   set(SCFA_NO_PATH "HOME does not name your home folder, so nothing can be put there.")
 endif()
 
@@ -83,19 +87,22 @@ endfunction()
 # https://www.gnu.org/software/bash/manual/html_node/Bash-Startup-Files.html
 # https://fishshell.com/docs/current/language.html#configuration-files
 function(scfa_start_files shell out)
-  set(home "$ENV{HOME}")
+  scfa_environment(env_home HOME)
+  set(home "${env_home}")
   set(files "")
   if(shell STREQUAL "zsh")
     # Every zsh reads one .zshenv: that of the folder ZDOTDIR when the system sets it. Where the one in the home folder
     # sets it, zsh has read that one, and reads no second.
     set(files "${home}/.zshenv")
-    if(NOT "$ENV{ZDOTDIR}" STREQUAL "")
+    scfa_environment(env_zdotdir ZDOTDIR)
+    if(NOT "${env_zdotdir}" STREQUAL "")
       set(text "")
       if(EXISTS "${files}")
         file(READ "${files}" text)
       endif()
       if(NOT text MATCHES "ZDOTDIR")
-        set(files "$ENV{ZDOTDIR}/.zshenv")
+        scfa_environment(env_zdotdir ZDOTDIR)
+        set(files "${env_zdotdir}/.zshenv")
       endif()
     endif()
   elseif(shell STREQUAL "bash" AND SCFA_LOGIN_SHELL)
@@ -104,7 +111,8 @@ function(scfa_start_files shell out)
   elseif(shell STREQUAL "bash")
     set(files "${home}/.bashrc")
   elseif(shell STREQUAL "fish")
-    set(config "$ENV{XDG_CONFIG_HOME}")
+    scfa_environment(env_xdg_config_home XDG_CONFIG_HOME)
+    set(config "${env_xdg_config_home}")
     if(NOT IS_ABSOLUTE "${config}")
       set(config "${home}/.config")
     endif()
@@ -151,7 +159,8 @@ endfunction()
 # Adds the line to the start file of the user's shell. It puts the folder last, where it changes the meaning of no other
 # command, and only when PATH lacks it, because a shell inside a shell reads the file again.
 function(scfa_add_to_start_file)
-  set(shell "$ENV{SHELL}")
+  scfa_environment(env_shell SHELL)
+  set(shell "${env_shell}")
   cmake_path(GET shell FILENAME shell)
   if(shell STREQUAL "fish")
     set(line "fish_add_path --path --append \"$HOME/.local/bin\"")
@@ -227,7 +236,8 @@ function(scfa_path_add)
     endif()
   endif()
 
-  string(REPLACE "/:" ":" path ":$ENV{PATH}:")
+  scfa_environment(env_path PATH)
+  string(REPLACE "/:" ":" path ":${env_path}:")
   string(FIND "${path}" ":${SCFA_LINK_FOLDER}:" found)
   if(found EQUAL -1)
     scfa_add_to_start_file()
@@ -258,7 +268,9 @@ function(scfa_path_remove)
     scfa_start_files("${shell}" files)
     list(APPEND all ${files})
   endforeach()
-  list(APPEND all "$ENV{HOME}/.zshenv" "$ENV{ZDOTDIR}/.zshenv") # ZDOTDIR can have been set since
+  scfa_environment(env_home HOME)
+  scfa_environment(env_zdotdir ZDOTDIR)
+  list(APPEND all "${env_home}/.zshenv" "${env_zdotdir}/.zshenv") # ZDOTDIR can have been set since
   list(REMOVE_DUPLICATES all)
   foreach(file IN LISTS all)
     if(NOT EXISTS "${file}")

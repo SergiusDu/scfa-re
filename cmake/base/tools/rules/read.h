@@ -24,6 +24,7 @@ namespace rules
     std::string text; ///< without the quotes around it
     std::size_t begin = 0;
     std::size_t end = 0;
+    bool quoted = false; ///< a text and never the name of a variable, also in `if`
   };
 
   /** One command of a CMake file, or a whole shell script as the command `sh`. */

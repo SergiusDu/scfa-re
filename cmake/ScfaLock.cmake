@@ -27,6 +27,7 @@ function(_scfa_no_locks why folder)
       set(probe "${folder}/scfa-lock-${name}")
       scfa_made("${probe}")
       execute_process(COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" -- "${probe}"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.."
         RESULT_VARIABLE status ERROR_VARIABLE failed)
       scfa_delete_made(kept "${folder}" "${probe}")
       string(REGEX REPLACE "[ \r\n]+" " " failed "${failed}")

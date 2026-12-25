@@ -5,7 +5,7 @@
 #   cmake -DBUILD=<a configured build folder> -DWORK=<a folder of its own> -P tests/launch/lost-files.cmake
 #
 # It builds a few times and writes some kB, all of them into WORK. Nothing is compiled.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
 cmake_path(GET SOURCE PARENT_PATH SOURCE)

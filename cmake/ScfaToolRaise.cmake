@@ -1,4 +1,4 @@
-include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/1090): raises rows of
@@ -16,6 +16,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/base/least.cmake" NO_POLICY_SCOPE)
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#newer-versions
 
 
+include("${CMAKE_CURRENT_LIST_DIR}/base/text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGitVariables.cmake")
 
@@ -97,7 +98,7 @@ function(scfa_raise_rows out raised copies links text list kind)
     endif()
     set(name "${CMAKE_MATCH_1}")
     set(word "${CMAKE_MATCH_2}")
-    set(part "${CMAKE_MATCH_4}")
+    scfa_matched(part 4)
     set(value "${CMAKE_MATCH_5}")
     string(REPLACE " " "_" place "${name}")
     if(NOT name IN_LIST names OR tool_${place}_HELD)

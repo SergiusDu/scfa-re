@@ -5,5 +5,8 @@ where cmake >nul 2>&1 || (
   echo This needs CMake in PATH, which docs/development/BUILDING.md says how to get.
   exit /b 1
 )
-cmake -P "%~dp0cmake\ScfaTracyProfiler.cmake" || exit /b 1
+rem A script of ours starts in the checkout; the words of the caller may be paths from where he stands.
+pushd "%~dp0"
+cmake -P cmake\ScfaTracyProfiler.cmake || (popd & exit /b 1)
+popd
 start "" "%~dp0tools\tracy\tracy-profiler.exe" %*

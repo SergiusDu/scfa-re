@@ -50,7 +50,7 @@ endfunction()
 
 function(scfa_close_plan)
   get_property(number GLOBAL PROPERTY SCFA_PLAN_NUMBER)
-  if(number STREQUAL "")
+  if("${number}" STREQUAL "")
     scfa_fault(plan-old FOUND "scfa_close_plan() without scfa_open_plan()" NEEDED "a plan that is opened before project()"
       NEXT "Call scfa_open_plan() before project()")
   endif()

@@ -40,6 +40,7 @@
 #            another system does is named and is no failure; a program that this
 #            computer lacks is one.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/plan.cmake")
 
@@ -251,7 +252,8 @@ ${SCFA_COMMAND} check to run it)")
   endif()
 
   # A failed part says nothing about the others, so each runs.
-  set(follow $ENV{SCFA_PARTS_FOLLOW}) # `check` runs these itself
+  scfa_environment(env_scfa_parts_follow SCFA_PARTS_FOLLOW)
+  set(follow ${env_scfa_parts_follow}) # `check` runs these itself
   foreach(part IN LISTS others)
     if(part IN_LIST follow OR (it_CHANGED AND part STREQUAL "replays"))
       continue()

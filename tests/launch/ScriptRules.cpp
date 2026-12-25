@@ -763,7 +763,7 @@ namespace
     const std::regex root(R"([^/]+\.(bat|cmd|command|ps1|sh))");
     // What is said and not done, and the one script that only fetches a program that is no part of the project.
     const std::regex harmless(
-      R"(^ *(rem|echo) .*|where cmake\b|\bcmake -P "%~dp0cmake\\ScfaTracyProfiler\.cmake")", std::regex::icase
+      R"(^ *(rem|echo) .*|where cmake\b|\bcmake -P cmake\\ScfaTracyProfiler\.cmake)", std::regex::icase
     );
     Breaches breaches;
     for (const auto& [file, text] : texts) {

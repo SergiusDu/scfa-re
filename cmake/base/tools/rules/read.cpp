@@ -92,7 +92,7 @@ namespace rules
           for (++at; at < size && text[at] != '"'; ++at) {
             at += text[at] == '\\' ? 1 : 0;
           }
-          command.words.push_back({text.substr(start + 1, at - start - 1), start + 1, at});
+          command.words.push_back({text.substr(start + 1, at - start - 1), start + 1, at, true});
           ++at;
           continue;
         }
