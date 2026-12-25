@@ -187,7 +187,11 @@ function(scfa_check_nan_sign _target)
     return()
   endif()
   # On a Windows host Git brings it, beside the programs in PATH.
-  find_program(SCFA_GREP grep HINTS "$ENV{ProgramFiles}/Git/usr/bin")
+  set(_git "")
+  if(DEFINED ENV{ProgramFiles})
+    set(_git HINTS "$ENV{ProgramFiles}/Git/usr/bin")
+  endif()
+  find_program(SCFA_GREP grep ${_git})
   mark_as_advanced(SCFA_GREP)
   if(NOT SCFA_GREP OR NOT CMAKE_OBJDUMP OR NOT CMAKE_NM)
     message(FATAL_ERROR "An ARM64 build looks at its machine code (cmake/ScfaCheckNanSign.cmake) with grep "
@@ -377,9 +381,13 @@ endif()
 # An Android build checks after the build only with a CMAKE_CROSSCOMPILING_EMULATOR. Otherwise its
 # tests run where the target runs: a device, the emulator, or a Linux host of its architecture
 # with SCFA_ANDROID_STATIC_EXECUTABLES, as CI runs them.
-if(NOT SCFA_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
+set(_scfa_emulator "")
+if(DEFINED CMAKE_CROSSCOMPILING_EMULATOR)
+  set(_scfa_emulator ${CMAKE_CROSSCOMPILING_EMULATOR})
+endif()
+if(NOT SCFA_PLATFORM_ANDROID OR _scfa_emulator)
   add_custom_command(TARGET scfa_sim_math_tests POST_BUILD
-    COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR} "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args}
+    COMMAND ${_scfa_emulator} "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args}
     COMMENT "Checking the simulation's arithmetic against tests/sim_math/golden.txt"
     VERBATIM)
 endif()
@@ -390,9 +398,9 @@ add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_
 add_executable(scfa_math_types_tests "${PROJECT_SOURCE_DIR}/tests/math_types/MathTypesTests.cpp")
 target_link_libraries(scfa_math_types_tests PRIVATE scfa_sim gtest)
 set(_scfa_math_types_golden "${PROJECT_SOURCE_DIR}/tests/math_types/golden.txt")
-if(NOT SCFA_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
+if(NOT SCFA_PLATFORM_ANDROID OR _scfa_emulator)
   add_custom_command(TARGET scfa_math_types_tests POST_BUILD
-    COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR} "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}"
+    COMMAND ${_scfa_emulator} "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}"
     COMMENT "Checking the geometry types against tests/math_types/golden.txt"
     VERBATIM)
 endif()
@@ -627,7 +635,6 @@ add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 # Allied intel range-ring sync overrides (moho/sim/UnitUpdateFill.h).
 add_executable(scfa_allied_range_rings_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/AlliedRangeRingsTests.cpp")
 target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_sim gtest_main)
-target_link_options(scfa_allied_range_rings_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
 # The default animation skeleton saved through a pose's shared_ptr (issue #578).
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
@@ -736,10 +743,14 @@ set(_scfa_libm_gate_objects "$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>
 set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
 file(GENERATE OUTPUT "${_scfa_libm_gate_list}" CONTENT "$<JOIN:${_scfa_libm_gate_objects},\n>\nend\n")
 set(_scfa_libm_gate_allowed "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt")
+set(_scfa_target "")
+if(DEFINED CMAKE_CXX_COMPILER_TARGET) # only a compiler that builds for another system has it
+  set(_scfa_target "${CMAKE_CXX_COMPILER_TARGET}")
+endif()
 scfa_gate(scfa_sim_libm_gate
   COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
   COMMAND "${SCFA_GATES_PROGRAM}" math-calls "nm=${CMAKE_NM}" "objdump=${CMAKE_OBJDUMP}"
-          "compiler=${CMAKE_CXX_COMPILER}" "target=${CMAKE_CXX_COMPILER_TARGET}" "allowed=${_scfa_libm_gate_allowed}"
+          "compiler=${CMAKE_CXX_COMPILER}" "target=${_scfa_target}" "allowed=${_scfa_libm_gate_allowed}"
           "planted=$<TARGET_OBJECTS:scfa_libm_gate_planted>" "objects=${_scfa_libm_gate_list}"
           "facts=${CMAKE_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
   DEPENDS ${SCFA_GATES_NEEDS} "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" "${_scfa_libm_gate_allowed}"

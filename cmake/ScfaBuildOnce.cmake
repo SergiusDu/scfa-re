@@ -105,9 +105,13 @@ function(scfa_build_once target)
   scfa_lost_files(lost ${target} "${FOLDER}" result)
 
   list(TRANSFORM FILES PREPEND "${FOLDER}/result/")
+  set(cache "")
+  if(DEFINED SCFA_CACHE_DIR)
+    set(cache "${SCFA_CACHE_DIR}")
+  endif()
   add_custom_command(OUTPUT ${FILES}
     COMMAND "${CMAKE_COMMAND}" "-DRECIPE=${FOLDER}/recipe.cmake" "-DBUILD=${CMAKE_BINARY_DIR}"
-      "-DDEPENDENCIES=${SCFA_DEPENDENCIES_DIR}" "-DSCFA_CACHE_DIR=${SCFA_CACHE_DIR}" -P "${step}"
+      "-DDEPENDENCIES=${SCFA_DEPENDENCIES_DIR}" "-DSCFA_CACHE_DIR=${cache}" -P "${step}"
     COMMAND ${lost_list}
     DEPENDS ${watched} "${lost}"
     # Ninja shows what a step prints only when it has ended, so a wait has to be told before.

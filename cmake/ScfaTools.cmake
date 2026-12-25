@@ -119,7 +119,12 @@ endfunction()
 # one than RELEASE: all its players get what was played before. For another one
 # in any other build it leaves a line for `scfa health`, in the list SCFA_OTHER_THAN_RELEASED, a property.
 function(scfa_at_least system name found what install)
-  set(as_released "${SCFA_TOOLS_OF_RELEASE}${SCFA_EXPECT_VERSION}") # read in each build, else CMake calls them unused
+  set(as_released "")
+  foreach(given IN ITEMS SCFA_TOOLS_OF_RELEASE SCFA_EXPECT_VERSION) # read in each build, else CMake calls them unused
+    if(DEFINED ${given})
+      string(APPEND as_released "${${given}}")
+    endif()
+  endforeach()
   scfa_too_old(wrong ${system} ${name} "${found}" "${what}" "${install}")
   if(wrong)
     message(FATAL_ERROR "The build needs ${wrong}")

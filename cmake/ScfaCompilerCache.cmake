@@ -139,7 +139,10 @@ set(_scfa_ccache_settings
 # The path stays in the build folder: a configure from a program with another PATH must not change every command of the
 # build.
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaFindCcache.cmake")
-set(_scfa_ccache "${SCFA_CCACHE}")
+set(_scfa_ccache "")
+if(DEFINED SCFA_CCACHE)
+  set(_scfa_ccache "${SCFA_CCACHE}")
+endif()
 scfa_find_ccache(_scfa_ccache SCFA_NO_CCACHE "${CMAKE_CXX_COMPILER}" "${CMAKE_BINARY_DIR}/CMakeFiles"
   ${_scfa_ccache_settings})
 set(SCFA_CCACHE "${_scfa_ccache}" CACHE FILEPATH "The ccache that SCFA_COMPILER_CACHE uses" FORCE)

@@ -117,7 +117,7 @@ if(SCFA_PLATFORM_MACOS)
   enable_language(OBJC) # SDL3 does the same, but the compiler of its checks has to be known before
 endif()
 scfa_load_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
-add_subdirectory("${SCFA_DEPENDENCIES_DIR}/SDL3" "${CMAKE_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
+scfa_add_library_folder("${SCFA_DEPENDENCIES_DIR}/SDL3" "${CMAKE_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
 scfa_keep_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
 
 # Dear ImGui with its SDL3 backends, for the developer windows (src/platform/sdl/ToolWindow.cpp).
@@ -127,7 +127,7 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/imgui" "${CMAKE_BINARY_DIR}/d
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SDL3_INCLUDE_DIRS "${SCFA_DEPENDENCIES_DIR}/SDL3/include")
 set(SDL3_LIBRARIES SDL3-static)
-add_subdirectory("${SCFA_DEPENDENCIES_DIR}/FAudio" "${CMAKE_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
+scfa_add_library_folder("${SCFA_DEPENDENCIES_DIR}/FAudio" "${CMAKE_BINARY_DIR}/deps/FAudio" EXCLUDE_FROM_ALL SYSTEM)
 # FAudio is a pinned dependency: warnings from its own sources stay out of the build log, as FFmpeg's do.
 target_compile_options(FAudio-static PRIVATE -w)
 
@@ -607,7 +607,6 @@ add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE
 target_include_directories(scfa_allied_range_filter_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_allied_range_filter_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
-target_link_options(scfa_allied_range_filter_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
 # Script sound handles whose cue has finished (tests/audio, as Windows runs it in scfa_audio_tests): the
 # client's sound manager, so CI's Linux job runs it.

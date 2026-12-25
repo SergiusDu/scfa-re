@@ -23,7 +23,10 @@ set(_scfa_faf_uid_key_offset 1754656) # 0x1ac620
 set(_scfa_faf_uid_key_hex_sha256 "ac3a58898888df367b03fa802d2199132ecb0bcf4deb6b0b088d23b22d8460da")
 
 function(scfa_faf_uid_key out_header)
-  set(_pem "$ENV{SCFA_FAF_UID_PUBLIC_KEY_PEM}")
+  set(_pem "")
+  if(DEFINED ENV{SCFA_FAF_UID_PUBLIC_KEY_PEM})
+    set(_pem "$ENV{SCFA_FAF_UID_PUBLIC_KEY_PEM}")
+  endif()
   set(_hex "")
   if(NOT _pem STREQUAL "")
     string(STRIP "${_pem}" _pem)

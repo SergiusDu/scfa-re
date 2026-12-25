@@ -36,8 +36,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/ScfaLongLists.cmake")
 
 # Sets <out> to the folder of the cache, whether it is there yet or not, and to "" when nothing is shared.
 function(scfa_cache_dir out)
-  set(dir "${SCFA_CACHE_DIR}")
-  if(dir STREQUAL "")
+  set(dir "")
+  if(DEFINED SCFA_CACHE_DIR)
+    set(dir "${SCFA_CACHE_DIR}")
+  endif()
+  if(dir STREQUAL "" AND DEFINED ENV{SCFA_CACHE_DIR})
     set(dir "$ENV{SCFA_CACHE_DIR}")
   endif()
   if(dir STREQUAL "")

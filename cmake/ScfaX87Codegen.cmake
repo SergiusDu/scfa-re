@@ -112,8 +112,12 @@ function(scfa_x87_codegen_guards)
   if(SCFA_ARCH_ARM64 AND CMAKE_OBJDUMP AND NOT _multi_config AND NOT _config STREQUAL "DEBUG"
       AND NOT "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}} ${_directory_options}" MATCHES
         "-fsanitize|-f(cs-)?profile-generate|-fprofile-instr|-fcoverage")
+    set(_shape_target "")
+    if(DEFINED CMAKE_CXX_COMPILER_TARGET)
+      set(_shape_target "${CMAKE_CXX_COMPILER_TARGET}")
+    endif()
     set(_shape "${CMAKE_COMMAND}" "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
-      "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DTARGET=${CMAKE_CXX_COMPILER_TARGET}"
+      "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DTARGET=${_shape_target}"
       "-DPROFILE=$<BOOL:${SCFA_PGO_PROFILE_USED}>")
     set(_shape_script -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckX87Shape.cmake")
     set(_shape_arguments

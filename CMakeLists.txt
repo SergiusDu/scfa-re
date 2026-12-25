@@ -18,6 +18,8 @@ if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
   cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE IGNORE)
 endif()
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaStrict.cmake")
+scfa_strict()
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyNames.cmake")
 
 # Temporary: branches written before the gpg -> scfa namespace rename still compile. Remove once they have moved over.

@@ -119,7 +119,7 @@ if(NOT EXISTS "${_scfa_ffmpeg}/faf/CMakeLists.txt")
   message(FATAL_ERROR "FFmpeg sources not found in ${_scfa_ffmpeg} "
                       "(git submodule update --init dependencies/ffmpeg); see docs/graphics/SCFA_SFD_COMPATIBILITY.md.")
 endif()
-add_subdirectory("${_scfa_ffmpeg}/faf" "${CMAKE_BINARY_DIR}/dependencies/ffmpeg")
+scfa_add_library_folder("${_scfa_ffmpeg}/faf" "${CMAKE_BINARY_DIR}/dependencies/ffmpeg")
 scfa_options_for(_scfa_options compile ffmpeg)
 foreach(_lib IN LISTS FFMPEG_FAF_LIBRARIES)
   target_link_libraries(${_lib} PRIVATE scfa_codegen)
