@@ -1,0 +1,12 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# The compiles that end neither as an object from the cache nor as one kept in it, and are right. ccache has a counter for
+# each reason, and any other such compile stops a job with the cache: cmake/cache/judge-use.cmake.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#caches
+#
+#   scfa_uncached(<counter of ccache> SOURCE <pattern of the source's path> BECAUSE "<why it needs no cache>")
+
+scfa_uncached(recache SOURCE "/CMakeFiles/scfa-ccache[.]cpp$"
+  BECAUSE "the configure compiles this empty file to see that ccache works now, and an old object would say nothing of that")

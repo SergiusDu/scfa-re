@@ -27,6 +27,7 @@ foreach(checkout first second)
   file(WRITE "${WORK}/${checkout}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\nproject(CompilerCache C CXX)\n"
     "set(SCFA_PGO_PROFILE_USED \"\")\nset(SCFA_PGO_NAMES_USED names.txt)\n"
     "file(TOUCH \"\${PROJECT_BINARY_DIR}/names.txt\")\n"
+    "file(MAKE_DIRECTORY \"\${PROJECT_BINARY_DIR}/record\")\n" # as cmake/base/record/record.cmake: ccache makes none
     "include(\"${SOURCE}/cmake/options/compile/compiler-cache.cmake\")\nadd_library(one OBJECT src/one.cpp)\n"
     "target_include_directories(one PRIVATE src)\ntarget_compile_options(one PRIVATE \${OPTIONS})\n")
   file(WRITE "${WORK}/${checkout}/src/one.cpp" "#include \"one.h\"\nnamespace\n{\n  int Hidden(int number)\n  {\n"
@@ -73,6 +74,8 @@ function(compile what checkout wanted)
   set(got nothing)
   if("\n${stats}" MATCHES "\ncompile_failed\t1\n") # then the compiler ran once more without the cache
     set(got "a compile that failed")
+  elseif("\n${stats}" MATCHES "\nunsupported_compiler_option\t1\n")
+    set(got refused)
   elseif("\n${stats}" MATCHES "\npreprocessed_cache_hit\t1\n")
     set(got hit)
   elseif("\n${stats}" MATCHES "\ncache_miss\t1\n")
@@ -150,6 +153,23 @@ file(READ "${WORK}/first/src/one.cpp" source)
 file(WRITE "${WORK}/first/src/one.cpp" "#if !__has_include(\"${long}/${long}/asked.h\")\n#error \"not found\"\n#endif\n${source}")
 compile("a file with a long path that a source asks for" first miss)
 compile("the long path once more" first hit)
+
+# A job with the cache stops at each compile that ccache let go past it, and names it: cmake/cache/judge-use.cmake.
+function(judge out)
+  execute_process(COMMAND "${CMAKE_COMMAND}" "-DCASE=cache of a build" "-DCCACHE=${ccache}"
+    "-DRECORD=${WORK}/first/build/one/record" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/marks.cmake"
+    OUTPUT_VARIABLE text ERROR_VARIABLE text)
+  string(REGEX REPLACE "[ \n]+" " " text "${text}")
+  set(${out} "${text}" PARENT_SCOPE)
+endfunction()
+load_cache("${WORK}/first/build/one" READ_WITH_PREFIX ITS_ SCFA_CCACHE)
+set(ccache "${ITS_SCFA_CCACHE}")
+judge(said)
+expect("a build that used its cache passes" said MATCHES "1 taken, 0 compiled")
+compile("an option that ccache refuses" first refused -ftime-trace)
+judge(said)
+expect("it stops, with the source and the reason" said MATCHES
+  "cache-used: .* src/one[.]cpp: unsupported_compiler_option Needed")
 
 file(REMOVE_RECURSE "${WORK}")
 if(WRONG)
