@@ -4,6 +4,7 @@
 // Linux and on macOS.
 
 #include "platform/posix/SystemPosix.h"
+#include "platform/posix/ThreadList.h"
 
 #if SCFA_PLATFORM_POSIX
 
@@ -34,6 +35,7 @@
 #include <dirent.h>
 #include <malloc.h>
 #include <sys/prctl.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
@@ -200,9 +202,15 @@ namespace platform::posix
     }
 
     /**
-     * The ids of the process's threads.
+     * How many threads the process has, as the kernel counts them; 0 when it does not say so.
      */
-    [[nodiscard]] std::vector<pid_t> ThreadIds()
+    [[nodiscard]] std::size_t ThreadCount() noexcept
+    {
+      struct stat folder{};
+      return ::stat("/proc/self/task", &folder) == 0 && folder.st_nlink > 2 ? folder.st_nlink - 2 : 0;
+    }
+
+    [[nodiscard]] std::vector<pid_t> ReadThreadIds()
     {
       std::vector<pid_t> ids;
       DIR* const threads = ::opendir("/proc/self/task");
@@ -216,6 +224,17 @@ namespace platform::posix
       }
       (void)::closedir(threads);
       return ids;
+    }
+
+    /**
+     * The ids of the process's threads.
+     */
+    [[nodiscard]] std::vector<pid_t> ThreadIds()
+    {
+      const auto lives = [process = ::getpid()](const pid_t thread) {
+        return ::syscall(SYS_tgkill, process, thread, 0) == 0;
+      };
+      return platform::posix::WholeThreadList<pid_t>(ThreadCount, ReadThreadIds, lives);
     }
   } // namespace
 
