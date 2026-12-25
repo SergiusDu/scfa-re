@@ -15,6 +15,7 @@
 # The exit status is the program's.
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/files/delete.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/run/environment.cmake")
 
 function(fail)
   list(JOIN ARGN "\n  " text)
@@ -75,8 +76,9 @@ endforeach()
 
 # ---- The files ----
 
-if(NOT "$ENV{SCFA_DATA_DIR}" STREQUAL "")
-  file(TO_CMAKE_PATH "$ENV{SCFA_DATA_DIR}" data)
+scfa_environment(data SCFA_DATA_DIR)
+if(NOT data STREQUAL "")
+  file(TO_CMAKE_PATH "${data}" data)
 else()
   file(TO_CMAKE_PATH "$ENV{ProgramData}/FAForever" data)
 endif()

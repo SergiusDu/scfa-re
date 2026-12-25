@@ -19,6 +19,8 @@ function(run_git)
   endif()
 endfunction()
 
+set(development "") # more words for the build step
+
 # Runs the build step; `rc` is 0 when it went through.
 function(build_info expect rc)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_SOURCE_DIR=${_repo}" "-DSCFA_OUT=${_out}" -DSCFA_ARCH=x64
@@ -75,7 +77,7 @@ endif()
 # `scfa build dev` on the commit of a release: the game would take it for one, and on Windows its own data for the folder's.
 set(development -DSCFA_DEVELOPMENT=ON)
 check("a build for development, on a release's commit" "2026\\.11\\.016-[0-9a-f]+" "0,0,0,0" 0)
-unset(development)
+set(development "")
 
 # The release job's refreshed files lie here, outside the tracked ones.
 file(WRITE "${_repo}/build/fa-lua-refreshed/manifest.txt" "two\n")

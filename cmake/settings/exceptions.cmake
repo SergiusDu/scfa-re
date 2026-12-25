@@ -395,6 +395,8 @@ scfa_exception(way-silence
   FILE CMakeLists.txt USES CMD_NON_TARGET_DIRECTIVE
   BECAUSE "options are given to whole folders still: the rows of way-option"
   ENDS "with the last of those rows")
+scfa_exception(way-silence FILE cmake/base/run/environment.cmake USES CMD_UNINITIALIZED
+  BECAUSE "one that is set to nothing is defined on Windows and stops when it is read" ENDS "when CMake reads it as empty")
 scfa_exception(way-silence
   FILE cmake/base/strict.cmake USES CMD_UNINITIALIZED
   BECAUSE "the files of a library are not ours to change, and the function for them lies here still"
