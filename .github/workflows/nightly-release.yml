@@ -12,9 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit, branch or tag to build
-        required: true
-        default: master
+        description: Commit, branch or tag to build. Empty, it is the branch that the run is started for
       publish:
         description: Also publish the release as the latest (otherwise the zips and notes stay this run's artifacts)
         type: boolean
@@ -81,7 +79,7 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
+          REF: ${{ github.event.workflow_run.head_sha || inputs.ref || github.sha }}
           PARITY_RUN: ${{ github.event.workflow_run.id }}
           RELEASE: ${{ inputs.release && 'true' || 'false' }}
           AUTO_CHANGELOG: ${{ inputs.auto_changelog && 'true' || 'false' }}

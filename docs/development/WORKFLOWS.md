@@ -18,6 +18,7 @@ What stands in a workflow and what in a command, and what a check on GitHub take
 
 - **A red job is repeated here** with the line that it ends with, `./scfa check <workflow> --job <job>`, on a computer of that system.
 - **A job that was asked for by name does all or fails.** What it lacks is a failure then, and so is a job that runs nothing. Without `--job`, `check` runs every job that this computer can and says at its end what it left out.
+- **A run that is started by hand builds the branch it is started for.** An input can name another commit; empty, it names none. The page of each run says which commit was built.
 - **A job of a workflow that no pull request starts** says so with `scfa_check_only_asked("<reason>")`. `check` leaves it out, and `--job` runs it.
 - **What only GitHub's computer may run,** such as a test that changes `PATH`, stands there as `scfa_check_run_on_github("<reason>" <command>)`.
 - **A job that tests what another one built** names it: `scfa_check_built_by(<job>)`. On GitHub the workflow brings the programs to the same folder.

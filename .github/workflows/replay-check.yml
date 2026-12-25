@@ -15,9 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit, branch or tag to build and test
-        required: true
-        default: master
+        description: Commit, branch or tag to build and test. Empty, it is the branch that the run is started for
       platforms:
         description: Builds to play on (JSON list of linux-x64, windows-x64, windows-x64-noserver, windows-x86)
         default: '["linux-x64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
@@ -33,7 +31,7 @@ permissions:
 # The label is part of the group: another label added to the pull request starts a run that
 # skips every job, and must not cancel the check.
 concurrency:
-  group: replay-check-${{ github.event.pull_request.number || inputs.ref }}-${{ github.event.label.name || 'dispatch' }}
+  group: replay-check-${{ github.event.pull_request.number || inputs.ref || github.ref }}-${{ github.event.label.name || 'dispatch' }}
   cancel-in-progress: true
 
 env:
@@ -73,7 +71,7 @@ jobs:
       - id: commit
         env:
           GH_TOKEN: ${{ github.token }}
-          REF: ${{ github.event.pull_request.head.sha || inputs.ref }}
+          REF: ${{ github.event.pull_request.head.sha || inputs.ref || github.sha }}
         run: |
           sha=$(gh api "repos/${{ github.repository }}/commits/$REF" --jq .sha)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"

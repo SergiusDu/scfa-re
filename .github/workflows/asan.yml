@@ -44,9 +44,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit, branch or tag to build and test
-        required: true
-        default: master
+        description: Commit, branch or tag to build and test. Empty, it is the branch that the run is started for
 
 permissions:
   contents: read

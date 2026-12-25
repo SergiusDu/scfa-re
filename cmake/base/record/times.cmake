@@ -8,8 +8,10 @@
 #
 #   cmake "-DTO=<folder>" -P times.cmake <index>
 include("${CMAKE_CURRENT_LIST_DIR}/../least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../git-variables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../text/matched.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../run/run.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../files/write.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../files/glob.cmake")
 
@@ -211,7 +213,11 @@ if(table STREQUAL "")
   return()
 endif()
 cmake_path(GET build FILENAME name)
-set(page "### What took how long: ${name}, ${cores} processors\n\n| Step | How many | From the first to the last | Added up | Processor time | Most memory of one |\n|---|---|---|---|---|---|\n${table}\n")
+scfa_ask(commit WHY "which commit was built" ENDS 0 128 COMMAND git -C "${sources}" rev-parse HEAD) # 128: sources without git
+if(NOT commit MATCHES "^[0-9a-f]+$")
+  set(commit "unknown")
+endif()
+set(page "### What took how long: ${name}, ${cores} processors\n\nCommit: `${commit}`\n\n| Step | How many | From the first to the last | Added up | Processor time | Most memory of one |\n|---|---|---|---|---|---|\n${table}\n")
 if(events)
   _scfa_load(load "${events}" ${cores})
   string(APPEND page "**Load**\n\n${load}")

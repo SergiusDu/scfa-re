@@ -106,6 +106,114 @@ namespace
     return breaches;
   }
 
+  /** Each input of a workflow that names what is built, and brings another commit than the branch that the run is
+   * started for when nobody writes a word there. A run of a branch then built `master`, was green, and proved nothing.
+   */
+  Breaches InputsThatBuildAnotherCommit(
+    const Texts& checkout
+  )
+  {
+    static const std::regex use(R"(^ +(?:- )?(?:ref|REF): .*\binputs\.([\w-]+).*$)");
+    static const std::regex other(R"(\binputs\.([\w-]+) \|\| ')");
+    const std::string why =
+      "a run that somebody starts for a branch would build another commit, and its green line would "
+      "say nothing about the branch";
+    Breaches breaches;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/")) {
+        continue;
+      }
+      std::vector<std::string> lines;
+      std::istringstream stream(text);
+      for (std::string line; std::getline(stream, line);) {
+        lines.push_back(line);
+      }
+      std::set<std::string> names;
+      std::smatch found;
+      for (std::size_t at = 0; at < lines.size(); ++at) {
+        if (std::regex_match(lines[at], found, use)) {
+          names.insert(found[1]);
+          if (!lines[at].ends_with("|| github.sha }}")) {
+            breaches.push_back(
+              {file,
+               static_cast<int>(at) + 1,
+               lines[at] + " takes nothing when the input is empty",
+               why,
+               "End it with `|| github.sha }}`"}
+            );
+          }
+        }
+      }
+      for (std::size_t at = 0; at < lines.size(); ++at) {
+        for (const std::string& name : names) {
+          if (lines[at] != "      " + name + ":") {
+            continue;
+          }
+          for (std::size_t below = at + 1; below < lines.size() && lines[below].starts_with("        "); ++below) {
+            if (lines[below].starts_with("        default:")) {
+              breaches.push_back(
+                {file,
+                 static_cast<int>(below) + 1,
+                 "the input `" + name + "` has a default",
+                 why,
+                 "Leave it out: empty is the branch of the run"}
+              );
+            }
+          }
+        }
+        if (std::regex_search(lines[at], found, other) && names.contains(found[1])) {
+          breaches.push_back(
+            {file,
+             static_cast<int>(at) + 1,
+             "without the input `" + found[1].str() + "` it names a branch by itself",
+             why,
+             "Take github.ref_name"}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    ARunOfABranchBuildsThatBranch
+  )
+  {
+    ExpectKept(InputsThatBuildAnotherCommit);
+  }
+
+  TEST(
+    CheckRules,
+    ARunOfABranchBuildsThatBranch_FindsEachWayToAnother
+  )
+  {
+    const std::string empty = "Empty, it is the branch that the run is started for\n";
+    for (const char* const name : {"asan", "nightly-release", "replay-check", "replay-parity"}) {
+      const std::string file = std::string(".github/workflows/") + name + ".yml";
+      SCOPED_TRACE(file);
+      ExpectFound(
+        InputsThatBuildAnotherCommit,
+        Planted(Checkout(), file, empty, empty + "        default: master\n"),
+        file,
+        "has a default"
+      );
+      ExpectFound(
+        InputsThatBuildAnotherCommit,
+        Planted(Checkout(), file, "inputs.ref || github.sha }}", "inputs.ref }}"),
+        file,
+        "takes nothing when the input is empty"
+      );
+    }
+    const std::string parity = ".github/workflows/replay-parity.yml";
+    ExpectFound(
+      InputsThatBuildAnotherCommit,
+      Planted(Checkout(), parity, "inputs.ref || github.ref_name", "inputs.ref || 'master'"),
+      parity,
+      "it names a branch by itself"
+    );
+  }
+
   TEST(
     CheckRules,
     NothingGoesPastTheCheckOfTheWorkflows
