@@ -33,8 +33,10 @@ Each fact stands in one row, and everybody reads it there: CMake, `scfa`, workfl
 | mode of a build and what it means | `modes.cmake` | presets name it, nothing else |
 | system, architecture, processor, support | `support.cmake`, `processors.cmake` | presets, toolchains, the list of jobs of a workflow |
 | part of the engine, its tests, its words for `scfa` | `parts.cmake` | tests, `scfa`, the plan of a workflow |
-| limits and exceptions | `limits.cmake` | checks |
+| limits | `limits.cmake` | checks |
+| what may break a rule still, and until when | `exceptions.cmake` | checks, faults |
 | rules: name, border, home, reason | `rules.cmake` | checks, faults, this page |
+| what each function of `base/` has to be told, and the command that it stands for | `marks.cmake` | the functions, checks |
 | who answers for what | `owners.cmake` | issues for new versions, `CODEOWNERS` |
 
 - **What can be made from a row is made from it, never kept by hand:** presets, lists of jobs, `CODEOWNERS`, tables of the

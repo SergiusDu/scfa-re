@@ -5,6 +5,7 @@
 
 add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ActionsCacheRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/BuildRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CheckRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CleanRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CommandRules.cpp"
@@ -33,7 +34,17 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
-  "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp"
+  # The rules of the build, as their own program compiles them.
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/files.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/forms.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/judge.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/least.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/marks.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/owners.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/read.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/rows.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/uses.cpp")
 target_link_libraries(scfa_launch_tests PRIVATE gtest_main $<$<PLATFORM_ID:Windows>:ws2_32>)
 target_include_directories(scfa_launch_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tools" "${PROJECT_SOURCE_DIR}")

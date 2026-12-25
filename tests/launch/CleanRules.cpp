@@ -17,7 +17,8 @@ namespace
     R"(cmake/(launch/.*|Scfa(Cache|CacheStore|Delete|Downloads|Lock))\.cmake|tools/release/windows/scfa-launch\.cmake)";
   constexpr const char* kOnePlace = R"(cmake/ScfaDelete\.cmake .*)";
   constexpr const char* kNoProof = "a name proves nothing: the file can be somebody's own, or behind a link";
-  constexpr const char* kGoThere = "Delete with scfa_delete_made (cmake/ScfaDelete.cmake), or in a command with scfa_remove";
+  constexpr const char* kGoThere =
+    "Delete with scfa_delete_made (cmake/ScfaDelete.cmake), or in a command with scfa_remove";
 
   const std::vector<Need> kNeeds{
     // ---- Only what is ours ----

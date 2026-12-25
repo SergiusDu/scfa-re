@@ -1,4 +1,5 @@
 # Each workflow of a pull request has its file here, and the guards of that rule work.
+scfa_check_run(cmake -P cmake/launch/check-rules.cmake)
 scfa_check_run(cmake -P cmake/launch/check-files.cmake)
 scfa_check_run(cmake -DPROVE=ON -P cmake/launch/check-files.cmake)
 scfa_check_run(node .github/scripts/pr-guards.js)

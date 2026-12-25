@@ -29,6 +29,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/tools
+      # The rules of the build, before anything is built: docs/development/build/CHECKS.md. Their program is made here first.
+      - run: cmake -P cmake/launch/check-rules.cmake
       - run: cmake -P cmake/launch/check-files.cmake
       # The real files with a mistake for each file, command and need, in memory: every one has to be found.
       - run: cmake -DPROVE=ON -P cmake/launch/check-files.cmake

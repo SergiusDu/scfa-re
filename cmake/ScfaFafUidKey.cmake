@@ -16,6 +16,7 @@
 # (SCFA_EXPECT_VERSION set) stops instead.
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/base/marks/fault.cmake")
 
 set(_scfa_faf_uid_url "https://github.com/FAForever/uid/releases/download/v4.0.7/faf-uid.exe")
 set(_scfa_faf_uid_sha256 "b9ceaa71dad26c0eb8472c63d4dd27ab7328ffd941407c78d7bfddd90933c337")
@@ -78,8 +79,9 @@ function(_scfa_faf_uid_key_from_release out_hex)
   scfa_use_download(faf-uid faf-uid-v4.0.7.exe "${_scfa_faf_uid_sha256}")
   scfa_download(_file faf-uid-v4.0.7.exe "${_scfa_faf_uid_sha256}" ${_urls})
   if(NOT _file AND _urls)
-    message(NOTICE "NOTE: The game is built without FAF's key and needs a faf-uid program (SCFA_UID) for the lobby's "
-                   "sign-in: faf-uid v4.0.7 could not be downloaded:${_file_failure}")
+    scfa_instead(WANTED "FAF's key in the game, from a download that failed:${_file_failure}"
+      TAKEN "a game that starts a faf-uid program (SCFA_UID) to sign in to the lobby"
+      RIGHT_BECAUSE "that program holds the same key, and a game alone needs neither")
   endif()
   if(_file)
     file(READ "${_file}" _hex OFFSET ${_scfa_faf_uid_key_offset} LIMIT 256 HEX)

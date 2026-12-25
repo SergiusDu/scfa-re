@@ -1380,14 +1380,15 @@ TEST(
 {
   EXPECT_EQ(
     Case("scripts"),
-    "No changed script, workflow or Python file to look at. Every one: scfa test dev scripts --all\n"
-    "looks at files:\nlooks at files:ALL\n"
+    "asks the rules\nNo changed script, workflow or Python file to look at. Every one: scfa test dev scripts --all\n"
+    "looks at files:\nasks the rules\nlooks at files:ALL\n"
   );
-  EXPECT_EQ(Case("scripts -DKINDS=python"), "looks at files:\nlooks at files:ALL\n");
+  EXPECT_EQ(Case("scripts -DKINDS=python"), "asks the rules\nlooks at files:\nasks the rules\nlooks at files:ALL\n");
   EXPECT_EQ(
     Case("scripts -DKINDS=list"),
-    "Only the list of files that are not clean yet is changed: that no file is new in it\nlooks at files:\n"
-    "looks at files:ALL\n"
+    "asks the rules\nOnly the list of files that are not clean yet is changed: that no file is new in it\nlooks at "
+    "files:\n"
+    "asks the rules\nlooks at files:ALL\n"
   );
 }
 

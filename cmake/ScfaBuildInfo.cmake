@@ -177,9 +177,8 @@ ${_edits}")
   list(JOIN _tested "," _tested)
   string(APPEND _text "#define SCFA_TESTED_GAME_VERSIONS \"${_tested}\"\n")
 
-  file(WRITE "${SCFA_OUT}.tmp" "${_text}")
-  file(COPY_FILE "${SCFA_OUT}.tmp" "${SCFA_OUT}" ONLY_IF_DIFFERENT)
-  file(REMOVE "${SCFA_OUT}.tmp")
+  include("${CMAKE_CURRENT_LIST_DIR}/base/files/write.cmake")
+  scfa_write("${SCFA_OUT}" CONTENT "${_text}" WHY "the programs say which build they are")
 
   # The engine's own switches, as docs/reference/SWITCHES.md's tables name them (first column), for the
   # desync dump and telemetry (moho/sim/DesyncRecorder.cpp). telemetry_* stays out: it holds the
@@ -203,9 +202,7 @@ ${_edits}")
   endforeach()
   string(APPEND _text "  \"\"\n")
   get_filename_component(_dir "${SCFA_OUT}" DIRECTORY)
-  file(WRITE "${_dir}/EngineSwitchesGenerated.h.tmp" "${_text}")
-  file(COPY_FILE "${_dir}/EngineSwitchesGenerated.h.tmp" "${_dir}/EngineSwitchesGenerated.h" ONLY_IF_DIFFERENT)
-  file(REMOVE "${_dir}/EngineSwitchesGenerated.h.tmp")
+  scfa_write("${_dir}/EngineSwitchesGenerated.h" CONTENT "${_text}" WHY "a report of a desync names the switches")
   return()
 endif()
 

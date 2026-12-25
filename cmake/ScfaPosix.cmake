@@ -126,11 +126,10 @@ target_link_libraries(scfa_console_trail_tests PRIVATE scfa_monocypher gtest_mai
 add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
 # The blur behind the interface's glass (moho/render/GlassBlur.h): only the standard library. Its shaders are
 # compiled by the Windows build's scfa_renderscale_tests, which holds the same file.
-add_executable(scfa_glass_blur_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/renderscale/GlassBlurTests.cpp")
-target_include_directories(scfa_glass_blur_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+include("${PROJECT_SOURCE_DIR}/cmake/base/marks/test.cmake")
+scfa_test(glass_blur SOURCES "${PROJECT_SOURCE_DIR}/tests/renderscale/GlassBlurTests.cpp" ENGINE none
+  BREAKS "the panels of the interface stand on a picture that is not blurred, or on a black one")
 target_compile_features(scfa_glass_blur_tests PRIVATE cxx_std_20)
-target_link_libraries(scfa_glass_blur_tests PRIVATE gtest_main)
-add_test(NAME glass_blur COMMAND scfa_glass_blur_tests)
 
 # --- scfa_sim ----------------------------------------------------------------------------
 # The simulation's translation units (src/sim_sources.cmake), in the engine's

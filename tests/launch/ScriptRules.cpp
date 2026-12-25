@@ -407,7 +407,7 @@ namespace
       if (!file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "string" || command.At(0) != "REGEX" || command.At(2).contains("${")) {
           continue;
         }
@@ -463,7 +463,7 @@ namespace
       if (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "if" && command.name != "elseif" && command.name != "while") {
           continue;
         }
@@ -599,7 +599,7 @@ namespace
         continue;
       }
       std::set<std::string> patterns;
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name == "scfa_glob_pattern") {
           patterns.insert(command.At(0));
         }
@@ -707,7 +707,7 @@ namespace
       if (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if ((command.name == "message" || command.name == "set") && command.Has(std::regex("^WARNING$"))) {
           breaches.push_back(
             {file,
@@ -898,7 +898,7 @@ namespace
       }
       std::map<std::string, std::set<std::string>> growing; // of each function
       int loops = 0;
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         auto& here = growing[command.function];
         loops += command.name == "foreach" || command.name == "while";
         loops -= command.name == "endforeach" || command.name == "endwhile";
@@ -976,7 +976,7 @@ namespace
       if (!std::regex_match(file, std::regex(kOurScripts)) || !file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         const std::string line = " " + Line(command) + " ";
         const bool download = command.name == "file" && command.At(0) == "DOWNLOAD";
         const bool asks = (command.name == "execute_process" || command.name == "set") &&
@@ -1195,7 +1195,7 @@ namespace
       if (file.starts_with("cmake/launch/") && !first && file != "cmake/launch/check-files.cmake") {
         continue;
       }
-      const std::vector<Command> commands = ReadCMake(file, text);
+      const std::vector<Command> commands = ReadCommands(file, text);
       const auto starts = std::find_if(commands.begin(), commands.end(), [&](const Command& command) {
         return first ? command.name == "include" && command.At(0).ends_with("/steps.cmake")
                      : command.name == "execute_process" && std::regex_search(Line(command), git);

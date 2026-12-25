@@ -6,6 +6,7 @@
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/base/marks/target.cmake")
 # The release workflow packs files it refreshed that night, kept outside data/fa-lua: replacing the
 # tracked files would make the build "-dirty" (cmake/ScfaBuildInfo.cmake, issue #525).
 set(SCFA_FA_LUA_DIR "${PROJECT_SOURCE_DIR}/data/fa-lua" CACHE PATH "The manifest.txt and files/ that scfa-lua.nx2 is packed from")
@@ -68,11 +69,8 @@ add_custom_target(scfa_fa_lua_archive DEPENDS "${SCFA_FA_LUA_ARCHIVE}")
 # also when only the Lua changed and the executable isn't linked again.
 function(scfa_stage_fa_lua_archive target directory)
   set(_staged "${directory}/scfa-lua.nx2")
-  add_custom_command(
-    OUTPUT "${_staged}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${SCFA_FA_LUA_ARCHIVE}" "${_staged}"
-    DEPENDS "${SCFA_FA_LUA_ARCHIVE}"
-    VERBATIM)
-  add_custom_target(${target}_fa_lua DEPENDS "${_staged}")
+  scfa_step(${target}_fa_lua DOES "Putting scfa-lua.nx2 beside ${target}"
+    BECAUSE "the program reads the fixed Lua from its own folder" IN "${SCFA_FA_LUA_ARCHIVE}" OUT "${_staged}"
+    COMMAND "${CMAKE_COMMAND}" -E copy "${SCFA_FA_LUA_ARCHIVE}" "${_staged}")
   add_dependencies(${target} ${target}_fa_lua)
 endfunction()

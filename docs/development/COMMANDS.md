@@ -449,6 +449,8 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `CommandRules.CheckReadsWhenToPlayGames` | `check` plays games when GitHub does |
 | `CommandRules.TheBuildsThatLookForErrorsFindThem` | the sanitizers' builds stop at an error |
 | `ScriptRules.AnOlderCMakeCanRunEachRegularExpression` | no regular expression matches an empty text |
+| `BuildRules.EachFileHasALayer`, `BuildRules.AFileHasItsForm`, `BuildRules.ALayerUsesThoseBelow`, `BuildRules.TheLeastCMakeIsSaidOnce`, `BuildRules.NobodyCallsTheBareCommand`, `BuildRules.EachMarkIsThereAndSaysSomething`, `BuildRules.AnExceptionIsNeededAndSaysWhy`, `BuildRules.EachRuleHasItsTest`, `BuildRules.WhatIsRightPasses`, `BuildRules.ARuleThatIsOffIsToldAndComesBack`, `BuildRules.NothingSeenIsAFault` | each rule of [`rules.cmake`](../../cmake/settings/rules.cmake) refuses its planted faults and nothing else: [the checks of the build](build/CHECKS.md#checks) |
+| `BuildRules.AFunctionRefusesACallWithoutItsMarks`, `BuildRules.NoEndOfAProgramIsPassedBy` | what the build makes says what it is for, and no program ends unjudged: [marks](build/MARKS_AND_RECORD.md#marks) |
 | `ScriptRules.NoConditionReadsAMatchTooEarly` | `if(a MATCHES b AND ... ${CMAKE_MATCH_1})` decides with what the match before it found: a list of files lost the entry behind the one that was gone |
 | `ScriptRules.NoTimeLimitAndNoFixedNumberOfJobs`, `TheMachineDecidesTheNumberOfJobs`, `NoPresetGivesUp` | a slow computer finishes, a fast one is used whole |
 | `ScriptRules.NoTestProgramIsOptimizedAtItsLink` | a test program does not take minutes to link |

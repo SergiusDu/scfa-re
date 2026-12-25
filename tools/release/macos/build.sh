@@ -58,8 +58,8 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 tools="$HOME/Library/Caches/scfa-re/build-tools"
 export PATH="$tools/bin:$PATH"
-if ! command -v ninja >/dev/null; then
-  if command -v brew >/dev/null; then
+if ! command -v ninja > /dev/null; then
+  if command -v brew > /dev/null; then
     echo "Installing Ninja with Homebrew"
     brew install ninja
   else

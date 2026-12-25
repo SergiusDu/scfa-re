@@ -240,7 +240,7 @@ namespace
       if (!file.starts_with("cmake/launch/linters/") || !file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "scfa_lint_archive") {
           continue;
         }

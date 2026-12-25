@@ -138,7 +138,7 @@ namespace
     constexpr const char* kGuide = "docs/development/COMMANDS.md";
     Breaches breaches;
     std::vector<std::string> groups;
-    for (const Command& command : ReadCMake(kStart, texts.at(kStart))) {
+    for (const Command& command : ReadCommands(kStart, texts.at(kStart))) {
       if (command.name == "set" && command.At(0) == "SCFA_GROUPS") {
         for (std::size_t i = 1; i < command.words.size(); ++i) {
           groups.push_back(command.At(i));
@@ -266,7 +266,7 @@ namespace
   {
     constexpr const char* kParser = "cmake/launch/stretch.cmake";
     std::multiset<std::string> forms;
-    for (const Command& command : ReadCMake(kParser, texts.at(kParser))) {
+    for (const Command& command : ReadCommands(kParser, texts.at(kParser))) {
       if (command.name == "set" && command.At(0) == "SCFA_STRETCH_FORMS") {
         for (std::size_t i = 1; i < command.words.size(); ++i) {
           forms.insert(command.At(i));

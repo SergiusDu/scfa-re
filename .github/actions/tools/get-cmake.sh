@@ -14,14 +14,20 @@ shopt -s inherit_errexit 2> /dev/null || true # the bash of macOS does not know 
 
 folder=$1
 commit=${2:-}
-tools=$(cd "$(dirname "$0")/../../.." && pwd)/cmake/settings/tools.cmake
+own=$(dirname "$0")
+root=$(cd "$own/../../.." && pwd)
+tools=$root/cmake/settings/tools.cmake
 
-case "$(uname -s)-$(uname -m)" in
+system=$(uname -s)
+processor=$(uname -m)
+case "$system-$processor" in
   Linux-x86_64) platform=linux-x64 name=linux-x86_64.tar.gz bin=bin ;;
   Linux-aarch64) platform=linux-arm64 name=linux-aarch64.tar.gz bin=bin ;;
   Darwin-arm64) platform=macos-arm64 name=macos-universal.tar.gz bin=CMake.app/Contents/bin ;;
   MINGW*-x86_64 | MSYS*-x86_64) platform=windows-x64 name=windows-x86_64.zip bin=bin ;;
-  *) echo "get-cmake.sh: no CMake is named for $(uname -sm)" >&2; exit 1 ;;
+  *)
+    echo "get-cmake.sh: no CMake is named for $system on $processor" >&2; exit 1
+    ;;
 esac
 
 # What stands behind a word in the row.
@@ -30,7 +36,9 @@ row_of() {
 }
 row=$(row_of < "$tools")
 if [ -n "$commit" ]; then
-  if ! [[ $commit =~ ^[0-9a-f]+$ ]]; then echo "get-cmake.sh: not a commit: $commit" >&2; exit 1; fi
+  if ! [[ $commit =~ ^[0-9a-f]+$ ]]; then
+    echo "get-cmake.sh: not a commit: $commit" >&2; exit 1
+  fi
   git cat-file -e "$commit^{commit}" 2> /dev/null || git fetch --quiet --depth=1 origin "$commit"
   theirs=$( (git show "$commit:cmake/settings/tools.cmake" 2> /dev/null || true) | row_of)
   if [[ $theirs == *"SHA256 $platform "* ]]; then row=$theirs; fi
@@ -43,11 +51,10 @@ if [ -z "$release" ] || [ -z "$least" ] || [ -z "$digest" ]; then
   exit 1
 fi
 
+# shellcheck disable=SC2312 # without a CMake there is no version, and sed has nothing to fail at
 here=$(cmake --version 2> /dev/null | sed -nE '1s/^cmake version ([0-9]+\.[0-9]+\.[0-9]+).*$/\1/p' || true)
-newer() { # whether version $1 is $2 or a later one; the sort of macOS has -V too
-  [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]
-}
-if [ -n "$here" ] && newer "$here" "$least"; then
+sorted=$(printf '%s\n%s\n' "$least" "$here" | sort -V) # the sort of macOS has -V too
+if [ -n "$here" ] && [ "${sorted%%$'\n'*}" == "$least" ]; then
   echo "CMake $here is here already" >&2
   exit 0
 fi

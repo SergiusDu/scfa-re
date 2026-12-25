@@ -107,19 +107,22 @@ function Get-RunName([string]$a, [hashtable]$t) {
 
 # cmake and ninja from PATH, else the copies Visual Studio 2022 ships with its CMake support.
 function Find-CMake {
-  $onPath = Get-Command cmake -ErrorAction SilentlyContinue
-  if ($onPath) { return $onPath.Source }
-  $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-  if (Test-Path $vswhere) {
-    $vs = & $vswhere -latest -products '*' -property installationPath
-    $bundled = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake'
-    $exe = Join-Path $bundled 'CMake\bin\cmake.exe'
-    if ($vs -and (Test-Path $exe)) {
-      if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { $env:PATH = "$(Join-Path $bundled 'Ninja');$env:PATH" }
-      return $exe
+    $onPath = Get-Command cmake -ErrorAction SilentlyContinue
+    if ($onPath) { return $onPath.Source }
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path $vswhere) {
+        $vs = & $vswhere -latest -products '*' -property installationPath
+        $bundled = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake'
+        $exe = Join-Path $bundled 'CMake\bin\cmake.exe'
+        if ($vs -and (Test-Path $exe)) {
+            if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+                $env:PATH = "$(Join-Path $bundled 'Ninja');$env:PATH"
+            }
+            return $exe
+        }
     }
-  }
-  throw "cmake not found: winget install --exact --id Kitware.CMake, and Ninja-build.Ninja. cmake/settings/tools.cmake names the oldest that will do."
+    throw ("cmake not found: winget install --exact --id Kitware.CMake, and Ninja-build.Ninja. " +
+        "cmake/settings/tools.cmake names the oldest that will do.")
 }
 
 function Invoke-CMake([string[]]$cmakeArgs) {

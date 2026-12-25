@@ -834,7 +834,7 @@ namespace
   {
     Breaches breaches;
     const std::string file = "cmake/settings/released.cmake";
-    for (const Command& command : ReadCMake(file, texts.at(file))) {
+    for (const Command& command : ReadCommands(file, texts.at(file))) {
       if (command.name != "scfa_played") {
         continue;
       }
@@ -1289,7 +1289,7 @@ namespace
   {
     constexpr const char* kRuntime = "cmake/ScfaAddressSanitizer.cmake";
     std::string all;
-    for (const Command& command : ReadCMake(kRuntime, texts.at(kRuntime))) {
+    for (const Command& command : ReadCommands(kRuntime, texts.at(kRuntime))) {
       all += command.name + "(" + Line(command) + ")\n";
     }
     Breaches breaches;

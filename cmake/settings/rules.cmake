@@ -1,0 +1,63 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# The rules of the build: each has a name, by which its fault, its exceptions, its test and this row are found.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
+#
+#   scfa_rule(<name>
+#     BORDER <layer, or all>     the layers between which it stands
+#     HOME text|run              who sees it: cmake/base/tools/rules, or the function that stops when it runs
+#     PAGE <page>#<section>      in docs/development/build
+#     REASON "<what goes wrong without it>")
+#
+# A rule comes with its test in tests/launch: a clean case, and each planted fault refused by this very name.
+
+# ---- Files ----
+
+scfa_rule(file-owner BORDER all HOME text PAGE "README.md#layers"
+  REASON "a file that lies in no layer is found by nobody, and soon has company")
+scfa_rule(form-name BORDER all HOME text PAGE "CHECKS.md#form-of-a-file"
+  REASON "a name of another kind says nothing of the layer, and two spellings hide one from a search")
+scfa_rule(form-head BORDER all HOME text PAGE "CHECKS.md#form-of-a-file"
+  REASON "who opens the file has to know what it answers for, and where the design says so")
+scfa_rule(form-kind BORDER all HOME text PAGE "CHECKS.md#form-of-a-file"
+  REASON "work at file level runs in an order that nobody wrote down, and once for each folder that includes the file")
+scfa_rule(form-constant BORDER all HOME text PAGE "CHECKS.md#form-of-a-file"
+  REASON "a variable of a module is empty for every folder but the first that included it, and nobody is told")
+scfa_rule(form-length BORDER all HOME text PAGE "CHECKS.md#form-of-a-file"
+  REASON "a file of this length answers for more than one thing")
+
+# ---- Uses ----
+
+scfa_rule(layer-upwards BORDER all HOME text PAGE "README.md#layers"
+  REASON "a layer that hangs on one above it can be changed, tried and read only together with it")
+scfa_rule(path-computed BORDER all HOME text PAGE "README.md#layers"
+  REASON "a path that a variable makes hides which file is used, so no check of the layers sees it")
+scfa_rule(cmake-least BORDER all HOME text PAGE "README.md#what-it-is-for"
+  REASON "parts of one build would accept different releases of CMake, or follow different policies")
+
+# ---- Marks ----
+
+scfa_rule(bare-command BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
+  REASON "what is made without its marks cannot be explained afterwards, and its fault is passed by")
+scfa_rule(mark-missing BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
+  REASON "a thing that does not say what it is for is kept for ever, as nobody dares to take it out")
+scfa_rule(mark-empty BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
+  REASON "a mark that says nothing passes for one that was thought about")
+scfa_rule(mark-private BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
+  REASON "marks stand in logs and records that everybody can read")
+
+# ---- What runs ----
+
+scfa_rule(program-end BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
+  REASON "an end that nobody judged is a fault that is passed by")
+scfa_rule(file-stays BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
+  REASON "what should be gone or new is taken for a result of this configure")
+
+# ---- The rules themselves ----
+
+scfa_rule(exception-needless BORDER all HOME text PAGE "README.md#one-source"
+  REASON "a row that nothing needs lets the next fault of its kind pass")
+scfa_rule(rule-untested BORDER all HOME text PAGE "CHECKS.md#checks"
+  REASON "a rule that was never seen to refuse anything may refuse nothing")

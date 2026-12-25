@@ -54,6 +54,8 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 - **The checks check themselves:** each rule of this page has a name, by which its faults, its test and its row are found.
   Its test shows a clean case that passes and each planted fault refused by this very name at the right place. A rule
   without a test, a test without a planted fault, and a fault refused by another rule stop.
+- **Those that stand today** are the rows of [`rules.cmake`](../../../cmake/settings/rules.cmake), their planted faults are in
+  [`BuildRules.cpp`](../../../tests/launch/BuildRules.cpp). To ask them: `scfa test dev scripts`.
 - **One reading of a rule, two callers:** the rules of the text are plain C++ without a library. A small program for the
   computer that builds calls them; the tests with planted faults call the same.
 - **That program hangs on nothing that it checks.** The configure makes it by itself, as the launcher of compiles today:
