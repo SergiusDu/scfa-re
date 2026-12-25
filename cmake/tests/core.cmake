@@ -75,7 +75,7 @@ scfa_test(frame_sampler LABEL Core ENGINE client
   BREAKS "the sampler that explains a slow frame shows nothing, or stops the game"
   SOURCES tests/diagnostics/FrameSamplerTests.cpp
   ENVIRONMENT SCFA_FRAME_SAMPLER=set:10
-    "SCFA_FRAME_SAMPLER_DUMP=set:${PROJECT_BINARY_DIR}/tests/diagnostics/frame_sampler"
+    "SCFA_FRAME_SAMPLER_DUMP=set:${PROJECT_BINARY_DIR}/frame_sampler"
   ONLY windows client BECAUSE "the sampler reads the stacks of threads as only Windows gives them")
 
 scfa_test(containers PROGRAM scfa_container_tests LABEL Containers ENGINE simulation

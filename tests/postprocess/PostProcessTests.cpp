@@ -8,7 +8,6 @@
 // ones; FXAA leaves flat areas alone and smooths a staircase. The grass shaders (GrassCoverShader.h) compile, every
 // entry point.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>
@@ -644,7 +643,7 @@ TEST_F(
     return bytes;
   };
   const int at = (30 * kWidth + 40) * 4;
-  const auto saturation = [at](const std::vector<std::uint8_t>& bytes) {
+  const auto saturation = [](const std::vector<std::uint8_t>& bytes) {
     return static_cast<float>(
       std::max({bytes[at], bytes[at + 1], bytes[at + 2]}) - std::min({bytes[at], bytes[at + 1], bytes[at + 2]})
     );

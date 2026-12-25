@@ -5,7 +5,6 @@
 // answer is known: open ground stays unoccluded, the foot of a box and a groove are darkened, the box's roof is not,
 // the sky is untouched, and half resolution agrees with full resolution.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

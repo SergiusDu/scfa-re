@@ -4,7 +4,6 @@
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
 // compared. ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_OutputDirect, ren_TaaTiles.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

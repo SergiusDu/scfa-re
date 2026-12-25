@@ -96,7 +96,8 @@ scfa_test(ui_atlas LABEL Ui ENGINE client
 
 scfa_test(set_focus_raise LABEL Shell ENGINE simulation
   BREAKS "a developer's window jumps to the front, or does not come when asked"
-  SOURCES tests/shell/SetFocusRaiseTests.cpp src/platform/posix/Win32WindowPosix.cpp)
+  SOURCES tests/shell/SetFocusRaiseTests.cpp src/platform/posix/Win32WindowPosix.cpp
+  ONLY others BECAUSE "it is the stand-in for the window calls of Windows")
 
 scfa_test(script_sound_reap LABEL Audio ENGINE client
   BREAKS "sounds that have ended keep their places until no new one plays"

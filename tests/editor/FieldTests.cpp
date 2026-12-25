@@ -596,7 +596,8 @@ namespace
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
   }
 
-  static void Bench()
+  /** For a developer who measures the operations: no test calls it. */
+  [[maybe_unused]] static void Bench()
   {
     for (const int tc : {1, gDefaultThreads}) {
       SetThreads(tc);
