@@ -6,7 +6,6 @@
 // and a thin line are reconstructed closer to the full-resolution truth than bilinear filtering does, a view rectangle
 // offset in the target maps to the right place, and the sharpen pass steepens an edge without touching plateaus.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

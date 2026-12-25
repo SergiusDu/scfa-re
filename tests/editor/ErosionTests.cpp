@@ -1931,7 +1931,7 @@ namespace
       d[i] = before.v[i] - after.v[i];
     VeinStats r;
     double sumAbs = 0.0, sumLap = 0.0, sumSq = 0.0, sumAbsSlope = 0.0;
-    std::size_t n = 0, nl = 0;
+    std::size_t nl = 0;
     for (int z = m; z < h - m; ++z) {
       for (int x = m; x < w - m; ++x) {
         const std::size_t i = static_cast<std::size_t>(z) * w + x;
@@ -1942,8 +1942,6 @@ namespace
           (after.v[i - w] - before.v[i - w]) - (after.v[i + w] - before.v[i + w])
         );
         ++nl;
-        if (std::fabs(d[i]) > 0.0f)
-          ++n;
         (void)sumAbsSlope;
       }
     }
@@ -2161,7 +2159,8 @@ namespace
     );
   }
 
-  static void Lab(
+  /** For a developer who looks at the pictures: no test calls it. */
+  [[maybe_unused]] static void Lab(
     const std::string& dir,
     const int n,
     const std::string& only,
@@ -2209,8 +2208,8 @@ namespace
   }
 
   /** How well does a coarse run (every step-th sample, parameters scaled like erosion.lua's OpParams) predict the full
-   * resolution run? Prints the correlation of the height changes. */
-  static void ScaleStudy(
+   * resolution run? Prints the correlation of the height changes. For a developer: no test calls it. */
+  [[maybe_unused]] static void ScaleStudy(
     const std::string& name,
     const int n,
     const int step,

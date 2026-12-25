@@ -5,7 +5,6 @@
 // box on it. The points are packed and unpacked, light put into them by hand must reach the frame as the separate
 // passes' blends put it there, and the lamps in the layer are compared with the lamps' own pass.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

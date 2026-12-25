@@ -4,7 +4,6 @@
 // Direct3D 11 device (WARP) with the state the pass gives its program (depth test "greater", no depth write, alpha
 // blending, colour only), over a small frame whose ground and units are placed by hand.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

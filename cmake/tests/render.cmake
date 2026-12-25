@@ -288,7 +288,8 @@ scfa_test(geometry_debug_text PROGRAM scfa_geometry_debug_tests LABEL Render ENG
 
 scfa_test(glass_blur LABEL Render ENGINE none
   BREAKS "the panels of the interface stand on a picture that is not blurred, or on a black one"
-  SOURCES tests/renderscale/GlassBlurTests.cpp)
+  SOURCES tests/renderscale/GlassBlurTests.cpp
+  ON windows LIBRARIES d3dcompiler BECAUSE "its shader is compiled there too, as the game does it")
 
 scfa_test(block_compression LABEL Render ENGINE none
   BREAKS "on a device without compressed textures units and ground have wrong colours"

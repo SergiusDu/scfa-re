@@ -958,7 +958,6 @@ namespace
     NodeGraph graph(TerrainNodeTypes());
     const auto read = ReadStudioGraph(ReadFile(SCFA_TERRAIN_GRAPHS "/hills.lua"), graph);
     ASSERT_TRUE(read) << read.error();
-    const StudioGraphFacts& facts = *read;
     const std::string text = scfa::editor::SaveTerrainGraph(graph, 77, "My hills");
     NodeGraph back(TerrainNodeTypes());
     int seed = 0;
