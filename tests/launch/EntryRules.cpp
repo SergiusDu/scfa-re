@@ -13,6 +13,8 @@
 //   To change it: docs/rules/one-command-does-each-task.md says where a new command, script or file goes.
 #include "Rules.h"
 
+#include <tuple>
+
 namespace
 {
   using namespace rules;
@@ -453,6 +455,176 @@ namespace
     EXPECT_TRUE(PlacesThatAreNotThere({{file, format}}).empty());
     EXPECT_EQ(PlacesThatAreNotThere({{file, format + " -- `scfa-re profile`\n" + format}}).size(), 1U);
     EXPECT_EQ(PlacesThatAreNotThere({{file, "run('scfa-re profile')"}}).size(), 1U);
+  }
+
+  // ---- Files that a script starts ----
+
+  /** The path without its `.` and `<folder>/..`. */
+  std::string Normal(
+    const std::string& path
+  )
+  {
+    return std::filesystem::path(path).lexically_normal().generic_string();
+  }
+
+  /** Where the name begins that goes on to `end`: a path, with variables as sh, PowerShell, cmd and GitHub write them.
+   */
+  std::size_t NameBefore(
+    const std::string& line,
+    const std::size_t end
+  )
+  {
+    std::size_t at = end;
+    while (at > 0) {
+      const char last = line[at - 1];
+      if (last == '}') {
+        const std::size_t open = line.rfind("${", at);
+        if (open == std::string::npos) {
+          break;
+        }
+        at = open;
+      } else if (std::isalnum(static_cast<unsigned char>(last)) != 0 || std::strchr("_./\\~*-$%", last) != nullptr) {
+        --at;
+      } else if (last == ':' && at > 4 && line.compare(at - 5, 5, "$env:") == 0) {
+        at -= 5;
+      } else {
+        break;
+      }
+    }
+    return at;
+  }
+
+  /**
+   * Scripts and workflows that name a script which is not there. A name is often put together, `$here/compile.sh` or
+   * `${tools%/settings/tools.cmake}/launch/job-tools.cmake`, or stands alone and is looked for beside the file: a
+   * search for the path of a file that moves finds neither.
+   */
+  Breaches FilesThatAScriptMisses(
+    const Texts& texts
+  )
+  {
+    static const std::regex script(
+      R"((.*\.(sh|command|cmd|ps1|yml)|scfa|(.*/)?Dockerfile[^/]*|\.githooks/.*))", std::regex::nosubs
+    );
+    static const std::regex comment(R"((^|\s)(#|::|[Rr][Ee][Mm]\s).*)", std::regex::nosubs);
+    static const std::regex ending(R"(\.(cmake|sh|ps1)(?![\w.-]))", std::regex::nosubs);
+    static const std::regex ofTheScript(
+      R"(^(\$\{(0|file)%/\*\}|\$here|\$PSScriptRoot|\$GITHUB_ACTION_PATH|\$env:GITHUB_ACTION_PATH|%~dp0)/?)"
+    );
+    static const std::regex variable(R"(\$\{\{[^}]*\}\}|\$\{[^}\s]*\}|\$\w+(:\w+)?|%~dp0)");
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (!std::regex_match(file, script) || file.starts_with("dependencies/")) {
+        continue;
+      }
+      const std::size_t slash = file.rfind('/');
+      const std::string folder = slash == std::string::npos ? "" : file.substr(0, slash + 1);
+      int number = 0;
+      bool help = false; // <# ... #> of PowerShell
+      std::istringstream lines(text);
+      for (std::string line; std::getline(lines, line);) {
+        ++number;
+        help = (help || line.starts_with("<#")) && !line.contains("#>");
+        line = help ? "" : std::regex_replace(line, comment, "");
+        for (std::sregex_iterator it(line.begin(), line.end(), ending), end; it != end; ++it) {
+          const auto dot = static_cast<std::size_t>(it->position());
+          const std::string said = line.substr(NameBefore(line, dot), dot - NameBefore(line, dot)) + it->str();
+          std::string name = said;
+          const std::size_t behind = dot + it->str().size();
+          if (name.starts_with("//") || (behind < line.size() && line[behind] == '}')) {
+            continue; // an address of the web, and what `${variable%...}` takes off
+          }
+          std::ranges::replace(name, '\\', '/');
+          if (
+            std::regex_replace(name, variable, "").contains('*') || name.starts_with("tmp/") ||
+            name.starts_with("build/")
+          ) {
+            continue; // a pattern, and what a run makes
+          }
+          std::smatch start;
+          bool there = false;
+          if (std::regex_search(name, start, ofTheScript)) {
+            there = texts.contains(Normal(folder + start.suffix().str()));
+          } else if (std::regex_search(name, start, variable) || name.starts_with('/')) {
+            // Nobody knows the folder: some file of ours has to end so, or be the end of an absolute path.
+            for (std::smatch more; std::regex_search(name, more, variable);) {
+              name = more.suffix();
+            }
+            name = Normal("/" + name);
+            there = std::ranges::any_of(
+                      texts,
+                      [&](const auto& entry) {
+              return ("/" + entry.first).ends_with(name) || name.ends_with("/" + entry.first);
+            }
+                    ) ||
+              texts.contains(Normal(folder + said)); // "$(dirname "$0")/../a.sh"
+          } else {
+            there = texts.contains(Normal(name)) || texts.contains(Normal(folder + name));
+          }
+          if (!there) {
+            breaches.push_back(
+              {file,
+               number,
+               "it names " + said + ", which is not there",
+               "a script that is moved leaves this name behind, and what the line starts is left out or fails at its "
+               "user",
+               "Write the file's right name"}
+            );
+          }
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    EntryRules,
+    AScriptNamesFilesThatAreThere
+  )
+  {
+    ExpectKept([](const Texts&) {
+      return FilesThatAScriptMisses(Everything());
+    });
+  }
+
+  TEST(
+    EntryRules,
+    AScriptNamesFilesThatAreThere_FindsEachThatIsNot
+  )
+  {
+    const Texts there{
+      {"cmake/launch/job-tools.cmake", ""},
+      {"cmake/options/compile/preprocess.sh", ""},
+      {"tools/linux/toolchain.sh", ""},
+      {"launch/double-click.sh", ""}
+    };
+    const auto with = [&](const std::string& file, const std::string& line) {
+      Texts texts = there;
+      texts[file] = "first\n" + line + "\n";
+      return texts;
+    };
+    // Both faults of the move into layers, as they were: a name behind a variable, and one that stands alone.
+    for (const auto& [file, right, wrong] : std::vector<std::tuple<std::string, std::string, std::string>>{
+           {"tools/linux/a.sh",
+            "\"${tools%/tools.cmake}/launch/job-tools.cmake\"",
+            "\"${tools%/tools.cmake}/ScfaJobTools.cmake\""},
+           {"cmake/options/compile/compile.sh", "prefix=preprocess.sh x", "prefix=preprocess-it.sh x"},
+           {"cmake/options/compile/b.sh", "$here/preprocess.sh", "$here/../preprocess.sh"},
+           {"tools/a.sh", "sh linux/toolchain.sh", "sh toolchain.sh"},
+           {"launch/linux/play.sh", "${file%/*}/../double-click.sh", "${file%/*}/double-click.sh"},
+           {"scfa.cmd", "-P \"%~dp0cmake\\launch\\job-tools.cmake\"", "-P \"%~dp0cmake\\job-tools.cmake\""},
+           {"tools/linux/Dockerfile", "RUN /tmp/scfa/tools/linux/toolchain.sh", "RUN /tmp/scfa/tools/toolchain.sh"},
+           {".github/workflows/a.yml", "- run: bash tools/linux/toolchain.sh", "- run: bash tools/toolchain.sh"},
+         }) {
+      SCOPED_TRACE(file);
+      EXPECT_TRUE(FilesThatAScriptMisses(with(file, right)).empty()) << right;
+      ExpectFound(FilesThatAScriptMisses, with(file, wrong), file, "which is not there");
+    }
+    EXPECT_TRUE(
+      FilesThatAScriptMisses(with("tools/a.sh", "# once toolchain-old.sh\ncat tmp/made.cmake **/*.cmake")).empty()
+    );
+    EXPECT_TRUE(FilesThatAScriptMisses(with("tools/a.ps1", "<#\n  .\\old.ps1\n#>")).empty());
+    EXPECT_EQ(FilesThatAScriptMisses(with("tools/a.ps1", "<#\n#>\n.\\old.ps1")).size(), 1U);
   }
 
   // ---- Calls ----
