@@ -552,6 +552,7 @@ endforeach()
 if(link STREQUAL "")
   message(FATAL_ERROR "No program of the engine is linked in ${BUILD}/build.ninja")
 endif()
+string(REGEX REPLACE " -Xlinker ([^ ]+)" " -Wl,\\1" link "${link}") # CMake writes those of a property so, for the same word
 scfa_wrong_settings(wrong_link link "${link}" "${link_options}" "${link_opposite}")
 
 if(wrong OR wrong_c OR wrong_link)
