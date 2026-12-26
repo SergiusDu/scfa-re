@@ -108,7 +108,7 @@ scfa_test(containers PROGRAM scfa_container_tests LABEL Containers ENGINE simula
 
 scfa_test(lua LABEL Lua ENGINE simulation
   BREAKS "a script of the game or its interface behaves in another way than in the original's Lua"
-  READS data
+  READS data docs/playing/KEYBOARD.md tests/lua/faf-keymap
   SOURCES tests/lua/LuaTestSupport.cpp tests/lua/LuaLanguageTests.cpp tests/lua/LuaMetatableTests.cpp
     tests/lua/LuaOrdersHookTests.cpp tests/lua/LuaConstructionHookTests.cpp tests/lua/LuaSpecialGridTests.cpp
     tests/lua/LuaParserTests.cpp tests/lua/LuaBaseLibTests.cpp tests/lua/LuaStringLibTests.cpp
@@ -134,6 +134,7 @@ scfa_test(lua LABEL Lua ENGINE simulation
     tests/lua/LuaLobbyOrderCheckTests.cpp tests/lua/LuaLobbyWindowedTests.cpp tests/lua/LuaBuildModeHookTests.cpp
     tests/lua/LuaNanSignTests.cpp tests/lua/LuaGriffHudTests.cpp tests/lua/LuaGriffCameraTests.cpp
     tests/lua/LuaGriffDraftTests.cpp tests/lua/LuaGriffKeysTests.cpp tests/lua/LuaTouchTipsTests.cpp
+    tests/lua/LuaSmallKeyboardTests.cpp
     tests/lua/LuaChatPlaceTests.cpp tests/lua/LuaReplayEventsTests.cpp tests/lua/LuaLobbyPingTests.cpp
     tests/lua/LuaLobbyEscTests.cpp tests/lua/LuaLobbyIceDebugTests.cpp tests/lua/LuaLobbySeatOrderTests.cpp
     tests/lua/LuaLobbyInvitationsTests.cpp tests/lua/LuaLobbyConnectionTestTests.cpp
