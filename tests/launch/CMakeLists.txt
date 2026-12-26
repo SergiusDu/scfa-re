@@ -157,7 +157,8 @@ set_tests_properties(launch_parts PROPERTIES LABELS "Launch")
 add_test(NAME with_pull_requests COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/with-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/with.cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
+# The longest of all: before the others, else everything waits for it at the end.
+set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: " COST 1000)
 
 # `scfa clean` on a small shared cache of its own. It writes about 30 MB, into its own folder.
 add_test(NAME clean_cache COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/clean-cache-test"
