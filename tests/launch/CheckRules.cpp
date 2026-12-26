@@ -295,13 +295,9 @@ namespace
     );
     // Without the brackets the second half is asked of a start by hand alone.
     expect(parts, "(" + condition + ") &&", condition + " &&", "a job that checks has the condition");
-    expect(secret, "if: github.repository == 'Draiget/scfa-re'\n", "if: " + condition + "\n", "a job with a secret");
-    expect(
-      writes,
-      "!cancelled() && github.repository == 'Draiget/scfa-re'",
-      "!cancelled() && (" + condition + ")",
-      "a writing right"
-    );
+    // Both without the name of the repository, which a fork may have changed.
+    expect(secret, "\n  pages:\n", "\n  pages:\n    if: " + condition + "\n", "a job with a secret");
+    expect(writes, "if: ${{ !cancelled() && ", "if: ${{ (" + condition + ") && ", "a writing right");
     expect(kConditions, condition, "github.event_name == 'workflow_dispatch'", "no longer lets each run");
     expect(kConditions, condition, "false", "no longer lets each run");
   }
