@@ -291,7 +291,7 @@ scfa_exception(form-constant
 scfa_exception(form-length
   FILE cmake/base/tools/updates.cmake USES lines=600 FILE cmake/cache/bring-tools.cmake USES lines=500
     FILE cmake/cache/cache.cmake USES lines=700 FILE cmake/deps/dependencies.cmake USES lines=900
-    FILE cmake/engine/gates/MathCalls.cpp USES lines=600 FILE cmake/launch/check-files.cmake USES lines=1200
+    FILE cmake/engine/gates/MathCalls.cpp USES lines=600 FILE cmake/launch/check-files.cmake USES lines=1032
     FILE cmake/launch/commands/update.cmake USES lines=1000 FILE cmake/launch/disk.cmake USES lines=1100
     FILE cmake/launch/lint.cmake USES lines=1000 FILE cmake/launch/parts.cmake USES lines=700
     FILE cmake/launch/plan.cmake USES lines=700 FILE cmake/launch/steps.cmake USES lines=1200
@@ -374,7 +374,7 @@ scfa_exception(way-macro
     FILE cmake/deps/dependencies.cmake USES _scfa_note_missing=1
     FILE cmake/engine/gates/check-x87-commands.cmake USES add_error=1
     FILE cmake/engine/gates/check-x87-shape.cmake USES scfa_x87_find_function=1
-    FILE cmake/launch/check-files.cmake USES scfa_check_configure=1
+    FILE cmake/launch/check-words.cmake USES scfa_check_configure=1
     FILE cmake/launch/commands/test.cmake USES scfa_choose_cpp=1
     FILE cmake/launch/failures.cmake USES _scfa_end_failure=1
     FILE cmake/launch/stretch.cmake USES scfa_read_points_settings=1
