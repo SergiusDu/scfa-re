@@ -9,12 +9,7 @@ on:
     paths:
       - ".github/actions/**"
       - ".github/workflows/cache-downloads.yml"
-      - "cmake/launch/checks/cache-downloads.cmake"
-      - "cmake/launch/check-part.cmake"
-      - "cmake/launch/commands/check.cmake"
-      - "cmake/deps/dependencies.cmake"
-      - "cmake/cache/downloads.cmake"
-      - "cmake/settings/tools.cmake"
+      - "cmake/**" # `scfa check` and our action read half of it
   schedule: # GitHub deletes what nobody read for a week, and the oldest when it is full
     - cron: "47 2 * * *"
   workflow_dispatch:

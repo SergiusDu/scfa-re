@@ -103,4 +103,4 @@ jobs:
       - run: ./scfa.cmd test memory
         if: hashFiles('launch/windows/test-memory.cmd') != ''
       - run: Get-ChildItem tmp/logs/*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
-        if: cancelled()
+        if: cancelled() && hashFiles('tmp/logs/*.log') != ''

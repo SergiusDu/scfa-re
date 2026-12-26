@@ -19,9 +19,7 @@ on:
       - "tools/go.mod"
       - "tools/go.sum"
       - ".github/workflows/game-hosting.yml"
-      - "cmake/launch/checks/game-hosting.cmake"
-      - "cmake/launch/check-part.cmake"
-      - "cmake/launch/commands/check.cmake"
+      - "cmake/**" # `scfa check` and our action read half of it
   pull_request:
     paths: *paths
   workflow_dispatch:

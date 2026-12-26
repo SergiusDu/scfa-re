@@ -173,6 +173,61 @@ namespace
     return breaches;
   }
 
+  /**
+   * tmp/logs is there only after a step has written a log. One that shows the last lines of a stopped job fails without
+   * it, and its own error is then the last that one reads.
+   */
+  Breaches LogsThatMayBeMissing(
+    const Texts& checkout
+  )
+  {
+    static const std::regex asks(R"(\n +if: [^\n]*hashFiles\('tmp/logs/\*\.log'\) != '')");
+    Breaches breaches;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/") || !text.contains("tmp/logs")) {
+        continue;
+      }
+      const std::string plain = WithoutComments(text);
+      for (std::string::size_type at = plain.find("\n      - "); at != std::string::npos;) {
+        const std::string::size_type next = plain.find("\n      - ", at + 1);
+        const std::string one = plain.substr(at, next == std::string::npos ? next : next - at);
+        if (one.contains("tmp/logs/") && !std::regex_search(one, asks)) {
+          breaches.push_back(
+            {file,
+             0,
+             "a step reads tmp/logs, and nothing asks whether it is there",
+             "a job that is stopped before its first log ends with the error of that step",
+             "Say if: ... && hashFiles('tmp/logs/*.log') != ''"}
+          );
+        }
+        at = next;
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    AStepThatShowsALogDoesWithoutOne
+  )
+  {
+    ExpectKept(LogsThatMayBeMissing);
+  }
+
+  TEST(
+    CheckRules,
+    AStepThatShowsALogDoesWithoutOne_FindsOne
+  )
+  {
+    const std::string file = ".github/workflows/asan.yml";
+    ExpectFound(
+      LogsThatMayBeMissing,
+      Planted(Checkout(), file, "cancelled() && hashFiles('tmp/logs/*.log') != ''", "cancelled()"),
+      file,
+      "a step reads tmp/logs"
+    );
+  }
+
   TEST(
     CheckRules,
     ARunOfABranchBuildsThatBranch

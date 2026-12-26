@@ -16,11 +16,13 @@
 #include "Rules.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <map>
 #include <regex>
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace
@@ -408,6 +410,21 @@ namespace
     bool covered = false;
     for (const std::string& pattern : filter) {
       const bool out = pattern.starts_with('!');
+      const std::string_view plain = std::string_view(pattern).substr(out ? 1 : 0);
+      const std::size_t special = plain.find_first_of("*?[+(");
+      if (special == plain.size() - 2 && plain.ends_with("/**")) { // most are a folder or a file, and need no
+                                                                   // expression
+        if (path.starts_with(plain.substr(0, special))) {
+          covered = !out;
+        }
+        continue;
+      }
+      if (special == std::string_view::npos) {
+        if (path == plain) {
+          covered = !out;
+        }
+        continue;
+      }
       std::string text;
       for (std::size_t at = out ? 1 : 0; at < pattern.size(); ++at) {
         const std::string rest = pattern.substr(at);
@@ -433,10 +450,67 @@ namespace
   }
 
   /**
+   * The CMake scripts that `open` starts, workflows and scripts, and all that these include. An action of ours is found
+   * by its folder, a script by `-P <path in the checkout>`, or as a file in the folder of the action.
+   */
+  std::set<std::string> ScriptsOf(
+    const Texts& checkout,
+    std::vector<std::string> open
+  )
+  {
+    static const std::regex action(R"re(\buses: *["']?\$/(\.github/actions/[\w-]+))re");
+    static const std::regex script(R"re(-P +"?(cmake/[\w./-]+\.cmake))re");
+    constexpr std::string_view kInclude =
+      "include(\"${"; // no expression: these files are long, and there are many cases
+    std::set<std::string> known(open.begin(), open.end());
+    const auto add = [&](const std::string& name) {
+      if (checkout.contains(name) && known.insert(name).second) {
+        open.push_back(name);
+      }
+    };
+    while (!open.empty()) {
+      const std::string name = open.back();
+      open.pop_back();
+      const std::string& text = checkout.at(name);
+      if (!name.ends_with(".cmake")) {
+        for (std::sregex_iterator it(text.begin(), text.end(), action), end; it != end; ++it) {
+          const std::string folder = (*it)[1].str() + "/";
+          for (auto file = checkout.lower_bound(folder); file != checkout.end() && file->first.starts_with(folder);
+               ++file) {
+            add(file->first);
+          }
+        }
+        for (std::sregex_iterator it(text.begin(), text.end(), script), end; it != end; ++it) {
+          add((*it)[1]);
+        }
+        continue;
+      }
+      for (std::size_t at = text.find(kInclude); at != std::string::npos; at = text.find(kInclude, at + 1)) {
+        const std::size_t from = at + kInclude.size();
+        const std::string_view named =
+          std::string_view(text).substr(from, text.find('"', from) - from); // <variable>}/<path>
+        const std::size_t behind = named.find("}/");
+        if (behind == std::string_view::npos) {
+          continue;
+        }
+        const bool beside = named.substr(0, behind).ends_with("_LIST_DIR");
+        const std::filesystem::path folder =
+          beside ? std::filesystem::path(name).parent_path() : std::filesystem::path();
+        add((folder / named.substr(behind + 2)).lexically_normal().generic_string());
+      }
+    }
+    std::erase_if(known, [](const std::string& name) {
+      return !name.ends_with(".cmake");
+    });
+    return known;
+  }
+
+  /**
    * A build that reads a file which its filter leaves out goes unchecked when that file changes.
    *
    * CMake files include one another, so a list of single ones forgets the next. Each workflow that configures names
-   * the whole of cmake/, one that uses our actions the whole of theirs, and nothing is taken out of these folders.
+   * the whole of cmake/, one that uses our actions the whole of theirs, and nothing is taken out of these folders. One
+   * that only starts scripts of cmake/, by an action or `scfa check` too, names each of them and what they include.
    */
   Breaches ReadAndNotNamed(
     const Texts& checkout
@@ -499,7 +573,21 @@ namespace
       if (std::regex_search(text, std::regex(R"re(uses: *["']?\$/.github/actions/)re"))) {
         folders.insert(".github/actions/");
       }
+      std::vector<std::string> starts;
+      if (file != ".github/workflows/x87-reference.yml") { // as above: what brings its tools cannot change its programs
+        starts.push_back(file);
+        if (!parts.empty()) {
+          starts.insert(starts.end(), {"cmake/launch/scfa.cmake", kCheck, kCheckPart});
+          starts.insert(starts.end(), parts.begin(), parts.end());
+        }
+      }
+      const std::set<std::string> scripts = ScriptsOf(checkout, starts);
       for (const std::vector<std::string>& filter : filters) {
+        for (const std::string& script : scripts) {
+          if (!Covers(filter, script)) {
+            miss("its filter leaves out what it runs, " + script, "Add it under `paths:`.");
+          }
+        }
         for (const std::string& part : parts) {
           for (const std::string& read : {part, kCheck, kCheckPart}) {
             if (!Covers(filter, read)) {
@@ -684,6 +772,26 @@ TEST(
     expect(kNarrow, all, all + "      - \"!" + folder + "a.cmake\"\n", "takes files out again");
     expect(kNarrow, "    paths: *paths\n", "    paths:\n      - \"src/**\"\n", part);
   }
+  // Scripts that our action starts, and one that only these include; the same behind `scfa check`.
+  constexpr const char* kPython = ".github/workflows/simspeed.yml";
+  expect(
+    kPython, "      - \"cmake/launch/job-tools.cmake\"\n", "", "leaves out what it runs, cmake/launch/job-tools.cmake"
+  );
+  expect(
+    kPython,
+    "      - \"cmake/base/**\"",
+    "      - \"cmake/base/run/**\"",
+    "what it runs, cmake/base/tools/tool-of.cmake"
+  );
+  expect(
+    kPython, "      - \"cmake/base/**\"", "      - \"cmake/base/tools/**\"", "what it runs, cmake/base/run/run.cmake"
+  );
+  expect(
+    ".github/workflows/netmodel.yml",
+    "\"cmake/**\"",
+    "\"cmake/launch/**\"",
+    "leaves out what it runs, cmake/base/least.cmake"
+  );
   expect(kNarrow, "    paths: *paths\n", "    paths-ignore: [docs]\n", "a form that this rule cannot read");
   expect(kNarrow, "    paths: *paths\n", "    paths: *refs\n", "a form that this rule cannot read");
   expect(kNarrow, "    paths: *paths\n", "      paths: *paths\n", "a form that this rule cannot read");
@@ -737,8 +845,8 @@ TEST(
   expect(".github/workflows/net-compat.yml", "      - \"CMakePresets.json\"\n", "", "leaves out CMakePresets.json");
   expect(
     ".github/workflows/netmodel.yml",
-    "      - \"cmake/launch/checks/netmodel.cmake\"\n",
-    "",
+    "\"cmake/**\"",
+    "\"cmake/base/**\"",
     "leaves out what it runs, cmake/launch/checks/netmodel.cmake"
   );
 }

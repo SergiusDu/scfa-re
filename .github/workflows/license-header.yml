@@ -21,9 +21,10 @@ on:
       - ".github/scripts/license_header.py"
       - ".github/scripts/test_license_header.py"
       - ".github/actions/**"
-      - "cmake/base/tools/versions.cmake"
-      - "cmake/base/tools/tool-of.cmake"
-      - "cmake/settings/tools.cmake" # the Python of our action comes from it, through cmake/base/tools/versions.cmake
+      - "cmake/base/**" # with the next three what our action runs, which brings the Python of cmake/settings/tools.cmake
+      - "cmake/cache/**"
+      - "cmake/launch/job-tools.cmake"
+      - "cmake/settings/**"
   pull_request:
     paths: *paths
   workflow_dispatch:

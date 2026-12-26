@@ -10,8 +10,10 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "cmake/base/tools/versions.cmake" # the Python of our action comes from it, through cmake/settings/tools.cmake
-      - "cmake/settings/tools.cmake"
+      - "cmake/base/**" # with the next three what our action runs, which brings the Python of cmake/settings/tools.cmake
+      - "cmake/cache/**"
+      - "cmake/launch/job-tools.cmake"
+      - "cmake/settings/**"
       - "src/moho/sim/FafGameVersionNumber.h"
       - ".github/workflows/faf-game-version.yml"
       - ".github/scripts/faf_game_version.py"

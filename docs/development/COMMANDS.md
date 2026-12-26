@@ -319,7 +319,7 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
 | **All kinds of entries fit into the 10 GB together,** each at its largest | above it GitHub deletes what was not read for longest, also what the next check needs | a new kind gets a row in [`stores.txt`](../../.github/actions/stores.txt): `ActionsCacheRules.WhatIsKeptHasARowAndAllRowsFit` |
 | **A job takes and keeps compiled code in one order:** the entry before the configure, the save behind the last check | the cache does nothing, or keeps what no check has seen | [WORKFLOWS.md](WORKFLOWS.md#giving-a-job-the-compiled-code), `ActionsCacheRules.CompiledCodeIsTakenAndKeptInOrder` |
-| **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
+| **What a workflow reads is in its path filter,** also outside the folders of the sources, and each script of `cmake/` that it, our action or `scfa check` starts, with all that these include | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` and follows the scripts |
 
 ## Cleaning
 
@@ -440,6 +440,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 | **A run without a single test is a failure** (`--no-tests=error`) | a wrong filter passed | `ScriptRules.NoTestIsNoSuccess` |
 | **A run that somebody starts for a branch builds that branch:** an input that names the commit has no default | `master` stood there, so a run of a branch built `master` and was green | `CheckRules.ARunOfABranchBuildsThatBranch` |
 | **No line hides the status of a check** (`\|\| true`) | the workflow is green and nothing was checked | `CheckRules.NothingGoesPastTheCheckOfTheWorkflows` |
+| **A step that shows a log of `tmp/logs` asks first whether there is one** | the folder comes with the first log. A job stopped before it ended with the error of that step | `CheckRules.AStepThatShowsALogDoesWithoutOne` |
 | **ctest itself reads each test command of the workflows,** and each test that one selects by its name is registered | a lost space started no test, and showed only when the job ran | `CheckRules.EachTestCommandOfAWorkflowStarts` |
 | **The rules run in parts, side by side,** and ctest itself is asked whether the parts together have every rule | one after the other they were most of the time of the Linux tests; a part that is gone would leave the others green | `CheckRules.ThePartsOfLaunchHaveEachCase`, a test of its own too: `launch_parts` |
 | **The rules run for each pull request,** without a list of paths | a change of a workflow, a guide or the mode of a script alone started none of the rules that read it | `CheckRules.NothingGoesPastTheCheckOfTheWorkflows`, and `check-files.cmake` the other way round |

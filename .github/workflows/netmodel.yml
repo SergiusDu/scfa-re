@@ -7,12 +7,9 @@ on:
     branches: [master]
     paths: &paths
       - "tools/netmodel/**"
-      - "cmake/settings/tools.cmake"
+      - "cmake/**" # `scfa check` and our action read half of it
       - ".github/actions/**"
       - ".github/workflows/netmodel.yml"
-      - "cmake/launch/checks/netmodel.cmake"
-      - "cmake/launch/check-part.cmake"
-      - "cmake/launch/commands/check.cmake"
   pull_request:
     paths: *paths
   workflow_dispatch:
