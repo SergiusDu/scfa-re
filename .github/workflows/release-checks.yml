@@ -48,7 +48,7 @@ concurrency:
 cache-mode: read
 jobs:
   test:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'SergiusDu/scfa-re'
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +67,7 @@ jobs:
   # and Replay check workflows). They don't link the engine, so a runner without the game's DLLs runs them.
   setup-windows:
     cache-mode: write
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'SergiusDu/scfa-re'
     runs-on: windows-2022
     timeout-minutes: 90
     defaults:
@@ -96,7 +96,7 @@ jobs:
   # What the entries above have replaced goes, or they would push the maps of the replay checks out of the cache.
   tidy:
     needs: setup-windows
-    if: ${{ !cancelled() && github.repository == 'Draiget/scfa-re' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    if: ${{ !cancelled() && github.repository == 'SergiusDu/scfa-re' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read # the checkout

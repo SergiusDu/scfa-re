@@ -37,7 +37,7 @@ cache-mode: read
 jobs:
   test:
     cache-mode: write
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'SergiusDu/scfa-re'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
