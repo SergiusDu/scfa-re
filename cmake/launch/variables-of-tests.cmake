@@ -25,9 +25,12 @@ function(scfa_keep_variables_of_tests out unknown)
     "|NUMBER_OF_PROCESSORS|PROCESSOR_[A-Z0-9]+|PSMODULEPATH|INCLUDE|LIB|LIBPATH|(VS|VC|WINDOWSSDK|UCRT|UNIVERSALCRT)[A-Z0-9_]+"
     ")$")
   # What scfa tells its own children, or a person tells scfa: no test may differ by it.
-  # Nor by the files through which one step of a workflow on GitHub answers: they have a new name in each step.
+  # Nor by the name of the step of a workflow on GitHub.
   string(CONCAT lack "^SCFA_(PARTS_FOLLOW|TEST_QUICK|OUTPUT|WITH|DOUBLE_CLICK|MOVED_TO|FA_PATH|VAULT_PATH)$"
-    "|^GITHUB_(ACTION|ENV|OUTPUT|PATH|STATE|STEP_SUMMARY)$")
+    "|^GITHUB_ACTION$")
+  # Nor by the files through which that step answers. Each step gets new ones in this folder, and a newer runner more of them, so
+  # their names are not told here. A test that wrote into one would answer for the step.
+  set(answers "[/\\\\]_runner_file_commands[/\\\\]")
   # What ctest gives each test here: row tests-without-a-case in cmake/settings/build-and-test.cmake. All others of GoogleTest choose what runs.
   set(of_each_test "^GTEST_FAIL_IF_NO_TEST_(LINKED|SELECTED)$")
   # Folders of ours, whose content tools.cmake decides.
@@ -44,7 +47,7 @@ function(scfa_keep_variables_of_tests out unknown)
   foreach(name IN LISTS names)
     scfa_environment(value "${name}")
     string(TOUPPER "${name}" upper)
-    if(NOT upper MATCHES "${get}" OR upper MATCHES "${lack}")
+    if(NOT upper MATCHES "${get}" OR upper MATCHES "${lack}" OR (upper MATCHES "^GITHUB_" AND value MATCHES "${answers}"))
       if(DEFINED ENV{${name}}) # else it is a line of a value
         set_property(GLOBAL PROPERTY "SCFA_VARIABLE_${name}" "${value}")
         list(APPEND taken "${name}")
