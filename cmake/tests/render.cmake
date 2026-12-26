@@ -323,6 +323,19 @@ scfa_test(geometry_debug_text PROGRAM scfa_geometry_debug_tests LABEL Render ENG
   BREAKS "the panel that explains a frame's geometry shows wrong numbers"
   SOURCES tests/render/GeometryDebugTextTests.cpp src/moho/render/GeometryDebugText.cpp)
 
+# The performance panel: its numbers and words, the history behind its tab Network, its reading as JSON, and what a closed
+# panel costs. The last one's tests stand counters in the place of PerformancePanel.cpp, which no test links.
+scfa_test(performance_reading LABEL Render ENGINE none
+  BREAKS "the performance panel shows a wrong number or word, or costs time while it is closed"
+  SOURCES tests/render/PerformanceReadingTests.cpp tests/render/PerformanceNetworkTests.cpp
+    tests/render/PerformanceHooksTests.cpp tests/render/PerformanceJsonTests.cpp tests/render/DisplayedFramesTests.cpp
+    src/moho/render/PerformanceReading.cpp src/moho/render/PerformanceNetwork.cpp src/moho/render/PerformanceJson.cpp
+    src/netlink/Json.cpp src/platform/Processors.cpp
+  READS docs/playing/PERFORMANCE_PANEL.md src
+  ON windows SOURCES src/platform/windows/ProcessorsWindows.cpp BECAUSE "each system counts its processors by its own calls"
+  ON macos SOURCES src/platform/macos/ProcessorsMacos.cpp BECAUSE "each system counts its processors by its own calls"
+  ON linux android SOURCES src/platform/linux/ProcessorsLinux.cpp BECAUSE "Android has the kernel of Linux")
+
 scfa_test(glass_blur LABEL Render ENGINE none
   BREAKS "the panels of the interface stand on a picture that is not blurred, or on a black one"
   SOURCES tests/renderscale/GlassBlurTests.cpp

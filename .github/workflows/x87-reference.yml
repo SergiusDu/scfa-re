@@ -46,6 +46,7 @@ on:
       - cmake/base/rows/settings.cmake
       - cmake/launch/check-part.cmake
       - cmake/launch/checks/x87-reference.cmake
+      - cmake/launch/workflows.cmake
       - cmake/launch/commands/check.cmake
       - cmake/options/pgo/apple-to-ndk.txt
       - cmake/options/pgo/headless-macos-arm64.profdata
@@ -154,7 +155,7 @@ concurrency:
 cache-mode: read
 jobs:
   build:
-    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     env:
       X64: build/check-x87-reference-build
@@ -216,7 +217,7 @@ jobs:
           echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
 
   compare:
-    if: (github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch') && needs.build.outputs.parts != '[]'
+    if: (github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch') && needs.build.outputs.parts != '[]'
     needs: build
     runs-on: ubuntu-24.04-arm
     strategy:

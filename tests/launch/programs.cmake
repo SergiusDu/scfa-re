@@ -1339,6 +1339,26 @@ elseif(CASE STREQUAL "xcodes") # which Xcode a build takes, and that LLVM compil
   set(HAS 1.0.0)
   mac("an LLVM that is too old" "${tools}" "${tools}")
 
+  # After Xcode changes, its old SDK can still be on disk. Only a path the user set should keep it in use.
+  set(HAS "${LLVM}")
+  unset(ENV{DEVELOPER_DIR})
+  set(previous "${SCFA_ROOT}/launch")
+  set(ACTIVE "${SCFA_ROOT}/cmake")
+  set(NEWER "${ACTIVE}")
+  set(RIGHT "")
+  set(CMAKE_OSX_SYSROOT "${previous}" CACHE PATH "The macOS SDK, from the active Xcode or Command Line Tools" FORCE)
+  include("${SCFA_ROOT}/cmake/base/toolchains/macos-clang-arm64.cmake")
+  if(NOT CMAKE_OSX_SYSROOT STREQUAL ACTIVE)
+    _message(FATAL_ERROR "An existing build did not take the active Xcode's newer SDK")
+  endif()
+  unset(CMAKE_OSX_SYSROOT)
+  set(RIGHT "${previous}")
+  set(CMAKE_OSX_SYSROOT "${previous}" CACHE PATH "The SDK chosen for this build" FORCE)
+  include("${SCFA_ROOT}/cmake/base/toolchains/macos-clang-arm64.cmake")
+  if(NOT CMAKE_OSX_SYSROOT STREQUAL previous)
+    _message(FATAL_ERROR "An existing build lost the SDK the user chose")
+  endif()
+
 elseif(CASE STREQUAL "compilers") # whether a build folder has the compiler that the next configure takes
   include("${SCFA_ROOT}/cmake/launch/steps.cmake")
   macro(file) # the one line of CMake's note about the compiler of the folder

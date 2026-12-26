@@ -28,5 +28,5 @@ endfunction()
 # A job with a secret or a writing right names github.repository instead, and never runs in a fork.
 # Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CheckRules.cpp reads it here and compares the jobs
 function(scfa_check_condition out)
-  set(${out} "github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'" PARENT_SCOPE)
+  set(${out} "github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'" PARENT_SCOPE)
 endfunction()

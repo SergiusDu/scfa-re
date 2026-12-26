@@ -53,7 +53,7 @@ cache-mode: read
 jobs:
   build-and-test:
     cache-mode: write
-    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
     timeout-minutes: 90
@@ -105,7 +105,7 @@ jobs:
   # The client as people get it: with the profile, ThinLTO and direct virtual calls.
   released-client:
     cache-mode: write
-    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
     steps:

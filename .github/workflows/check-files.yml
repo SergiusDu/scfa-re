@@ -25,7 +25,7 @@ concurrency:
 cache-mode: read
 jobs:
   files:
-    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +40,7 @@ jobs:
   # Each test that needs no engine, in the container of the Linux client: it tells of a fault within minutes, and the
   # Linux client only after its build.
   rules:
-    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
     steps:

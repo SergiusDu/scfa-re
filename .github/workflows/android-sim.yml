@@ -41,7 +41,7 @@ cache-mode: read
 jobs:
   build:
     cache-mode: write
-    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -99,7 +99,7 @@ jobs:
           key: compiled-android-arm64-sim-${{ steps.compiled.outputs.version }}
 
   test-arm64:
-    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
