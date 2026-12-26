@@ -1067,32 +1067,39 @@ namespace
   constexpr const char* kPassesOver = "-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt";
 
   /**
-   * What AddressSanitizer passes over without an issue that says why, or with a wider entry than one object, and each
-   * build but that of the memory tests that takes the list.
+   * What the memory tests pass over without an issue that says why, or with a wider entry than one object for
+   * AddressSanitizer and one file for one kind of undefined behaviour, and each other build that takes the list.
    */
   Breaches FaultsPassedOverUnsaid(
     const Texts& texts
   )
   {
-    static const std::regex entry(R"(global:[A-Za-z0-9_]+=init)");
+    static const std::regex object(R"(global:[A-Za-z0-9_]+=init)");
+    static const std::regex kind(R"(\[(?!address\]|undefined\])[a-z]+(-[a-z]+)*\])");
+    static const std::regex file(R"(src:\*/([A-Za-z0-9_+]+/)+[A-Za-z0-9_.]+)");
     static const std::regex issue(R"(https://github\.com/Draiget/scfa-re/issues/[0-9]+$)");
     Breaches breaches;
-    bool said = false; // by the comment right above
+    bool said = false;    // by the comment right above, for the files of a kind up to the next empty line
+    bool section = false; // whether a kind is named: what stands behind it is a file
     for (const auto& [line, text] : Lines(texts.at(kKnownFaults))) {
       if (text.starts_with('#')) {
         said = said || std::regex_search(text, issue);
         continue;
       }
-      if (!text.empty() && (!said || !std::regex_match(text, entry))) {
+      const bool begins = std::regex_match(text, kind);
+      section = section || begins;
+      if (!text.empty() && (!said || !(begins || std::regex_match(text, section ? file : object)))) {
         breaches.push_back(
           {kKnownFaults,
            line,
-           text + (said ? " is more than the start of one object" : " has no issue above it"),
+           text + (said ? " is more than the start of one object, or one file for one kind" : " has no issue above it"),
            "a fault that nobody is told about stays, and `scfa test memory` says that all is well",
-           "Name one object, `global:<its mangled name>=init`, and above it the open issue that cures it"}
+           "Name one object, `global:<its mangled name>=init`, or below `[<kind>]` one file, `src:*/<its path>`, and "
+           "above "
+           "it the open issue that cures it"}
         );
       }
-      said = false;
+      said = said && section && !text.empty();
     }
     int rows = 0;
     for (const Command& command :
@@ -1203,10 +1210,32 @@ namespace
       planted[file] += text;
       ExpectFound(FaultsPassedOverUnsaid, planted, file, what);
     };
-    plant(kKnownFaults, "global:_ZN4moho1aE=init\n", "has no issue above it");
-    plant(kKnownFaults, "\n# Later.\nglobal:_ZN4moho1aE=init\n", "has no issue above it");
-    for (const std::string wide : {"global:*=init", "global:_ZN4moho1aE", "src:*", "fun:main"}) {
-      plant(kKnownFaults, "# https://github.com/Draiget/scfa-re/issues/900\n" + wide + "\n", "more than the start");
+    const std::string known = "\n# https://github.com/Draiget/scfa-re/issues/900\n";
+    plant(kKnownFaults, "\nsrc:*/src/a.cpp\n", "has no issue above it");
+    plant(kKnownFaults, "\n# Later.\n[null]\nsrc:*/src/a.cpp\n", "has no issue above it");
+    for (const std::string wide :
+         {"src:*",
+          "src:*/src/*",
+          "src:*/a.cpp",
+          "fun:main",
+          "global:_ZN4moho1aE=init",
+          "[*]",
+          "[address]",
+          "[undefined]",
+          "[{null,enum}]"}) {
+      plant(kKnownFaults, known + wide + "\n", "more than the start");
+    }
+    const std::string all = texts.at(kKnownFaults);
+    const std::string objects = all.substr(0, all.find("\n[")); // up to the comment of the first kind
+    for (const auto& [entry, what] : std::initializer_list<std::pair<std::string, std::string>>{
+           {"\nglobal:_ZN4moho1aE=init\n", "has no issue above it"},
+           {known + "global:*=init\n", "more than the start"},
+           {known + "global:_ZN4moho1aE\n", "more than the start"},
+           {known + "src:*/src/a.cpp\n", "more than the start"}
+         }) {
+      Texts planted = texts;
+      planted[kKnownFaults] = objects + "\n" + entry;
+      ExpectFound(FaultsPassedOverUnsaid, planted, kKnownFaults, what);
     }
     const std::string row =
       std::string("scfa_setting(more compile \"x\" FOR everything WHEN OPTIMIZED LINUX ") + kPassesOver + ")\n";

@@ -485,5 +485,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 - **Why:** it follows the ways through a function, which no warning does
 - **Manual:** [clang-tidy-checks](https://releases.llvm.org/23.1.0/tools/clang/tools/extra/docs/clang-tidy/checks/list.html#clang-tidy-checks)
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#the-static-analyzer)
+  - gives: 324 places in 139 files, by 21 of its checks, in five of six parts of the engine
+  - does not: the sixth part was not looked at, and nobody has read the places
+- **Not shown** for WINDOWS, MACOS, ANDROID: the engine was counted for Linux alone
 - **Again:** when somebody has looked through what it names

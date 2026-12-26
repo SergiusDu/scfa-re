@@ -75,8 +75,8 @@ its type, a shift past the end, a wrong enum, a cast to another class" FOR every
     "clang/UndefinedBehaviorSanitizer.html#available-checks"
   UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "the first run found 31 places in four parts, which are left out. Whether the rest passes is not seen yet"
   WINDOWS "-- nobody has linked its runtime beside that of AddressSanitizer there (docs/measurements/BUILD_OPTIONS.md)"
-  LINUX -fsanitize=undefined -fno-sanitize=alignment,array-bounds,function,null -fno-sanitize-recover=undefined
-  MACOS -fsanitize=undefined -fno-sanitize=alignment,array-bounds,function,null -fno-sanitize-recover=undefined
+  LINUX -fsanitize=undefined -fno-sanitize-recover=undefined
+  MACOS -fsanitize=undefined -fno-sanitize-recover=undefined
   ANDROID "-- no preset runs the tests there (CMakePresets.json)")
 scfa_setting(undefined-behaviour-link TAKEN link "the linker adds the runtime of the look at undefined behaviour" FOR everything WHEN ASAN
   WHY "the runtime has to be in the program"
@@ -106,11 +106,11 @@ scfa_setting(address-known TAKEN compile "passes over the known faults that memo
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-ignorelist"
     "clang/AddressSanitizer.html#issue-suppression"
   GUARD cmake/settings/memory-ignored.txt
-  UNPROVED LINUX BECAUSE "the list names the fault. No page of ours has its report"
-  WINDOWS "-- the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only"
+  UNPROVED LINUX MACOS BECAUSE "the list names the faults, and docs/measurements/BUILD_OPTIONS.md what was seen"
+  WINDOWS "-- the look at undefined behaviour is not on there (docs/measurements/BUILD_OPTIONS.md)"
   LINUX -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
-  MACOS "-- the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only"
-  ANDROID "-- as on macOS")
+  MACOS -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
 
 scfa_setting(races TAKEN compile "reports two threads that touch the same memory without order" FOR everything WHEN TSAN
   WHY "the frame pointer stays, so that the report names every caller of both threads"

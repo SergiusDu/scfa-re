@@ -59,6 +59,7 @@ calls it through a table and does not inline it.
 | Tried | a script that calls `message(AUTHOR_WARNING)`, `message(DEPRECATION)`, an old command and a variable that nobody has set, each by itself |
 | With | CMake 4.5.2 |
 | Seen | without the line the first three print a warning and the script ends with 0; with it they print an error and it ends with 1 |
+| Tried too | a small project with `add_compile_options`: the configure ends with 1. The categories `strict` and `non-target-directive`, new in CMake 4.5, are below `author`, so the line switches them on |
 | Not shown | a script goes on to its last line before it ends, so what stands behind the warning still runs |
 
 ## An option that no file reads
@@ -123,6 +124,16 @@ The global property `REPORT_UNDEFINED_PROPERTIES`.
 | With | CMake 4.5.2 |
 | Seen | no file is written. Only the manual still names the property: no source or module of that release has the word |
 
+## A file of faults for GitHub
+
+`CMAKE_EXPORT_SARIF`, with which CMake writes what it finds wrong into a file that GitHub can show beside the code.
+
+| | |
+|---|---|
+| Tried | a small project that ends with a fault of ours (`scfa_fault`) |
+| With | CMake 4.5.2 |
+| Seen | the fault is in the file with all its words. Its place is the `message` inside [`fault.cmake`](../../cmake/base/marks/fault.cmake), and who called it stands only in the list of calls. GitHub shows a fault at its place, so all of ours would stand at one line |
+
 ## A digest of the environment
 
 `CMAKE_SYSTEM_ENVIRONMENT_ID` with `CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH`, which starts a new folder when the computer has changed.
@@ -172,19 +183,31 @@ The property `COMPILE_WRAPPERS` in place of `CXX_COMPILER_LAUNCHER`.
 
 | | |
 |---|---|
-| Tried | all tests for Linux x64, 209, on a runner of GitHub, with every place told and none a stop |
+| Tried | all 209 tests for Linux x64, on a runner of GitHub, with every place told and none a stop |
 | With | LLVM 23.1.7 |
-| Seen | 31 places, of the engine, its libraries and the C++ library |
+| Seen | 50 places in 20 files: of the engine, its tests, libjuice and the C++ library |
 
-| Part of the look | Places | Where |
+| Kind | Places | Where |
 |---|---|---|
-| `alignment`: an object that does not begin where its type has to | 21 | `RbTree.h`, `PipeStream.cpp`, `ZLibOutputFilterStream.cpp`, `CNetUDPConnection.cpp`, `CMessage.cpp`, `LuaObjectVm.inl`; two in the C++ library, for a mutex of `PipeStream.cpp` |
-| `null`: a member of an object that is not there | 3 | `LuaObjectLoadGc.inl` |
-| `array-bounds`: past the end of an array of one | 2 | `LuaObjectApi.inl`, `targets_sim.cpp` |
+| `alignment`: an object that does not begin where its type has to | 26 | `PipeStream.cpp` 11, `CNetUDPConnection.cpp` 4, `LuaObjectVm.inl` 2, `CMessage.cpp` 2, `ZLibOutputFilterStream.cpp` 2, `RbTree.h`, `LuaObjectClasses.inl`, `LuaKeyframeTests.cpp`; two in the C++ library, for a mutex |
+| `enum`: a number that the enum does not have | 7 | `MemBufferStream.cpp` 3, `ZLibOutputFilterStream.cpp` 3, `Stream.cpp`; tests give it on purpose |
+| `array-bounds`: past the end of an array | 5 | `MD5.cpp` 3, `LuaObjectApi.inl`, `targets_sim.cpp` |
 | `function`: a call by a pointer of another type | 5 | libjuice, `picohash.h` |
-| all others: numbers that are too large, shifts, enums, `bool`, casts to another class, functions without a result | 0 | - |
+| `null`: a field of an object that is not there | 2 | `LuaObjectLoadGc.inl` |
+| `float-cast-overflow`: a number that an int cannot hold | 2 | `CEfxEmitter.cpp`, `ToolchainCheck.cpp` |
+| `bool`: a byte that is neither 0 nor 1 | 1 | `FlowField.cpp`, by a saved game with a broken byte |
+| `nonnull-attribute`: no address where one has to be | 1 | `Vector.h` |
+| `shift-exponent`: a shift by the whole width | 1 | the C++ library, `__bit_reference` |
+| all others: integers that are too large, a division by zero, casts to another class, functions without a result | 0 | - |
 
-**So** the parts without a place are on, and stop. Each of the four comes when its places are cured.
+| Time of the 211 tests of a later run | |
+|---|---|
+| with it, beside AddressSanitizer | 433 s |
+| AddressSanitizer alone | 420 s |
+| Not shown | which one is faster: one run each, on two machines |
+
+**So** every kind is on, and stops. What is known is passed over by its kind and its file alone, in
+[`memory-ignored.txt`](../../cmake/settings/memory-ignored.txt), and goes from there with its cure.
 
 ## Tests that passed
 
@@ -202,7 +225,114 @@ The property `COMPILE_WRAPPERS` in place of `CXX_COMPILER_LAUNCHER`.
 
 What still runs with nothing changed: tests that skip a case on this computer, and those whose row says `EACH_RUN`.
 
+On Windows, on a runner of GitHub with 4 processors, a second run with nothing changed started 27 of 220 tests, in 78 s. Three of them
+were tests of the rules that had failed before, and those are run again: without them the longest took 22 s.
+
 **What the tests open** was read with `strace` on Linux, for each of the 209 tests: 45 of them open files of the checkout, which
 ctest does not know. Their rows name them, by the paths that they hand over or behind `READS`.
 
 **Not known:** a change of the engine. It links every program that has it again, so all of their tests run.
+
+## Names in a report
+
+What the runtime of a sanitizer writes for each address of a report.
+
+| | |
+|---|---|
+| Tried | `scfa test memory` on Linux x64, in the container of our workflows, with the look for memory that is not given back switched on |
+| With | LLVM 23.1.7 |
+| Seen | 22 of 211 tests fail, and each line of their reports is as `#1 0x5631ae1e07f7  (.../scfa_core_tests+0x85b7f7)`: no function, no file |
+| Cause | the runtime looks for `llvm-symbolizer` in the `PATH`. Ours stands beside the compiler, which no `PATH` names. On macOS it asks `atos`, on Windows the system |
+
+## Tests in another order
+
+`ctest --schedule-random` with `GTEST_SHUFFLE=1`, so that the tests and the cases in each program run in an order by a number.
+
+| | |
+|---|---|
+| Tried | on Linux x64 all 209 tests with the numbers 11, 222 and 3333; on macOS 198, without those of the launcher, with 7, 77, 777 and 7777 |
+| With | CMake 4.5.2 and the GoogleTest of [`tools.cmake`](../../cmake/settings/tools.cmake) |
+
+| Fails | With | Cause |
+|---|---|---|
+| `render_math`, `TesselatorFixture.IndexAtSamplesClampsAndCaches` | Linux: 11, 222 | [`CTesselator::GetData`](../../src/moho/render/tess/CTesselator.cpp) reads a table that nobody has set, and looks at a rectangle behind those that are there. When the object gets the memory of an earlier one, it finds that one's rectangle |
+| `netlink`, `NetlinkThreadPlacer.TheJuiceThreadAndTheDelayedSenderArePlaced` | Linux: 222, 3333. macOS: 777, 7777 | the thread that it looks at is placed once in a process, and an earlier case has done so. Two cases beside it have a process of their own for that |
+
+**So** another order finds faults. It is switched on when both are cured, else a pull request fails by the number that it gets.
+
+## A program that ends before its cases do
+
+A test that calls `exit(0)` ends its program with "right", and nobody misses the other cases. GoogleTest leaves a file behind then, when
+`TEST_PREMATURE_EXIT_FILE` names one.
+
+| | |
+|---|---|
+| Tried | the 183 test programs with GoogleTest, on Linux x64 |
+| Seen | none leaves the file. ctest does not look for it, so a program of ours would have to |
+
+## Every warning of the compiler
+
+`-Weverything` over each source of the engine, to know what each group of warnings would name.
+
+| | |
+|---|---|
+| Tried | the 1448 sources below `src` that the build for Linux x64 compiles, on a runner of GitHub |
+| With | LLVM 23.1.7 |
+| Seen | 148184 places in 91 groups. All other groups name nothing |
+| Checked | by a search for casts in the old form: it finds 62, the compiler 39. The rest is text for shaders, and code for Windows |
+
+| Group | Places | Files |
+|---|---|---|
+| `-Wshadow` | 44 | 30 |
+| `-Wsign-conversion` | 553 | 156 |
+| `-Wimplicit-int-float-conversion`, `-Wimplicit-float-conversion`, `-Wimplicit-int-conversion`, `-Wshorten-64-to-32` | 48, 45, 6, 45 | 13, 11, 3, 16 |
+| `-Wdouble-promotion` | 851 | 132 |
+| `-Wfloat-equal` | 275 | 114 |
+| `-Wunreachable-code` | 57 | 26 |
+| `-Wcomma` | 42 | 21 |
+| `-Wsuggest-override` | 37 | 6 |
+| `-Wcast-function-type-strict` | 142 | 8 |
+| `-Wconditional-uninitialized`, on macOS | 3 | 2: `LogExpAttempt.h`, `TrigAttempt.h` |
+
+`-Weverything` itself is no choice: it grows with each release of the compiler, and a warning stops the build, so whoever has a newer
+compiler could not build.
+
+## Warnings that nobody had switched on
+
+Of the groups that name nothing in the engine, 112 are off by themselves and are about C++. These were tried for the row
+`warnings-of-mistakes`.
+
+| | |
+|---|---|
+| Planted | one small mistake for each of 24 groups, compiled for macOS with `-Wall -Wextra`, and with the group too |
+| With | LLVM 23.1.7 |
+| Seen | 12 groups name their mistake, over which the usual level goes on. For the other 12 the usual level had named it, or the mistake was not one for that group: they are not taken |
+| Places | all 1972 sources of ours for macOS, tests and tools too: seven, which are cured |
+| Time | 33 sources, three times each way in turns: 28.9, 26.1 and 24.2 s of the processor without, 28.1, 25.0 and 24.4 s with. No difference to be seen |
+
+## The static analyzer
+
+`clang-analyzer-*` of clang-tidy, over five of six parts of the same sources; the machine of the sixth part failed before it began.
+
+| Seen | Places |
+|---|---|
+| all | 324 places in 139 files, by 21 checks |
+| `core.NullDereference` | 44, of them 18 in `src/moho/net` |
+| `cplusplus.NewDelete` | 31 |
+| `core.CallAndMessage` | 27 |
+| `security.ArrayBound` | 24, of them 7 in `src/moho/math` |
+| `optin.core.EnumCastOutOfRange` | 109 |
+
+Nobody has read them yet, so nobody knows how many are mistakes.
+
+## Memory that is read as another type
+
+`-fsanitize=type` in place of AddressSanitizer, in `scfa test memory`.
+
+| | |
+|---|---|
+| Tried | the build for Linux x64 on a runner of GitHub, stopped after 83 minutes |
+| With | LLVM 23.1.7 |
+| Seen | the program of the gates ran, a small one that each build starts, and wrote 718 MB of reports: "READ of size 4 [...] with type int accesses part of an existing object of type std::__1::array<unsigned int, 64ul>". A gate then failed, and no test ran |
+| Read | the [manual](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/docs/TypeSanitizer.md#limitations) names variables that are set as a whole among what it gets wrong |
+| Not known | whether these reports are of that kind: a small program with such an array gave none on macOS |

@@ -1,6 +1,7 @@
-# What AddressSanitizer passes over in the builds of `scfa test memory`. Each entry is one fault of the engine
-# that is known and does no harm, with the open issue that cures it, and goes with the cure. Never a pattern, a file
-# or a function: the look stays on for all else. OptimizeRules.TheMemoryTestsPassOverNothingUnsaid reads this file.
+# What the builds of `scfa test memory` pass over. Each entry is known, with the open issue that cures it, and goes with
+# the cure. For AddressSanitizer it is one object. For what C++ leaves undefined it is one file, in the section of the one
+# kind that was found there: every other kind is looked for in that file, and that kind in every other file.
+# OptimizeRules.TheMemoryTestsPassOverNothingUnsaid reads this file.
 # Its form: https://clang.llvm.org/docs/SanitizerSpecialCaseList.html
 
 # moho::CScrLuaMetatableFactory<moho::CDecalHandle>::sInstance. EffectLuaStartupRegistrations.cpp writes a number into it
@@ -8,3 +9,64 @@
 # order of the initializers; reads and writes past its end are still found.
 # https://github.com/Draiget/scfa-re/issues/900
 global:_ZN4moho23CScrLuaMetatableFactoryINS_12CDecalHandleEE9sInstanceE=init
+
+# Recovered classes are packed to 4 bytes, `#pragma pack(push, 4)`, so a pointer or a mutex in them can stand at an address
+# that 8 does not divide.
+# https://github.com/Draiget/scfa-re/issues/1076
+[alignment]
+src:*/src/legacy/containers/RbTree.h
+src:*/src/lua/LuaObjectClasses.inl
+src:*/src/lua/LuaObjectVm.inl
+src:*/src/moho/net/CMessage.cpp
+src:*/src/moho/net/CNetUDPConnection.cpp
+src:*/src/scfa/core/streams/PipeStream.cpp
+src:*/src/scfa/core/streams/ZLibOutputFilterStream.cpp
+src:*/tests/lua/LuaKeyframeTests.cpp
+src:*/c++/v1/__mutex/unique_lock.h
+
+# An array is used past its declared length: the values behind a closure of Lua, and the length of a text behind the last
+# block of its digest.
+# https://github.com/Draiget/scfa-re/issues/1076
+[array-bounds]
+src:*/src/lua/LuaObjectApi.inl
+src:*/src/scfa/core/algorithms/MD5.cpp
+src:*/tools/difffuzz/src/targets_sim.cpp
+
+# libjuice calls its digests through a pointer to a function with other parameters.
+# https://github.com/Draiget/scfa-re/issues/1076
+[function]
+src:*/dependencies/libjuice/src/picohash.h
+
+# At the end of a list the collector of Lua takes the address of a field of no object, and then sees that it is none.
+# https://github.com/Draiget/scfa-re/issues/1076
+[null]
+src:*/src/lua/LuaObjectLoadGc.inl
+
+# A test gives a number that the enum does not have, and wants to see it refused.
+# https://github.com/Draiget/scfa-re/issues/1076
+[enum]
+src:*/src/scfa/core/streams/MemBufferStream.cpp
+src:*/src/scfa/core/streams/Stream.cpp
+src:*/src/scfa/core/streams/ZLibOutputFilterStream.cpp
+
+# A byte of a saved game becomes a bool as it is, also when it is neither 0 nor 1.
+# https://github.com/Draiget/scfa-re/issues/1076
+[bool]
+src:*/src/moho/path/FlowField.cpp
+
+# An empty vector gives memmove no address to read from.
+# https://github.com/Draiget/scfa-re/issues/1076
+[nonnull-attribute]
+src:*/src/legacy/containers/Vector.h
+
+# The C++ library of LLVM shifts by the whole width when it copies bits.
+# https://github.com/Draiget/scfa-re/issues/1076
+[shift-exponent]
+src:*/c++/v1/__bit_reference
+
+# A number that no int can hold becomes one: the emitter rounds one that is infinite, and the check of the compiler asks what
+# comes out of it.
+# https://github.com/Draiget/scfa-re/issues/1076
+[float-cast-overflow]
+src:*/src/moho/effects/rendering/CEfxEmitter.cpp
+src:*/tests/linux/ToolchainCheck.cpp

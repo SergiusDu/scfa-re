@@ -86,6 +86,38 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it chooses tests, and changes none
 
+### tests-without-a-case
+
+**TAKEN** · a program of GoogleTest that has no case, or whose filter names none, fails
+
+| Where | Option |
+|---|---|
+| WINDOWS | `GTEST_FAIL_IF_NO_TEST_LINKED=1` `GTEST_FAIL_IF_NO_TEST_SELECTED=1` |
+| LINUX | `GTEST_FAIL_IF_NO_TEST_LINKED=1` `GTEST_FAIL_IF_NO_TEST_SELECTED=1` |
+| MACOS | `GTEST_FAIL_IF_NO_TEST_LINKED=1` `GTEST_FAIL_IF_NO_TEST_SELECTED=1` |
+| ANDROID | `GTEST_FAIL_IF_NO_TEST_LINKED=1` `GTEST_FAIL_IF_NO_TEST_SELECTED=1` |
+
+- **Why:** a case with another name, or whose file is no longer linked, would pass without having run
+- **Manual:** [`GTEST_FAIL_IF_NO_TEST_LINKED`](https://github.com/google/googletest/blob/v1.18.0/docs/advanced.md), [`GTEST_FAIL_IF_NO_TEST_SELECTED`](https://github.com/google/googletest/blob/v1.18.0/docs/advanced.md)
+- **Its effect is looked at by:** [`tests/launch/PartRules.cpp`](../../../tests/launch/PartRules.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the guard plants it in the text of our file. No page of ours shows a program that failed by it
+
+### names-in-a-report
+
+**TAKEN** · a report of a sanitizer names the function and the line of each address
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: the runtime asks the system there ([page](https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_win.cpp)) |
+| LINUX | `ASAN_SYMBOLIZER_PATH=<llvm-symbolizer>` `TSAN_SYMBOLIZER_PATH=<llvm-symbolizer>` |
+| MACOS | none: the runtime finds atos of the system by itself ([page](https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_posix_libcdep.cpp)) |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **Why:** bare addresses tell nobody where the fault is, and are others in each build
+- **Manual:** [symbolizing-the-reports](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#symbolizing-the-reports)
+- **Its effect is looked at by:** [`tests/launch/PartRules.cpp`](../../../tests/launch/PartRules.cpp)
+- **Not shown** for LINUX: it was seen without: 22 reports of bare addresses. With it nobody has run them yet
+
 ### tests-not-again
 
 **TAKEN** · a test that passed is left out until its program, a file that it reads or the computer is another one
@@ -103,9 +135,53 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Shown** for MACOS (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-that-passed)
   - gives: with nothing changed 22 of 219 tests run, in 5 s. All of them take 191 s
   - does not: a change of the engine links every program that has it again, and all of these tests run
-- **Not shown** for WINDOWS, LINUX, ANDROID: nobody has tried it there, and it is CMake itself that does it
+- **Shown** for WINDOWS, LINUX (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-that-passed)
+  - gives: with nothing changed 27 of 220 tests run on Windows, and 47 of 211 on Linux
+  - does not: on Linux 19 of them ran as the build had compiled seven sources again, for a cause that is not known yet
+- **Not shown** for ANDROID: no preset runs the tests there
 
 ## Undecided
+
+### tests-in-another-order
+
+**UNDECIDED** · the tests, and the cases in each program, run in another order each time
+
+| Where | Option |
+|---|---|
+| WINDOWS | `--schedule-random` `--schedule-random-seed <number>` `GTEST_SHUFFLE=1` |
+| LINUX | `--schedule-random` `--schedule-random-seed <number>` `GTEST_SHUFFLE=1` |
+| MACOS | `--schedule-random` `--schedule-random-seed <number>` `GTEST_SHUFFLE=1` |
+| ANDROID | `--schedule-random` `--schedule-random-seed <number>` `GTEST_SHUFFLE=1` |
+
+- **Why:** a case that passes only behind another one hides a fault, in itself or in the engine
+- **Manual:** [cmdoption-ctest-schedule-random](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-schedule-random)
+- **Shown** for LINUX (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-in-another-order)
+  - gives: in three orders two of 209 tests fail, render_math and netlink, which pass in the order of their files
+  - does not: an order shows only a part: 11 and 3333 show one of the two, 222 shows both
+- **Shown** for MACOS (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-in-another-order)
+  - gives: in two of four orders netlink fails
+  - does not: render_math passes here in all four
+- **Not shown** for WINDOWS, ANDROID: nobody has tried it there
+- **Again:** when the two programs that it names pass in any order
+
+### tests-that-end-early
+
+**UNDECIDED** · a program of tests that ends before its last case leaves a file behind
+
+| Where | Option |
+|---|---|
+| WINDOWS | `TEST_PREMATURE_EXIT_FILE=<file>` |
+| LINUX | `TEST_PREMATURE_EXIT_FILE=<file>` |
+| MACOS | `TEST_PREMATURE_EXIT_FILE=<file>` |
+| ANDROID | `TEST_PREMATURE_EXIT_FILE=<file>` |
+
+- **Why:** a case that calls exit(0) ends the others too, and the program says that all is well
+- **Manual:** [`TEST_PREMATURE_EXIT_FILE`](https://github.com/google/googletest/blob/v1.18.0/docs/advanced.md)
+- **Shown** for LINUX (googletest 1.18.0, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#a-program-that-ends-before-its-cases-do)
+  - gives: none of the 183 programs with GoogleTest leaves the file, so none ends early today
+  - does not: ctest does not look for the file: something of ours would have to
+- **Not shown** for WINDOWS, MACOS, ANDROID: the programs were run so on Linux alone
+- **Again:** when a program ends early once, or ctest looks for the file
 
 ### test-under-a-program
 

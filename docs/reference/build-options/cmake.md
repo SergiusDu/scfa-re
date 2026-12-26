@@ -227,13 +227,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 | Where | Option |
 |---|---|
-| WINDOWS | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` |
-| LINUX | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` |
-| MACOS | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` |
-| ANDROID | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` |
+| WINDOWS | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` `INTERFACE_COMPILE_WRAPPERS=<name>` `INTERFACE_LINK_WRAPPERS=<name>` |
+| LINUX | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` `INTERFACE_COMPILE_WRAPPERS=<name>` `INTERFACE_LINK_WRAPPERS=<name>` |
+| MACOS | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` `INTERFACE_COMPILE_WRAPPERS=<name>` `INTERFACE_LINK_WRAPPERS=<name>` |
+| ANDROID | `CMAKE_COMPILE_WRAPPER_<NAME>=<program>` `CMAKE_LINK_WRAPPER_<NAME>=<program>` `COMPILE_WRAPPERS=<name>` `LINK_WRAPPERS=<name>` `INTERFACE_COMPILE_WRAPPERS=<name>` `INTERFACE_LINK_WRAPPERS=<name>` |
 
 - **Why:** the plan of Ninja could become smaller
-- **Manual:** [prop_tgt:COMPILE_WRAPPERS](https://cmake.org/cmake/help/v4.5/prop_tgt/COMPILE_WRAPPERS.html#prop_tgt:COMPILE_WRAPPERS)
+- **Manual:** [prop_tgt:COMPILE_WRAPPERS](https://cmake.org/cmake/help/v4.5/prop_tgt/COMPILE_WRAPPERS.html#prop_tgt:COMPILE_WRAPPERS), [prop_tgt:INTERFACE_COMPILE_WRAPPERS](https://cmake.org/cmake/help/v4.5/prop_tgt/INTERFACE_COMPILE_WRAPPERS.html#prop_tgt:INTERFACE_COMPILE_WRAPPERS)
 - **Shown** for MACOS (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#wrappers-of-the-compiler)
   - gives: it stands in the plan once for each source, as a launcher does
   - does not: the time of a build was not measured, as the plan is the same
@@ -276,6 +276,25 @@ The form of a row, and what stops a build that goes round it: [a row for each op
   - gives: nothing that was seen. By its source CMake writes the word that the flags have, -fuse-ld=lld
   - does not: the trials of the rows read only the flags, take the linker of the system, and the configure stops
 - **Again:** when no link of ours is put together outside the targets of CMake
+
+### faults-as-sarif
+
+**REFUSED** · what CMake finds wrong is also written in a form that GitHub reads
+
+| Where | Option |
+|---|---|
+| WINDOWS | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
+| LINUX | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
+| MACOS | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
+| ANDROID | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
+
+- **Why:** a fault of a configure would stand beside its line in a pull request
+- **Manual:** [variable:CMAKE_EXPORT_SARIF](https://cmake.org/cmake/help/v4.5/variable/CMAKE_EXPORT_SARIF.html#variable:CMAKE_EXPORT_SARIF)
+- **Shown** for MACOS (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#a-file-of-faults-for-github)
+  - gives: the file has each fault with all its words
+  - does not: each of ours has the same place in it, the line of cmake/base/marks/fault.cmake that ends the run
+- **Not shown** for WINDOWS, LINUX, ANDROID: nobody has tried it there, and it is CMake itself that does it
+- **Again:** when a message of CMake can name the place that it is about
 
 ## Undecided
 
@@ -406,22 +425,6 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Manual:** [import-std-support](https://cmake.org/cmake/help/v4.5/manual/cmake-cxxmodules.7.html#import-std-support), [variable:CMAKE_CXX_STDLIB_MODULES_JSON](https://cmake.org/cmake/help/v4.5/variable/CMAKE_CXX_STDLIB_MODULES_JSON.html#variable:CMAKE_CXX_STDLIB_MODULES_JSON), [variable:CMAKE_EXPORT_BUILD_DATABASE](https://cmake.org/cmake/help/v4.5/variable/CMAKE_EXPORT_BUILD_DATABASE.html#variable:CMAKE_EXPORT_BUILD_DATABASE)
 - **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: each source would have to say import std in the place of its includes, and CMake then looks through each source for modules (row no-modules)
 - **Again:** when ccache keeps a source that takes a module
-
-### faults-as-sarif
-
-**UNDECIDED** · what CMake finds wrong is also written in a form that GitHub reads
-
-| Where | Option |
-|---|---|
-| WINDOWS | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
-| LINUX | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
-| MACOS | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
-| ANDROID | `CMAKE_EXPORT_SARIF=ON` `--sarif-output=<file>` |
-
-- **Why:** GitHub could show it at its line
-- **Manual:** [variable:CMAKE_EXPORT_SARIF](https://cmake.org/cmake/help/v4.5/variable/CMAKE_EXPORT_SARIF.html#variable:CMAKE_EXPORT_SARIF), [cmdoption-cmake-sarif-output](https://cmake.org/cmake/help/v4.5/manual/cmake.1.html#cmdoption-cmake-sarif-output)
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: GitHub takes such a file only from a workflow that may write into the security page of the project. A fault of ours stands in the log with file and line
-- **Again:** when a job that may write there exists
 
 ### programs-that-fail-stop
 

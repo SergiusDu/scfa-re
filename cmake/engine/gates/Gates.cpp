@@ -130,7 +130,7 @@ namespace
 #ifdef _WIN32
       const int status = _pclose(pipe);
 #else
-      const int ended = pclose(pipe);
+      int ended = pclose(pipe); // not const: the macros below take its address on macOS
       const int status = WIFEXITED(ended) ? WEXITSTATUS(ended) : 128;
 #endif
       if (status != 0 || torn) {

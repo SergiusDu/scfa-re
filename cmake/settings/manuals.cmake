@@ -8,7 +8,7 @@
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/OPTION_ROWS.md#a-row
 #
 # scfa_manual(<name> <address: <release>, or <docs> for the first release of its minor version, or <minor> for that version>
-#   <system> <tool> of tools.cmake "<what it is>")
+#   <system> <tool> of tools.cmake, LIBRARY <library> for one of its libraries "<what it is>")
 
 scfa_manual(clang https://releases.llvm.org/<docs>/tools/clang/docs LINUX llvm "the compiler, and its drivers clang and clang-cl")
 scfa_manual(clang-tools https://releases.llvm.org/<docs>/tools/clang/tools/extra/docs LINUX llvm "clang-tidy")
@@ -21,3 +21,4 @@ scfa_manual(sanitizers https://github.com/google/sanitizers/wiki LINUX llvm "wha
 scfa_manual(ccache https://ccache.dev/manual/<release>.html ALL ccache "the compiler cache")
 scfa_manual(cmake https://cmake.org/cmake/help/v<minor> ALL cmake "CMake and CTest")
 scfa_manual(ninja https://github.com/ninja-build/ninja/blob/v<release> ALL ninja "the sources of Ninja, whose manual does not name each option")
+scfa_manual(googletest https://github.com/google/googletest/blob/v<release> LIBRARY googletest "the guide of GoogleTest")

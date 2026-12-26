@@ -398,6 +398,30 @@ namespace
      {},
      "nobody writes the file"},
   };
+
+  /** What gives the runtime of a sanitizer the program that turns an address into a function and a line. */
+  const std::vector<rules::Need> kReportsWithNames{
+    {"cmake/programs/test-programs.cmake",
+     "_scfa_reports_name_functions",
+     "find_program",
+     {"SCFA_LLVM_SYMBOLIZER", "llvm-symbolizer", "${beside}", "REQUIRED"},
+     "a report on Linux has addresses alone, and nobody can tell the fault from another one"},
+    {"cmake/programs/test-programs.cmake",
+     "_scfa_reports_name_functions",
+     "scfa_write",
+     {"${file}", "*ASAN_SYMBOLIZER_PATH}*", "*TSAN_SYMBOLIZER_PATH}*", "*${SCFA_LLVM_SYMBOLIZER}*"},
+     "the runtime does not know where the program is"},
+    {"cmake/programs/test-programs.cmake",
+     "_scfa_reports_name_functions",
+     "set_property",
+     {"DIRECTORY", "${PROJECT_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
+     "ctest never reads the file"},
+    {"cmake/programs/test-programs.cmake",
+     "scfa_add_tests_target",
+     "_scfa_reports_name_functions",
+     {},
+     "nobody writes the file"},
+  };
 } // namespace
 
 TEST(
@@ -409,4 +433,15 @@ TEST(
     return rules::Missing(texts, kEmptyFails);
   });
   rules::ExpectEveryWordCounts(kEmptyFails);
+}
+
+TEST(
+  PartRules,
+  AReportNamesFunctions
+)
+{
+  rules::ExpectKept([](const rules::Texts& texts) {
+    return rules::Missing(texts, kReportsWithNames);
+  });
+  rules::ExpectEveryWordCounts(kReportsWithNames);
 }

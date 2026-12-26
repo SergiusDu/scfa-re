@@ -129,7 +129,7 @@ namespace
         lines.erase(lines.begin());
       }
     }
-    const int status = SCFA_PCLOSE(pipe);
+    int status = SCFA_PCLOSE(pipe); // not const: the macros below take its address on macOS
 #if SCFA_PLATFORM_WINDOWS
     run.exitCode = status;
 #else

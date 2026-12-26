@@ -6103,24 +6103,6 @@ readability-use-concise-preprocessor-directives
 readability-use-std-min-max
 ```
 
-## cmake-properties
-
-2 of 615, release 4.5.2.
-
-```text
-INTERFACE_COMPILE_WRAPPERS
-INTERFACE_LINK_WRAPPERS
-```
-
-## ctest
-
-2 of 107, release 4.5.2.
-
-```text
---schedule-random
---schedule-random-seed
-```
-
 ## ccache
 
 27 of 46, release 4.14.4.

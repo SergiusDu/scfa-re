@@ -30,7 +30,7 @@ it is told as missing. What happens before phase 5 writes its mark before it sta
 | program started by a configure | what is asked, of whom, by whom | `scfa_ask`, the configure's log |
 | file written or deleted by a configure | why, of what, by whom | `scfa_write`, `scfa_delete`, the configure's log |
 | message | phase and place | `CMAKE_MESSAGE_CONTEXT`, `CHECK_START` with its end |
-| fault | name of the rule, what, where, found, needed, next step, link | `scfa_fault`: the record; its line also in SARIF |
+| fault | name of the rule, what, where, found, needed, next step, link | `scfa_fault`: the screen and the record |
 | other way | what was wanted, what was taken, why it is right too | `scfa_instead` |
 | download | address, digest, size, from where it came | its row, the configure's log |
 | build, run | number of the attempt, commit, changed or not, preset (`${configurePresetName}`), system, processors, tools | the head of the record |
@@ -45,7 +45,7 @@ The functions, and where each mark goes. A word in capitals must be given; what 
 | `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers, or `EACH_END_BECAUSE` | (who asks: file and line) | log of the configure, record |
 | `scfa_write(<file> ...)`, `scfa_delete(<file> ...)` | `WHY` | (who, digest) | log, record |
 | `scfa_instead(...)` | `WANTED`, `TAKEN`, `RIGHT_BECAUSE` | (who) | screen, record |
-| `scfa_fault(<rule> ...)` | `FOUND`, `NEEDED`, `NEXT` | (reason and page from the rule's row; file and line) | screen, record, SARIF |
+| `scfa_fault(<rule> ...)` | `FOUND`, `NEEDED`, `NEXT` | (reason and page from the rule's row; file and line) | screen, record |
 
 - **No mark, no step.** A target, step or test without one of its marks stops in phase 5; a file in the gate, phase 7.
 - **No empty mark.** "test", "misc" or the name said again is refused. What a step does and what breaks with a test is
@@ -153,7 +153,8 @@ CMake's own instrumentation joined with the marks, so a failed build is explaine
   ctest that still runs. Which tests are of the run that is over, ctest's log of it says, also when two run at once. What
   another run had only half written or took is lost, and the page says how much. Tests of another run or of one that was
   broken off are not counted. Guard: the test `record` (`tests/launch/record.cmake`).
-- On GitHub the page of a run has it always, also after a failure, and faults of a configure stand at their line.
+- On GitHub the page of a run has it always, also after a failure. CMake's own file of its faults [names one line for all of
+  ours](../../measurements/BUILD_OPTIONS.md#a-file-of-faults-for-github), so it is not written.
 
 ## Caches
 

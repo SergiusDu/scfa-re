@@ -179,6 +179,27 @@ scfa_setting(made-files-are-inputs TAKEN build "a source that reads a made file,
   MACOS "-t missingdeps"
   ANDROID "-t missingdeps")
 
+scfa_setting(tests-without-a-case TAKEN test "a program of GoogleTest that has no case, or whose filter names none, fails"
+  WHY "a case with another name, or whose file is no longer linked, would pass without having run"
+  MANUAL "googletest/docs/advanced.md#GTEST_FAIL_IF_NO_TEST_LINKED"
+    "googletest/docs/advanced.md#GTEST_FAIL_IF_NO_TEST_SELECTED"
+  GUARD tests/launch/PartRules.cpp
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "the guard plants it in the text of our file. No page of ours shows a program that failed by it"
+  WINDOWS GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1
+  LINUX GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1
+  MACOS GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1
+  ANDROID GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1)
+
+scfa_setting(names-in-a-report TAKEN test "a report of a sanitizer names the function and the line of each address"
+  WHY "bare addresses tell nobody where the fault is, and are others in each build"
+  MANUAL "clang/AddressSanitizer.html#symbolizing-the-reports"
+  GUARD tests/launch/PartRules.cpp
+  UNPROVED LINUX BECAUSE "it was seen without: 22 reports of bare addresses. With it nobody has run them yet"
+  WINDOWS "-- the runtime asks the system there (https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_win.cpp)"
+  LINUX ASAN_SYMBOLIZER_PATH=<llvm-symbolizer> TSAN_SYMBOLIZER_PATH=<llvm-symbolizer>
+  MACOS "-- the runtime finds atos of the system by itself (https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_posix_libcdep.cpp)"
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
 scfa_setting(tests-not-again TAKEN test "a test that passed is left out until its program, a file that it reads or the computer is another one"
   WHY "it would say again what it has said"
   MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-out-of-date"
@@ -187,7 +208,11 @@ scfa_setting(tests-not-again TAKEN test "a test that passed is left out until it
     GIVES "with nothing changed 22 of 219 tests run, in 5 s. All of them take 191 s"
     NOT "a change of the engine links every program that has it again, and all of these tests run"
     SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
-  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  PROOF WINDOWS LINUX OF 41bcbca7941a WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "with nothing changed 27 of 220 tests run on Windows, and 47 of 211 on Linux"
+    NOT "on Linux 19 of them ran as the build had compiled seven sources again, for a cause that is not known yet"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
+  UNPROVED ANDROID BECAUSE "no preset runs the tests there"
   WINDOWS --out-of-date
   LINUX --out-of-date
   MACOS --out-of-date
@@ -238,16 +263,21 @@ scfa_setting(environment-by-digest REFUSED configure "a folder that was configur
 scfa_setting(wrappers-of-the-compiler REFUSED configure "the program before the compiler or the linker is a wrapper and no launcher"
   WHY "the plan of Ninja could become smaller"
   MANUAL "cmake/prop_tgt/COMPILE_WRAPPERS.html#prop_tgt:COMPILE_WRAPPERS"
-  PROOF MACOS OF d6db566038a4 WITH "cmake 4.5.2" ON 2026-12-25
+    "cmake/prop_tgt/INTERFACE_COMPILE_WRAPPERS.html#prop_tgt:INTERFACE_COMPILE_WRAPPERS"
+  PROOF MACOS OF 1f2832d5ff41 WITH "cmake 4.5.2" ON 2026-12-25
     GIVES "it stands in the plan once for each source, as a launcher does"
     NOT "the time of a build was not measured, as the plan is the same"
     SEEN "docs/measurements/BUILD_OPTIONS.md#wrappers-of-the-compiler"
   UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
   AGAIN "when two programs have to stand before one compiler"
   WINDOWS "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>"
   LINUX "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>"
   MACOS "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
-  ANDROID "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>")
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>"
+  ANDROID "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>")
 
 scfa_setting(short-names-of-objects REFUSED configure "an object is called by a digest and not by the path of its source"
   WHY "the plan is smaller, and no name reaches the longest that Windows allows"
@@ -275,3 +305,35 @@ scfa_setting(linker-by-a-word-of-cmake REFUSED configure "CMake chooses the link
   LINUX CMAKE_LINKER_TYPE=LLD
   MACOS "-- Xcode gives the linker (cmake/settings/tools.cmake)"
   ANDROID "-- the NDK asks for it by itself (cmake/base/toolchains/ndk.cmake)")
+
+scfa_setting(faults-as-sarif REFUSED configure "what CMake finds wrong is also written in a form that GitHub reads"
+  WHY "a fault of a configure would stand beside its line in a pull request"
+  MANUAL "cmake/variable/CMAKE_EXPORT_SARIF.html#variable:CMAKE_EXPORT_SARIF"
+  PROOF MACOS OF fd9ab060f63d WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "the file has each fault with all its words"
+    NOT "each of ours has the same place in it, the line of cmake/base/marks/fault.cmake that ends the run"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#a-file-of-faults-for-github"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when a message of CMake can name the place that it is about"
+  WINDOWS CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
+  LINUX CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
+  MACOS CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
+  ANDROID CMAKE_EXPORT_SARIF=ON --sarif-output=<file>)
+
+scfa_setting(tests-in-another-order UNDECIDED test "the tests, and the cases in each program, run in another order each time"
+  WHY "a case that passes only behind another one hides a fault, in itself or in the engine"
+  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-schedule-random"
+  PROOF LINUX OF 5f020647e623 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "in three orders two of 209 tests fail, render_math and netlink, which pass in the order of their files"
+    NOT "an order shows only a part: 11 and 3333 show one of the two, 222 shows both"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-in-another-order"
+  PROOF MACOS OF 90c45a5a3288 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "in two of four orders netlink fails"
+    NOT "render_math passes here in all four"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-in-another-order"
+  UNPROVED WINDOWS ANDROID BECAUSE "nobody has tried it there"
+  AGAIN "when the two programs that it names pass in any order"
+  WINDOWS --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1
+  LINUX --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1
+  MACOS --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1
+  ANDROID --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1)

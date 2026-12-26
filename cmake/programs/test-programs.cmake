@@ -222,10 +222,29 @@ function(_scfa_tests_fail_when_empty)
   set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
 endfunction()
 
+# On Linux the runtime of a sanitizer writes bare addresses unless it finds llvm-symbolizer, which stands beside the compiler
+# and in no PATH. With it a report names the function and the line. On macOS the runtime asks the system's atos, on Windows the
+# system itself.
+# https://github.com/Draiget/scfa-re/blob/master/docs/measurements/BUILD_OPTIONS.md#names-in-a-report
+# Guard: PartRules.AReportNamesFunctions in tests/launch/PartRules.cpp
+function(_scfa_reports_name_functions)
+  if(NOT LINUX OR NOT SCFA_SWITCHES_ON MATCHES "ASAN|TSAN")
+    return()
+  endif()
+  cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH beside)
+  find_program(SCFA_LLVM_SYMBOLIZER NAMES llvm-symbolizer HINTS "${beside}" NO_DEFAULT_PATH REQUIRED)
+  set(file "${PROJECT_BINARY_DIR}/names-in-reports.cmake")
+  scfa_write("${file}" CONTENT
+    "set(ENV{ASAN_SYMBOLIZER_PATH} \"${SCFA_LLVM_SYMBOLIZER}\")\nset(ENV{TSAN_SYMBOLIZER_PATH} \"${SCFA_LLVM_SYMBOLIZER}\")\n"
+    WHY "the runtime of a sanitizer finds the program that turns an address into a function")
+  set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
+endfunction()
+
 function(scfa_add_tests_target directory)
   _scfa_add_test_watch()
   _scfa_add_made_files_test()
   _scfa_tests_fail_when_empty()
+  _scfa_reports_name_functions()
   _scfa_collect_gtest_targets("${directory}" targets)
   # A test of ctest that is no GoogleTest program: the golden check of tools/difffuzz/dump.cmake.
   if(TARGET scfa_math_dump)

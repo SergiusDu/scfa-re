@@ -9,8 +9,12 @@
 scfa_setting(wrong-types UNDECIDED compile "memory that is read as another type is named where it happens" FOR everything
   WHY "the engine is compiled without the rule about types, and nobody knows how many places need that"
   MANUAL "clang/TypeSanitizer.html#usage"
-  UNPROVED LINUX MACOS BECAUSE "nobody has tried it in this project"
-  AGAIN "when the tests of the simulation ran with it"
+  PROOF LINUX OF 93f793e37bfb WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "nothing for the engine: the first program of the build that ran, a small one of ours, filled the log with 718 MB about an array that is set as a whole"
+    NOT "a test of the engine was not reached. By the manual this finder is wrong about variables that are set as a whole"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#memory-that-is-read-as-another-type"
+  UNPROVED MACOS BECAUSE "a small program ran with it, and nobody has built the engine so"
+  AGAIN "when the manual no longer names such variables among its limits"
   WINDOWS "-- clang-cl does not offer it (https://clang.llvm.org/docs/TypeSanitizer.html)"
   LINUX -fsanitize=type
   MACOS -fsanitize=type
@@ -19,8 +23,12 @@ scfa_setting(wrong-types UNDECIDED compile "memory that is read as another type 
 scfa_setting(warn-shadow UNDECIDED compile "a name that hides another one is a warning" FOR everything
   WHY "the reader sees the wrong one"
   MANUAL "clang/DiagnosticsReference.html#wshadow"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has tried it in this project"
-  AGAIN "when somebody has counted how many places it names"
+  PROOF LINUX OF 1ab87c1ef540 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "44 places in 30 files of the engine"
+    NOT "whether one of them is a mistake: nobody has read them"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#every-warning-of-the-compiler"
+  UNPROVED WINDOWS MACOS ANDROID BECAUSE "the engine was counted for Linux alone"
+  AGAIN "when somebody has read the places"
   WINDOWS -Wshadow
   LINUX -Wshadow
   MACOS -Wshadow
@@ -29,22 +37,31 @@ scfa_setting(warn-shadow UNDECIDED compile "a name that hides another one is a w
 scfa_setting(warn-conversion UNDECIDED compile "a conversion that loses a part of the value is a warning" FOR everything
   WHY "where systems convert otherwise, the simulation differs"
   MANUAL "clang/DiagnosticsReference.html#wconversion"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has tried it in this project"
-  AGAIN "when somebody has counted how many places it names"
-  WINDOWS -Wconversion
-  LINUX -Wconversion
-  MACOS -Wconversion
-  ANDROID -Wconversion)
+  PROOF LINUX OF ac7d0c732f1e WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "553 places in 156 files where the sign changes, and 144 where a part of a number can be lost"
+    NOT "whether one of them is a mistake: nobody has read them"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#every-warning-of-the-compiler"
+  UNPROVED WINDOWS MACOS ANDROID BECAUSE "the engine was counted for Linux alone"
+  AGAIN "when somebody has read the places"
+  WINDOWS -Wconversion -Wsign-conversion
+  LINUX -Wconversion -Wsign-conversion
+  MACOS -Wconversion -Wsign-conversion
+  ANDROID -Wconversion -Wsign-conversion)
 
-scfa_setting(warn-double UNDECIDED compile "a float that becomes a double is a warning" FOR everything
-  WHY "an operation is then rounded twice"
+scfa_setting(warn-double UNDECIDED compile "a float that becomes a double is a warning, and so is a comparison with == of two of them" FOR everything
+  WHY "an operation is then rounded twice, and two numbers that should be equal are often not"
   MANUAL "clang/DiagnosticsReference.html#wdouble-promotion"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has tried it in this project"
-  AGAIN "when somebody has counted how many places it names"
-  WINDOWS -Wdouble-promotion
-  LINUX -Wdouble-promotion
-  MACOS -Wdouble-promotion
-  ANDROID -Wdouble-promotion)
+    "clang/DiagnosticsReference.html#wfloat-equal"
+  PROOF LINUX OF 118d4f01ae08 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "851 places in 132 files where a float becomes a double, and 275 in 114 with =="
+    NOT "whether one of them is a mistake: nobody has read them"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#every-warning-of-the-compiler"
+  UNPROVED WINDOWS MACOS ANDROID BECAUSE "the engine was counted for Linux alone"
+  AGAIN "when somebody has read the places"
+  WINDOWS -Wdouble-promotion -Wfloat-equal
+  LINUX -Wdouble-promotion -Wfloat-equal
+  MACOS -Wdouble-promotion -Wfloat-equal
+  ANDROID -Wdouble-promotion -Wfloat-equal)
 
 scfa_setting(cold-code-split UNDECIDED compile "the parts of a function that seldom run become functions of their own" FOR everything
   WHY "what runs often then lies closer together"
@@ -99,12 +116,30 @@ scfa_setting(sources-together UNDECIDED configure "several sources are compiled 
 scfa_setting(tidy-analyzer UNDECIDED lint "the static analyzer looks for null pointers, leaks and values that nobody set"
   WHY "it follows the ways through a function, which no warning does"
   MANUAL "clang-tools/clang-tidy/checks/list.html#clang-tidy-checks"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has tried it in this project"
+  PROOF LINUX OF 9f32a71113fc WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "324 places in 139 files, by 21 of its checks, in five of six parts of the engine"
+    NOT "the sixth part was not looked at, and nobody has read the places"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#the-static-analyzer"
+  UNPROVED WINDOWS MACOS ANDROID BECAUSE "the engine was counted for Linux alone"
   AGAIN "when somebody has looked through what it names"
   WINDOWS clang-analyzer-*
   LINUX clang-analyzer-*
   MACOS clang-analyzer-*
   ANDROID clang-analyzer-*)
+
+scfa_setting(tests-that-end-early UNDECIDED test "a program of tests that ends before its last case leaves a file behind"
+  WHY "a case that calls exit(0) ends the others too, and the program says that all is well"
+  MANUAL "googletest/docs/advanced.md#TEST_PREMATURE_EXIT_FILE"
+  PROOF LINUX OF a5c94073f1bb WITH "googletest 1.18.0" ON 2026-12-25
+    GIVES "none of the 183 programs with GoogleTest leaves the file, so none ends early today"
+    NOT "ctest does not look for the file: something of ours would have to"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#a-program-that-ends-before-its-cases-do"
+  UNPROVED WINDOWS MACOS ANDROID BECAUSE "the programs were run so on Linux alone"
+  AGAIN "when a program ends early once, or ctest looks for the file"
+  WINDOWS TEST_PREMATURE_EXIT_FILE=<file>
+  LINUX TEST_PREMATURE_EXIT_FILE=<file>
+  MACOS TEST_PREMATURE_EXIT_FILE=<file>
+  ANDROID TEST_PREMATURE_EXIT_FILE=<file>)
 
 scfa_setting(linter-beside-each-compile UNDECIDED configure "clang-tidy, cppcheck, cpplint or include-what-you-use looks at each source while it is compiled, and ldd at each program"
   WHY "what they name would stop at the source and not later"
@@ -217,17 +252,6 @@ scfa_setting(modules-of-the-standard-library UNDECIDED configure "the C++ librar
   MACOS CMAKE_CXX_STDLIB_MODULES_JSON=<file> CMAKE_EXPORT_BUILD_DATABASE=ON
   ANDROID CMAKE_CXX_STDLIB_MODULES_JSON=<file> CMAKE_EXPORT_BUILD_DATABASE=ON)
 
-scfa_setting(faults-as-sarif UNDECIDED configure "what CMake finds wrong is also written in a form that GitHub reads"
-  WHY "GitHub could show it at its line"
-  MANUAL "cmake/variable/CMAKE_EXPORT_SARIF.html#variable:CMAKE_EXPORT_SARIF"
-    "cmake/manual/cmake.1.html#cmdoption-cmake-sarif-output"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "GitHub takes such a file only from a workflow that may write into the security page of the project. A fault of ours stands in the log with file and line"
-  AGAIN "when a job that may write there exists"
-  WINDOWS CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
-  LINUX CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
-  MACOS CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
-  ANDROID CMAKE_EXPORT_SARIF=ON --sarif-output=<file>)
-
 scfa_setting(programs-that-fail-stop UNDECIDED configure "a program that a configure starts and that fails ends the configure, unless the call takes its end"
   WHY "a call that says nothing about it goes on with what the program did not do"
   MANUAL "cmake/variable/CMAKE_EXECUTE_PROCESS_COMMAND_ERROR_IS_FATAL.html#variable:CMAKE_EXECUTE_PROCESS_COMMAND_ERROR_IS_FATAL"
@@ -237,3 +261,53 @@ scfa_setting(programs-that-fail-stop UNDECIDED configure "a program that a confi
   LINUX CMAKE_EXECUTE_PROCESS_COMMAND_ERROR_IS_FATAL=ANY
   MACOS CMAKE_EXECUTE_PROCESS_COMMAND_ERROR_IS_FATAL=ANY
   ANDROID CMAKE_EXECUTE_PROCESS_COMMAND_ERROR_IS_FATAL=ANY)
+
+scfa_setting(unset-memory UNDECIDED compile "a value that nobody has set is named where a decision hangs on it" FOR everything
+  WHY "the program does something else each time, and on each system"
+  MANUAL "clang/MemorySanitizer.html#handling-external-code"
+  UNPROVED LINUX BECAUSE "read in the manual: every library in the program has to be compiled with it, the one of C++ too, else it names what is right"
+  AGAIN "when the memory tests have a C++ library of their own that is compiled with it"
+  WINDOWS "-- it is for Linux and BSD alone (https://clang.llvm.org/docs/MemorySanitizer.html#supported-platforms)"
+  LINUX -fsanitize=memory
+  MACOS "-- it is for Linux and BSD alone (https://clang.llvm.org/docs/MemorySanitizer.html#supported-platforms)"
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(waiting-in-a-hurry UNDECIDED compile "a function that may not wait, and asks for memory or a lock, is named" FOR everything
+  WHY "the sound breaks off when its thread waits"
+  MANUAL "llvm/clang/docs/RealtimeSanitizer.md#usage"
+  UNPROVED LINUX MACOS BECAUSE "read in the manual: it looks only at functions with the attribute nonblocking, and none of ours has it"
+  AGAIN "when the function that fills the sound has that attribute"
+  WINDOWS "-- the manual names no Windows (https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/docs/RealtimeSanitizer.md)"
+  LINUX -fsanitize=realtime
+  MACOS -fsanitize=realtime
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(calls-to-the-wrong-kind UNDECIDED compile "a call or a cast to an object of another class ends the program" FOR everything
+  WHY "old casts of the engine could hide one"
+  MANUAL "clang/ControlFlowIntegrity.html#bad-cast-checking"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "read in the manual: it needs a link across all files. The look at undefined behaviour (row undefined-behaviour) names a wrong class at each call and each cast down to a class with virtual functions"
+  AGAIN "when somebody plants a wrong cast that the look at undefined behaviour does not name"
+  WINDOWS -fsanitize=cfi
+  LINUX -fsanitize=cfi
+  MACOS -fsanitize=cfi
+  ANDROID -fsanitize=cfi)
+
+scfa_setting(memory-by-tags UNDECIDED compile "memory that is not the program's is found by a tag in the address" FOR everything
+  WHY "it takes less memory than AddressSanitizer, so a whole game on a phone could run with it"
+  MANUAL "clang/HardwareAssistedAddressSanitizerDesign.html#comparison-with-addresssanitizer"
+  UNPROVED ANDROID BECAUSE "read in the manual: it is for ARM64 with Android or Linux, and no preset runs our tests there"
+  AGAIN "when the tests run on a phone or its emulator"
+  WINDOWS "-- it puts tags into the addresses of ARM64, and has another way with less use on x64 (https://clang.llvm.org/docs/HardwareAssistedAddressSanitizerDesign.html#supported-architectures)"
+  LINUX "-- it puts tags into the addresses of ARM64, and has another way with less use on x64 (https://clang.llvm.org/docs/HardwareAssistedAddressSanitizerDesign.html#supported-architectures)"
+  MACOS "-- it puts tags into the addresses of ARM64, and has another way with less use on x64 (https://clang.llvm.org/docs/HardwareAssistedAddressSanitizerDesign.html#supported-architectures)"
+  ANDROID -fsanitize=hwaddress)
+
+scfa_setting(inputs-that-nobody-wrote UNDECIDED compile "a program of its own calls a reader of files with ever new inputs, and keeps those that reach new code" FOR everything
+  WHY "a replay, a map or a mod comes from a stranger, and its reader may not break"
+  MANUAL "llvm/llvm/docs/LibFuzzer.md#fuzz-target"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "read in the manual: each reader needs a program of its own, and no reader of ours has one"
+  AGAIN "when the reader of recorded games has such a program"
+  WINDOWS -fsanitize=fuzzer
+  LINUX -fsanitize=fuzzer
+  MACOS -fsanitize=fuzzer
+  ANDROID -fsanitize=fuzzer)
