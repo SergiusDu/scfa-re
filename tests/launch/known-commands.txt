@@ -25,11 +25,6 @@ test dev editor on windows
 test dev tools on windows linux macos
 test dev replays on windows linux macos
 test dev scripts on windows linux macos
-test release game on windows linux macos
-test release server on windows linux macos
-test release headless on windows linux macos
-test release editor on windows
-test release tools on windows linux macos
 test release replays on windows linux macos
 test release scripts on windows linux macos
 test debug game on windows linux macos
@@ -82,5 +77,5 @@ test memory: --rerun-failed
 test races: --rerun-failed
 test replays: --around --for --from --to
 test scripts: --all
-test: dev release debug --no-cpp --plan --rerun-failed
+test: dev debug --no-cpp --plan --rerun-failed
 update: --dry-run --latest

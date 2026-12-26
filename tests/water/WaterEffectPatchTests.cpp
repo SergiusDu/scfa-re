@@ -16,6 +16,7 @@
 
 #include "moho/terrain/water/WaterEffectPatch.h"
 #include "moho/terrain/water/WaterReflectionPatch.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -278,7 +279,7 @@ namespace
     }
     // the file the game ships, also after the other patch of it that is pure text
     std::string detail;
-    ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, detail));
+    ASSERT_TRUE(ReadFile(scfa::tests::InCheckout("data/scfa/effects/water_hd.fx"), detail));
     CheckDetailReflections(detail, "water_hd.fx");
     CHECK(moho::water::PatchWaterDetailQuality(detail).patched);
     CheckDetailReflections(detail, "water_hd.fx with Water Quality");
@@ -300,7 +301,7 @@ namespace
     }
     // the file the game ships
     std::string detail;
-    ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, detail));
+    ASSERT_TRUE(ReadFile(scfa::tests::InCheckout("data/scfa/effects/water_hd.fx"), detail));
     CheckDetailQuality(detail, "water_hd.fx");
   }
 } // namespace

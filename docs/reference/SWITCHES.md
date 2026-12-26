@@ -974,7 +974,7 @@ It prints one `TERRAINCHECK same` or `TERRAINCHECK DIFF <what>` line per map and
 cmake -DSYSTEM=windows -DARCH=x64 -DMODE=release -P cmake/options/settings.cmake
 ```
 
-A `-release` preset takes all of them, and its build stops when one is lost. Its `-plain` twin builds without the profile and ThinLTO, for comparing.
+A `-release` preset takes all of them, and its build stops when one is lost. The `-dev` preset of the same system builds without the profile and ThinLTO, with the other options of a release: the daily build, and the one to compare with.
 
 - Measured are ThinLTO, direct calls and the profile, on Linux and Windows x64, and the profile on macOS, below. The others follow from the documentation of the compiler; nobody has measured them here.
 - None of it allows another floating-point result: contraction, fast math and newer processors stay off ([`exact.cmake`](../../cmake/settings/exact.cmake), [`never.cmake`](../../cmake/settings/never.cmake)). Recorded games prove it for each release.
@@ -982,7 +982,7 @@ A `-release` preset takes all of them, and its build stops when one is lost. Its
 - Guard: `cmake/options/check-settings.cmake` reads the commands of each build. `OptimizeRules.ThePresetsNameAModeAndNoSwitch` looks at the presets, `TheOptionsStandInOnePlace` at the other build files, and `NoDirectCallReachesTheWrongClass` at the classes.
 - To change it: play the recorded games on every system that changes, then change the row in `cmake/settings`.
 
-**Profile-guided Linux build.** The `linux-clang-x64-release` preset, which the Replay check and Replay parity workflows build, optimises with counts recorded from real games: `cmake/options/pgo/headless-linux-x64.profdata`, with ThinLTO. It needs `llvm-ar` of the LLVM of the row `LINUX llvm` in [`tools.cmake`](../../cmake/settings/tools.cmake). `linux-clang-x64-release-plain` builds without it, for comparing. The Windows x64 release builds with its own profile, `cmake/options/pgo/headless-windows-x64.profdata` (`cmake/options/settings.cmake`); a profile fits the platform it was recorded on, and that of macOS also Android ([below](#your-own-profile)).
+**Profile-guided Linux build.** The `linux-clang-x64-release` preset, which the Replay check and Replay parity workflows build, optimises with counts recorded from real games: `cmake/options/pgo/headless-linux-x64.profdata`, with ThinLTO. It needs `llvm-ar` of the LLVM of the row `LINUX llvm` in [`tools.cmake`](../../cmake/settings/tools.cmake). `linux-x64-dev` builds without it, for comparing. The Windows x64 release builds with its own profile, `cmake/options/pgo/headless-windows-x64.profdata` (`cmake/options/settings.cmake`); a profile fits the platform it was recorded on, and that of macOS also Android ([below](#your-own-profile)).
 
 **Build switches for the profile-guided builds.** `SCFA_THINLTO` (on in the `-release` presets): ThinLTO; off measures the profile alone (one sim thread on a Xeon Gold 6144: ThinLTO is worth 5.3 % on 26885749 and 4.7 % on 26943656).
 
@@ -990,9 +990,9 @@ A `-release` preset takes all of them, and its build stops when one is lost. Its
 
 `SCFA_BOLT_RELOCS` (Linux, default off): keep relocations for `llvm-bolt`; BOLT with a profile of another replay cut instruction-cache misses by 18 % but not the time. ThinLTO in the profile-guided Windows build: One sim thread, 26885749, same source and profile, runs alternating: 518.5, 528.1, 517.4 s without, 488.6, 495.0, 483.6 s with (-6.2 %); with it the build plays 26930624 and 26885749 with no mismatch.
 
-The `windows-x64-test` preset, which `scfa test release` builds, turns it off: the linker would optimize the engine again in each test program, and the tests check results, not speed. It needs the startup table entries kept (`SCFA_PREREGISTER_KEEP` in `StaticInitPhase.h`) and the prefetch kinds resolved at first use (`RES_RegisterPrefetchType` by type_info).
+The mode `DEV`, which `scfa test dev` builds, has it off: the linker would optimize the engine again in each test program, and the tests check results, not speed. It needs the startup table entries kept (`SCFA_PREREGISTER_KEEP` in `StaticInitPhase.h`) and the prefetch kinds resolved at first use (`RES_RegisterPrefetchType` by type_info).
 
-Counted by the CPU on one thread against the plain preset, both builds running at once, with the stored profile (recorded from 26885749, 26935800, 26902315 and 26901494): instructions -25.0 %, cycles -10.2 %, time -8.7 % on 26885749, a game it was recorded from; instructions -19.2 %, cycles -15.1 %, time -16.4 % on 26943656, a game it was not. The same bytes on every beat of both, and no mismatch on 9 further replays.
+Counted by the CPU on one thread against a build without both, which was the preset `-plain` then, both builds running at once, with the stored profile (recorded from 26885749, 26935800, 26902315 and 26901494): instructions -25.0 %, cycles -10.2 %, time -8.7 % on 26885749, a game it was recorded from; instructions -19.2 %, cycles -15.1 %, time -16.4 % on 26943656, a game it was not. The same bytes on every beat of both, and no mismatch on 9 further replays.
 
 That profile was then replaced by one recorded on 2026-12-23 from the same four games, each played twice (once with the view work a server does, once keeping what a player's game reads). The new one against the old, same source, both builds running at once and again with the cores swapped: instructions -3.27 %, -2.26 % and -2.51 % and cycles -0.83 %, -1.07 % and -1.36 % on 26943656, 26953273 and 26928211, games it was not recorded from, and instructions -2.28 %, cycles -0.66 % on 26885749; no mismatch. The one stored now is recorded from the games of `scfa profile`, which the `.matches` beside it names, each played in the same two ways; these numbers were not measured again with it.
 
@@ -1026,7 +1026,7 @@ Changed code keeps working with an older profile: a function that changed is com
 
 Each value is the median of the rounds. One program differed from round to round by up to 7 % in the mean and 10 % in the longest step. Every checksum was equal. On a phone nobody has measured it. The profile was recorded again since then, from the games that the `.matches` names; these numbers are of the one before.
 
-**Profile-guided Windows build.** The `clang-x64-release` preset, which `build.ps1` uses for x64, compiles with `cmake/options/pgo/headless-windows-x64.profdata`; `clang-x64-release-plain` builds without it. The Tracy profile, debug and server presets don't use it, and x86 can't.
+**Profile-guided Windows build.** The `clang-x64-release` preset, which `build.ps1` uses for x64, compiles with `cmake/options/pgo/headless-windows-x64.profdata`; `windows-x64-dev` builds without it. The Tracy profile, debug and server presets don't use it, and x86 can't.
 
 To record the profile again, build `headless` with the `clang-x64-release-pgogen` preset, play each replay twice with `/simworkers 3` (without sim workers the functions of the worker pool get no counts) and `LLVM_PROFILE_FILE` set to a path containing `%p` (once with `--parallel-views --view-bench <file.csv>`, once with `--keep-client-data`), and store the files with `cmake/options/pgo-names.cmake`, as above.
 
@@ -1051,7 +1051,7 @@ Headless with it against headless with the profile before, both at the same time
 
 Of 14 runs of 26953273 under Wine with the profile before, two took 1.6 % fewer instructions in the same cycles. The cause isn't known, and they are counted.
 
-Wall time against the plain preset was measured with an earlier profile only, both running on a shared machine: 18.8 % lower on those 8 replays, and 6.8 % lower on 3 it wasn't recorded from (26975290, 26953273, 27034831), with no mismatch on any of them.
+Wall time against the same build without a profile was measured with an earlier profile only, both running on a shared machine: 18.8 % lower on those 8 replays, and 6.8 % lower on 3 it wasn't recorded from (26975290, 26953273, 27034831), with no mismatch on any of them.
 
 The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<True|False>`, the verdict the replay tools read (`tools/replay-parity/replayfile.py`). `ended` is the sim's Lua `Sync.GameEnded`, which the game reports to FAF; the run itself stops at the sim's game-over beat (a victory, or the end of the recorded commands). A replay that is refused before its first beat (bad input, exit code 4; the `ERROR` line above says why) prints `VERDICT ended=False not-played crash=False`: nothing was compared, so the line has no mismatch count.
 
@@ -1191,9 +1191,18 @@ The cache holds the engine and its dependencies, on Linux also the files of FFmp
 | coverage | `tools/coverage/report.sh` tells llvm-cov which checkout it is (`-compilation-dir`) |
 | AddressSanitizer | The one difference between a build with the cache and one without: it names the source of a global variable as the command does, `../../src/…` with the cache and the whole path without. Both are the same file, and a report shows the line from the debug information |
 
+**Nor are the folders of the tools.** LLVM, the SDK of macOS and, on Windows, Microsoft's library and the Windows SDK lie somewhere else on each computer. Objects and ccache know them as `toolchain/…`, so one computer finds what another one has compiled of the same files.
+
+| System | How | Owner |
+|---|---|---|
+| macOS, Linux, Android | the build folder has links in `toolchain/`, and the compiler that reads a source gets their names | [`toolchain-names.sh`](../../cmake/options/compile/toolchain-names.sh) |
+| Windows | the compiler gets a name for each folder (`-ffile-prefix-map`), and the digest of a source counts these names | [`toolchain-names.h`](../../cmake/options/compile/toolchain-names.h) |
+
+What lies in the folders counts all the same: each header is in the text of the source. Another version of the SDK or of the system's headers gives another object. Guards: `scfa test dev -R compiler_cache` compiles with the tools in two folders, `CompileProgram.TakesAnObjectOfAnotherComputer` asks the program for Windows.
+
 **No precompiled header** is made with the cache on, because the compiler gets each source as one whole text (below). The objects are the same without it: 41 of 41 sources of the simulation gave the same bytes. On Windows the header also changes the order of the functions in an object, and without it an object can hold its own copy of a constructor of Microsoft's library. In five sources, built as `dev`, `release` and `debug`, none of 4,573 functions had another instruction. A source that is not in the cache takes 0.4 s more of processor time for that.
 
-**The profile has a name from the build folder on,** `pgo/profile-<digest>.profdata`, when ccache gets it: ccache counts the folder of `-fprofile-use`, so a second checkout found none of 2,408 objects of `scfa test release` on Linux. The digest in the name says what is in the file. On Windows clang-cl writes the path of a source into names, so there the profile is given the paths that the compiler gets, and without the cache each checkout has its own. The object is the same byte for byte.
+**The profile has a name from the build folder on,** `pgo/profile-<digest>.profdata`, when ccache gets it: ccache counts the folder of `-fprofile-use`, so a second checkout found none of 2,408 objects of the tests on Linux, which had the profile then. The digest in the name says what is in the file. On Windows clang-cl writes the path of a source into names, so there the profile is given the paths that the compiler gets, and without the cache each checkout has its own. The object is the same byte for byte.
 
 **A definition that holds a folder of the checkout,** `-DSOME_FOLDER="/…"`, makes every object of its target another one in each checkout, and each compiles them itself. So give it to the one source that reads it: `set_property(SOURCE … APPEND PROPERTY COMPILE_DEFINITIONS …)`. Only the Lua tests have such definitions for a whole target, because most of their sources read one.
 

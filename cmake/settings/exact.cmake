@@ -7,6 +7,32 @@
 #   Guard: cmake/options/check-settings.cmake compares each build's commands with the rows, and takes each row out once.
 #   To change it: recorded games on every system that the row names, in a pull request of its own.
 
+scfa_setting(no-configuration-file TAKEN compile "the compiler reads no options from a file of this computer" FOR everything
+  WHY "clang adds what stands in clang.cfg or clang-cl.cfg to each command, and nobody is told. One option there gives another bit in the simulation, and the compiler cache would hand that object to others"
+  MANUAL "clang/UsersManual.html#configuration-files"
+  GUARD cmake/options/try-settings.cmake
+  PROOF WINDOWS LINUX ANDROID OF 460bde300e32 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "a file with -fdenormal-fp-math=positive-zero no longer turns the smallest numbers into zero"
+    NOT "without the option it does, on each of the six targets"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#a-configuration-file-of-the-compiler"
+  WINDOWS --no-default-config
+  LINUX --no-default-config
+  MACOS "-- the toolchain file gives it with the name of the compiler (cmake/base/toolchains/macos-clang-arm64.cmake)"
+  ANDROID --no-default-config)
+
+scfa_setting(no-configuration-file-at-link TAKEN link "the compiler reads no such file when it starts the linker" FOR everything
+  WHY "-ffast-math in one makes clang link crtfastmath.o, which sets the processor to compute without the smallest numbers"
+  MANUAL "clang/UsersManual.html#configuration-files"
+  GUARD cmake/options/try-settings.cmake
+  PROOF LINUX ANDROID OF c1393c67bb59 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "the options of such a file are gone from the command of the link"
+    NOT "nobody has linked a game with such a file and compared"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#a-configuration-file-of-the-compiler"
+  WINDOWS "-- the linker is started by its own name, and reads no such file (cmake/base/toolchains/clang-cl-common.cmake)"
+  LINUX --no-default-config
+  MACOS "-- the toolchain file gives it with the name of the compiler (cmake/base/toolchains/macos-clang-arm64.cmake)"
+  ANDROID --no-default-config)
+
 scfa_setting(floating-point TAKEN compile "each operation is done and rounded as it is written" FOR engine
   WHY "fast math may reorder, which gives another last bit on another system"
   MANUAL "clang/UsersManual.html#cmdoption-ffp-model"

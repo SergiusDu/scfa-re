@@ -20,6 +20,19 @@ scfa_setting(object-folders TAKEN compile "an object names its sources from the 
   MACOS -ffile-prefix-map=<source>/= -ffile-prefix-map=<checkout>/= -ffile-prefix-map=<build>/= -ffile-compilation-dir=.
   ANDROID -ffile-prefix-map=<source>/= -ffile-prefix-map=<checkout>/= -ffile-prefix-map=<build>/= -ffile-compilation-dir=.)
 
+scfa_setting(object-toolchain TAKEN compile "an object names the headers of LLVM and of the SDK by words that are the same on each computer" FOR named
+  WHY "these folders lie somewhere else on each computer, so no object of one would be found by another"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-ffile-prefix-map"
+  GUARD tests/launch/CompilerCacheRules.cpp
+  PROOF WINDOWS OF 1e2ee4def08d WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "223 of 228 objects are the same with the tools in another folder, and 164 without it"
+    NOT "the folder of the SDK lay in one place, so it is not shown for that one"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#headers-of-the-tools-by-the-same-words-on-each-computer"
+  WINDOWS "/clang:-ffile-prefix-map=<folder>=toolchain\\<name>"
+  LINUX "-- the launcher gives it to the compiler, behind ccache (cmake/options/compile/toolchain-names.sh)"
+  MACOS "-- the launcher gives it to the compiler, behind ccache (cmake/options/compile/toolchain-names.sh)"
+  ANDROID "-- the launcher gives it to the compiler, behind ccache (cmake/options/compile/toolchain-names.sh)")
+
 scfa_setting(object-time TAKEN compile "an object holds no time" FOR named
   WHY "a source that used one would be another object in each build. Without the names such a source does not compile"
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-U-macro"

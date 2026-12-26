@@ -3,8 +3,8 @@ scfa_check_job(commands)
 scfa_check_needs(SYSTEM windows)
 scfa_check_run_on_github("it changes the user's PATH and starts and ends programs, so it needs a computer of its own"
   cmake -P tests/launch/on-windows.cmake)
-scfa_check_configure(windows-x64-test)
-scfa_check_build(windows-x64-test --target scfa_launch_tests scfa_plan_tests scfa_keyframe_file_tests
+scfa_check_configure(windows-x64-dev)
+scfa_check_build(windows-x64-dev --target scfa_launch_tests scfa_plan_tests scfa_keyframe_file_tests
   scfa_test_watch_tests scfa_keyboard_read_tests)
 # By their label, so that a new test of the commands runs here without a line of its own.
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error --parallel "${SCFA_CHECK_JOBS}" -L "^Launch$")

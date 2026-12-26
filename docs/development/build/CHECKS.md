@@ -83,6 +83,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `find_*` without its end | CMake stops by itself (`CMAKE_FIND_REQUIRED`); `OPTIONAL` with `scfa_instead` | CMake, text |
 | own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work (`options/try-warnings.cmake`) | configure |
 | `cmake_policy(SET ... OLD)`, a diagnostic made weaker | nothing: the cause is cured | text |
+| a test that ctest leaves out by a number or a word of its own (`SKIP_RETURN_CODE`, `DISABLED`) | it prints `skipped: <why>`, and [`skipped.txt`](../../../tests/skipped.txt) has its reason. A program that a check starts by itself is asked too, on Android's processors as well | text, `scfa check` |
 | list of files by pattern | rows; a pattern with `CONFIGURE_DEPENDS`, so that a new file is seen; a library's files change with its digest alone | text |
 | links without `PRIVATE`, `PUBLIC` or `INTERFACE` | with it | text |
 | building all tests for one | `test_prep/<test>` | text |
@@ -92,6 +93,26 @@ name, without a word: `if(x MATCHES "x")` is true. With them the configure stops
 
 The files of a library are not ours: `deps/` alone relaxes the diagnostics around them (`block(SCOPE_FOR DIAGNOSTICS)`).
 The same line in a file of ours still stops, which a planted fault shows.
+
+## What each stage lets pass
+
+Each stage stops at whatever is doubtful ([rule](../../rules/every-stage-is-as-strict-as-it-can-be.md)). What it still lets
+pass, and why:
+
+| Stage | Stops at | Lets pass, and nobody is told | Why, or what finds it |
+|---|---|---|---|
+| configure | each warning of CMake, a plain `message(WARNING)` of a library too: CMake ends well after it, and the first step of the build refuses such a plan (`plan-warned`); deprecated ways, variables that nobody set, arguments that nobody reads | a line that this system or mode does not run | `scfa check build-settings` configures each preset and each mode on each system |
+| compiler, our code | each warning of `-Wall -Wextra`, `/W3 -Wextra` on Windows | the warnings that [`strict.cmake`](../../../cmake/settings/strict.cmake) takes away by name | each has its reason there |
+| compiler, others' code | errors | their warnings | theirs to mend; their headers are the system's for us |
+| archiver | errors | its warnings: it has no option that makes one an error | the linker reads each archive and stops |
+| linker | each warning | that a library was named twice, on macOS | it changes nothing |
+| programs that a build runs | each status but the ones that its call names | what a program only prints | the call says how its end is judged: `scfa_run`, `scfa_ask` |
+| tests | a failure, no test at all, a skipped test without a reason | a test that is skipped with its reason in [`skipped.txt`](../../../tests/skipped.txt); one that is named `DISABLED_` | the list says where the skipped one runs; a disabled one stands for a fault that is known, with its words beside it |
+| tests, by system | on Linux every test of the engine, on ARM64 those of the math | on macOS and Windows a fault of the engine that only they have: GitHub runs a few tests there | `scfa test dev` on a computer with that system |
+| tests, by form | on Android and 32-bit Windows the math and the simulation of the released form, on real processors | a fault that only `dev` has there | nobody plays that form; both keep the same rows of [`exact.cmake`](../../../cmake/settings/exact.cmake), which every configure compares with its commands |
+| scripts, workflows | each finding of the linters, at their strictest | the files of [`not-clean.txt`](../../../cmake/launch/linters/not-clean.txt), for the one linter that stands beside each | from before the linters; a file that is changed leaves the list |
+| documents | a command that is not there, a build by hand where a command does it, a link to a file or heading that is gone | a sentence that is no longer true | the review |
+| a workflow's job | each of the above, by the same `scfa check` | a job that a path filter does not start | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` compares each filter with what the job reads |
 
 ## Newer versions
 

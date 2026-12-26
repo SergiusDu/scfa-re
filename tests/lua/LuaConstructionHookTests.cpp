@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -50,7 +51,7 @@ namespace
         function GetSelectedUnits() return {'an engineer'} end
         function EntityCategoryFilterDown(category, units) return units end
         function table.empty(list) return table.getn(list) == 0 end)");
-      Run(FileText(std::string(SCFA_GRIFF_LUA_DIR) + "/griff.lua"));
+      Run(FileText(scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff/griff.lua")));
       Run("files['/scfa/modules/lua/ui/griff/griff.lua'] = {BuildIconClicked = BuildIconClicked}");
       // FAF's panel: its grid (specialgrid.lua) shows its items from its top on, one a button. A build icon's click
       // arms FAF's build mode for the button's item and ends in RefreshUI, which puts the grid on its first page again
@@ -70,7 +71,7 @@ namespace
           grid:Show(1)
         end
         )" +
-        FileText(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/construction.lua")
+        FileText(scfa::tests::InCheckout("data/scfa/lua/ui/game/construction.lua"))
       );
     }
   };

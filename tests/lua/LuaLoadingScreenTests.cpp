@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -49,7 +50,7 @@ namespace
           return table.concat(text, ' ')
         end
       )");
-      Give("source", LuaFile(SCFA_GAME_UI_LUA_DIR "/loadingglass.lua"));
+      Give("source", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/loadingglass.lua")));
       Run("Screen = Load(source)");
     }
 
@@ -180,7 +181,7 @@ namespace
     TheHookFallsBackToTheOriginalScreen
   )
   {
-    Give("hook", LuaFile(SCFA_HOOK_LUA_DIR "/ui/game/gamemain.lua"));
+    Give("hook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/gamemain.lua")));
     Run(R"(
       -- the hook's LoadingScreen alone: the whole file needs FAF's
       local from = string.find(hook, 'local function LoadingScreen', 1, true)

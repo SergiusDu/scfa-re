@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -27,7 +28,7 @@ namespace
     const std::string& name
   )
   {
-    return ReadFile(std::filesystem::path(SCFA_LAUNCHER_LUA_DIR) / name);
+    return ReadFile(std::filesystem::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher")) / name);
   }
 
   class LuaLauncherIcons : public scfa_lua_tests::LuaFixture
@@ -51,7 +52,8 @@ namespace
     const std::regex uses(
       R"(icon = '([A-Za-z]+)'|Icon\([A-Za-z.]+, '([A-Za-z]+)'|SetIconName\('([A-Za-z]+)'\)|\{ '([A-Za-z]+)', (?:Mark\()?'[A-Z][A-Za-z ]*'\)?, function)"
     );
-    const std::filesystem::path ui = std::filesystem::path(SCFA_LAUNCHER_LUA_DIR).parent_path();
+    const std::filesystem::path ui =
+      std::filesystem::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher")).parent_path();
     std::set<std::string> names;
     std::size_t files = 0;
     for (const auto& entry : std::filesystem::recursive_directory_iterator(ui)) {

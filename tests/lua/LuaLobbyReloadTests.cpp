@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -70,7 +71,7 @@ namespace
         files['/lua/multiplayer/gpgnet.lua'] = function() end
         files['/lua/ui/uiutil.lua'] = function() end
       )");
-      const std::string hooks = SCFA_HOOK_LUA_DIR;
+      const std::string hooks = scfa::tests::InCheckout("data/scfa/lua");
       Run(
         "reload = setmetatable({}, { __index = _G })\nlocal function Load()\n" +
         ReadScript(hooks + "/../modules/lua/ui/lobby/reload.lua") + "\nend\nsetfenv(Load, reload)\nLoad()"

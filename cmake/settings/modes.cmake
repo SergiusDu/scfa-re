@@ -27,23 +27,25 @@ scfa_switch(BOLT SCFA_BOLT_RELOCS "Linux: keep relocations in the linked binarie
 
 # ---- The modes ----
 # scfa_mode(<value of MODE> <configuration of CMake> "<what for>" <switches>)
+# scfa_mode_was(<older name> <value of MODE>)   a configure with the older name stops and says this one
 
 scfa_mode(RELEASE Release "a game for people to download" WARNINGS PROFILE THINLTO VTABLES RELEASED)
 scfa_mode(PLAY Release "the game that you play on this computer" WARNINGS PROFILE THINLTO VTABLES LINKER_CACHE)
 scfa_mode(PERF Release "looks where the time goes, in Tracy" WARNINGS THINLTO VTABLES TRACY)
-# Without ThinLTO: each of the many test programs would compile the engine again. With the profile: the tests run the code
-# as it is played.
-scfa_mode(TEST Release "the tests" WARNINGS PROFILE)
-scfa_mode(PLAIN Release "optimized, and quick to build; the default" WARNINGS)
-# PLAIN for the hours between two edits. It has the options of PLAIN for the game's speed and for what the simulation
-# computes, so a person may play it against others. Two things differ:
-# - No WARNINGS: they show, and the build goes on. Half an edit leaves an unused variable, and the game is started to see
-#   whether the idea works. `check`, the tests and each pull request build with WARNINGS, so none gets in.
-# - LINE_TABLES: a crash and a profiler name files and lines, which `debug` alone had, whose game is slow.
-scfa_mode(DEV Release "daily work: a warning shows and does not stop it" LINE_TABLES)
+# One form for daily work, for all tests and for the checks of a pull request, so that what is green here is green there
+# and an object that was compiled for one serves the others. It computes the simulation with the options of a release.
+# Three things of a release are left out, as each costs time and shows no fault: ThinLTO, with which each of the many
+# test programs would compile the engine again, the direct calls it finds, and the profile, with which the tests took as
+# long as without on three systems (https://github.com/Draiget/scfa-re/issues/1076). LINE_TABLES: a crash, a failing
+# test and a profiler name the function, its file and its line. It is the default: a configure that names no mode has
+# it.
+scfa_mode(DEV Release "daily work, the tests and the checks of a pull request; the default" WARNINGS LINE_TABLES)
 scfa_mode(DEBUG Debug "one finds a fault with a debugger" WARNINGS)
 # These look at the code as it is written: without a profile and ThinLTO.
 scfa_mode(RECORD Release "records a profile" WARNINGS PROFILE_COUNTS)
 scfa_mode(COVERAGE Release "which lines the tests reach" WARNINGS LINE_COUNTS)
 scfa_mode(MEMORY RelWithDebInfo "stops at memory that is not the program's" WARNINGS ASAN LINE_TABLES)
 scfa_mode(RACES RelWithDebInfo "reports threads that touch the same memory without order" WARNINGS TSAN LINE_TABLES)
+
+scfa_mode_was(TEST DEV)
+scfa_mode_was(PLAIN DEV)

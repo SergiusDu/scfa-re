@@ -17,6 +17,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -306,7 +307,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const fs::path dir(SCFA_LAUNCHER_LUA_DIR);
+      const fs::path dir(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher"));
       const std::string ru = ReadFile(dir / "lang" / "ru.lua");
       const std::string lang = ReadFile(dir / "lang.lua");
       ASSERT_FALSE(ru.empty());
@@ -397,7 +398,7 @@ namespace
   )
   {
     // The launcher's folder and its siblings under data/scfa/modules/lua/ui, which use the launcher's theme.
-    const fs::path ui = fs::path(SCFA_LAUNCHER_LUA_DIR).parent_path();
+    const fs::path ui = fs::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher")).parent_path();
     std::vector<Use> uses;
     std::vector<std::string> problems;
     std::size_t files = 0;
@@ -469,7 +470,7 @@ namespace
     // An action kept for after the menu battle (battle.lua Leave) or after the game files check (updates.lua
     // BeforeMatch) is looked up later as a launcher method (self[kept.method], launcher[after.method]), so a
     // translated name finds nothing and the action is dropped in that language.
-    const fs::path launcherDir(SCFA_LAUNCHER_LUA_DIR);
+    const fs::path launcherDir(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher"));
     const std::string launcher = ReadFile(launcherDir / "launcher.lua");
     std::set<std::string> methods;
     const std::regex method(R"(function Launcher:(\w+)\()");

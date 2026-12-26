@@ -3,8 +3,8 @@
 # no limit on its duration: a slow one goes on for as long as anything arrives.
 #
 #   scfa_silence(SCFA_SILENCE)
-#   file(DOWNLOAD "${url}" ... INACTIVITY_TIMEOUT ${SCFA_SILENCE} STATUS status)
-#   scfa_download_error(text "${status}")
+#   file(DOWNLOAD "${url}" ... INACTIVITY_TIMEOUT ${SCFA_SILENCE} STATUS status LOG log)
+#   scfa_download_error(text "${status}" "${log}")
 #   scfa_passes(passes "${status}" "${log}")
 #   scfa_git_passes(passes "${error}")
 #   scfa_git_silence(SCFA_GIT_SILENCE)
@@ -27,13 +27,28 @@ function(scfa_git_silence out)
   set(${out} -c http.lowSpeedLimit=1 -c http.lowSpeedTime=${seconds} PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to what went wrong, from the STATUS of file(DOWNLOAD).
-function(scfa_download_error out status)
+# Sets <out> to the last answer in the LOG of file(DOWNLOAD), such as 404, or to "": there is one for each redirect and proxy.
+function(_scfa_last_answer out log)
+  string(REGEX MATCHALL "\nHTTP/[0-9.]+ [0-9]+" answers "\n${log}")
+  set(last "")
+  if(answers)
+    list(GET answers -1 last)
+    string(REGEX REPLACE "^.* " "" last "${last}")
+  endif()
+  set(${out} "${last}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to what went wrong, from the STATUS and the LOG of file(DOWNLOAD). curl's text for a refusal has no number.
+function(scfa_download_error out status log)
   list(GET status 0 number)
   list(GET status 1 text)
   if(number EQUAL 28) # curl's "Timeout was reached", and nothing here has another one
     scfa_silence(seconds)
     set(text "the server sent nothing for ${seconds} seconds")
+  endif()
+  _scfa_last_answer(answer "${log}")
+  if(answer MATCHES "^[45]")
+    string(APPEND text " (HTTP ${answer})")
   endif()
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
@@ -56,11 +71,10 @@ endfunction()
 function(scfa_passes out status log)
   set(${out} OFF PARENT_SCOPE)
   list(GET status 0 number)
-  string(REGEX MATCHALL "\nHTTP/[0-9.]+ [0-9]+" answers "\n${log}") # one for each redirect and proxy, the last one counts
-  list(POP_BACK answers last)
-  if(last MATCHES " [45][0-9][0-9]$")
+  _scfa_last_answer(last "${log}")
+  if(last MATCHES "^[45][0-9][0-9]$")
     _scfa_passing_answers(answers)
-    if(last MATCHES " (${answers})$")
+    if(last MATCHES "^(${answers})$")
       set(${out} ON PARENT_SCOPE)
     endif()
   elseif(number MATCHES "^(18|28|52|55|56|92)$") # half a file, silence, no answer, not sent, not received, HTTP/2 broke

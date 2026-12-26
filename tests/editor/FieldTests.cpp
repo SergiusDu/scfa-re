@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "editor/terrain/EdFieldCore.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -648,7 +649,8 @@ namespace
   )
   {
     gDefaultThreads = Threads();
-    ASSERT_TRUE(LoadCases(SCFA_FIELD_CASES)) << "unreadable: " << SCFA_FIELD_CASES;
+    ASSERT_TRUE(LoadCases(scfa::tests::InCheckout("tests/editor/data/field_cases.lua")))
+      << "unreadable: " << scfa::tests::InCheckout("tests/editor/data/field_cases.lua");
     int skipped = 0;
     KeepKnownCases(skipped);
     std::println("field goldens: {} cases, {} skipped (op not built)", gCases.size(), skipped);

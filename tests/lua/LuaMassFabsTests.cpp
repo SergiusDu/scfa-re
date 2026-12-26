@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -60,7 +61,7 @@ namespace
       const std::string& saved = "nil"
     )
     {
-      std::ifstream in(SCFA_HOOK_LUA_DIR "/ui/game/massfabs.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/ui/game/massfabs.lua"), std::ios::binary);
       EXPECT_TRUE(in.good());
       const std::string hook{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run("wide, scale, saved = " + wide + ", " + scale + ", " + saved);

@@ -159,6 +159,25 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Not shown** for WINDOWS: nobody has tried its sources with our options
 
+### no-configuration-file
+
+**TAKEN** · the compiler reads no options from a file of this computer
+
+| Where | Option |
+|---|---|
+| WINDOWS | `--no-default-config` |
+| LINUX | `--no-default-config` |
+| MACOS | none: the toolchain file gives it with the name of the compiler ([`cmake/base/toolchains/macos-clang-arm64.cmake`](../../../cmake/base/toolchains/macos-clang-arm64.cmake)) |
+| ANDROID | `--no-default-config` |
+
+- **For:** everything
+- **Why:** clang adds what stands in clang.cfg or clang-cl.cfg to each command, and nobody is told. One option there gives another bit in the simulation, and the compiler cache would hand that object to others
+- **Manual:** [configuration-files](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#configuration-files)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Shown** for WINDOWS, LINUX, ANDROID (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#a-configuration-file-of-the-compiler)
+  - gives: a file with -fdenormal-fp-math=positive-zero no longer turns the smallest numbers into zero
+  - does not: without the option it does, on each of the six targets
+
 ### floating-point
 
 **TAKEN** · each operation is done and rounded as it is written
@@ -1128,7 +1147,16 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** a report needs files and lines, and the variables would only make each object larger
 - **Manual:** [cmdoption-clang-gline-tables-only](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-gline-tables-only)
 - **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has written down the sizes
+- **Shown** for LINUX X64 (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test)
+  - gives: a crash in a test names the function, the file and the line
+  - does not: no other machine code, and the build folder grows from 1.9 to 4.7 GB
+- **Shown** for WINDOWS X64 (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test)
+  - gives: a build folder of 10.9 GB, where whole debug information takes 18.5
+  - does not: nobody has compared the machine code there
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test)
+  - gives: a crash in a test names the function
+  - does not: the build folder grows from 1.7 to 2.4 GB, and nobody has compared the machine code there
+- **Not shown** for LINUX ARM64, WINDOWS X86, WINDOWS ARM64, ANDROID: nobody has written down the sizes there
 
 ### x87-lines
 
@@ -1357,6 +1385,25 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** [`tests/launch/CompilerCacheRules.cpp`](../../../tests/launch/CompilerCacheRules.cpp)
 - **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the test compiler_cache compares the objects of two checkouts. No page of ours shows this one option alone
 
+### object-toolchain
+
+**TAKEN** · an object names the headers of LLVM and of the SDK by words that are the same on each computer
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-ffile-prefix-map=<folder>=toolchain\<name>` |
+| LINUX | none: the launcher gives it to the compiler, behind ccache ([`cmake/options/compile/toolchain-names.sh`](../../../cmake/options/compile/toolchain-names.sh)) |
+| MACOS | none: the launcher gives it to the compiler, behind ccache ([`cmake/options/compile/toolchain-names.sh`](../../../cmake/options/compile/toolchain-names.sh)) |
+| ANDROID | none: the launcher gives it to the compiler, behind ccache ([`cmake/options/compile/toolchain-names.sh`](../../../cmake/options/compile/toolchain-names.sh)) |
+
+- **For:** named
+- **Why:** these folders lie somewhere else on each computer, so no object of one would be found by another
+- **Manual:** [cmdoption-clang-ffile-prefix-map](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ffile-prefix-map)
+- **Its effect is looked at by:** [`tests/launch/CompilerCacheRules.cpp`](../../../tests/launch/CompilerCacheRules.cpp)
+- **Shown** for WINDOWS (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#headers-of-the-tools-by-the-same-words-on-each-computer)
+  - gives: 223 of 228 objects are the same with the tools in another folder, and 164 without it
+  - does not: the folder of the SDK lay in one place, so it is not shown for that one
+
 ### object-time
 
 **TAKEN** · an object holds no time
@@ -1541,6 +1588,26 @@ The form of a row, and what stops a build that goes round it: [a row for each op
   - gives: nothing: it stands in the group of options of GCC that clang ignores
   - does not: clang warns of it (-Wignored-optimization-argument), which would stop the build
 - **Again:** when it leaves that group
+
+### line-columns
+
+**REFUSED** · the lines have no columns
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: tried on Linux, and refused there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| LINUX | `-gno-column-info` |
+| MACOS | none: tried on Linux, and refused there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| ANDROID | none: tried on Linux, and refused there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+
+- **For:** everything, with LINE_TABLES
+- **Why:** it changes the machine code of a test, and the packing saves more
+- **Manual:** [cmdoption-clang-gcolumn-info](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-gcolumn-info)
+- **Shown** for LINUX X64 (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test)
+  - gives: a build folder of 4.4 GB, not 4.7
+  - does not: not the same machine code in a test as with columns
+- **Not shown** for LINUX ARM64: measured on Linux x64 only
+- **Again:** when it is known why the code changes
 
 ## Undecided
 

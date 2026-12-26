@@ -43,12 +43,12 @@ Existing test suites that were converted from legacy custom runners are grouped 
 
 ## Running Tests
 
-`scfa test release` builds every test and runs them all. On macOS and Linux it runs them again after a change to the code, to find data races and memory errors. `scfa test release -R <regex>` runs only the tests whose name matches ([all commands](../README.md#one-command-for-each-task)).
+`scfa test dev` builds every test and runs them all. On macOS and Linux it runs them again after a change to the code, to find data races and memory errors. `scfa test dev -R <regex>` runs only the tests whose name matches ([all commands](../README.md#one-command-for-each-task)).
 
 The command builds the target `scfa_tests`, which collects each executable that links gtest (see `cmake/programs/test-programs.cmake`). What follows `test` goes to ctest, so a label chooses a group:
 
 ```sh
-scfa test release -L Existing
+scfa test dev -L Existing
 ```
 
 `tests/particles/upload_host` is a CMake project of its own (GoogleTest, configured without the engine; its README says how), so `scfa_tests` and the engine's ctest don't include them. Programs that need data or a server are not run by ctest: `scfa_terrain_check --maps <list> /init <init.lua>` (its test is skipped without `--maps`), and the tools `scfa_registration_dump`, `scfa_juice_gather` and `scfa_datachannel_test`, which print rather than pass or fail.
@@ -60,7 +60,7 @@ scfa test release -L Existing
 `replay_playback` (`tests/replay/ReplayPlaybackTests.cpp`) plays recorded games through headless and fails on any checksum mismatch, crash, or a playback that stops before the game-over beat. It needs the game data and is skipped without it:
 
 ```bash
-SCFA_REPLAY_DATA=<folder with replays/ and faf/bin/> SCFA_REPLAY_INIT=init_replay.lua SCFA_REPLAY_IDS=26930624,26902315 scfa test release -R replay_playback
+SCFA_REPLAY_DATA=<folder with replays/ and faf/bin/> SCFA_REPLAY_INIT=init_replay.lua SCFA_REPLAY_IDS=26930624,26902315 scfa test dev -R replay_playback
 ```
 
 A replay that needs its own init file (the M28AI ones) is written `id:init`, for example `26943656:init_replay_noaff_m28_v0294.lua`.

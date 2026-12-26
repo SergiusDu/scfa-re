@@ -77,12 +77,12 @@ jobs:
           restore-keys: deps-
       - uses: $/.github/actions/compiled
         with:
-          part: linux-x64-test
+          part: linux-x64-dev
       - run: ./scfa check linux-client --job build-and-test
       - id: compiled
         uses: $/.github/actions/compiled
         with:
-          part: linux-x64-test
+          part: linux-x64-dev
           done: "true"
       # What the build knows about which file reaches which program and which test. A build of master keeps it for
       # the plans of later changes (change-plan.yml), which is shadow mode: nothing is chosen by it yet.
@@ -100,7 +100,7 @@ jobs:
         uses: $/.github/actions/save-cache
         with:
           path: ${{ steps.compiled.outputs.path }}
-          key: compiled-linux-x64-test-${{ steps.compiled.outputs.version }}
+          key: compiled-linux-x64-dev-${{ steps.compiled.outputs.version }}
 
   # The client as people get it: with the profile, ThinLTO and direct virtual calls.
   released-client:

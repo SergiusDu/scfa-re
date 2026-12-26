@@ -68,6 +68,8 @@ scfa_rule(way-list BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "a source that comes or goes is no change of the build, so an old plan is built")
 scfa_rule(way-silence BORDER all HOME text PAGE "CHECKS.md#old-ways"
   REASON "what CMake warns of today is a fault that somebody looks for tomorrow")
+scfa_rule(way-skip BORDER all HOME text PAGE "CHECKS.md#old-ways"
+  REASON "ctest counts a test that is left out as passed, and only the word \"skipped: \" names it to the check that asks for its reason")
 
 # ---- Marks ----
 
@@ -77,6 +79,8 @@ scfa_rule(mark-missing BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
   REASON "a thing that does not say what it is for is kept for ever, as nobody dares to take it out")
 scfa_rule(mark-empty BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
   REASON "a mark that says nothing passes for one that was thought about")
+scfa_rule(folder-in-test BORDER all HOME run PAGE "README.md#forms"
+  REASON "a folder in the command of each file of a test lets no other checkout take one of them from the compiler cache")
 scfa_rule(mark-private BORDER all HOME text PAGE "MARKS_AND_RECORD.md#marks"
   REASON "marks stand in logs and records that everybody can read")
 
@@ -92,6 +96,10 @@ scfa_rule(engine-known BORDER engine HOME run PAGE "MARKS_AND_RECORD.md#tests"
   REASON "the job for the tests without the engine would compile all of it, and what fails there is seen only after that")
 scfa_rule(plan-old BORDER all HOME run PAGE "README.md#phases"
   REASON "Ninja builds by an old plan without a word, and what comes out is not what the files say")
+scfa_rule(options-of-this-computer BORDER engine HOME run PAGE "OPTION_ROWS.md#how-it-works"
+  REASON "an option in a file of one computer gives other bits in the simulation there, and nobody is told")
+scfa_rule(plan-warned BORDER all HOME run PAGE "README.md#phases"
+  REASON "CMake ends well after a warning, no option of it makes an error of a plain one, and what only shows is passed by")
 scfa_rule(script-place BORDER all HOME run PAGE "CHECKS.md#old-ways"
   REASON "CMake looks for variables that nobody has set only below the folder in which a script starts")
 scfa_rule(warning-stops BORDER all HOME run PAGE "CHECKS.md#old-ways"

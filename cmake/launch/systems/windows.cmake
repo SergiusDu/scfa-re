@@ -168,12 +168,64 @@ function(scfa_own_terminal out)
   set(${out} ${ARGN} --own-window PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to ON when a program works in <folder> or has a file open there. Windows tells nobody in which folder a program
+# works, but keeps that folder: not even its own name can be given to it.
+function(_scfa_is_kept out folder)
+  set(${out} OFF PARENT_SCOPE)
+  # The names stand in variables with their quotes, which cmd reads last: they may hold any character.
+  file(TO_NATIVE_PATH "${folder}" path)
+  cmake_path(GET folder FILENAME name)
+  set(ENV{SCFA_FROM} "\"${path}\"")
+  set(ENV{SCFA_TO} "\"${name}\"")
+  execute_process(COMMAND cmd /d /v:on /c ren !SCFA_FROM! !SCFA_TO! RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
+  # A variable that stays is one more that a configure may read, so nothing would be as it was (cmake/launch/configured.cmake).
+  unset(ENV{SCFA_FROM})
+  unset(ENV{SCFA_TO})
+  if(NOT status EQUAL 0)
+    set(${out} ON PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Sets <out> to a build or test that goes on in <folder> although its command was ended, else to "". A terminal or an editor
+# keeps a folder too, so the program has to be one that builds: it names this folder, or whoever started it is gone. Nothing
+# keeps the folder of most builds, and then PowerShell, which takes a second, is not asked.
+function(_scfa_builds_in out folder)
+  set(${out} "" PARENT_SCOPE)
+  _scfa_is_kept(kept "${folder}")
+  if(NOT kept)
+    return()
+  endif()
+  cmake_path(GET folder FILENAME name)
+  set(ENV{SCFA_FOLDER} "${name}")
+  set(script [=[$ErrorActionPreference = 'Stop'
+$all = Get-CimInstance Win32_Process
+$ids = $all | ForEach-Object { $_.ProcessId }
+$named = '(--build|--test-dir|--preset)[ =].*' + [regex]::Escape($env:SCFA_FOLDER)
+foreach ($process in $all) {
+  if ($process.Name -notmatch '^(ninja|ctest|cmake)[.]exe$') { continue }
+  $alone = $process.Name -ne 'cmake.exe' -and $ids -notcontains $process.ParentProcessId
+  if ($alone -or $process.CommandLine -match $named) {
+    ($process.Name -replace '[.]exe$', '') + ' (process ' + $process.ProcessId + ')'
+    exit 0
+  }
+}]=])
+  scfa_ask(text WHY "which program builds in this folder" ENDS 0
+    COMMAND powershell -NoProfile -NonInteractive -Command "${script}")
+  unset(ENV{SCFA_FOLDER})
+  string(STRIP "${text}" text)
+  set(${out} "${text}" PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to a program that runs from <folder>, or that builds or tests in it, and to "" when there is none. Windows
-# keeps the files of a running program, so deleting would stop halfway. It tells nobody in which folder a program works,
-# but keeps that folder too: not even its own name can be given to it. Ninja and ctest work in the build folder. A
-# configure does not, but has its log open there.
+# keeps the files of a running program, so deleting would stop halfway. Ninja and ctest work in the build folder. A
+# configure does not, but has its log open there. BUILDS asks only for what builds or tests there.
 function(scfa_program_in folder out)
   set(${out} "" PARENT_SCOPE)
+  if("${ARGN}" STREQUAL "BUILDS")
+    _scfa_builds_in(text "${folder}")
+    set(${out} "${text}" PARENT_SCOPE)
+    return()
+  endif()
   if("${folder}" STREQUAL "${SCFA_ROOT}/${SCFA_WSL_BUILD}")
     scfa_wsl_program_in("${SCFA_WSL_BUILD}" text)
     if(text)
@@ -197,17 +249,13 @@ if (Test-Path -LiteralPath $log) {
 }]=])
   execute_process(COMMAND powershell -NoProfile -NonInteractive -Command "${script}"
     RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE why OUTPUT_STRIP_TRAILING_WHITESPACE)
+  unset(ENV{SCFA_FOLDER})
   if(NOT status EQUAL 0)
     string(REGEX MATCH "[^\r\n]+" why "${why}")
     set(text "nobody can tell which program: PowerShell fails (${status}). ${why}")
   elseif(text STREQUAL "" AND IS_DIRECTORY "${folder}")
-    # The names stand in variables with their quotes, which cmd reads last: they may hold any character.
-    file(TO_NATIVE_PATH "${folder}" path)
-    cmake_path(GET folder FILENAME name)
-    set(ENV{SCFA_FROM} "\"${path}\"")
-    set(ENV{SCFA_TO} "\"${name}\"")
-    execute_process(COMMAND cmd /d /v:on /c ren !SCFA_FROM! !SCFA_TO! RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
-    if(NOT status EQUAL 0)
+    _scfa_is_kept(kept "${folder}")
+    if(kept)
       set(text "a program that works in it")
     endif()
   endif()

@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -281,7 +282,7 @@ namespace
       const std::string& more = {}
     )
     {
-      const std::string file = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../" + path;
+      const std::string file = scfa::tests::InCheckout("data/scfa/modules/lua/ui/") + path;
       std::ifstream in(file, std::ios::binary);
       ASSERT_TRUE(in.good()) << file;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};

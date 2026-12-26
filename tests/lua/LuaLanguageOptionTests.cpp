@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -18,7 +19,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../language.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/language.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -168,7 +169,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/ui/dialogs/options.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/dialogs/options.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string hook{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -279,7 +280,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../restart.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/restart.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};

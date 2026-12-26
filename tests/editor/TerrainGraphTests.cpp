@@ -5,6 +5,7 @@
 // change reaches, number pins driving parameters, and the errors a node shows.
 
 #include "editor/graph/EdTerrainGraph.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -34,7 +35,7 @@ namespace
   namespace field = scfa::editor::field;
 
   std::string ReadFile(
-    const char* path
+    const std::string& path
   )
   {
     std::ifstream in(path, std::ios::binary);
@@ -131,7 +132,7 @@ namespace
   )
   {
     NodeGraph graph(TerrainNodeTypes());
-    const auto read = ReadStudioGraph(ReadFile(SCFA_TERRAIN_GRAPHS "/hills.lua"), graph);
+    const auto read = ReadStudioGraph(ReadFile(scfa::tests::InCheckout("tests/editor/data/graphs/hills.lua")), graph);
     ASSERT_TRUE(read) << read.error();
     const StudioGraphFacts& facts = *read;
     EXPECT_EQ(facts.name, "Rolling hills (two noises, hydraulic erosion)");
@@ -156,7 +157,7 @@ namespace
   )
   {
     NodeGraph graph(TerrainNodeTypes());
-    const auto read = ReadStudioGraph(ReadFile(SCFA_TERRAIN_GRAPHS "/hills.lua"), graph);
+    const auto read = ReadStudioGraph(ReadFile(scfa::tests::InCheckout("tests/editor/data/graphs/hills.lua")), graph);
     ASSERT_TRUE(read) << read.error();
     const StudioGraphFacts& facts = *read;
     const TerrainGround ground = Ground();
@@ -212,7 +213,7 @@ namespace
   )
   {
     NodeGraph graph(TerrainNodeTypes());
-    const auto read = ReadStudioGraph(ReadFile(SCFA_TERRAIN_GRAPHS "/hills.lua"), graph);
+    const auto read = ReadStudioGraph(ReadFile(scfa::tests::InCheckout("tests/editor/data/graphs/hills.lua")), graph);
     ASSERT_TRUE(read) << read.error();
     const StudioGraphFacts& facts = *read;
     const TerrainGround ground = Ground();
@@ -956,7 +957,7 @@ namespace
   )
   {
     NodeGraph graph(TerrainNodeTypes());
-    const auto read = ReadStudioGraph(ReadFile(SCFA_TERRAIN_GRAPHS "/hills.lua"), graph);
+    const auto read = ReadStudioGraph(ReadFile(scfa::tests::InCheckout("tests/editor/data/graphs/hills.lua")), graph);
     ASSERT_TRUE(read) << read.error();
     const std::string text = scfa::editor::SaveTerrainGraph(graph, 77, "My hills");
     NodeGraph back(TerrainNodeTypes());

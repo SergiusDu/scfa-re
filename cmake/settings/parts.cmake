@@ -11,7 +11,9 @@
 #   value   for `build` the target that is built, else `yes`, or `wsl` when Windows does it in WSL with the build of Linux; or
 #           "-- <reason>", which a refusal prints
 # scfa_usual(<do> <how>)                       the way that a refusal proposes
-# scfa_was(<do> <word> "<command>")            what an older spelling is called now
+# scfa_was(<do> <word> "<command>")            what an older spelling is called now. With a <word> that is still a way,
+# it is
+#                                              the line that names no part, `all` or `changed`
 # scfa_default(<do> <part>...)                 what the verb takes without a part; `all` is every part that it can do here
 # scfa_only(<do> <how>)                        the only way that the verb has, which then has no word for it
 # A combination without a row stops the tests of tests/launch, and so does one with two.
@@ -47,6 +49,7 @@ scfa_usual(test dev)
 scfa_usual(play release)
 scfa_usual(debug debug)
 scfa_was(build test "test dev -N")
+scfa_was(test release "test dev") # alone, with all or with changed: its scripts and recorded games would pass for all tests
 
 scfa_default(build game server)
 scfa_default(test all)
@@ -67,7 +70,7 @@ scfa_cells(build headless HOW dev release debug WINDOWS headless LINUX headless 
 scfa_cells(build editor HOW dev release debug WINDOWS scfa_editor ELSE "-- the map editor is a program for Windows")
 scfa_cells(build app HOW dev release debug ELSE "-- scfa package app builds it")
 scfa_cells(build tools HOW dev release debug
-  ELSE "-- no command builds it alone, and scfa test release runs its tests")
+  ELSE "-- no command builds it alone, and scfa test dev runs its tests")
 scfa_cells(build replays scripts HOW dev release debug ELSE "-- nothing is built of it")
 scfa_cells(build game server headless editor tools app replays scripts HOW memory races coverage
   ELSE "${_tests}")
@@ -77,12 +80,16 @@ scfa_cells(build game server editor tools app replays scripts HOW profile
 
 # ---- test ----
 
-scfa_cells(test game server headless tools HOW dev release debug memory coverage WINDOWS yes LINUX yes MACOS yes
+scfa_cells(test game server headless tools HOW dev debug memory coverage WINDOWS yes LINUX yes MACOS yes
   X86 "-- no command builds the tests for 32 bits yet" ANDROID "-- GitHub tests it: scfa check android-sim")
+# The optimizer across files would work through the engine again in each test program, which takes hours, and a release
+# without it is neither the daily build nor the game that people get.
+scfa_cells(test game server headless editor tools HOW release
+  ELSE "-- the C++ tests have one optimized build, dev, here and on GitHub")
 scfa_cells(test game server headless tools HOW races WINDOWS wsl LINUX yes MACOS yes
   X86 "-- clang-cl has no ThreadSanitizer" ANDROID "-- the same code is searched on Linux")
 scfa_cells(test editor HOW races ELSE "-- clang-cl has no ThreadSanitizer, and the map editor is a program for Windows")
-scfa_cells(test editor HOW dev release debug memory coverage WINDOWS yes
+scfa_cells(test editor HOW dev debug memory coverage WINDOWS yes
   ELSE "-- the map editor is a program for Windows")
 scfa_cells(test scripts HOW dev release WINDOWS yes LINUX yes MACOS yes
   ELSE "-- its tests do not depend on the system: leave --target out")

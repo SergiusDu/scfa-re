@@ -38,13 +38,26 @@ include_guard(GLOBAL)
 #
 # One that every test of these folders needs: when it fails, none of them runs, also when only one was asked for.
 #
-# A path of the build folder belongs into scfa_test_file, not into DEFINES of the row: it is part of the command of each
-# file that gets it, and no build in another folder can take such an object from the compiler cache.
+# No DEFINES of a row names the checkout or the build folder: it is part of the command of each file that gets it, and no
+# build in another folder can take such an object from the compiler cache. A test asks tests/checkout/Checkout.h for a path
+# of the checkout; one of the build folder belongs into scfa_test_file. The fault folder-in-test holds that.
 include("${CMAKE_CURRENT_LIST_DIR}/target.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/test-parts.cmake")
 define_property(TEST PROPERTY SCFA_BREAKS BRIEF_DOCS "What breaks when the test fails")
 define_property(TEST PROPERTY SCFA_ALONE BRIEF_DOCS "Why the test has a program of its own")
 define_property(TARGET PROPERTY SCFA_TESTS BRIEF_DOCS "The row of a test program")
+
+# Stops when one of the defines <...> of the row <name> has the path of <folder> in it.
+function(_scfa_no_folder_in name folder next)
+  foreach(define IN LISTS ARGN)
+    string(FIND "${define}" "${folder}" at)
+    string(FIND "${define}" "$<TARGET_FILE" file)
+    if(NOT at EQUAL -1 OR NOT file EQUAL -1)
+      scfa_fault(folder-in-test FOUND "the test ${name} is compiled with ${define}" NEEDED "an object that each checkout can use"
+        NEXT "${next}")
+    endif()
+  endforeach()
+endfunction()
 
 # Names the libraries <...> for the rows with ENGINE <engine>.
 function(scfa_engine_for_tests engine)
@@ -185,6 +198,9 @@ function(scfa_test name)
     scfa_fault(mark-missing FOUND "scfa_test(${name} ... ENGINE ${it_ENGINE}) names an engine that this build has not"
       NEEDED "ENGINE none, or one that scfa_engine_for_tests names" NEXT "Say ONLY <the part that has it>")
   endif()
+  _scfa_no_folder_in("${name}" "${PROJECT_SOURCE_DIR}"
+    "Ask scfa::tests::InCheckout for it, or give it to the one file with scfa_test_file" ${all_DEFINES})
+  _scfa_no_folder_in("${name}" "${PROJECT_BINARY_DIR}" "Give it to the one file with scfa_test_file" ${all_DEFINES})
   # ---- The program ----
   set(program scfa_${name}_tests)
   if(DEFINED it_PROGRAM)
@@ -203,7 +219,7 @@ function(scfa_test name)
   scfa_target(${program} KIND EXECUTABLE FOR "tells when this breaks: ${it_BREAKS}" SOURCES ${sources} ${all})
   target_include_directories(${program} PRIVATE ${includes})
   target_compile_definitions(${program} PRIVATE ${all_DEFINES})
-  target_link_libraries(${program} PRIVATE ${engine} ${all_LIBRARIES} ${main})
+  target_link_libraries(${program} PRIVATE ${engine} ${all_LIBRARIES} scfa_checkout_for_tests ${main})
   target_link_options(${program} PRIVATE ${all_LINK_OPTIONS})
   set_target_properties(${program} PROPERTIES SCFA_TESTS "${name}")
   set_property(GLOBAL PROPERTY "SCFA_TESTS_ROW_${name}" "${program}")

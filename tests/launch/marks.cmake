@@ -27,6 +27,7 @@ set(cmake "${CMAKE_COMMAND}")
 
 # ---- What is right ----
 cmake_path(SET PROJECT_SOURCE_DIR NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..") # a script has no project
+set(PROJECT_BINARY_DIR "/build")
 if(CASE STREQUAL "right")
   scfa_engine_for_tests(none options)
   set(CMAKE_CURRENT_BINARY_DIR /build)
@@ -74,6 +75,15 @@ elseif(CASE STREQUAL "test ONLY with a part that nobody names")
   scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" ONLY roof)
 elseif(CASE STREQUAL "test with a word that is none")
   scfa_test(walls b.cpp SOURCES a.cpp ENGINE none BREAKS "units walk through walls")
+elseif(CASE STREQUAL "test with the checkout in a define")
+  scfa_engine_for_tests(none options)
+  scfa_test(walls SOURCES a.cpp DEFINES "DATA=\"${PROJECT_SOURCE_DIR}/data\"" ENGINE none BREAKS "units walk through walls")
+elseif(CASE STREQUAL "test with the build folder in a define")
+  scfa_engine_for_tests(none options)
+  scfa_test(walls SOURCES a.cpp DEFINES "OUT=\"${PROJECT_BINARY_DIR}/a\"" ENGINE none BREAKS "units walk through walls")
+elseif(CASE STREQUAL "test with a program in a define")
+  scfa_engine_for_tests(none options)
+  scfa_test(walls SOURCES a.cpp DEFINES "GAME=\"$<TARGET_FILE:game>\"" ENGINE none BREAKS "units walk through walls")
 elseif(CASE STREQUAL "test again of no row")
   scfa_test_again(walls_again OF walls BREAKS "units walk through walls" ARGUMENTS --gtest_filter=Walls.*)
 elseif(CASE STREQUAL "test again without ARGUMENTS")
@@ -189,8 +199,13 @@ elseif(CASE MATCHES "^app (whole|without a file|for small pages|without its star
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/launch/check-apk.cmake")
 
 # ---- A plan of another configure, and the engine's archive ----
-elseif(CASE MATCHES "^plan (5|6)$")
+elseif(CASE MATCHES "^plan (5|6)( .+)?$")
   set(NUMBER ${CMAKE_MATCH_1})
+  set(TOLD "${CMAKE_CURRENT_LIST_DIR}/plan/no-warning.json")
+  if(CASE MATCHES " that (.+)$")
+    string(REPLACE " " "-" said "${CMAKE_MATCH_1}")
+    set(TOLD "${CMAKE_CURRENT_LIST_DIR}/plan/${said}.json")
+  endif()
   set(BUILD "${CMAKE_CURRENT_LIST_DIR}/plan") # its plan-wanted has 5
   function(scfa_write)
   endfunction()
@@ -232,15 +247,19 @@ elseif(CASE MATCHES "^archive (.+)$")
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/engine/archive-order.cmake")
 elseif(CASE MATCHES "^compiled ([0-9]+) ([0-9]+) ([0-9]+) ([a-z_]+)$") # hits, misses, kept, and what ccache counted besides
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
-  scfa_judge_cache_use(hits misses linux-x64-test "bad_compiler_arguments\t0\ncache_miss\t${CMAKE_MATCH_2}\n\
+  scfa_judge_cache_use(hits misses linux-x64-dev "bad_compiler_arguments\t0\ncache_miss\t${CMAKE_MATCH_2}\n\
 direct_cache_hit\t${CMAKE_MATCH_1}\nlocal_storage_write\t${CMAKE_MATCH_3}\nmax_cache_size_kibibyte\t625000\n\
 preprocessed_cache_hit\t0\n${CMAKE_MATCH_4}\t1441\n")
   message("${hits} taken, ${misses} compiled")
+elseif(CASE MATCHES "^([0-9]+) taken of an entry made with (.*)$") # and this build with rows-1
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
+  string(REPLACE nothing "" before "${CMAKE_MATCH_2}")
+  scfa_judge_cache_reuse(linux-x64-dev ${CMAKE_MATCH_1} 1440 rows-1 "${before}")
 elseif(CASE MATCHES "^cache with ([a-z-]+) (.*)$") # the record of that name in tests/launch/records; what ccache counted
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
   set(record "${CMAKE_CURRENT_LIST_DIR}/records/${CMAKE_MATCH_1}")
   string(REGEX REPLACE "([a-z_]+) ([0-9]+) ?" "\\1\t\\2\n" counters "${CMAKE_MATCH_2}")
-  scfa_judge_cache_use(hits misses linux-x64-test "cache_miss\t3\ndirect_cache_hit\t0\npreprocessed_cache_hit\t1400\n\
+  scfa_judge_cache_use(hits misses linux-x64-dev "cache_miss\t3\ndirect_cache_hit\t0\npreprocessed_cache_hit\t1400\n\
 ${counters}" "${record}")
   message("${hits} taken, ${misses} compiled")
 elseif(CASE MATCHES "^compiles beside the calls (ON|OFF)$") # of a build folder /b, with the cache or without
@@ -260,7 +279,7 @@ elseif(CASE STREQUAL "cache of a build") # asks the ccache of CCACHE; RECORD is 
   message("${hits} taken, ${misses} compiled")
 elseif(CASE STREQUAL "compiled without counters")
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/judge-use.cmake")
-  scfa_judge_cache_use(hits misses linux-x64-test "cache_miss\t5\n")
+  scfa_judge_cache_use(hits misses linux-x64-dev "cache_miss\t5\n")
 elseif(CASE MATCHES "^linker (ON|OFF)$")
   set(CMAKE_CXX_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED ${CMAKE_MATCH_1})
   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/engine/archive.cmake")
@@ -306,6 +325,28 @@ elseif(CASE MATCHES "^programs with (an|no) engine$")
     list(APPEND programs ${name}_tests)
   endforeach()
   _scfa_part_quick_tests(${programs})
+
+# ---- A file of options of this computer: the compiler stops over it, or goes on ----
+elseif(CASE MATCHES "^file of this computer( read)?$")
+  set(read "${CMAKE_MATCH_1}")
+  set(_scfa_try_folder /build/try)
+  set(APPLE OFF)
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/options/try-file-of-this-computer.cmake")
+  function(scfa_write file)
+    message("writes ${file}: ${ARGV2}")
+  endfunction()
+  function(_scfa_try_compile out)
+    set(${out} "${ARGN}" PARENT_SCOPE)
+  endfunction()
+  function(_scfa_try_run out name)
+    message("tries ${${name}}")
+    set(text "")
+    if(read)
+      set(text "cannot open file '/build/try/of-this-computer/a-file-that-is-not-there'")
+    endif()
+    set(${out} "${text}" PARENT_SCOPE)
+  endfunction()
+  scfa_try_file_of_this_computer()
 
 # ---- A planted warning: which of the four trials say something ----
 elseif(CASE MATCHES "^warnings( .*)?$")

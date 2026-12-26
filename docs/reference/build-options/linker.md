@@ -6,6 +6,25 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 ## Taken
 
+### no-configuration-file-at-link
+
+**TAKEN** · the compiler reads no such file when it starts the linker
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: the linker is started by its own name, and reads no such file ([`cmake/base/toolchains/clang-cl-common.cmake`](../../../cmake/base/toolchains/clang-cl-common.cmake)) |
+| LINUX | `--no-default-config` |
+| MACOS | none: the toolchain file gives it with the name of the compiler ([`cmake/base/toolchains/macos-clang-arm64.cmake`](../../../cmake/base/toolchains/macos-clang-arm64.cmake)) |
+| ANDROID | `--no-default-config` |
+
+- **For:** everything
+- **Why:** -ffast-math in one makes clang link crtfastmath.o, which sets the processor to compute without the smallest numbers
+- **Manual:** [configuration-files](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#configuration-files)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Shown** for LINUX, ANDROID (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#a-configuration-file-of-the-compiler)
+  - gives: the options of such a file are gone from the command of the link
+  - does not: nobody has linked a game with such a file and compared
+
 ### x87-digest
 
 **TAKEN** · equal code gives an equal program that compares the software x87
@@ -267,6 +286,26 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/debug-generate-debug-info#remarks)
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Not shown** for WINDOWS: nobody has compared the programs with and without it
+
+### line-tables-packed
+
+**TAKEN** · the files and lines are packed in the program
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: they are in the .pdb, and no program holds them ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| LINUX | `-Wl,--compress-debug-sections=zlib` |
+| MACOS | none: they stay in the objects, and no program holds them ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| ANDROID | none: its builds link a few programs, not each test ([`cmake/launch/checks/android-sim.cmake`](../../../cmake/launch/checks/android-sim.cmake)) |
+
+- **For:** programs, with LINE_TABLES
+- **Why:** each test has the lines of the whole engine in it, more than half of a build folder
+- **Manual:** [`compress_debug_sections`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/lld/ELF/Options.td)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Shown** for LINUX X64 (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test)
+  - gives: a build folder of 3.1 GB, not 4.7
+  - does not: no quicker build: it lasted 0.1 to 2.4 % longer
+- **Not shown** for LINUX ARM64: measured on Linux x64 only
 
 ### address-link
 
@@ -635,3 +674,23 @@ The form of a row, and what stops a build that goes round it: [a row for each op
   - does not: the names of virtual functions change as before
 - **Not shown** for WINDOWS, MACOS: the names were not looked at there
 - **Again:** when it is shown that a direct call to a class of the C++ library stays right with that promise
+
+### line-tables-zstd
+
+**REFUSED** · the files and lines are packed smaller and quicker
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: they are in the .pdb, and no program holds them ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| LINUX | `-Wl,--compress-debug-sections=zstd` |
+| MACOS | none: they stay in the objects, and no program holds them ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| ANDROID | none: its builds link a few programs, not each test ([`cmake/launch/checks/android-sim.cmake`](../../../cmake/launch/checks/android-sim.cmake)) |
+
+- **For:** programs, with LINE_TABLES
+- **Why:** the debugger of the oldest Linux that we build on (tools.cmake, LINUX image) does not read it
+- **Manual:** [`compress_debug_sections`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/lld/ELF/Options.td)
+- **Shown** for LINUX X64 (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test)
+  - gives: a build folder of 3.0 GB, where zlib gives 3.1, and links that take a quarter less time
+  - does not: gdb 12 has no zstd in its source
+- **Not shown** for LINUX ARM64: measured on Linux x64 only
+- **Again:** when that image has gdb 13 or later

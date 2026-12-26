@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -76,7 +77,7 @@ namespace
       const std::string& path
     )
     {
-      std::ifstream in(SCFA_LAUNCHER_LUA_DIR + path, std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + path, std::ios::binary);
       EXPECT_TRUE(in.good()) << path;
       return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     }

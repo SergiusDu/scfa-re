@@ -59,10 +59,11 @@ scfa_test(mac_game_mode LABEL Shell ENGINE client
   BREAKS "macOS does not turn on Game Mode, and other programs take processor and graphics card from the game"
   SOURCES tests/shell/MacGameModeTests.cpp
   LIBRARIES "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>"
-  DEFINES "SCFA_TEST_CLIENT_BUNDLE=\"${PROJECT_BINARY_DIR}/scfa_client.app\""
-    "SCFA_TEST_CLIENT_PROGRAM=\"$<TARGET_FILE:scfa_client>\"" "SCFA_TEST_BUILD_FOLDER=\"${PROJECT_BINARY_DIR}\""
   NEEDS scfa_client
   ONLY macos client BECAUSE "Game Mode is of macOS")
+scfa_test_file(mac_game_mode FILE tests/shell/MacGameModeTests.cpp
+  DEFINES "SCFA_TEST_CLIENT_BUNDLE=\"${PROJECT_BINARY_DIR}/scfa_client.app\""
+    "SCFA_TEST_CLIENT_PROGRAM=\"$<TARGET_FILE:scfa_client>\"" "SCFA_TEST_BUILD_FOLDER=\"${PROJECT_BINARY_DIR}\"")
 
 # It skips unless SCFA_KEYS_NEEDED is set, as in the workflow: the keys go to whatever window is in front.
 scfa_test(keyboard_read LABEL Shell ENGINE none
@@ -85,8 +86,7 @@ scfa_test(mouse_button_state LABEL Shell ENGINE none
 scfa_test(display LABEL Shell ENGINE none
   BREAKS "the game picks a size or a mode of the screen that nobody chose"
   SOURCES tests/shell/DefaultSizeTests.cpp tests/platform/DisplayModeRuleTests.cpp
-    tests/platform/DisplayModesTests.cpp
-  DEFINES "SCFA_TEST_SRC_DIR=\"${PROJECT_SOURCE_DIR}/src\"")
+    tests/platform/DisplayModesTests.cpp)
 
 scfa_test(ui_art LABEL UI ENGINE none
   BREAKS "a picture of the interface is missing or drawn wrongly"

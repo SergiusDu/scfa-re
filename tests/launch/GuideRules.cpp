@@ -394,7 +394,7 @@ namespace
              LineAt(text, static_cast<std::size_t>(it->position())),
              "names `" + gone + "`, which is not there",
              "whoever follows the guide for the first time gets an error and does not know the right word",
-             "`scfa help` lists the commands, `scfa test release -N` the tests"}
+             "`scfa help` lists the commands, `scfa test dev -N` the tests"}
           );
         }
       }

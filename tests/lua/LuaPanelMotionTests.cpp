@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -83,8 +84,8 @@ namespace
           return env
         end
       )");
-      Give("motionSource", LuaFile(SCFA_GAME_UI_LUA_DIR "/panelmotion.lua"));
-      Give("openingSource", LuaFile(SCFA_GAME_UI_LUA_DIR "/../remaster/opening.lua"));
+      Give("motionSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/panelmotion.lua")));
+      Give("openingSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/opening.lua")));
       Run("Motion = Load(motionSource) Motion.Install() Motion.Install()");
     }
 

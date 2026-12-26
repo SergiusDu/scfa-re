@@ -270,6 +270,7 @@ namespace
     }
 
     std::string checkout = "C:/tree";
+    std::string first = "first/";                // the folder where headers are looked for first
     std::map<std::string, std::int64_t> changes; // of the folders by their whole names, and when
     std::set<std::string> noLook;                // the folders that nobody may look at, by their whole names
     std::string noLookOnce;                      // the name under which a look fails once
@@ -340,13 +341,13 @@ namespace
       std::istringstream lines(mFiles[Native(path)].text);
       for (std::string line; std::getline(lines, line);) {
         if (line.starts_with("asks ") && mFiles.contains(line.substr(5, 3))) {
-          mAsked.push_back((mFiles.contains(Native("first/" + line.substr(5, 3))) ? "first/" : "") + line.substr(5, 3));
+          mAsked.push_back((mFiles.contains(Native(first + line.substr(5, 3))) ? first : "") + line.substr(5, 3));
           line = line.size() > 8 ? line.substr(9) : "it is there";
         }
         text += line + "\n";
         if (line.starts_with("include ")) {
           const std::string header = line.substr(8);
-          Include(mFiles.contains(Native("first/" + header)) ? "first/" + header : header, text);
+          Include(mFiles.contains(Native(first + header)) ? first + header : header, text);
         }
       }
     }
@@ -509,6 +510,44 @@ namespace
     ASSERT_EQ(Build(computer), 0);
     EXPECT_EQ(computer.compiles, 1);
     EXPECT_EQ(computer.object, first);
+  }
+
+  // LLVM, Microsoft's library and the SDK lie in another folder on each computer, and the object names none of them.
+  // The files and the options count all the same.
+  TEST(
+    CompileProgram,
+    TakesAnObjectOfAnotherComputer
+  )
+  {
+    Windows computer;
+    const auto build = [&](const std::string& home, const std::string& text, const Words& more = {}) {
+      computer.first = home + "/llvm/";
+      computer.Write(kSourceFile, "int a;\ninclude stddef.h\n");
+      computer.Write(computer.first + "stddef.h", text);
+      Words options{
+        "/clang:-ffile-prefix-map=" + home + "/llvm=toolchain/llvm",
+        "/clang:-ffile-prefix-map=" + home + "/msvc=toolchain/msvc",
+        "/vctoolsdir",
+        home + "/msvc",
+        "-imsvc" + home + "/llvm"
+      };
+      options.insert(options.end(), more.begin(), more.end());
+      ASSERT_EQ(Build(computer, options), 0);
+    };
+    build("C:/Users/eve", "int size;\n");
+    EXPECT_EQ(computer.compiles, 1);
+    EXPECT_TRUE(computer.object.contains("C:/Users/eve/msvc")) << "the compiler gets the folder all the same";
+    build("D:/home/bob", "int size;\n");
+    EXPECT_EQ(computer.compiles, 1);
+    build("D:/home/bob", "long size;\n");
+    EXPECT_EQ(computer.compiles, 2) << "another header has the name of the old one";
+    build("D:/home/bob", "int size;\n", {"/clang:-fwrapv"});
+    EXPECT_EQ(computer.compiles, 3);
+    build("D:/home/bob", "int size;\n", {"/clang:-ffile-prefix-map=..\\..\\=x"});
+    EXPECT_EQ(computer.compiles, 4) << "another name in the object";
+    build("D:/home/bob", "int size;\n", {"/DHOME=\"D:/home/bob/llvm\""});
+    build("C:/Users/eve", "int size;\n", {"/DHOME=\"C:/Users/eve/llvm\""});
+    EXPECT_EQ(computer.compiles, 6) << "a definition that holds a folder is a part of the program";
   }
 
   // A form of the list that the program does not know sends every source past the cache, and nothing says so.
@@ -961,8 +1000,7 @@ namespace
   {
     Windows cached;
     ASSERT_EQ(Build(cached), 0);
-    for (const char* const variable :
-         {"CCACHE_DISABLE", "CL", "_CL_", "CCC_OVERRIDE_OPTIONS", "CLANG_NO_DEFAULT_CONFIG"}) {
+    for (const char* const variable : {"CCACHE_DISABLE", "CL", "_CL_", "CCC_OVERRIDE_OPTIONS"}) {
       Windows without;
       without.variables[variable] = "1";
       ASSERT_EQ(Build(without), 0);

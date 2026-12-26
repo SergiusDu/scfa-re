@@ -64,7 +64,8 @@ endfunction()
 # DxcGlue.cpp finds it on the library path.
 function(_scfa_build_dxc_for_android)
   # -g0: the NDK's toolchain asks for debug information, 400 MB of it here, and the app's build takes it out again.
-  set(_scfa_dxc_flags "-w -g0 \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
+  scfa_setting_options(_scfa_no_file no-configuration-file "${SCFA_SETTINGS_PLACE}") # no option of this computer
+  set(_scfa_dxc_flags "${_scfa_no_file} -w -g0 \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
   scfa_build_once(scfa_dxc_build
     NAME dxc
     TITLE "DXC, the shader compiler"

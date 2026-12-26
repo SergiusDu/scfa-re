@@ -10,6 +10,7 @@
 #include "editor/tools/EdScaAnim.h"
 #include "editor/tools/EdScm.h"
 #include "editor/tools/EdUnitWizard.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -24,7 +25,7 @@ namespace scfa::editor
   namespace
   {
     std::string ReadFile(
-      const char* path
+      const std::string& path
     )
     {
       std::ifstream in(path, std::ios::binary);
@@ -76,7 +77,8 @@ C = [[long text]]
   )
   {
     UnitWizardData data;
-    const auto loaded = LoadUnitWizardData(ReadFile(SCFA_UNITWIZ_DATA), data);
+    const auto loaded =
+      LoadUnitWizardData(ReadFile(scfa::tests::InCheckout("src/editor/tools/data/unitwizdata.lua")), data);
     ASSERT_TRUE(loaded) << loaded.error();
     const std::string id = SuggestUnitId("bot", "UEF", [](const std::string& i) {
       return i == "zel0001";

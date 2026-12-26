@@ -7,9 +7,9 @@
 # names  how many such entries stay at once, as one for each version of the game
 
 # kind | MB | names
-compiled-linux-x64-test- | 80 | 1
+compiled-linux-x64-dev- | 140 | 1
 compiled-linux-x64-release- | 100 | 1
-compiled-android-arm64-client- | 500 | 1
+compiled-android-arm64-client- | 440 | 1
 compiled-android-arm64-sim- | 400 | 1
 compiled-windows-x64-commands- | 50 | 1
 compiled-windows-x64-links- | 50 | 1
