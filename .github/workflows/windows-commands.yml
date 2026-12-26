@@ -56,7 +56,7 @@ cache-mode: read
 jobs:
   commands:
     cache-mode: write
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'SergiusDu/scfa-re'
     runs-on: windows-2022
     defaults:
       run:
@@ -89,7 +89,7 @@ jobs:
   # What the entries above have replaced goes, or they would push the maps of the replay checks out of the cache.
   tidy:
     needs: commands
-    if: ${{ !cancelled() && github.repository == 'Draiget/scfa-re' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    if: ${{ !cancelled() && github.repository == 'SergiusDu/scfa-re' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read # the checkout
