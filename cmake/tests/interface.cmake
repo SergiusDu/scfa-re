@@ -47,12 +47,12 @@ scfa_test(quit_queue LABEL Shell ENGINE client
   SOURCES tests/shell/QuitQueueTests.cpp
   ONLY others client BECAUSE "the window of SDL is not the one of Windows")
 
-# Apple's events inside the process: no window and no application object.
+# Apple's events and stand-ins for screens inside the process: no window and no application object.
 scfa_test(mac_quit LABEL Shell ENGINE none
-  BREAKS "on macOS the game takes a logout for the player's quit, and holds it up with a question"
-  SOURCES tests/shell/MacQuitTests.cpp
+  BREAKS "on macOS the game holds up a logout with a question, or draws at 60 on a display of 120 Hz"
+  SOURCES tests/shell/MacQuitTests.cpp tests/shell/MacRefreshRateTests.cpp
   LIBRARIES scfa_mac_quit
-  ONLY macos client BECAUSE "only macOS asks an app to quit by an event")
+  ONLY macos client BECAUSE "only macOS asks an app to quit by an event, and names another rate than the real one")
 
 # The built bundle, and a full screen that covers the display, on SDL's stand-in for it: no window appears.
 scfa_test(mac_game_mode LABEL Shell ENGINE client

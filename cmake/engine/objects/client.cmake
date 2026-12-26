@@ -142,11 +142,11 @@ endfunction()
 # Cmd+Q or a logout on macOS (https://github.com/Draiget/scfa-re/issues/881). On its own, as Apple's BOOL is another type
 # than that of the POSIX <Windows.h>.
 function(_scfa_add_mac_quit)
-  scfa_target(scfa_mac_quit KIND STATIC FOR "tells the player's quit from a logout"
-    SOURCES "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp")
+  scfa_target(scfa_mac_quit KIND STATIC FOR "tells the player's quit from a logout, and the rate that a screen runs at"
+    SOURCES "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp" "${PROJECT_SOURCE_DIR}/src/platform/macos/RefreshRate.cpp")
   target_include_directories(scfa_mac_quit PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_mac_quit PRIVATE scfa_codegen)
-  target_link_libraries(scfa_mac_quit PUBLIC "$<LINK_LIBRARY:FRAMEWORK,AppKit,CoreServices,Foundation>" objc)
+  target_link_libraries(scfa_mac_quit PUBLIC "$<LINK_LIBRARY:FRAMEWORK,AppKit,CoreGraphics,CoreServices,Foundation>" objc)
   scfa_ours(scfa_mac_quit)
 endfunction()
 

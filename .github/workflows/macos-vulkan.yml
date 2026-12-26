@@ -22,6 +22,7 @@ on:
       - "tests/vulkan/**"
       - "tests/memory/**"
       - "tests/core/LibraryMemoryTests.cpp"
+      - "tests/shell/Mac*"
       - ".github/workflows/macos-vulkan.yml"
   workflow_dispatch:
 

@@ -114,6 +114,7 @@ scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
   BREAKS "a message between a game and its server is read as something else than was sent"
   SOURCES tests/remote/WireTests.cpp tests/remote/EffectHostingTests.cpp tests/remote/LaunchPathTests.cpp
     tests/remote/UnknownContactsTests.cpp tests/remote/FirstTargetsTests.cpp
+    tests/remote/CommandCookiesTests.cpp
     tests/remote/SyncPolicyTests.cpp tests/remote/ViewAuditTests.cpp tests/remote/CommandLaneTests.cpp
     tests/remote/DecalSoundLaneTests.cpp tests/remote/PathLaneTests.cpp tests/remote/AnimationTracksTests.cpp
     tests/remote/PoseTrackerTests.cpp tests/remote/ShotLeadTests.cpp tests/remote/StateDigestTests.cpp
