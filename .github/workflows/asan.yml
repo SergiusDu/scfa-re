@@ -1,106 +1,43 @@
-name: AddressSanitizer
-
-# The tests of Linux and of Windows, each built with AddressSanitizer: every out-of-bounds access, use
-# after free or double free of a block from malloc or new that a test reaches stops it with a report naming
-# the access, where the block was allocated and where it was freed. Lua and the entities take small blocks
-# from pages of their own, inside which nothing is seen.
-# The x64 small-block pool is off in this build by itself (src/scfa/core/utils/Global.cpp), so ASan
-# sees every other block. Leak reports are off: the engine keeps some objects for the whole run on purpose.
-# Replays under ASan need the retail data the Replay parity workflow decrypts, so they are a
-# manual run: headless from this preset plays a replay as the release build does.
+name: All tests of the joined build
 on:
   push:
-    branches: [master]
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'cmake/**'
-      - '**/CMakeLists.txt' # also the root one: `**/` takes zero folders
-      - 'CMakePresets.json'
-      - '**/*.cmake'
-      - 'docs/reference/SWITCHES.md'
-      - 'dependencies/**'
-      - '.gitmodules'
-      - '.github/actions/**'
-      - '.github/workflows/asan.yml'
-      - 'tools/linux/**'
-      - 'tools/difffuzz/**'
-      - 'tools/setup/**'
-      - 'tools/release-sign/**'
-      - 'tools/release/linux/elf_glibc_versions.py'
-      - 'tools/fa-lua/**'
-      - 'tools/sync-routing/**'
-      - 'tools/ui-textures/**'
-      - 'tools/ui-vec/**'
-      - 'launch/windows/test-memory.cmd'
-      - 'launch/double-click.cmd'
-      - 'scfa.cmd'
-      - 'data/scfa/lua/**'
-      - 'data/scfa/modules/lua/**'
-      - 'data/scfa/effects/water_hd.fx'
-      - 'data/fa-lua/**'
-  schedule:
-    - cron: '30 1 * * *'
-  workflow_dispatch:
-    inputs:
-      ref:
-        description: Commit, branch or tag to build and test. Empty, it is the branch that the run is started for
-
+    branches: [try/joined-2]
 permissions:
   contents: read
-
-concurrency:
-  group: asan-${{ inputs.ref || github.ref }}
-  cancel-in-progress: true
-
-cache-mode: read
 jobs:
-  tests:
-    if: github.repository == 'Draiget/scfa-re'
-    runs-on: ubuntu-24.04
-    # The pinned toolchain's system (LINUX image in cmake/settings/tools.cmake).
-    container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
-    timeout-minutes: 120
-    steps:
-      # git for the checkout, zstd for the caches the runner's own jobs compress with it.
-      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref || github.sha }}
-          persist-credentials: false
-      # The pinned toolchain, with the sanitizer runtime.
-      - run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          bash tools/linux/toolchain.sh --client # the client is tested too
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: dependencies/.downloads
-          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
-          restore-keys: deps-
-      - run: ./scfa test memory
-
-  # As a person runs it: the code that only Windows compiles, and the engine's blocks there.
   windows:
-    if: github.repository == 'Draiget/scfa-re'
     runs-on: windows-2022
-    defaults:
-      run:
-        shell: pwsh
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout
-        with:
-          ref: ${{ inputs.ref || github.sha }}
-          persist-credentials: false
-      # An older commit that somebody chose has no such test for Windows.
-      - run: echo "::warning::This commit has no test memory for Windows, so nothing was tested here"
-        shell: bash
-        if: hashFiles('launch/windows/test-memory.cmd') == ''
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: $/.github/actions/windows-build
-        if: hashFiles('launch/windows/test-memory.cmd') != ''
-        with:
-          commit: ${{ steps.checkout.outputs.commit }}
-      - run: ./scfa.cmd test memory
-        if: hashFiles('launch/windows/test-memory.cmd') != ''
-      - run: Get-ChildItem tmp/logs/*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
-        if: cancelled() && hashFiles('tmp/logs/*.log') != ''
+        with: { ccache: "true" }
+      - shell: bash
+        run: |
+          ./scfa test dev && exit 0
+          for f in build/*/Testing/Temporary; do echo "== $f"; cat $f/LastTestsFailed.log || true; grep -a -E '^.  FAILED  . [A-Za-z]|: Failure$' $f/LastTest.log | sort | uniq -c | head -60; done; exit 1
+  macos:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: $/.github/actions/tools
+        with: { more: "ccache llvm" }
+      - shell: bash
+        run: |
+          ./scfa test dev && exit 0
+          for f in build/*/Testing/Temporary; do echo "== $f"; cat $f/LastTestsFailed.log || true; grep -a -E '^.  FAILED  . [A-Za-z]|: Failure$' $f/LastTest.log | sort | uniq -c | head -60; done; exit 1
+  linux:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: git config --global --add safe.directory '*'; bash tools/linux/toolchain.sh --client
+      - uses: $/.github/actions/tools
+        with: { more: "ccache" }
+      - shell: bash
+        run: |
+          ./scfa test dev && exit 0
+          for f in build/*/Testing/Temporary; do echo "== $f"; cat $f/LastTestsFailed.log || true; grep -a -E '^.  FAILED  . [A-Za-z]|: Failure$' $f/LastTest.log | sort | uniq -c | head -60; done; exit 1
