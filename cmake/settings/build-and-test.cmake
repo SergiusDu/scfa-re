@@ -200,19 +200,29 @@ scfa_setting(names-in-a-report TAKEN test "a report of a sanitizer names the fun
   MACOS "-- the runtime finds atos of the system by itself (https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_posix_libcdep.cpp)"
   ANDROID "-- no preset runs the tests there (CMakePresets.json)")
 
-scfa_setting(tests-not-again TAKEN test "a test that passed is left out until its program, a file that it reads or the computer is another one"
-  WHY "it would say again what it has said"
-  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-out-of-date"
+scfa_setting(tests-not-again TAKEN test "ctest gets the names of the tests that have not passed with what they would read now, and writes down how each \
+one ends, with all that it printed"
+  WHY "a test that passed would say again what it has said. What it read is known by its content, in a record of our own: tests-passed.txt"
+  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-tests-from-file"
+    "cmake/manual/ctest.1.html#cmdoption-ctest-output-junit"
+    "cmake/manual/ctest.1.html#cmdoption-ctest-test-output-size-passed"
   GUARD tests/launch/passed-tests.cmake
-  PROOF MACOS OF 8006617f8865 WITH "cmake 4.5.2" ON 2026-12-25
-    GIVES "with nothing changed 22 of 219 tests run, in 5 s. All of them take 191 s"
-    NOT "a change of the engine links every program that has it again, and all of these tests run"
-    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
-  PROOF WINDOWS LINUX OF 41bcbca7941a WITH "cmake 4.5.2" ON 2026-12-25
-    GIVES "with nothing changed 27 of 220 tests run on Windows, and 47 of 211 on Linux"
-    NOT "on Linux 19 of them ran as the build had compiled seven sources again, for a cause that is not known yet"
-    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
+  UNPROVED WINDOWS LINUX MACOS BECAUSE "measured with the stamps of ctest, and not yet with this record"
   UNPROVED ANDROID BECAUSE "no preset runs the tests there"
+  WINDOWS "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"
+  LINUX "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"
+  MACOS "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"
+  ANDROID "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0")
+
+scfa_setting(tests-by-their-stamps REFUSED test "ctest itself leaves out each test whose stamp is newer than the files of its row"
+  WHY "a test that failed last time can be left out, as its stamp is there too. Row tests-not-again does it by the content"
+  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-out-of-date"
+  PROOF MACOS OF 8006617f8865 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a test passes, fails in the next run, and is left out of the third one, which says that no test was found"
+    NOT "stamps read no file, and ours reads all of them, which takes less than a second"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "ctest is the same there, and nobody has run it"
+  AGAIN "ctest writes a stamp only for a test that passed, and compares contents"
   WINDOWS --out-of-date
   LINUX --out-of-date
   MACOS --out-of-date

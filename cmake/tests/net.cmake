@@ -54,20 +54,24 @@ scfa_test(netlink LABEL Existing ENGINE none MAIN own
     tests/netlink/ThreadPlacerTests.cpp tests/netlink/RelayPairingProbe.c
   LIBRARIES scfa_netlink
   FIRST "connections that begin, break and come back, more than a minute in all"
-  MAY_SKIP "the two tests below run these cases, each in a process of its own"
+  # The program's one thread for delayed copies is placed by the first case that uses it: each of these has a process of its own.
+  LEAVES *.DelayedCopyCloseFromAnotherThreadWaitsForThePlacer *.DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend
+    *.TheJuiceThreadAndTheDelayedSenderArePlaced
   ONLY netlink
   ON others ARGUMENTS --bind 127.0.0.1 BECAUSE
     "a firewall there can drop what comes to all addresses, and macOS asks the user first")
 
-# The program's one thread for delayed copies is placed by the first test that uses it, so each of these has a process of
-# its own; in the run of all they skip.
-scfa_test_again(netlink_DelayedCopyCloseFromAnotherThreadWaitsForThePlacer OF netlink LABEL Existing RUNS_ONLY_HERE
-  BREAKS "leaving a game waits for ever, or uses a link that is gone, while the thread for delayed copies starts"
-  ARGUMENTS --gtest_filter=*.DelayedCopyCloseFromAnotherThreadWaitsForThePlacer)
+scfa_test_cases(netlink_TheJuiceThreadAndTheDelayedSenderArePlaced OF netlink LABEL Existing RUNS_ONLY_HERE
+  BREAKS "the threads of a link run on slow processors, and a game with far players stutters"
+  CASES *.TheJuiceThreadAndTheDelayedSenderArePlaced)
 
-scfa_test_again(netlink_DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend OF netlink LABEL Existing RUNS_ONLY_HERE
+scfa_test_cases(netlink_DelayedCopyCloseFromAnotherThreadWaitsForThePlacer OF netlink LABEL Existing RUNS_ONLY_HERE
+  BREAKS "leaving a game waits for ever, or uses a link that is gone, while the thread for delayed copies starts"
+  CASES *.DelayedCopyCloseFromAnotherThreadWaitsForThePlacer)
+
+scfa_test_cases(netlink_DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend OF netlink LABEL Existing RUNS_ONLY_HERE
   BREAKS "a delayed copy is sent over a link that was closed while its thread was placed"
-  ARGUMENTS --gtest_filter=*.DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
+  CASES *.DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
 
 scfa_test(effect_op_encoder LABEL Headless ENGINE none
   BREAKS "in a game on a server the effects of a view are missing, doubled or at another unit"
@@ -109,8 +113,15 @@ scfa_test(remote_netchannel PROGRAM scfa_netchannel_tests LABEL Existing ENGINE 
 scfa_test(remote_gamelink PROGRAM scfa_gamelink_tests LABEL Existing ENGINE none
   BREAKS "the game's packets do not get through the tunnel of a game server"
   SOURCES tests/remote/net/GameLinkTests.cpp
-  MAY_SKIP "a second address of this computer, which an administrator gives it"
+  # These need more addresses than each computer has.
+  LEAVES Existing_GameLink.AllowlistAndAddressLimits GameLinkIpv6.OverIpv6Loopback GameLinkIpv6.DualStackTakesIpv4
+    GameLinkIpv6.AnswersFromTheAddressAskedOnIpv4Any GameLinkIpv6.AnswersFromTheAddressAskedOnDualStackAny
   LIBRARIES scfa_netchannel scfa_monocypher)
+
+scfa_test_cases(remote_gamelink_addresses OF remote_gamelink LABEL Existing
+  BREAKS "a game server lets a stranger in, or answers from another address than the one that was asked"
+  EACH_RUN "which addresses this computer has, no file says"
+  CASES left)
 
 scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
   BREAKS "a message between a game and its server is read as something else than was sent"
@@ -136,7 +147,11 @@ scfa_test_module(scfa_fake_steamoverlay FOR "stands for Steam's overlay in the t
 
 scfa_test(online LABEL Online ENGINE none PARTS 4 # most of its time is waiting
   BREAKS "a player cannot sign in to FAF, or the lobby shows wrong games and downloads"
-  MAY_SKIP "a server that a variable names, or a second address of this computer, which an administrator gives it"
+  # These ask for an address or a program of this computer, or for a server, a key or a file that a person names in a variable.
+  LEAVES HostReach.PublicStunServersAnswer HostReach.TheRouterAnswersAForwardRequest HostedGame.RealServerOpensItsLobbyAndEnds
+    OnlineFafUid.MakesAUniqueIdWithTheBuiltInKey OnlineFafUid.ReadsThisComputerAsFafUidDid
+    OnlineHttp.ReachesAnIpv6AddressWithAPort Share.FiveWrongPinsShutOutTheirAddressAlone
+    Share.StrangersConnectionsDontKeepAPhoneOut Share.StopsAfterManyWrongPinsFromEverywhere OnlinePlatformProcess.*
   SOURCES tests/online/OnlineTests.cpp tests/online/LauncherHandoffTests.cpp tests/online/DiscordPresenceTests.cpp
     tests/online/HostedGameTests.cpp tests/online/UpdateRulesTests.cpp tests/online/SimulatingProgramTests.cpp
     tests/online/HostReachTests.cpp tests/online/MapGeneratorTests.cpp src/moho/app/MapGenerator.cpp
@@ -149,6 +164,11 @@ scfa_test(online LABEL Online ENGINE none PARTS 4 # most of its time is waiting
   ONLY online
   ON others SOURCES tests/online/TlsThreadingTests.cpp BECAUSE
     "the library for safe links runs on threads there, and WinHTTP does it on Windows")
+
+scfa_test_cases(online_asks_this_computer OF online LABEL Online
+  BREAKS "a player's phone gets no files over the home network, or the launcher starts no other program"
+  EACH_RUN "the addresses and programs of this computer stand in no file"
+  CASES left)
 
 scfa_test_file(online FILE tests/online/SteamLinkTests.cpp
   DEFINES "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""

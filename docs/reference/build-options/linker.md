@@ -291,15 +291,15 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 | Where | Option |
 |---|---|
-| WINDOWS | none: nobody has linked its runtime beside that of AddressSanitizer there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| WINDOWS | none: nobody has linked its runtime beside that of AddressSanitizer there. The program stops by an instruction and says no reason ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
 | LINUX | `-fsanitize=undefined` |
 | MACOS | `-fsanitize=undefined` |
 | ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
 
 - **For:** everything, with ASAN
-- **Why:** the runtime has to be in the program
+- **Why:** the runtime has to be in the program, and says what was undefined and where
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage)
-- **Its effect is looked at by:** nothing, only that the option is there
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
 - **Not shown** for LINUX, MACOS: a program without the runtime does not link. No page of ours says more
 
 ### races-link

@@ -20,8 +20,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **For:** address
 - **Why:** else only the part that the function reads is looked at
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags)
-- **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for WINDOWS, LINUX, MACOS: nobody has written down a fault that it found
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS: a test plants the fault, and has not run on each system yet
 
 ### address-initializers
 
@@ -31,14 +31,14 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 |---|---|
 | WINDOWS | none: AddressSanitizer looks at it on Linux only ([page](https://clang.llvm.org/docs/AddressSanitizer.html#initialization-order-checking)) |
 | LINUX | `check_initialization_order=1` |
-| MACOS | `check_initialization_order=1` |
+| MACOS | none: as on Windows |
 | ANDROID | none: no preset runs the tests under a sanitizer there ([`CMakePresets.json`](../../../CMakePresets.json)) |
 
 - **For:** address
 - **Why:** the order of initializers between files is that of the link, and the registrations of the engine rely on it
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags), [initialization-order-checking](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#initialization-order-checking)
-- **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for LINUX, MACOS: nobody has written down a fault that it found
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for LINUX: a test plants the fault, and has not run on each system yet
 
 ### address-after-return
 
@@ -54,8 +54,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **For:** address
 - **Why:** the memory of the local is used again at once, so nobody would see it otherwise
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags), [stack-use-after-return-uar](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#stack-use-after-return-uar)
-- **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for LINUX, MACOS: nobody has written down a fault that it found
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for LINUX, MACOS: a test plants the fault, and has not run on each system yet
 
 ### address-ends
 
@@ -105,7 +105,7 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **For:** races
 - **Why:** a deadlock shows only now and then, the two orders at every run
 - **Manual:** [user-content-runtime-flags](https://github.com/google/sanitizers/wiki/ThreadSanitizerFlags#user-content-runtime-flags)
-- **Its effect is looked at by:** nothing, only that the option is there
+- **Its effect is looked at by:** [`tests/platform/LockOrderTests.cpp`](../../../tests/platform/LockOrderTests.cpp)
 - **Not shown** for LINUX, MACOS: nobody has written down a deadlock that it found
 
 ### races-in-libraries

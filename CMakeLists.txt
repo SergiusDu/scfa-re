@@ -281,6 +281,7 @@ include(src/editor/graph/presets/EmbedGraphs.cmake)
 scfa_embed_terrain_graphs(_scfa_graphs) # a source of the test editor_field
 scfa_build_has(x86 "${SCFA_ARCH_X86}")
 scfa_build_has(races "${SCFA_TSAN}")
+scfa_build_has(memory "${SCFA_ASAN}")
 include(cmake/tests/core.cmake)
 include(cmake/tests/net.cmake)
 include(cmake/tests/sim.cmake)

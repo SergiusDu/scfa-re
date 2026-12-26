@@ -20,6 +20,8 @@ scfa_marks(scfa_test GIVEN SOURCES ENGINE BREAKS PLAIN SOURCES ENGINE NEEDS READ
   STANDS_FOR add_test gtest_discover_tests LIES_IN cmake/base/marks/)
 scfa_marks(scfa_test_again GIVEN OF BREAKS ARGUMENTS PLAIN OF ARGUMENTS
   LIES_IN cmake/base/marks/)
+scfa_marks(scfa_test_cases GIVEN OF BREAKS CASES PLAIN OF CASES
+  LIES_IN cmake/base/marks/)
 scfa_marks(scfa_test_script GIVEN PYTHON BREAKS PLAIN PYTHON
   LIES_IN cmake/base/marks/)
 scfa_marks(scfa_test_module GIVEN FOR SOURCES PLAIN SOURCES

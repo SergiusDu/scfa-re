@@ -166,6 +166,7 @@ function(scfa_x87_codegen_guards)
         "-DOBJECTS=$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_x87_thinlto_tests>,INCLUDE,legacy/math/x87/>,|>"
         ${_shape_script} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
         BUILD_DEPENDS ${_shape_from} scfa_x87_thinlto_tests)
+      set_tests_properties(x87_codegen_shape_thinlto PROPERTIES SCFA_EACH_RUN "it reads objects, which add_test cannot name as its files")
       list(APPEND _names x87_codegen_shape_thinlto)
     endif()
   endif()

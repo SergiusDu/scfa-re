@@ -6,6 +6,7 @@ scfa_check_configure(android-arm64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON)
 # The preset names the targets. headless also has its machine code checked for ARM64: cmake/engine/gates/check-x87-shape.cmake,
 # cmake/engine/gates/check-nan-sign.cmake.
 scfa_check_build(android-arm64-release)
+scfa_check_run(cmake "-DFOLDER=${SCFA_CHECK_BUILD}" -DPRESET=android-arm64-release -P cmake/engine/gates/check-made-files.cmake)
 # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/reference/SWITCHES.md, "Your own
 # profile".
 scfa_check_run(cmake "-DBUILD=${SCFA_CHECK_BUILD}" -P cmake/options/pgo-share.cmake)
@@ -30,6 +31,7 @@ scfa_check_only_asked("builds for x64 after a merge, not for a pull request")
 scfa_check_needs(ANDROID SYSTEM linux MACHINE x64)
 scfa_check_configure(android-x64-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON)
 scfa_check_build(android-x64-release)
+scfa_check_run(cmake "-DFOLDER=${SCFA_CHECK_BUILD}" -DPRESET=android-x64-release -P cmake/engine/gates/check-made-files.cmake)
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa-linux-toolchain-check")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_sim_math_tests" "${SCFA_ROOT}/tests/sim_math/golden.txt")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_x87_soft_tests")

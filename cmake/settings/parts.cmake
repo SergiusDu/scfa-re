@@ -137,5 +137,11 @@ scfa_tests_of(game FOLDERS ao app audio console diagnostics dxgi effect_scan env
 scfa_tests_of(editor FOLDERS editor)
 scfa_tests_of(tools FOLDERS launch plan release setup)
 # Tests that ctest runs and that are scripts, by the name of the test.
+# One that no part has stops the configure too.
 scfa_tests_of(server NAMES sync_policy_gen)
-scfa_tests_of(tools NAMES clean_cache compiler_cache lost_files with_pull_requests)
+scfa_tests_of(server headless NAMES x87_codegen_shape x87_codegen_shape_thinlto x87_compile_commands x87_fast x87_files x87_includes
+  x87_layers x87_soft x87_thinlto x87_visible x87_workflow)
+scfa_tests_of(tools NAMES bring_tools clean_cache compiler_cache configured engine_archive launch_parts lost_files
+  passed_tests plan profile record setup tool_updates with_pull_requests)
+# They look at the build that a part is tested with.
+scfa_tests_of(game server headless editor tools NAMES made_files plan_is_good test_watch)

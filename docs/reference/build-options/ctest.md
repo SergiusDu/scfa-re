@@ -120,7 +120,26 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 ### tests-not-again
 
-**TAKEN** · a test that passed is left out until its program, a file that it reads or the computer is another one
+**TAKEN** · ctest gets the names of the tests that have not passed with what they would read now, and writes down how each one ends, with all that it printed
+
+| Where | Option |
+|---|---|
+| WINDOWS | `--tests-from-file <file>` `--output-junit <file>` `--test-output-size-passed 0` |
+| LINUX | `--tests-from-file <file>` `--output-junit <file>` `--test-output-size-passed 0` |
+| MACOS | `--tests-from-file <file>` `--output-junit <file>` `--test-output-size-passed 0` |
+| ANDROID | `--tests-from-file <file>` `--output-junit <file>` `--test-output-size-passed 0` |
+
+- **Why:** a test that passed would say again what it has said. What it read is known by its content, in a record of our own: tests-passed.txt
+- **Manual:** [cmdoption-ctest-tests-from-file](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-tests-from-file), [cmdoption-ctest-output-junit](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-output-junit), [cmdoption-ctest-test-output-size-passed](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-test-output-size-passed)
+- **Its effect is looked at by:** [`tests/launch/passed-tests.cmake`](../../../tests/launch/passed-tests.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS: measured with the stamps of ctest, and not yet with this record
+- **Not shown** for ANDROID: no preset runs the tests there
+
+## Tried and refused
+
+### tests-by-their-stamps
+
+**REFUSED** · ctest itself leaves out each test whose stamp is newer than the files of its row
 
 | Where | Option |
 |---|---|
@@ -129,16 +148,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 | MACOS | `--out-of-date` |
 | ANDROID | `--out-of-date` |
 
-- **Why:** it would say again what it has said
+- **Why:** a test that failed last time can be left out, as its stamp is there too. Row tests-not-again does it by the content
 - **Manual:** [cmdoption-ctest-out-of-date](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-out-of-date)
-- **Its effect is looked at by:** [`tests/launch/passed-tests.cmake`](../../../tests/launch/passed-tests.cmake)
 - **Shown** for MACOS (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-that-passed)
-  - gives: with nothing changed 22 of 219 tests run, in 5 s. All of them take 191 s
-  - does not: a change of the engine links every program that has it again, and all of these tests run
-- **Shown** for WINDOWS, LINUX (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-that-passed)
-  - gives: with nothing changed 27 of 220 tests run on Windows, and 47 of 211 on Linux
-  - does not: on Linux 19 of them ran as the build had compiled seven sources again, for a cause that is not known yet
-- **Not shown** for ANDROID: no preset runs the tests there
+  - gives: a test passes, fails in the next run, and is left out of the third one, which says that no test was found
+  - does not: stamps read no file, and ours reads all of them, which takes less than a second
+- **Not shown** for WINDOWS, LINUX, ANDROID: ctest is the same there, and nobody has run it
+- **Again:** ctest writes a stamp only for a test that passed, and compares contents
 
 ## Undecided
 

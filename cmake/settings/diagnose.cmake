@@ -37,7 +37,8 @@ scfa_setting(x87-lines TAKEN compile "a profiler tells apart the kernels that ar
 scfa_setting(address TAKEN compile "stops at memory that is not the program's" FOR everything WHEN ASAN
   WHY "the frame pointer and the calls at the end of a function stay, so that the report names every caller"
   MANUAL "clang/AddressSanitizer.html#usage"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "no test plants a fault and reads the callers in the report"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "a test plants a fault and reads the callers in the report, and has not run on each system yet"
   WINDOWS -fsanitize=address /clang:-fno-omit-frame-pointer /clang:-fno-optimize-sibling-calls
   LINUX -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
   MACOS -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
@@ -69,20 +70,22 @@ scfa_setting(engine-blocks TAKEN compile "the engine takes its blocks from mallo
 # The four parts that are left out name 31 places that the tests reach. Each part comes when its places are cured:
 # https://github.com/Draiget/scfa-re/blob/master/docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined
 scfa_setting(undefined-behaviour TAKEN compile "stops where a program does what C++ leaves undefined: a number that is too large for \
-its type, a shift past the end, a wrong enum, a cast to another class" FOR everything WHEN ASAN
+its type, a shift past the end, a wrong enum, a call by a pointer to another kind of function" FOR everything WHEN ASAN
   WHY "a compiler may compute anything there, another one on each system. It is no form of its own, as the memory tests run the same code"
   MANUAL "clang/UndefinedBehaviorSanitizer.html#usage"
     "clang/UndefinedBehaviorSanitizer.html#available-checks"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "the first run found 31 places in four parts, which are left out. Whether the rest passes is not seen yet"
-  WINDOWS "-- nobody has linked its runtime beside that of AddressSanitizer there (docs/measurements/BUILD_OPTIONS.md)"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nine planted faults and the places that memory-ignored.txt names were found, and not yet by this value everywhere"
+  WINDOWS -fsanitize=undefined -fsanitize-trap=undefined
   LINUX -fsanitize=undefined -fno-sanitize-recover=undefined
   MACOS -fsanitize=undefined -fno-sanitize-recover=undefined
   ANDROID "-- no preset runs the tests there (CMakePresets.json)")
 scfa_setting(undefined-behaviour-link TAKEN link "the linker adds the runtime of the look at undefined behaviour" FOR everything WHEN ASAN
-  WHY "the runtime has to be in the program"
+  WHY "the runtime has to be in the program, and says what was undefined and where"
   MANUAL "clang/UndefinedBehaviorSanitizer.html#usage"
+  GUARD tests/platform/PlantedFaultTests.cpp
   UNPROVED LINUX MACOS BECAUSE "a program without the runtime does not link. No page of ours says more"
-  WINDOWS "-- nobody has linked its runtime beside that of AddressSanitizer there (docs/measurements/BUILD_OPTIONS.md)"
+  WINDOWS "-- nobody has linked its runtime beside that of AddressSanitizer there. The program stops by an instruction and says no reason (docs/measurements/BUILD_OPTIONS.md)"
   LINUX -fsanitize=undefined
   MACOS -fsanitize=undefined
   ANDROID "-- no preset runs the tests there (CMakePresets.json)")
@@ -105,9 +108,9 @@ scfa_setting(address-known TAKEN compile "passes over the known faults that memo
   WHY "a fault that is known and not ours would hide each new one behind it"
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-ignorelist"
     "clang/AddressSanitizer.html#issue-suppression"
-  GUARD cmake/settings/memory-ignored.txt
-  UNPROVED LINUX MACOS BECAUSE "the list names the faults, and docs/measurements/BUILD_OPTIONS.md what was seen"
-  WINDOWS "-- the look at undefined behaviour is not on there (docs/measurements/BUILD_OPTIONS.md)"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED WINDOWS LINUX MACOS BECAUSE "a test plants a fault in a function that the list names, and has not run on each system yet"
+  WINDOWS -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
   LINUX -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
   MACOS -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
   ANDROID "-- no preset runs the tests there (CMakePresets.json)")
@@ -115,7 +118,8 @@ scfa_setting(address-known TAKEN compile "passes over the known faults that memo
 scfa_setting(races TAKEN compile "reports two threads that touch the same memory without order" FOR everything WHEN TSAN
   WHY "the frame pointer stays, so that the report names every caller of both threads"
   MANUAL "clang/ThreadSanitizer.html#usage"
-  UNPROVED LINUX MACOS ANDROID BECAUSE "no test plants a race and reads the report"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED LINUX MACOS ANDROID BECAUSE "a test plants a race and reads the report, and has not run on each system yet"
   WINDOWS "-- clang-cl has no ThreadSanitizer"
   LINUX -fsanitize=thread -fno-omit-frame-pointer
   MACOS -fsanitize=thread -fno-omit-frame-pointer

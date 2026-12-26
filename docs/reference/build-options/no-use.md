@@ -1694,7 +1694,7 @@ ctest, 27:
 
 **Manual:** [dashboard-client](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#dashboard-client)
 
-ctest, 46:
+ctest, 44:
 
 ```text
 --build-and-test
@@ -1723,14 +1723,12 @@ ctest, 46:
 --no-compress-output
 --no-label-summary
 --no-subproject-summary
---output-junit
 --overwrite
 --progress
 --source-dir
 --submit-index
 --test-command
 --test-output-size-failed
---test-output-size-passed
 --test-output-truncation
 --tomorrow-tag
 -A
@@ -1934,7 +1932,7 @@ ninja, 9:
 
 **Manual:** [run-tests](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#run-tests)
 
-ctest, 27:
+ctest, 26:
 
 ```text
 --exclude-from-file
@@ -1948,7 +1946,6 @@ ctest, 27:
 --stop-time
 --test-dir
 --test-timeout
---tests-from-file
 --timeout
 -E
 -F

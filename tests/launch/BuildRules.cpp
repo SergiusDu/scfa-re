@@ -671,6 +671,16 @@ namespace
     );
   }
 
+  /** What is said about the case `name` of marks-of-tests.cmake. */
+  std::string SaidOfTests(
+    const std::string& name
+  )
+  {
+    return rules::Prints(
+      "\"-DCASE=" + name + "\" -P \"" + (rules::kSource / "tests/launch/marks-of-tests.cmake").generic_string() + "\""
+    );
+  }
+
   /** What the checks of the options say about the case `name` of option-rows.cmake. */
   std::string SaidOfOptions(
     const std::string& name
@@ -839,13 +849,33 @@ namespace
     KeepsRule("file-stays", Said("right"));
     RefusedBy("file-stays", Said("a file that stays"));
     // With a real ctest: passed-tests.cmake beside this file.
-    KeepsRule("test-inputs", Said("a test with files"));
-    RefusedBy("test-inputs", Said("a test without files"));
+    KeepsRule("test-inputs", SaidOfTests("a test with files"));
+    RefusedBy("test-inputs", SaidOfTests("a test without files"));
+    KeepsRule("test-inputs", SaidOfTests("a test of another program"));
+    RefusedBy("test-inputs", SaidOfTests("a test of another program that says nothing"));
     const std::string reads = Said("a row that reads cmake/base");
     KeepsRule("mark-missing", reads);
     EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_READS;cmake/base;tests/launch;.")) << reads;
     EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_EACH_RUN;it asks the moon")) << reads;
     RefusedBy("mark-missing", Said("a row that reads no/such/file"));
+  }
+
+  TEST(
+    BuildRules,
+    AMadeFileHasItsReaderAndAScriptItsPart
+  )
+  {
+    KeepsRule("test-part", SaidOfTests("a script with a part"));
+    RefusedBy("test-part", SaidOfTests("a script without a part"));
+    KeepsRule("made-files", SaidOfTests("made files, all named"));
+    for (const char* const name :
+         {"made files, one not named",
+          "made files, one not compiled",
+          "made files, no target",
+          "made files, nothing seen"}) {
+      SCOPED_TRACE(name);
+      RefusedBy("made-files", SaidOfTests(name));
+    }
   }
 
   // ---- The rules themselves ----

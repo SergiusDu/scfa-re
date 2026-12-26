@@ -499,7 +499,7 @@ scfa_exception(bare-command
     FILE cmake/launch/release/windows.cmake USES execute_process=1 file:CONFIGURE=1
     FILE cmake/launch/replays.cmake USES execute_process=2 file:WRITE=2
     FILE cmake/launch/scfa.cmake USES execute_process=1 message:FATAL_ERROR=2
-    FILE cmake/launch/steps.cmake USES execute_process=2 file:WRITE=5 message:FATAL_ERROR=2
+    FILE cmake/launch/steps.cmake USES execute_process=2 file:WRITE=4 message:FATAL_ERROR=2
     FILE cmake/launch/systems/linux.cmake USES execute_process=1
     FILE cmake/launch/systems/macos.cmake USES execute_process=1
     FILE cmake/launch/systems/windows.cmake USES execute_process=6 file:CONFIGURE=2

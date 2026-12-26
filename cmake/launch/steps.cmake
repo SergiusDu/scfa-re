@@ -1009,14 +1009,14 @@ endfunction()
 # Runs the tests of the built <profile> with ctest and the other arguments. The test preset of the same name holds their
 # environment. <command> is the command that does this, <failure> what scfa_build_tests set. Says what failed and sets
 # <out> to the status of ctest, or to 1 when the build before it failed. Without other arguments, or with SCFA_ONLY_CHANGED,
-# a test that passed is left out until something of it changes (cmake/launch/passed-tests.cmake).
+# a test that passed is left out until something that it reads changes (cmake/launch/passed-tests.cmake).
 function(scfa_try_tests out profile command failure)
   scfa_test_command(tests "${profile}" ${ARGN})
   set(only_changed OFF)
   if(NOT ARGN OR SCFA_ONLY_CHANGED)
     set(only_changed ON)
-    list(APPEND tests --out-of-date)
   endif()
+  set(asked ${tests})
   if(NOT SCFA_DRY_RUN) # which has no build folder to look into
     # Starts ctest, and names a test that stands and where. It ends nothing (tools/testwatch/TestWatch.cpp).
     scfa_build_folder("${profile}" folder)
@@ -1035,25 +1035,14 @@ function(scfa_try_tests out profile command failure)
   endif()
   set(SCFA_FAILURES_OF_BUILD "${failure}")
   set(list "")
-  if(NOT SCFA_DRY_RUN AND NOT "-N" IN_LIST ARGN)
+  if(NOT SCFA_DRY_RUN AND NOT ";${ARGN};" MATCHES ";(-N|--show-only[^;]*);")
     set(list "${full}/Testing/Temporary/LastTestsFailed.log")
     file(TIMESTAMP "${list}" before "%s%f")
   endif()
-  if(only_changed AND NOT SCFA_DRY_RUN)
-    scfa_forget_what_changed(count "${full}")
-  endif()
-  scfa_try_logged(status "${SCFA_HOST}-${profile}-test" "" ${tests})
-  if(only_changed AND NOT SCFA_DRY_RUN)
-    scfa_keep_only_passed(ran "${full}")
-    if(ran LESS count)
-      math(EXPR same "${count} - ${ran}")
-      scfa_print("${ran} of ${count} tests ran. Nothing of the other ${same} has changed since they passed; all of them: \
-${SCFA_COMMAND} ${command} -R .")
-    endif()
-  endif()
-  # ctest writes the list after a failure, and leaves an old one there after a success. Empty, it names none.
-  if(list AND status EQUAL 0)
-    file(WRITE "${list}" "")
+  if(NOT list) # nothing runs, or ctest only tells: what is known of the tests stays
+    scfa_try_logged(status "${SCFA_HOST}-${profile}-test" "" ${tests})
+  else()
+    scfa_try_chosen_tests(status "${SCFA_HOST}-${profile}-test" "${full}" ${only_changed} "${command}" ASKED ${asked} RUN ${tests})
   endif()
   if(failure AND NOT SCFA_SHORT)
     message("${failure}")

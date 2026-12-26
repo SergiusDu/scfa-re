@@ -451,7 +451,9 @@ namespace
     static const std::regex start(R"(\n[^#\n]*\bctest\s+(-[^)]*)\))");
     static const std::regex folder(R"(--test-dir +\S+|\$\{SCFA_CHECK_JOBS\})");
     Breaches breaches;
-    static const std::regex registered(R"re(\b(?:add_test\(\s*NAME +|scfa_test(?:_again|_script)?\()"?([\w.-]+))re");
+    static const std::regex registered(
+      R"re(\b(?:add_test\(\s*NAME +|scfa_test(?:_again|_cases|_script)?\()"?([\w.-]+))re"
+    );
     static const std::regex parts(R"re(\bscfa_(?:add_test_in_parts\((\w+) |test\((\w+)[^)]* PARTS ))re");
     static const std::regex selected(R"re(-R +["']?\^([\w.-]+)\$?(["']|\s|$))re");
     std::set<std::string> tests;

@@ -53,17 +53,50 @@ function(_scfa_add_test_watch)
   set_tests_properties(test_watch PROPERTIES LABELS "Platform")
 endfunction()
 
-# Ninja looks through what the compiler read in this folder: a file that the build makes, and that its reader does not name, is
-# compiled against an old one, or before it is there (row made-files-are-inputs in cmake/settings/build-and-test.cmake).
+# What the compiler read of the files that this build makes: cmake/engine/gates/check-made-files.cmake.
 function(_scfa_add_made_files_test)
   if(NOT CMAKE_GENERATOR MATCHES "Ninja")
     return()
   endif()
-  add_test(NAME made_files COMMAND "${CMAKE_MAKE_PROGRAM}" -C "${PROJECT_BINARY_DIR}" -t missingdeps
-    BUILD_DEPENDS "${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
+  add_test(NAME made_files COMMAND "${CMAKE_COMMAND}" "-DFOLDER=${PROJECT_BINARY_DIR}" -DTARGETS=scfa_tests
+    -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-made-files.cmake"
+    BUILD_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-made-files.cmake")
   set_tests_properties(made_files PROPERTIES LABELS "Platform;Engine" # with the engine there is most to look at
     SCFA_BREAKS "a file is compiled against an old text, or a clean build fails now and then"
     SCFA_EACH_RUN "it looks at what the last build has compiled")
+endfunction()
+
+# Sets <out> to the names of all tests of this build.
+function(_scfa_names_of_tests out)
+  set(folders "${PROJECT_SOURCE_DIR}")
+  set(names "")
+  while(folders)
+    list(POP_FRONT folders folder)
+    get_property(below DIRECTORY "${folder}" PROPERTY SUBDIRECTORIES)
+    list(APPEND folders ${below})
+    get_property(tests DIRECTORY "${folder}" PROPERTY TESTS)
+    list(APPEND names ${tests})
+  endwhile()
+  set(${out} "${names}" PARENT_SCOPE)
+endfunction()
+
+# Stops at one of the tests <...> that is a script and that no part has: `scfa test <how> <part>` could not tell whether to run it.
+# For the program of any other test _scfa_add_tests_by_part asks the same.
+function(scfa_look_at_parts_of_scripts)
+  get_property(starts GLOBAL PROPERTY SCFA_TESTS_START)
+  set(homeless "")
+  foreach(test IN LISTS ARGN)
+    get_property(parts GLOBAL PROPERTY "SCFA_PARTS_OF_TEST_${test}")
+    if(NOT parts AND NOT test IN_LIST starts)
+      list(APPEND homeless ${test})
+    endif()
+  endforeach()
+  if(homeless)
+    list(JOIN homeless ", " homeless)
+    scfa_fault(test-part FOUND "no part of the project has these tests: ${homeless}"
+      NEEDED "a part for each, so that `scfa test <how> <part>` knows whether to run it"
+      NEXT "Name each in cmake/settings/parts.cmake: scfa_tests_of(<part>... NAMES <test>...)")
+  endif()
 endfunction()
 
 # Makes the target <name>, which builds the programs <...>.
@@ -256,6 +289,9 @@ function(scfa_add_tests_target directory)
   _scfa_group_tests(scfa_tests ${targets})
   _scfa_part_quick_tests(${targets})
   _scfa_add_tests_by_part(${targets})
+  _scfa_names_of_tests(names)
+  scfa_look_at_parts_of_scripts(${names})
+  scfa_look_at_left_cases()
   _scfa_add_existing_tests(${targets})
   list(LENGTH targets count)
   message(STATUS "scfa_tests: ${count} test executables")

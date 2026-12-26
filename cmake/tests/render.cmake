@@ -12,12 +12,14 @@ scfa_test(profiler_facade PROGRAM scfa_profiler_tests LABEL Existing ENGINE none
 
 scfa_test(post_process_shaders PROGRAM scfa_postprocess_tests LABEL Render ENGINE none
   BREAKS "the smoothing of edges or another pass over the finished picture draws something else than it should"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/postprocess/PostProcessTests.cpp
   LIBRARIES d3d11 d3dcompiler
   ONLY windows BECAUSE "its shaders run on the software device of Direct3D")
 
 scfa_test(render_scale PROGRAM scfa_renderscale_tests LABEL Render ENGINE none
   BREAKS "a picture drawn smaller and scaled up is shifted, blurred or outside its limits"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/renderscale/RenderScaleTests.cpp
   LIBRARIES d3d11 d3dcompiler
   ONLY windows BECAUSE "its shaders run on the software device of Direct3D")
@@ -52,24 +54,28 @@ scfa_test(shadow_stable_fit PROGRAM scfa_shadow_fit_tests LABEL Render ENGINE no
 
 scfa_test(hidden_units LABEL Render ENGINE none
   BREAKS "units behind a hill are not shown, or shown where none is"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/render/HiddenUnitsTests.cpp
   ON windows SOURCES tests/render/HiddenUnitsShaderTests.cpp LIBRARIES d3d11 d3dcompiler BECAUSE
     "its shaders run on the software device of Direct3D")
 
 scfa_test(ray_points LABEL Render ENGINE none
   BREAKS "the light traced for some points of the view lands on the wrong pixels"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/render/RayPointsGridTests.cpp
   ON windows SOURCES tests/render/RayPointsTests.cpp LIBRARIES d3d11 d3dcompiler BECAUSE
     "its shaders run on the software device of Direct3D")
 
 scfa_test(light_layer LABEL Render ENGINE none
   BREAKS "the lights are drawn twice, not at all or on another call of the view"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/render/LightLayerPlanTests.cpp
   ON windows SOURCES tests/render/LightLayerTests.cpp LIBRARIES d3d11 d3dcompiler BECAUSE
     "its shaders run on the software device of Direct3D")
 
 scfa_test(frame_chain LABEL Render ENGINE none
   BREAKS "a cheaper pass over the whole view draws another picture than the pass whose place it takes"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/render/SkyRowsTests.cpp
   ON windows SOURCES tests/render/FrameChainShaderTests.cpp LIBRARIES d3d11 d3dcompiler BECAUSE
     "its shaders run on the software device of Direct3D")
@@ -113,6 +119,7 @@ scfa_test(scripted_decal_placement PROGRAM scfa_scripted_decal_tests LABEL Rende
 
 scfa_test(image_codec LABEL Existing ENGINE client
   BREAKS "a texture that the engine writes is damaged, or looks different from the one Direct3D makes"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/image_codec/ImageCodecTests.cpp tests/image_codec/BlockCompressionCodecTests.cpp
     tests/image_codec/BlockCompressionWarpTests.cpp tests/image_codec/D3dx11TextureTests.cpp
   INCLUDES "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
@@ -124,6 +131,7 @@ scfa_test(texture_quality LABEL Existing ENGINE none
 
 scfa_test(gal LABEL Gal ENGINE client
   BREAKS "an effect of the original game is translated into a shader that draws something else"
+  EACH_RUN "it asks the registry, and the compiler of shaders that Windows has"
   SOURCES tests/gal/GalTestSupport.cpp tests/gal/EffectTextTests.cpp tests/gal/EffectDescriptionTests.cpp
     tests/gal/ModernHlslTests.cpp tests/gal/EffectParametersTests.cpp tests/gal/EffectRuntimeTests.cpp
     tests/gal/EffectSourceD3D11Tests.cpp tests/gal/ShaderCompilerTests.cpp tests/gal/D3DErrorTests.cpp
@@ -136,6 +144,7 @@ scfa_test(gal LABEL Gal ENGINE client
 # A program of its own: the device is one for the whole process. Its window is never shown.
 scfa_test(fit_pass LABEL Gal ENGINE client
   BREAKS "a picture of another size than its window is cut off, shifted or black"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/gal/FitPassTests.cpp
   BESIDE "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxcompiler.dll"
     "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxil.dll"
@@ -154,12 +163,14 @@ scfa_test(allied_range_filter LABEL Render ENGINE client
 
 scfa_test(msdf_font_cook PROGRAM scfa_msdf_cook_tests LABEL Existing ENGINE none MAIN own
   BREAKS "letters of the interface are drawn with holes or wrong edges"
+  EACH_RUN "it reads a font of the system"
   SOURCES tests/font/MsdfFontCookTests.cpp src/moho/render/font/MsdfFontCook.cpp
   LIBRARIES scfa_freetype scfa_msdfgen scfa_zstd
   ONLY client)
 
 scfa_test(msdf_font_safety PROGRAM scfa_msdf_safety_tests LABEL Existing ENGINE none MAIN own
   BREAKS "the font of a mod can crash the game or fill its memory"
+  EACH_RUN "it reads a font of the system"
   SOURCES tests/font/MsdfFontSafetyTests.cpp src/moho/render/font/MsdfFontCheck.cpp
     src/moho/render/font/MsdfFontCook.cpp
   LIBRARIES scfa_freetype scfa_msdfgen scfa_zstd
@@ -232,6 +243,7 @@ scfa_test(terrain_strata_patch PROGRAM scfa_terrain_strata_tests LABEL Render EN
 
 scfa_test(ambient_occlusion PROGRAM scfa_ao_tests LABEL Render ENGINE none MAIN own
   BREAKS "the shade in corners and under units is wrong or flickers"
+  EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
   SOURCES tests/ao/AmbientOcclusionTests.cpp
   LIBRARIES d3d11 d3dcompiler
   ONLY windows BECAUSE "its shaders run on the software device of Direct3D")

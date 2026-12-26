@@ -10,7 +10,8 @@
 scfa_setting(address-strings TAKEN sanitizer "a text that a function of the C library gets has to end within its memory" FOR address
   WHY "else only the part that the function reads is looked at"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
-  UNPROVED WINDOWS LINUX MACOS BECAUSE "nobody has written down a fault that it found"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED WINDOWS LINUX MACOS BECAUSE "a test plants the fault, and has not run on each system yet"
   WINDOWS strict_string_checks=1
   LINUX strict_string_checks=1
   MACOS strict_string_checks=1
@@ -20,17 +21,19 @@ scfa_setting(address-initializers TAKEN sanitizer "a global that reads another o
   WHY "the order of initializers between files is that of the link, and the registrations of the engine rely on it"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
     "clang/AddressSanitizer.html#initialization-order-checking"
-  UNPROVED LINUX MACOS BECAUSE "nobody has written down a fault that it found"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED LINUX BECAUSE "a test plants the fault, and has not run on each system yet"
   WINDOWS "-- AddressSanitizer looks at it on Linux only (https://clang.llvm.org/docs/AddressSanitizer.html#initialization-order-checking)"
   LINUX check_initialization_order=1
-  MACOS check_initialization_order=1
+  MACOS "-- as on Windows"
   ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
 
 scfa_setting(address-after-return TAKEN sanitizer "a pointer to a local of a function that has ended is a fault" FOR address
   WHY "the memory of the local is used again at once, so nobody would see it otherwise"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
     "clang/AddressSanitizer.html#stack-use-after-return-uar"
-  UNPROVED LINUX MACOS BECAUSE "nobody has written down a fault that it found"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED LINUX MACOS BECAUSE "a test plants the fault, and has not run on each system yet"
   WINDOWS "-- it breaks exceptions there, see the row address-returned (cmake/settings/diagnose.cmake)"
   LINUX detect_stack_use_after_return=1
   MACOS detect_stack_use_after_return=1
@@ -57,6 +60,7 @@ scfa_setting(address-no-leaks TAKEN sanitizer "memory that is not given back at 
 scfa_setting(races-deadlocks TAKEN sanitizer "two locks that are taken in both orders are named, with both places" FOR races
   WHY "a deadlock shows only now and then, the two orders at every run"
   MANUAL "sanitizers/ThreadSanitizerFlags#user-content-runtime-flags"
+  GUARD tests/platform/LockOrderTests.cpp
   UNPROVED LINUX MACOS BECAUSE "nobody has written down a deadlock that it found"
   WINDOWS "-- clang-cl has no ThreadSanitizer"
   LINUX second_deadlock_stack=1

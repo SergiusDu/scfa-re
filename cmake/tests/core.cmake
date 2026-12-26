@@ -207,6 +207,7 @@ scfa_test(library_memory LABEL Core ENGINE simulation
 
 scfa_test(launcher_files LABEL Core ENGINE simulation
   BREAKS "the launcher looks for the game or its maps in a wrong folder, or an update of FAF's files goes astray"
+  EACH_RUN "it starts another program"
   SOURCES tests/online/LauncherPathTextTests.cpp tests/online/GameFilesUpdateTests.cpp src/update/Utf8Path.cpp
   ON others SOURCES src/moho/app/LauncherPaths.cpp BECAUSE "on Windows the engine that is linked has the launcher's paths")
 
@@ -218,6 +219,21 @@ scfa_test(glibc_hypot LABEL Platform ENGINE none
 scfa_test(lock_order LABEL Platform ENGINE simulation
   BREAKS "two threads that take two locks in another order each hang the game, and no build for races tells it"
   SOURCES tests/platform/LockOrderTests.cpp
+  ONLY races)
+
+scfa_test_module(scfa_planted_order FOR "has two globals that are made in the wrong order, for the test memory_faults"
+  SOURCES tests/platform/PlantedOrderFirst.cpp tests/platform/PlantedOrderSecond.cpp)
+
+scfa_test(memory_faults LABEL Platform ENGINE none
+  BREAKS "`scfa test memory` passes over a fault that it promises to find, and nobody hears of it"
+  SOURCES tests/platform/PlantedFaultTests.cpp
+  ONLY memory
+  ON linux NEEDS scfa_planted_order DEFINES "SCFA_PLANTED_ORDER=\"$<TARGET_FILE:scfa_planted_order>\""
+    BECAUSE "AddressSanitizer looks at the order of globals on Linux alone")
+
+scfa_test(race_faults LABEL Platform ENGINE none
+  BREAKS "`scfa test races` passes over a race, and nobody hears of it"
+  SOURCES tests/platform/PlantedFaultTests.cpp
   ONLY races)
 
 scfa_test(x87_block LABEL Existing ENGINE none

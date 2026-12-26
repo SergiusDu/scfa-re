@@ -87,12 +87,13 @@ namespace
     const Presets presets(texts);
     Breaches breaches;
     for (const auto& [name, preset] : presets.byName) {
-      std::vector<std::string> all = presets.MadeOf(name);
-      all.push_back(name);
-      if (!std::ranges::any_of(all, [&](const std::string& one) {
+      // A preset can take back what it inherits: the nearest one that says it decides, as for CMake.
+      const std::vector<std::string> all = presets.MadeOf(name);
+      const auto decides = std::ranges::find_if(all, [&](const std::string& one) {
         const auto* const errors = presets.byName.at(one).Get("errors");
-        return errors != nullptr && errors->Bool("unusedCli");
-      })) {
+        return errors != nullptr && errors->Get("unusedCli") != nullptr;
+      });
+      if (decides == all.end() || !presets.byName.at(*decides).Get("errors")->Bool("unusedCli")) {
         breaches.push_back(
           {kPresets,
            presets.LineOf(name),
@@ -959,6 +960,13 @@ namespace
       kPresets,
       "misspelt -D option"
     );
+    const std::string child = "\"name\": \"macos-arm64-dev\",";
+    ExpectFound(
+      PresetsThatPassUnreadOptions,
+      Planted(Checkout(), kPresets, child, child + " \"errors\": { \"unusedCli\": false },"),
+      kPresets,
+      "macos-arm64-dev passes over a misspelt -D option"
+    );
   }
 
   TEST(
@@ -1076,11 +1084,14 @@ namespace
   {
     static const std::regex object(R"(global:[A-Za-z0-9_]+=init)");
     static const std::regex kind(R"(\[(?!address\]|undefined\])[a-z]+(-[a-z]+)*\])");
-    static const std::regex file(R"(src:\*/([A-Za-z0-9_+]+/)+[A-Za-z0-9_.]+)");
+    // One function, or in braces its two names: for macOS and Linux, and for Windows.
+    static const std::regex function(
+      R"(fun:(\*?[A-Za-z_][A-Za-z0-9_]{4,}\*?|\{\*[A-Z0-9][A-Za-z0-9_]{5,}(\[12\]|\*)?[A-Za-z0-9_]*\*,\*[A-Za-z0-9_@?$]{6,}\*\}))"
+    );
     static const std::regex issue(R"(https://github\.com/Draiget/scfa-re/issues/[0-9]+$)");
     Breaches breaches;
-    bool said = false;    // by the comment right above, for the files of a kind up to the next empty line
-    bool section = false; // whether a kind is named: what stands behind it is a file
+    bool said = false;    // by the comment right above, for the functions of a kind up to the next empty line
+    bool section = false; // whether a kind is named: what stands behind it is a function
     for (const auto& [line, text] : Lines(texts.at(kKnownFaults))) {
       if (text.starts_with('#')) {
         said = said || std::regex_search(text, issue);
@@ -1088,15 +1099,17 @@ namespace
       }
       const bool begins = std::regex_match(text, kind);
       section = section || begins;
-      if (!text.empty() && (!said || !(begins || std::regex_match(text, section ? file : object)))) {
+      if (!text.empty() && (!said || !(begins || std::regex_match(text, section ? function : object)))) {
         breaches.push_back(
           {kKnownFaults,
            line,
-           text + (said ? " is more than the start of one object, or one file for one kind" : " has no issue above it"),
+           text +
+             (said ? " is more than the start of one object, or one function for one kind" : " has no issue above it"),
            "a fault that nobody is told about stays, and `scfa test memory` says that all is well",
-           "Name one object, `global:<its mangled name>=init`, or below `[<kind>]` one file, `src:*/<its path>`, and "
-           "above "
-           "it the open issue that cures it"}
+           "Name one object, `global:<its mangled name>=init`, or below `[<kind>]` one function, `fun:<its mangled "
+           "name>`, and "
+           "above it the open issue that cures it. A file, `src:`, does nothing: the cache hands the compiler a text "
+           "without one"}
         );
       }
       said = said && section && !text.empty();
@@ -1211,13 +1224,15 @@ namespace
       ExpectFound(FaultsPassedOverUnsaid, planted, file, what);
     };
     const std::string known = "\n# https://github.com/Draiget/scfa-re/issues/900\n";
-    plant(kKnownFaults, "\nsrc:*/src/a.cpp\n", "has no issue above it");
-    plant(kKnownFaults, "\n# Later.\n[null]\nsrc:*/src/a.cpp\n", "has no issue above it");
+    plant(kKnownFaults, "\nfun:*ReadsAll*\n", "has no issue above it");
+    plant(kKnownFaults, "\n# Later.\n[null]\nfun:*ReadsAll*\n", "has no issue above it");
     for (const std::string wide :
          {"src:*",
           "src:*/src/*",
-          "src:*/a.cpp",
-          "fun:main",
+          "src:*/src/a.cpp",
+          "fun:*",
+          "fun:*main*",
+          "fun:{*,*Reset@LuaObject@*}",
           "global:_ZN4moho1aE=init",
           "[*]",
           "[address]",
@@ -1231,7 +1246,7 @@ namespace
            {"\nglobal:_ZN4moho1aE=init\n", "has no issue above it"},
            {known + "global:*=init\n", "more than the start"},
            {known + "global:_ZN4moho1aE\n", "more than the start"},
-           {known + "src:*/src/a.cpp\n", "more than the start"}
+           {known + "fun:*ReadsAll*\n", "more than the start"}
          }) {
       Texts planted = texts;
       planted[kKnownFaults] = objects + "\n" + entry;

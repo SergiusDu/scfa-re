@@ -23,7 +23,11 @@ would stop who has a newer one"
     GIVES "each names a planted mistake over which -Wall and -Wextra go on"
     NOT "the engine had no place, so nothing of it was cured. All 1972 sources had seven, in tests and tools"
     SEEN "docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on"
-  UNPROVED WINDOWS LINUX ANDROID BECAUSE "the engine for Linux compiles with them without a place, and nobody has planted a mistake there"
+  PROOF WINDOWS+X64 OF 2f33cb030abd WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "eleven of the twelve name a planted mistake. Two places were found and cured: reports with the time of the build in them"
+    NOT "an enum has a sign there, so one below zero is no mistake"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on"
+  UNPROVED WINDOWS+X86 WINDOWS+ARM64 LINUX ANDROID BECAUSE "the engine compiles with them there, and nobody has planted a mistake"
   WINDOWS -Warray-bounds-pointer-arithmetic -Wbitfield-enum-conversion -Wcast-qual -Wdate-time -Wformat-signedness
     -Wlifetime-safety-return-stack-addr -Wlifetime-safety-use-after-free -Wlifetime-safety-use-after-scope
     -Wrange-loop-bind-reference -Wtautological-unsigned-enum-zero-compare -Wtautological-unsigned-zero-compare

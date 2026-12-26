@@ -62,6 +62,7 @@ scfa_test(vulkan_surface_lifecycle LABEL Vulkan ENGINE none
 
 scfa_test(vulkan_library LABEL Vulkan ENGINE none
   BREAKS "the window and the renderer load two different Vulkan libraries, and the game crashes at its start"
+  EACH_RUN "it asks the system for its graphics library"
   SOURCES tests/vulkan/LibraryTests.cpp src/platform/posix/FpEnvPosix.cpp src/platform/posix/SystemPosix.cpp
     src/platform/posix/Win32Shim.cpp src/platform/posix/Win32WindowPosix.cpp src/platform/posix/WindowSdlPosix.cpp
     src/platform/sdl/TestInput.cpp src/platform/sdl/TouchSdl.cpp src/platform/sdl/WindowSdl.cpp

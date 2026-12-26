@@ -445,3 +445,75 @@ TEST(
   });
   rules::ExpectEveryWordCounts(kReportsWithNames);
 }
+
+namespace
+{
+  /** The rows of the tests, and the files that they are built from. */
+  const rules::Texts& RowsAndSources()
+  {
+    static const rules::Texts texts = [] {
+      rules::Texts all = rules::Checkout();
+      rules::Read(all, "tests", std::regex(R"(tests/(?!launch/).*\.(c|cpp|mm))"));
+      return all;
+    }();
+    return texts;
+  }
+
+  /**
+   * A test that asks this computer for something and does not say EACH_RUN. `scfa test` leaves a test out while all
+   * that it reads is the same, and nobody reads there that a driver, a font or another program has changed.
+   */
+  rules::Breaches TestsThatAskAndAreLeftOut(
+    const rules::Texts& texts
+  )
+  {
+    static const std::regex asks(
+      R"(D3D1[12]CreateDevice|SDL_Vulkan_LoadLibrary|\bvkCreateInstance\(|MTLCreateSystemDefaultDevice|\bpopen\(|SCFA_POPEN\()"
+      R"(|std::system\(|"C:/Windows/Fonts/|"/usr/share/|\bgetaddrinfo\()"
+    );
+    rules::Breaches breaches;
+    for (const rules::Command& command : rules::CommandsOf(texts, R"(cmake/tests/[^/]*\.cmake)")) {
+      if (command.name != "scfa_test" || std::ranges::contains(command.words, "EACH_RUN", &rules::Word::text)) {
+        continue;
+      }
+      for (const rules::Word& each : command.words) {
+        const std::string& word = each.text;
+        const auto source = texts.find(word);
+        std::smatch what;
+        if (source != texts.end() && std::regex_search(source->second, what, asks)) {
+          breaches.push_back(
+            {command.file,
+             command.line,
+             "the test " + command.At(0) + " asks this computer (" + what.str() + " in " + word +
+               ") and has no EACH_RUN",
+             "it is left out while nothing that it reads changes, so nobody sees that it fails with a new driver or "
+             "font",
+             "Say EACH_RUN with the reason in its row. If it is a long one, give the cases that ask a test of their "
+             "own: "
+             "LEAVES, scfa_test_cases"}
+          );
+          break;
+        }
+      }
+    }
+    return breaches;
+  }
+} // namespace
+
+TEST(
+  PartRules,
+  ATestThatAsksTheComputerRunsEachTime
+)
+{
+  const rules::Texts& texts = RowsAndSources();
+  const rules::Breaches breaches = TestsThatAskAndAreLeftOut(texts);
+  EXPECT_TRUE(breaches.empty()) << rules::Tell(breaches);
+  rules::ExpectFound(
+    TestsThatAskAndAreLeftOut,
+    rules::Planted(
+      texts, "cmake/tests/render.cmake", "  EACH_RUN \"the driver of the graphics card draws", "  FIRST \"the driver of"
+    ),
+    "cmake/tests/render.cmake",
+    "asks this computer"
+  );
+}

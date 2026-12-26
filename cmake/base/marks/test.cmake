@@ -12,7 +12,7 @@ include_guard(GLOBAL)
 #     [ARGUMENTS <word>...] [ENVIRONMENT <name>=<operation>:<value>...]
 #     [EACH_BUILD "<what it checks>"] [ALONE "<why it needs a process of its own>"] [PARTS <count>]
 #     [FIRST "<what it waits for so long>"] [READS <path>...] [EACH_RUN "<what no file shows>"]
-#     [MAY_SKIP "<what a skipped case waits for, if only a person brings it>"]
+#     [LEAVES <case of GoogleTest>...]
 #     [ONLY <word>... [BECAUSE "<why>"]] [ON <word>... <any of the words above> [BECAUSE "<why>"]]...)
 #
 # Paths begin in the checkout. The program is scfa_<name>_tests, or PROGRAM. ENGINE none compiles SOURCES with the
@@ -22,7 +22,8 @@ include_guard(GLOBAL)
 # FIRST starts a test before the others: one that lasts long and starts last keeps the whole run waiting. What passed is left
 # out until its program or a file that it reads changes. A path of the checkout in DEFINES, ARGUMENTS or ENVIRONMENT counts by
 # itself; READS names others that the test opens while it runs, as scfa_test_reads takes them. EACH_RUN is for one that hangs
-# on something else. One that skipped a case runs again, but for MAY_SKIP.
+# on something else: a driver, a font, an address of the computer, another program. One that skipped a case runs again; such
+# cases of a long test get one of their own: LEAVES them, scfa_test_cases takes them.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#only-what-changed
 #
 # <word> is a system (windows, linux, macos, android; others for all but windows) or a part of the build that
@@ -30,11 +31,13 @@ include_guard(GLOBAL)
 # words to the row there. Naming a system asks for BECAUSE: whoever adds one sees whether the reason holds for it too.
 #
 #   scfa_test_again(<name> OF <name of the row> BREAKS "<...>" ARGUMENTS <word>... [LABEL <label>] [ENVIRONMENT ...]
-#     [RUNS_ONLY_HERE])
+#     [RUNS_ONLY_HERE] [EACH_RUN "<what no file shows>"])
 #
 # One more test of the program of a row. It fails when its words choose none: cmake/programs/test-programs.cmake. With
-# RUNS_ONLY_HERE also when a case skips, as it does in the run of all.
+# RUNS_ONLY_HERE also when a case skips.
 #
+#   scfa_test_cases(<name> OF <name of the row> BREAKS "<...>" CASES <case>... <the other words of scfa_test_again>)
+#                                                       cases that the row LEAVES; `left` is all of them: test-cases.cmake
 #   scfa_test_file(<name of the row> FILE <file> [INCLUDES <folder>...] [DEFINES <name>=<value>...])
 #                                                                            one file of it has these of its own
 #   scfa_test_module(<target> FOR "<what it stands for>" SOURCES <file>...)  a library that a test loads
@@ -48,11 +51,13 @@ include_guard(GLOBAL)
 # file that gets it, and no build in another folder can take such an object from the compiler cache.
 include("${CMAKE_CURRENT_LIST_DIR}/target.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/test-parts.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/test-beside.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/test-cases.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/test-script.cmake")
 define_property(TEST PROPERTY SCFA_BREAKS BRIEF_DOCS "What breaks when the test fails")
 define_property(TEST PROPERTY SCFA_ALONE BRIEF_DOCS "Why the test has a program of its own")
 define_property(TEST PROPERTY SCFA_READS BRIEF_DOCS "What of the checkout the test opens while it runs")
 define_property(TEST PROPERTY SCFA_EACH_RUN BRIEF_DOCS "What the test hangs on that no file shows")
-define_property(TEST PROPERTY SCFA_MAY_SKIP BRIEF_DOCS "Why a case that is skipped would be skipped again")
 define_property(TARGET PROPERTY SCFA_TESTS BRIEF_DOCS "The row of a test program")
 
 # Names the libraries <...> for the rows with ENGINE <engine>.
@@ -147,8 +152,8 @@ function(_scfa_run_with_each_build program comment)
 endfunction()
 
 function(scfa_test name)
-  set(one PROGRAM MAIN ENGINE BREAKS LABEL EACH_BUILD ALONE PARTS FIRST EACH_RUN MAY_SKIP BECAUSE)
-  set(many SOURCES LIBRARIES INCLUDES DEFINES NEEDS BESIDE ARGUMENTS ENVIRONMENT LINK_OPTIONS ONLY READS)
+  set(one PROGRAM MAIN ENGINE BREAKS LABEL EACH_BUILD ALONE PARTS FIRST EACH_RUN BECAUSE)
+  set(many SOURCES LIBRARIES INCLUDES DEFINES NEEDS BESIDE ARGUMENTS ENVIRONMENT LINK_OPTIONS ONLY READS LEAVES)
   # ---- The words of the row, and behind each ON those for some systems ----
   set(last 0)
   set(words_0 "")
@@ -229,9 +234,8 @@ function(scfa_test name)
   target_link_options(${program} PRIVATE ${all_LINK_OPTIONS})
   set_target_properties(${program} PROPERTIES SCFA_TESTS "${name}")
   set_property(GLOBAL PROPERTY "SCFA_TESTS_ROW_${name}" "${program}")
-  set(needs "")
+  set(needs ${all_NEEDS})
   if(all_NEEDS)
-    set(needs BUILD_DEPENDS ${all_NEEDS})
     set(targets ${all_NEEDS})
     list(FILTER targets EXCLUDE REGEX "/") # a file that a step makes: Ninja stops when none makes it
     if(targets)
@@ -240,13 +244,18 @@ function(scfa_test name)
   endif()
   if(all_BESIDE)
     _scfa_in_checkout(files ${all_BESIDE})
-    add_custom_command(TARGET ${program} POST_BUILD COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${files}
-      "$<TARGET_FILE_DIR:${program}>" COMMENT "Files beside ${program}" VERBATIM)
+    scfa_put_beside(there ${program} ${files})
+    list(APPEND needs ${there})
+  endif()
+  if(needs)
+    list(PREPEND needs BUILD_DEPENDS)
   endif()
   if(DEFINED it_EACH_BUILD)
     _scfa_run_with_each_build(${program} "${it_EACH_BUILD}" ${all_ARGUMENTS})
   endif()
   # ---- The test ----
+  scfa_leave_cases(others ${name} ${all_LEAVES})
+  list(APPEND all_ARGUMENTS ${others})
   set(tests ${name})
   if(DEFINED it_PARTS)
     scfa_add_test_in_parts(${name} ${it_PARTS} ${program} ${all_ARGUMENTS} ${needs})
@@ -268,11 +277,9 @@ function(scfa_test name)
   if(DEFINED it_ALONE)
     set_tests_properties(${tests} PROPERTIES SCFA_ALONE "${it_ALONE}")
   endif()
-  foreach(word IN ITEMS EACH_RUN MAY_SKIP)
-    if(DEFINED it_${word})
-      set_tests_properties(${tests} PROPERTIES SCFA_${word} "${it_${word}}")
-    endif()
-  endforeach()
+  if(DEFINED it_EACH_RUN)
+    set_tests_properties(${tests} PROPERTIES SCFA_EACH_RUN "${it_EACH_RUN}")
+  endif()
   # The path of the checkout can hold signs of a regular expression: a control character stands for it.
   string(ASCII 1 root)
   string(REPLACE "${PROJECT_BINARY_DIR}" "" given "${all_DEFINES};${all_ARGUMENTS};${all_ENVIRONMENT}") # NEEDS says what is built
@@ -288,6 +295,7 @@ function(scfa_test name)
   if(all_READS)
     list(REMOVE_DUPLICATES all_READS)
     scfa_test_reads("${tests}" ${all_READS})
+    set_property(GLOBAL PROPERTY "SCFA_TESTS_READS_${name}" "${all_READS}")
   endif()
   if(DEFINED it_FIRST)
     set_tests_properties(${tests} PROPERTIES COST 1000) # the parts of a test, long too, have 100
@@ -317,7 +325,7 @@ function(_scfa_program_of_test out name)
 endfunction()
 
 function(scfa_test_again name)
-  cmake_parse_arguments(PARSE_ARGV 1 it "RUNS_ONLY_HERE" "OF;BREAKS;LABEL" "ARGUMENTS;ENVIRONMENT")
+  cmake_parse_arguments(PARSE_ARGV 1 it "RUNS_ONLY_HERE" "OF;BREAKS;LABEL;EACH_RUN" "ARGUMENTS;ENVIRONMENT")
   scfa_look_at_marks(scfa_test_again "${name}" it)
   _scfa_program_of_test(program "${it_OF}")
   if(program STREQUAL "")
@@ -331,6 +339,14 @@ function(scfa_test_again name)
   scfa_value_of(label it_LABEL)
   scfa_value_of(environment it_ENVIRONMENT)
   _scfa_mark_test("${name}" "${it_BREAKS}" "${label}" "${environment}")
+  # It is the program of the row, so it opens the same files of the checkout.
+  get_property(reads GLOBAL PROPERTY "SCFA_TESTS_READS_${it_OF}")
+  if(reads)
+    scfa_test_reads("${name}" ${reads})
+  endif()
+  if(DEFINED it_EACH_RUN)
+    set_tests_properties("${name}" PROPERTIES SCFA_EACH_RUN "${it_EACH_RUN}")
+  endif()
   if(it_RUNS_ONLY_HERE)
     set_tests_properties("${name}" PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
   endif()
@@ -353,22 +369,6 @@ function(scfa_test_module name)
   _scfa_in_checkout(sources ${it_SOURCES})
   scfa_target(${name} KIND MODULE FOR "${it_FOR}" SOURCES ${sources} EXCLUDE_FROM_ALL)
   target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/src")
-endfunction()
-
-function(scfa_test_script name)
-  cmake_parse_arguments(PARSE_ARGV 1 it "" "PYTHON;BREAKS;LABEL" "READS")
-  scfa_look_at_marks(scfa_test_script "${name}" it)
-  find_program(SCFA_PYTHON3 NAMES python3 python OPTIONAL)
-  if(NOT SCFA_PYTHON3)
-    return() # the workflows have one
-  endif()
-  _scfa_in_checkout(file "${it_PYTHON}")
-  add_test(NAME ${name} COMMAND "${SCFA_PYTHON3}" "${file}" BUILD_DEPENDS "${file}")
-  cmake_path(GET it_PYTHON PARENT_PATH folder) # what it reads and imports lies beside it
-  scfa_value_of(reads it_READS)
-  scfa_test_reads(${name} "${folder}" ${reads})
-  scfa_value_of(label it_LABEL)
-  _scfa_mark_test(${name} "${it_BREAKS}" "${label}" "")
 endfunction()
 
 function(scfa_first_test name)

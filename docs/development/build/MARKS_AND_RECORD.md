@@ -77,6 +77,7 @@ flowchart LR
 | It cannot run somewhere | `ONLY <system or part>`, and `BECAUSE` for a system: whoever adds a system sees whether the reason holds there too |
 | It differs somewhere | `ON <system or part>` adds sources, libraries or another engine to the row |
 | One program, several tests | `scfa_test_again` with the words for that run; a run that chooses no case fails |
+| Some cases need a process or a rule of their own | the row `LEAVES` them, and `scfa_test_cases` takes them; one that nobody takes stops the configure |
 | It lasts long | `FIRST "<what it waits for>"` starts it before the others, else all wait for it at the end |
 | Which job runs it? | It follows from what its program links or waits for, at any distance. With the engine it gets the label `Engine`. An `add_test` beside the rows says its program with `scfa_test_starts` |
 
@@ -94,19 +95,31 @@ without a list; one that wrongly has no label fails in `rules`, where its progra
 `scfa test <mode>` leaves out each test that passed and of which nothing has changed since. So a run that follows another one
 asks only what is new, and says how many it left out. `-R .`, or any other choice of tests, runs what is chosen.
 
-| A test runs again when this is another one | Who sees it |
+| A test runs again when this is another one | How it is known |
 |---|---|
-| its program, and each file or target behind `NEEDS` or `BUILD_DEPENDS` | ctest (`--out-of-date`): the time of the file beside that of the test's stamp |
-| a file of the checkout that it opens: a path in its `DEFINES`, `ARGUMENTS` or `ENVIRONMENT`, and what stands behind `READS` | [`passed-tests.cmake`](../../../cmake/launch/passed-tests.cmake), by the content, so another branch and back changes nothing |
-| its command and properties; the system, the processor, ctest, the presets, the variables that tests read | `passed-tests.cmake` |
-| nothing, but it failed, skipped a case, or the run was broken off | `passed-tests.cmake`: ctest writes a stamp for these too |
-| something that no file shows | its row: `EACH_RUN "<what>"` |
+| its program, and each file behind `NEEDS`, `BESIDE` or `BUILD_DEPENDS` | the content of the built file |
+| a file of the checkout that it opens: a path in its `DEFINES`, `ARGUMENTS` or `ENVIRONMENT`, and what stands behind `READS` | git's name of the content, so another branch and back changes nothing. A folder is all that lies in it, ignored files too |
+| its command and properties; ctest, the presets, the system | their text |
+| a variable that a test may read | only the ones named in [`variables-of-tests.cmake`](../../../cmake/launch/variables-of-tests.cmake) reach a test at all |
+| nothing, but it failed, skipped a case, or the run was broken off | it has no line in the record `tests-passed.txt` of the build folder |
+| something that no file shows: a driver, a font, the network, another program | its row: `EACH_RUN "<what>"`. A test whose inputs cannot all be named runs every time |
 
-- **A test that names no file is a fault** (`test-inputs`). ctest alone leaves it out without a word.
-- **A skipped case counts as not passed,** as nobody here knows what it waits for. `MAY_SKIP` is for a long test whose skipped
-  case waits for something that only a person brings, such as a variable or a second address of the computer.
-- **Refused:** the times of the checkout's files, as git gives a file a new time with each change of the branch; ctest's answer in
-  JSON, as it does not say what a test is built from; a list of files beside the rows, as the next test would not be in it.
+[`passed-tests.cmake`](../../../cmake/launch/passed-tests.cmake) takes the lines of all tests that start out of the record, runs them, and reads
+the result that ctest wrote for this one run. A test gets its line back when it passed whole, and what it reads is still the same.
+
+- **A test that says too little is a fault** (`test-inputs`): one without files, one that starts a program this build does not make and
+  names nothing that it reads, and a path that is not there. A test program that asks for a driver, a system font or another program has to
+  say `EACH_RUN` ([`PartRules`](../../../tests/launch/PartRules.cpp), `ATestThatAsksTheComputerRunsEachTime`).
+- **A run of chosen cases proves nothing about the rest,** so it gives a line back only to a test that had one.
+- **Not seen by any check:** a test that opens a file of the checkout by a path of its own making. Who writes one names it behind
+  `READS`; all tests were looked at once with `strace` ([measurement](../../measurements/BUILD_OPTIONS.md#tests-that-passed)).
+- **Refused:** `ctest --out-of-date`, whose stamps say when a test ran and not that it passed; the times of files, as git gives a
+  file a new time with each change of the branch, and a copy can have an old one; a list of files beside the rows, as the next test would
+  not be in it.
+
+**What the compiler read** is held against what the build makes, by the test `made_files` and in Android's jobs
+([`check-made-files.cmake`](../../../cmake/engine/gates/check-made-files.cmake)): a made file that its reader does not name is compiled
+against an old one. Ninja looks at the targets that it is told, so the tests have to be named, and at files that are compiled.
 
 Guard: the test `passed_tests` ([`passed-tests.cmake`](../../../tests/launch/passed-tests.cmake)), with the real ctest and git.
 

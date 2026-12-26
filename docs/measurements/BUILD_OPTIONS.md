@@ -198,7 +198,17 @@ The property `COMPILE_WRAPPERS` in place of `CXX_COMPILER_LAUNCHER`.
 | `bool`: a byte that is neither 0 nor 1 | 1 | `FlowField.cpp`, by a saved game with a broken byte |
 | `nonnull-attribute`: no address where one has to be | 1 | `Vector.h` |
 | `shift-exponent`: a shift by the whole width | 1 | the C++ library, `__bit_reference` |
-| all others: integers that are too large, a division by zero, casts to another class, functions without a result | 0 | - |
+| all others: a division by zero, an index of another kind, functions without a result | 0 | - |
+| not looked at: a sum that is too large, as `-fwrapv` says what it is; an object of another class (`vptr`) and `local-bounds`, which the group `undefined` does not have | - | - |
+
+On Windows x64 the checks run without their runtime, which nobody has linked beside that of AddressSanitizer: the program stops by an
+instruction and says no reason. All 220 tests on a runner of GitHub: three stop, `core`, `containers` and `remote_wire`, at the kinds `enum`,
+`bool` and `float-cast-overflow` of the table, and at a shift by the whole width in Microsoft's `vector`, by its
+[source](https://github.com/microsoft/STL/blob/main/stl/inc/vector).
+
+That each kind is found is asked by [`PlantedFaultTests.cpp`](../../tests/platform/PlantedFaultTests.cpp), which makes each fault on purpose.
+It found at once that no test with a sanitizer started on macOS: the runtime in Homebrew's archive names itself by a path that only
+Homebrew fills in. [`bring-tools.cmake`](../../cmake/cache/bring-tools.cmake) writes the right one now.
 
 | Time of the 211 tests of a later run | |
 |---|---|
@@ -206,7 +216,12 @@ The property `COMPILE_WRAPPERS` in place of `CXX_COMPILER_LAUNCHER`.
 | AddressSanitizer alone | 420 s |
 | Not shown | which one is faster: one run each, on two machines |
 
-**So** every kind is on, and stops. What is known is passed over by its kind and its file alone, in
+**A file cannot be passed over.** The cache hands the compiler the preprocessed text
+([`compile.sh`](../../cmake/options/compile/compile.sh)), and clang holds a line `src:` against the file that it reads, which is then none. In a run on
+Linux with 20 such lines 51 of 211 tests failed, each at a place that a line named, and the job was green all the same, as it showed the
+result and did not ask for it. A line `fun:` works for both ways of compiling.
+
+**So** every kind is on, and stops. What is known is passed over by its kind and its function alone, in
 [`memory-ignored.txt`](../../cmake/settings/memory-ignored.txt), and goes from there with its cure.
 
 ## Tests that passed
@@ -307,7 +322,8 @@ Of the groups that name nothing in the engine, 112 are off by themselves and are
 | Planted | one small mistake for each of 24 groups, compiled for macOS with `-Wall -Wextra`, and with the group too |
 | With | LLVM 23.1.7 |
 | Seen | 12 groups name their mistake, over which the usual level goes on. For the other 12 the usual level had named it, or the mistake was not one for that group: they are not taken |
-| Places | all 1972 sources of ours for macOS, tests and tools too: seven, which are cured |
+| Places | all 1972 sources of ours for macOS, tests and tools too: seven, which are cured. On Windows two more: a report of a crash and one of the editor had the time of the build in them, which an object from the compiler's cache has from another build. They name the commit now |
+| Planted on Windows x64 | eleven of the twelve name their mistake there, in the options of our build. The twelfth, an enum that is compared to be below zero, is none there: an enum has a sign on Windows |
 | Time | 33 sources, three times each way in turns: 28.9, 26.1 and 24.2 s of the processor without, 28.1, 25.0 and 24.4 s with. No difference to be seen |
 
 ## The static analyzer

@@ -6,7 +6,7 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 
 ## clang
 
-1328 of 1420, release 23.1.7.
+1324 of 1420, release 23.1.7.
 
 ```text
 -###
@@ -688,9 +688,7 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 -fno-sanitize-thread-atomics
 -fno-sanitize-thread-func-entry-exit
 -fno-sanitize-thread-memory-access
--fno-sanitize-trap
 -fno-sanitize-trap-loop
--fno-sanitize-trap=
 -fno-sanitize-type-outline-instrumentation
 -fno-short-wchar
 -fno-show-column
@@ -854,9 +852,7 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 -fsanitize-thread-atomics
 -fsanitize-thread-func-entry-exit
 -fsanitize-thread-memory-access
--fsanitize-trap
 -fsanitize-trap-loop
--fsanitize-trap=
 -fsanitize-type-outline-instrumentation
 -fsanitize-undefined-ignore-overflow-pattern=
 -fsanitize-undefined-strip-path-components=
@@ -1341,7 +1337,7 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 
 ## clang-cl
 
-693 of 761, release 23.1.7.
+689 of 761, release 23.1.7.
 
 ```text
 -###
@@ -1599,9 +1595,7 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 -fno-sanitize-thread-atomics
 -fno-sanitize-thread-func-entry-exit
 -fno-sanitize-thread-memory-access
--fno-sanitize-trap
 -fno-sanitize-trap-loop
--fno-sanitize-trap=
 -fno-sanitize-type-outline-instrumentation
 -fno-standalone-debug
 -fno-sycl
@@ -1668,9 +1662,7 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 -fsanitize-thread-atomics
 -fsanitize-thread-func-entry-exit
 -fsanitize-thread-memory-access
--fsanitize-trap
 -fsanitize-trap-loop
--fsanitize-trap=
 -fsanitize-type-outline-instrumentation
 -fsanitize-undefined-ignore-overflow-pattern=
 -fsanitize-undefined-strip-path-components=

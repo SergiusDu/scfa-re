@@ -961,7 +961,10 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Shown** for MACOS (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on)
   - gives: each names a planted mistake over which -Wall and -Wextra go on
   - does not: the engine had no place, so nothing of it was cured. All 1972 sources had seven, in tests and tools
-- **Not shown** for WINDOWS, LINUX, ANDROID: the engine for Linux compiles with them without a place, and nobody has planted a mistake there
+- **Shown** for WINDOWS X64 (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on)
+  - gives: eleven of the twelve name a planted mistake. Two places were found and cured: reports with the time of the build in them
+  - does not: an enum has a sign there, so one below zero is no mistake
+- **Not shown** for WINDOWS X86, WINDOWS ARM64, LINUX, ANDROID: the engine compiles with them there, and nobody has planted a mistake
 
 ### layout-offsets
 
@@ -1184,8 +1187,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **For:** everything, with ASAN
 - **Why:** the frame pointer and the calls at the end of a function stay, so that the report names every caller
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#usage)
-- **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: no test plants a fault and reads the callers in the report
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: a test plants a fault and reads the callers in the report, and has not run on each system yet
 
 ### engine-blocks
 
@@ -1206,11 +1209,11 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 ### undefined-behaviour
 
-**TAKEN** · stops where a program does what C++ leaves undefined: a number that is too large for its type, a shift past the end, a wrong enum, a cast to another class
+**TAKEN** · stops where a program does what C++ leaves undefined: a number that is too large for its type, a shift past the end, a wrong enum, a call by a pointer to another kind of function
 
 | Where | Option |
 |---|---|
-| WINDOWS | none: nobody has linked its runtime beside that of AddressSanitizer there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| WINDOWS | `-fsanitize=undefined` `-fsanitize-trap=undefined` |
 | LINUX | `-fsanitize=undefined` `-fno-sanitize-recover=undefined` |
 | MACOS | `-fsanitize=undefined` `-fno-sanitize-recover=undefined` |
 | ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
@@ -1218,8 +1221,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **For:** everything, with ASAN
 - **Why:** a compiler may compute anything there, another one on each system. It is no form of its own, as the memory tests run the same code
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage), [available-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks)
-- **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the first run found 31 places in four parts, which are left out. Whether the rest passes is not seen yet
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nine planted faults and the places that memory-ignored.txt names were found, and not yet by this value everywhere
 
 ### address-returned
 
@@ -1247,7 +1250,7 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 | Where | Option |
 |---|---|
-| WINDOWS | none: the look at undefined behaviour is not on there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| WINDOWS | `-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt` |
 | LINUX | `-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt` |
 | MACOS | `-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt` |
 | ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
@@ -1255,8 +1258,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **For:** everything, with ASAN
 - **Why:** a fault that is known and not ours would hide each new one behind it
 - **Manual:** [cmdoption-clang-fsanitize-ignorelist](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsanitize-ignorelist), [issue-suppression](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#issue-suppression)
-- **Its effect is looked at by:** [`cmake/settings/memory-ignored.txt`](../../../cmake/settings/memory-ignored.txt)
-- **Not shown** for LINUX, MACOS: the list names the faults, and docs/measurements/BUILD_OPTIONS.md what was seen
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS: a test plants a fault in a function that the list names, and has not run on each system yet
 
 ### races
 
@@ -1272,8 +1275,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **For:** everything, with TSAN
 - **Why:** the frame pointer stays, so that the report names every caller of both threads
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/ThreadSanitizer.html#usage)
-- **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for LINUX, MACOS, ANDROID: no test plants a race and reads the report
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for LINUX, MACOS, ANDROID: a test plants a race and reads the report, and has not run on each system yet
 
 ### coverage
 

@@ -198,7 +198,7 @@ scfa_no_use_for(ctest-dashboard "ctest"
   "-(A|D|M|T|S|SP|C|O|Q)|--(submit-index|extra-submit|http-header|http1\.0|tomorrow-tag|overwrite|\
 group|build-.*|source-dir|test-command|interactive-debug-mode|no-compress-output|collect-instrumentation|\
 debug|max-width|no-label-summary|no-subproject-summary|progress|add-notes|script|script-new-process|\
-track|dashboard|output-log|output-junit|test-output-(size-(passed|failed)|truncation)|quiet|build-config)"
+track|dashboard|output-log|test-output-(size-failed|truncation)|quiet|build-config)"
   "they are for the scripts of a dashboard, for a build that ctest itself starts, or for the look of its report"
   MANUAL "cmake/manual/ctest.1.html#dashboard-client" LIKE --build-and-test)
 
@@ -246,11 +246,11 @@ scfa_no_use_for(how-scfa-starts-ninja "ninja"
   MANUAL "ninja/doc/manual.asciidoc#Running Ninja" LIKE -C)
 
 scfa_no_use_for(how-tests-are-chosen "ctest"
-  "-(E|F|FA|FS|FC|I|L|LE|N|R|U|V|VV|j)|--(presets-file|preset|test-dir|tests-from-file|exclude-from-file|\
+  "-(E|F|FA|FS|FC|I|L|LE|N|R|U|V|VV|j)|--(presets-file|preset|test-dir|exclude-from-file|\
 rerun-failed|test-timeout|stop-time|timeout|repeat|stop-on-failure)"
   "words of a person who runs some tests, and those that scfa writes itself: folder, number of tests at once, list of \
 names"
-  MANUAL "cmake/manual/ctest.1.html#run-tests" LIKE --tests-from-file)
+  MANUAL "cmake/manual/ctest.1.html#run-tests" LIKE --exclude-from-file)
 
 scfa_no_use_for(a-limit-by-the-load "ninja"
   "-l"
