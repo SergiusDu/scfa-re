@@ -1,0 +1,191 @@
+name: Try tools-best 22
+on:
+  push:
+    branches: ['try/tools-best-22*']
+permissions:
+  contents: read
+concurrency:
+  group: try-tools-best-22
+  cancel-in-progress: true
+env:
+  UBSAN_OPTIONS: print_stacktrace=1
+  SCFA_PARTS_FOLLOW: replays;scripts;app
+defaults:
+  run:
+    shell: bash
+jobs:
+  linux:
+    if: github.repository == 'SergiusDu/scfa-re'
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [tests]
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+    steps: &steps
+      - if: runner.os == 'Linux'
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tools/linux/toolchain.sh --client
+      - if: runner.os == 'macOS'
+        uses: $/.github/actions/tools
+        with:
+          more: llvm
+      - if: runner.os == 'macOS'
+        uses: $/.github/actions/python
+        with:
+          packages: numpy pillow
+      - if: runner.os == 'Windows'
+        uses: $/.github/actions/windows-build
+      - name: The rules read each workflow, and this one is none of the project
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rm -q -f .github/workflows/try.yml
+      - name: The options of this try
+        if: matrix.kind == 'more' || matrix.kind == 'classes' || matrix.kind == 'hardening'
+        run: |
+          python3 - "${{ matrix.kind }}" <<'P'
+          import sys
+          f='cmake/settings/diagnose.cmake'; s=open(f).read()
+          a='  LINUX -fsanitize=undefined -fno-sanitize-recover=undefined\n'; assert s.count(a)==1
+          m={'more':'  LINUX -fsanitize=undefined,float-divide-by-zero,nullability -fsanitize-recover=undefined,float-divide-by-zero,nullability\n','classes':'  LINUX -fsanitize=undefined,vptr,local-bounds -fsanitize-recover=undefined,vptr\n','hardening':'  LINUX -fsanitize=undefined -fno-sanitize-recover=undefined -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE\n'}[sys.argv[1]]
+          s=s.replace(a,m)
+          if sys.argv[1]!='hardening':
+              b='  LINUX -fsanitize=undefined\n'; assert s.count(b)==1; s=s.replace(b,'  LINUX -fsanitize=undefined'+(',vptr' if sys.argv[1]=='classes' else '')+'\n'); g='  LINUX -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt\n'; assert s.count(g)==1; s=s.replace(g,'  LINUX "-- this try tells every place (cmake/settings/diagnose.cmake)"\n')
+          open(f,'w').write(s)
+          if sys.argv[1]=='classes':
+              f='cmake/options/try-settings.cmake'; s=open(f).read(); assert s.count('set(own -fno-rtti)')==1; open(f,'w').write(s.replace('set(own -fno-rtti)','set(own -frtti)'))
+          P
+          git diff --stat
+      - name: The races that are planted
+        if: matrix.kind == 'races'
+        run: |
+          set -o pipefail
+          B=$(find / -name cmake -type f -path '*bin/cmake' 2>/dev/null | head -1); B=$(dirname "$B"); "$B/cmake" --version | head -1
+          "$B/cmake" --preset linux-x64-races > first.log 2>&1 || { tail -40 first.log; exit 1; }
+          "$B/cmake" --build --preset linux-x64-races --target scfa_race_faults_tests --target scfa_lock_order_tests >> first.log 2>&1 || { tail -40 first.log; exit 1; }
+          "$B/ctest" --preset linux-x64-races -R '^(race_faults|lock_order)$' 2>&1 | tail -60
+      - name: First run
+        if: matrix.kind != 'races'
+        run: |
+          case ${{ matrix.kind }} in tests) how="test dev";; *) how="test memory";; esac
+          s=$(date +%s); e=0; if [ "$RUNNER_OS" = Windows ]; then ./scfa.cmd $how > first.log 2>&1 || e=$?; else ./scfa $how > first.log 2>&1 || e=$?; fi
+          echo "$e" > first.end; echo "RESULT|first|ends $e|$(( $(date +%s) - s )) s"; tail -40 first.log
+      - name: The planted faults, word for word
+        if: always() && (matrix.kind != 'tests' && matrix.kind != 'races')
+        run: |
+          L=$(ls build/*/Testing/Temporary/LastTest.log | head -1)
+          sed -n '/ Testing: memory_faults/,/ Testing: /p' "$L" | grep -aE '^\[|does not say|Actual msg|runtime error|ERROR: Add' | head -60 | sed 's/^/PLANTED /'
+          grep -aoE '[^ ]+: runtime error: .*' "$L" | sed -E 's/0x[0-9a-f]+/0x/g' | sort | uniq -c | sort -rn | head -80 | sed 's/^/UB /'
+          grep -aA1 'runtime error: ' "$L" | grep -aoE '#0 .* in .*' | sed -E 's/#0 0x[0-9a-f]+ in //' | sort | uniq -c | sort -rn | head -80 | sed 's/^/UBFUN /'
+      - name: Why a build with nothing changed compiles
+        if: matrix.kind == 'tests' && runner.os == 'Linux'
+        run: |
+          set +e
+          N=$(sed -n 's/^CMAKE_MAKE_PROGRAM:[A-Z]*=//p' build/linux-x64-dev/CMakeCache.txt)
+          "$N" -C build/linux-x64-dev -n -d explain scfa_tests 2>&1 | grep -E 'explain' | grep -vE 'phony|is dirty' | head -30 | sed 's/^/EXPLAIN /'
+          "$N" -C build/linux-x64-dev -t deps CMakeFiles/scfa_client_objs.dir/src/moho/ui/UiArtLua.cpp.o | sed 's/^ *//' | grep -vE '^/usr' > deps.txt || true
+          (cd build/linux-x64-dev && ls -la --time-sort=yes CMakeFiles/scfa_client_objs.dir/src/moho/ui/UiArtLua.cpp.o; xargs ls -t < ../../deps.txt 2>/dev/null | head -5 | xargs ls -la --time-style=full-iso) | sed 's/^/NEWEST /' || true
+      - name: What the next configure makes new
+        if: matrix.kind == 'tests' && runner.os == 'Linux'
+        run: |
+          set +e
+          touch before; C=$(sed -n 's/^CMAKE_COMMAND:[A-Z]*=//p' build/linux-x64-dev/CMakeCache.txt); N=$(sed -n 's/^CMAKE_MAKE_PROGRAM:[A-Z]*=//p' build/linux-x64-dev/CMakeCache.txt)
+          "$C" --preset linux-x64-dev > /dev/null 2>&1; echo "CONFIGURE ends $?"
+          find build/linux-x64-dev src include generated -newer before -type f 2>/dev/null | grep -vE 'CMakeFiles/(CMakeScratch|CMakeTmp)|instrument|\.ninja_' | head -60 | sed 's/^/NEWER /'
+          "$N" -C build/linux-x64-dev -n -d explain scfa_tests 2>&1 | grep -E 'explain' | grep -vE 'phony|is dirty' | head -20 | sed 's/^/AGAIN /'
+          true # nothing to compile is the right answer, and grep calls it a failure
+      - name: The map editor, which only Windows compiles
+        if: matrix.kind == 'tests' && runner.os == 'Windows'
+        run: |
+          e=0; ./scfa.cmd build dev editor > editor.log 2>&1 || e=$?; echo "EDITOR ends $e"; grep -E 'error:' editor.log | head -20 || true
+      - name: Again, with nothing changed
+        if: matrix.kind == 'tests'
+        run: |
+          s=$(date +%s); if [ "$RUNNER_OS" = Windows ]; then ./scfa.cmd test dev > again.log 2>&1 || echo "ends $?"; else ./scfa test dev > again.log 2>&1 || echo "ends $?"; fi
+          echo "RESULT|again|$(( $(date +%s) - s )) s"; tail -40 again.log
+      - name: What took hold
+        if: always()
+        run: |
+          ls build
+          grep -ohE -- '-fsanitize-ignorelist=[^ ]+|-fsanitize[a-z-]*=[a-z,-]+|-fno-sanitize[a-z-]*=[a-z,-]+|-fuse-ld=[a-z]+' build/*/build.ninja build/*/compile_commands.json | sort | uniq -c
+          grep -hE 'Total Test time|tests passed' tmp/logs/*test.log || true
+      - name: A planted mistake for each group of warnings
+        if: always() && matrix.kind == 'tests'
+        run: |
+          cat > planted.cpp <<'P'
+          #include <cstdio>
+          #include <string>
+          #include <string_view>
+          #include <vector>
+          #include <map>
+          enum E { A = 1, B = 2 }; enum F { C1 = 1 }; enum G : signed char { Neg = -1 };
+          enum D { X = 1, Y = 1 };
+          struct Bits { unsigned e : 1; E f : 1; };
+          #ifdef _WIN32
+          const char* when = __DATE__;
+          #endif
+          void assign_enum() { E e = static_cast<E>(1); e = (E)A; switch (e) { default: break; } extern void take(E); }
+          void bitf(Bits& b, E e) { b.f = e; }
+          int* align(char* p) { return reinterpret_cast<int*>(p); }
+          int* qual(const int* p) { return (int*)p; }
+          bool cmp(bool c, E e, F f) { return (c ? A : C1) == 1; }
+          int enumfloat(bool c) { double d = c ? A : 1.0; return (int)d; }
+          void overflow() { char c = 300.5; bool z = 0.5; int i = 0.25; (void)c; (void)z; (void)i; }
+          void fmt(int i, long l) { std::printf("%u %x\n", i, i); std::printf("%c\n", l == 1); }
+          E intenum(int i) { extern E g; return static_cast<E>(i); }
+          int* stack() { int local = 1; return &local; }
+          int freed() { int* p = new int(1); int& r = *p; delete p; return r; }
+          std::string_view scope() { std::string_view v; { std::string s = "a long text that lies on the heap"; v = s; } return v; }
+          int loops() { int s = 0; std::map<int, std::string> m; for (const std::pair<int, std::string>& x : m) s += x.first; for (const auto& b : std::vector<bool>(3)) s += b; return s; }
+          int shift() { return 1 << 31; }
+          bool limit(short s) { return s > 40000; }
+          bool unsignedzero(unsigned u) { return u < 0; }
+          enum class U : unsigned { Q }; bool enumzero(E e) { return e < 0; }
+          int fall(int i) { switch (i) { case 1: return 1; [[fallthrough]]; case 2: return 2; default: return 3; } }
+          int arith(int a[4]) { int x[4]; int* p = x + 9; return *p + a[0]; }
+          P
+          $(command -v python3 || command -v python) - <<'P'
+          import json,shlex,glob,subprocess,re
+          d=json.load(open(glob.glob('build/*-dev/compile_commands.json')[0]))
+          x=next(e for e in d if e['file'].replace('\\\\','/').endswith('/src/moho/render/tess/CTesselator.cpp'))
+          w=[a.strip('"') for a in re.findall(r'(?:[^\s"]|"[^"]*")+',x['command'])]; k=[]; skip=False
+          for a in w:
+              if skip: skip=False; continue
+              if a in('-o','-MF','-MT','-include'): skip=True; continue
+              if a in('-c','/c','-MD','-Werror','-WX','--','/showIncludes','-clang:-MD') or a==x['file'] or a.endswith('CTesselator.cpp') or a.startswith(('/Fo','/Fd','/Yu','/Yc','/Fp','/FI','-clang:-M','/clang:-M')): continue
+              k.append(a)
+          def groups(extra):
+              r=subprocess.run(k+['-fsyntax-only','-ferror-limit=0','planted.cpp']+extra,cwd='.',capture_output=True,text=True)
+              print('ends',r.returncode,'errors',re.findall(r'error: .*',r.stderr)[:3]); return set(re.findall(r'\[(-W[^\],]+)',r.stderr))
+          a=groups([]); b=groups(['-Warray-bounds-pointer-arithmetic', '-Wassign-enum', '-Wbitfield-enum-conversion', '-Wcast-align', '-Wcast-qual', '-Wconditional-uninitialized', '-Wdate-time', '-Wduplicate-enum', '-Wenum-compare-conditional', '-Wenum-float-conversion', '-Wfloat-overflow-conversion', '-Wfloat-zero-conversion', '-Wformat-signedness', '-Wformat-type-confusion', '-Wimplicit-int-enum-cast', '-Wlifetime-safety-return-stack-addr', '-Wlifetime-safety-use-after-free', '-Wlifetime-safety-use-after-scope', '-Wrange-loop-bind-reference', '-Wshift-sign-overflow', '-Wtautological-type-limit-compare', '-Wtautological-unsigned-enum-zero-compare', '-Wtautological-unsigned-zero-compare', '-Wunreachable-code-fallthrough'])
+          print('PLANT without',sorted(a)); print('PLANT only with',sorted(b-a))
+          P
+      - name: The tests passed
+        if: matrix.kind != 'races' && matrix.kind != 'more' && matrix.kind != 'classes'
+        run: test "$(cat first.end)" = 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: twentytwo-${{ runner.os }}-${{ matrix.kind }}
+          path: |
+            tmp/logs/
+            build/*/Testing/Temporary/LastTest.log
+            build/*/record/last.md
+            first.log
+            kept/
+            again.log
+  others:
+    if: github.repository == 'SergiusDu/scfa-re'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2022, kind: tests}
+    runs-on: ${{ matrix.os }}
+    steps: *steps
