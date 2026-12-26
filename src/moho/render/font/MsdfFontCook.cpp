@@ -3,12 +3,14 @@
 #include "moho/render/font/MsdfFontCook.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <memory>
 #include <thread>
@@ -32,13 +34,79 @@ namespace moho
     constexpr double kCornerAngleThreshold = 3.0;                       // radians; msdfgen's default for edge coloring
     constexpr std::uint64_t kColoringSeedStep = 6364136223846793005ull; // msdf-atlas-gen's per-glyph seed
     constexpr std::uint32_t kAtlasMagic = 0x4D465346u;                  // "FSFM"
-    constexpr std::uint32_t kAtlasVersion = 2u;
+    constexpr std::uint32_t kAtlasVersion = 4u;
     constexpr std::uint32_t kMaxLoadedStrikes = 16u;
     constexpr std::int32_t kMaxLoadedStrikeBox = 64;
     constexpr float kMaxLoadedStrikeMetric = 1024.0f;
     constexpr std::int32_t kMaxLoadedAtlasSide = 8192;
     constexpr std::uint32_t kMaxLoadedGlyphs = 65536u;
     constexpr double kMaxBoxTexels = 65536.0; // far past any atlas; only to keep the casts below defined
+    constexpr std::int32_t kFirstFitSize = 8;
+    constexpr std::int32_t kLastFitSize = 40;
+    constexpr float kFitInset = 1.0f / 16.0f;  // sampling the field can put coverage beyond the outline
+    constexpr float kFitXZone = 3.0f / 8.0f;   // keeps the flat x strong beside the rounded apex
+    constexpr float kFitCapZone = 1.0f / 8.0f; // shorter lining digits still need a strong top row
+    constexpr float kFitBandTolerance = 0.10f;
+    constexpr float kMaxOvershoot = 0.025f; // em
+
+    [[nodiscard]] std::array<float, 5> HeightAnchors(
+      const SMsdfHeightMetrics& metrics
+    )
+    {
+      return {
+        0.0f,
+        metrics.mXHeight,
+        metrics.mXHeight + metrics.mXOvershoot,
+        metrics.mCapHeight - metrics.mCapOvershoot,
+        metrics.mCapHeight + metrics.mCapOvershoot,
+      };
+    }
+
+    [[nodiscard]] bool HasHeightAnchors(
+      const SMsdfHeightMetrics& metrics
+    )
+    {
+      return metrics.mXHeight >= 1.0f / 16.0f && metrics.mCapHeight <= 2.0f && metrics.mXOvershoot >= 0.0f &&
+        metrics.mXOvershoot <= kMaxOvershoot && metrics.mCapOvershoot >= 0.0f &&
+        metrics.mCapOvershoot <= kMaxOvershoot &&
+        metrics.mXHeight + metrics.mXOvershoot < metrics.mCapHeight - metrics.mCapOvershoot;
+    }
+
+    [[nodiscard]] float OutlineTop(
+      msdfgen::FontHandle* const font,
+      const double unitsPerEm,
+      const char32_t codepoint
+    )
+    {
+      msdfgen::GlyphIndex index;
+      msdfgen::Shape outline;
+      if (
+        !msdfgen::getGlyphIndex(index, font, codepoint) ||
+        !msdfgen::loadGlyph(outline, font, index, msdfgen::FONT_SCALING_NONE)
+      ) {
+        return 0.0f;
+      }
+      const auto bounds = outline.getBounds();
+      return bounds.l < bounds.r && bounds.b < bounds.t ? static_cast<float>(bounds.t / unitsPerEm) : 0.0f;
+    }
+
+    [[nodiscard]] SMsdfHeightMetrics FaceHeightMetrics(
+      msdfgen::FontHandle* const font,
+      const double unitsPerEm
+    )
+    {
+      const float x = OutlineTop(font, unitsPerEm, U'x');
+      const float cap = OutlineTop(font, unitsPerEm, U'H');
+      const float roundX = OutlineTop(font, unitsPerEm, U'o') - x;
+      const float roundCap = OutlineTop(font, unitsPerEm, U'O') - cap;
+      const SMsdfHeightMetrics metrics{
+        x,
+        cap,
+        roundX >= 0.0f && roundX <= kMaxOvershoot ? roundX : 0.0f,
+        roundCap >= 0.0f && roundCap <= kMaxOvershoot ? roundCap : 0.0f,
+      };
+      return HasHeightAnchors(metrics) ? metrics : SMsdfHeightMetrics{};
+    }
 
     /**
      * FreeType's memory with a ceiling: an allocation past it fails, and FreeType handles that as running out
@@ -219,6 +287,8 @@ namespace moho
       double mAdvance = 0.0; // font units
       double mTranslateX = 0.0;
       double mTranslateY = 0.0;
+      double mInkBottom = 0.0;
+      double mInkTop = 0.0;
       std::int32_t mWidth = 0; // box in texels; 0 for a glyph with no ink
       std::int32_t mHeight = 0;
       std::int32_t mAtlasX = 0;
@@ -283,6 +353,8 @@ namespace moho
         return true;
       }
       const double border = 0.5 * rangeUnits;
+      glyph.mInkBottom = bounds.b;
+      glyph.mInkTop = bounds.t;
       double left = bounds.l - border;
       double bottom = bounds.b - border;
       double right = bounds.r + border;
@@ -622,10 +694,128 @@ namespace moho
       }
       const auto width = static_cast<float>(atlas.mWidth);
       const auto height = static_cast<float>(atlas.mHeight);
-      return glyph.mAtlasLeft >= 0.0f && glyph.mAtlasLeft <= glyph.mAtlasRight && glyph.mAtlasRight <= width &&
+      const auto firstBand = glyph.mHeightBands & 0xfu;
+      const auto lastBand = glyph.mHeightBands >> 4u;
+      return firstBand <= lastBand && lastBand <= 5u && glyph.mPlaneBottom <= glyph.mPlaneTop &&
+        glyph.mAtlasLeft >= 0.0f && glyph.mAtlasLeft <= glyph.mAtlasRight && glyph.mAtlasRight <= width &&
         glyph.mAtlasTop >= 0.0f && glyph.mAtlasTop <= glyph.mAtlasBottom && glyph.mAtlasBottom <= height;
     }
   } // namespace
+
+  // GUARDED(behaviour): One face-wide map keeps related contours together, even while text animates.
+  //   Why: Independent glyph fits separate shared contours and make text breathe.
+  //   Guard: MsdfFontCook.HeightMap, UpperEdgeCoverage and GlyphBands in tests/font/MsdfFontCookTests.cpp.
+  //   To change it: docs/graphics/RENDERER_BACKENDS.md#small-interface-text
+  MsdfHeightMap::MsdfHeightMap(
+    const SMsdfHeightMetrics& metrics,
+    const std::int32_t pixelSize
+  )
+    : mPixelsPerEm(static_cast<float>(pixelSize))
+  {
+    if (pixelSize < kFirstFitSize || pixelSize > kLastFitSize || !HasHeightAnchors(metrics)) {
+      return;
+    }
+
+    mSource = HeightAnchors(metrics);
+    const float xTop = mSource[2] * mPixelsPerEm;
+    const float capTop = mSource[4] * mPixelsPerEm;
+    const float xZone = std::min((mSource[2] - mSource[1]) * mPixelsPerEm, kFitXZone);
+    const float capZone = std::min((mSource[4] - mSource[3]) * mPixelsPerEm, kFitCapZone);
+    const float baseSpan = mSource[1] * mPixelsPerEm;
+    const float middleSpan = (mSource[3] - mSource[2]) * mPixelsPerEm;
+    float bestExcess = std::numeric_limits<float>::infinity();
+    float bestDistance = std::numeric_limits<float>::infinity();
+    for (const float xRow : {std::floor(xTop), std::ceil(xTop)}) {
+      for (const float capRow : {std::floor(capTop), std::ceil(capTop)}) {
+        const float xUpper = xRow - kFitInset;
+        const float xLower = xUpper - xZone;
+        const float capUpper = capRow - kFitInset;
+        const float capLower = capUpper - capZone;
+        if (xLower <= 0.0f || capLower <= xUpper) {
+          continue;
+        }
+        // Prefer both broad bands within tolerance. At small sizes a whole row can exceed it.
+        const float excess = std::max(
+          {0.0f,
+           std::fabs(xLower / baseSpan - 1.0f) - kFitBandTolerance,
+           std::fabs((capLower - xUpper) / middleSpan - 1.0f) - kFitBandTolerance}
+        );
+        const float dx = xRow - xTop;
+        const float dc = capRow - capTop;
+        const float distance = dx * dx + dc * dc;
+        if (excess < bestExcess || (excess == bestExcess && distance < bestDistance)) {
+          bestExcess = excess;
+          bestDistance = distance;
+          mTarget = {0.0f, xLower, xUpper, capLower, capUpper};
+        }
+      }
+    }
+    if (!std::isfinite(bestExcess)) {
+      return;
+    }
+
+    mSlope.front() = mSlope.back() = mPixelsPerEm;
+    for (std::size_t i = mSource.size() - 1; i > 0; --i) {
+      const float span = mSource[i] - mSource[i - 1];
+      const float rise = mTarget[i] - mTarget[i - 1];
+      if (span > 0.0f && rise <= 0.0f) {
+        return;
+      }
+      mSlope[i] = span > 0.0f ? rise / span : mSlope[i + 1];
+    }
+    for (std::size_t i = 0; i < mSource.size(); ++i) {
+      if (std::fabs(mSlope[i] - mSlope[i + 1]) > 4.0f * std::numeric_limits<float>::epsilon() * mPixelsPerEm) {
+        mChanges |= 1u << i;
+      }
+    }
+  }
+
+  float MsdfHeightMap::BandHeight(
+    const std::size_t band,
+    const float emHeight
+  ) const
+  {
+    const std::size_t anchor = band == 0 ? 0 : band - 1;
+    return mTarget[anchor] + (emHeight - mSource[anchor]) * mSlope[band];
+  }
+
+  float MsdfHeightMap::Height(
+    const float emHeight
+  ) const
+  {
+    if (mChanges == 0u) {
+      return emHeight * mPixelsPerEm;
+    }
+    const auto band = std::upper_bound(mSource.begin(), mSource.end(), emHeight) - mSource.begin();
+    return BandHeight(static_cast<std::size_t>(band), emHeight);
+  }
+
+  SMsdfGlyphRows MsdfHeightMap::GlyphRows(
+    const SMsdfGlyph& glyph
+  ) const
+  {
+    SMsdfGlyphRows rows{};
+    if (mChanges == 0u) {
+      rows.mEdges[0] = {glyph.mPlaneTop * mPixelsPerEm, glyph.mAtlasTop};
+      rows.mEdges[1] = {glyph.mPlaneBottom * mPixelsPerEm, glyph.mAtlasBottom};
+      rows.mCount = 2;
+      return rows;
+    }
+
+    const std::uint32_t first = glyph.mHeightBands & 0xfu;
+    const std::uint32_t last = glyph.mHeightBands >> 4u;
+    // The padding belongs to the nearest band of ink. A bend in padding cannot sharpen the glyph.
+    rows.mEdges[rows.mCount++] = {BandHeight(last, glyph.mPlaneTop), glyph.mAtlasTop};
+    for (std::uint32_t band = last; band > first; --band) {
+      const std::uint32_t anchor = band - 1u;
+      if ((mChanges & (1u << anchor)) != 0u) {
+        const float t = (glyph.mPlaneTop - mSource[anchor]) / (glyph.mPlaneTop - glyph.mPlaneBottom);
+        rows.mEdges[rows.mCount++] = {mTarget[anchor], std::lerp(glyph.mAtlasTop, glyph.mAtlasBottom, t)};
+      }
+    }
+    rows.mEdges[rows.mCount++] = {BandHeight(first, glyph.mPlaneBottom), glyph.mAtlasBottom};
+    return rows;
+  }
 
   std::vector<std::uint32_t> MSDF_DefaultCodepoints()
   {
@@ -966,6 +1156,10 @@ namespace moho
     Impl& plan = *mImpl;
     SMsdfFontAtlas& atlas = plan.mAtlas;
     atlas.mGlyphs.reserve(plan.mMappings.size());
+    // The reference outlines belong to the face even if the caller only cooks a subset of its characters.
+    atlas.mHeightMetrics = FaceHeightMetrics(plan.mFont->mFont, plan.mUnitsPerEm);
+    const auto anchors = HeightAnchors(atlas.mHeightMetrics);
+    const bool hasAnchors = HasHeightAnchors(atlas.mHeightMetrics);
     for (const auto& [codepoint, source] : plan.mMappings) {
       const SourceGlyph& glyph = plan.mGlyphs[source];
       SMsdfGlyph& result = atlas.mGlyphs.emplace_back();
@@ -985,6 +1179,15 @@ namespace moho
       result.mAtlasRight = static_cast<float>(glyph.mAtlasX + glyph.mWidth) - 0.5f;
       result.mAtlasTop = static_cast<float>(glyph.mAtlasY) + 0.5f;
       result.mAtlasBottom = static_cast<float>(glyph.mAtlasY + glyph.mHeight) - 0.5f;
+      if (hasAnchors) {
+        const auto bottom = static_cast<float>(glyph.mInkBottom / plan.mUnitsPerEm);
+        const auto top = static_cast<float>(glyph.mInkTop / plan.mUnitsPerEm);
+        const auto first = std::upper_bound(anchors.begin(), anchors.end(), bottom) - anchors.begin();
+        const auto last = std::lower_bound(anchors.begin(), anchors.end(), top) - anchors.begin();
+        // A degenerate float interval has no interior anchor.
+        result.mHeightBands =
+          (static_cast<std::uint32_t>(std::max(first, last)) << 4u) | static_cast<std::uint32_t>(first);
+      }
     }
     RasterizeStrikes(plan.mFace->mFace, plan.mOptions, plan.mCodepoints, atlas);
     out = std::move(atlas);
@@ -1055,6 +1258,7 @@ namespace moho
     AppendValue(plain, atlas.mAscent);
     AppendValue(plain, atlas.mDescent);
     AppendValue(plain, atlas.mLineGap);
+    AppendValue(plain, atlas.mHeightMetrics);
     AppendValue(plain, static_cast<std::uint32_t>(atlas.mGlyphs.size()));
     for (const SMsdfGlyph& glyph : atlas.mGlyphs) {
       AppendValue(plain, glyph);
@@ -1125,7 +1329,8 @@ namespace moho
       !ReadValue(at, end, atlas.mWidth) || !ReadValue(at, end, atlas.mHeight) || !ReadValue(at, end, atlas.mEmPixels) ||
       !ReadValue(at, end, atlas.mDistanceRange) || !ReadValue(at, end, atlas.mMissing) ||
       !ReadValue(at, end, atlas.mAscent) || !ReadValue(at, end, atlas.mDescent) ||
-      !ReadValue(at, end, atlas.mLineGap) || !ReadValue(at, end, glyphCount)
+      !ReadValue(at, end, atlas.mLineGap) || !ReadValue(at, end, atlas.mHeightMetrics) ||
+      !ReadValue(at, end, glyphCount)
     ) {
       return false;
     }

@@ -16,6 +16,7 @@
 #include <mutex>
 #include <memory>
 #include <new>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -598,11 +599,13 @@ namespace moho
       std::string mFace;
       std::int32_t mPointSize = 0;
       std::shared_ptr<const SMsdfFontAtlas> mAtlas;
+      std::optional<MsdfHeightMap> mHeightMap;
       // A family from `LoadFont` (`mod:<hash>`): GDI never hears of it and draws the default font until the
       // atlas arrives, and from then on the atlas's metrics and advances replace GDI's.
       bool mIsMod = false;
       const SMsdfStrike* mStrike = nullptr; // into mAtlas: this size as a bitmap, when it has one
       std::shared_ptr<const SMsdfFontAtlas> mFallbackAtlas;
+      std::optional<MsdfHeightMap> mFallbackHeightMap;
       // The atlas page had no room for this mod font's atlas: it draws in the default font, with that font's
       // advances too, rather than GDI's glyphs at the mod font's spacing. Its bitmaps of small sizes still apply.
       bool mNoPage = false;
@@ -843,8 +846,14 @@ namespace moho
         return false;
       }
       const SMsdfFontAtlas& atlas = *binding.mAtlas;
+      if (!binding.mHeightMap) {
+        binding.mHeightMap.emplace(atlas.mHeightMetrics, binding.mPointSize);
+      }
       if (binding.mIsMod && !binding.mFallbackAtlas) {
         binding.mFallbackAtlas = MSDF_FindAtlas(kModFontFallbackFace);
+        if (binding.mFallbackAtlas) {
+          binding.mFallbackHeightMap.emplace(binding.mFallbackAtlas->mHeightMetrics, binding.mPointSize);
+        }
       }
       const SMsdfFontAtlas* const fallback = binding.mIsMod ? binding.mFallbackAtlas.get() : nullptr;
 
@@ -934,9 +943,6 @@ namespace moho
       std::uint32_t profileDrawn = 0U; // SCFA_GPU_PROFILE: glyph quads this string adds
       const float inverseWidth = 1.0f / static_cast<float>(kMsdfPageWidth);
       const float inverseHeight = 1.0f / static_cast<float>(kMsdfPageHeight);
-      const auto corner = [&](const Vector3f& pen, const float x, const float y) {
-        return Vector3f{pen.x + x * size, pen.y - y * size, pen.z};
-      };
       Vector3f cursor = origin;
       float totalAdvance = 0.0f;
       // Draws one character; false once the clip width is reached.
@@ -951,36 +957,44 @@ namespace moho
         const float glyphPageY = static_cast<float>(fromFallback ? fallbackPageY : pageY);
         const SMsdfGlyph& glyph = *found;
         if (glyph.mAtlasRight > glyph.mAtlasLeft) {
-          ++profileDrawn;
-          const Vector3f topLeft = corner(cursor, glyph.mPlaneLeft, glyph.mPlaneTop);
-          const Vector3f bottomRight = corner(cursor, glyph.mPlaneRight, glyph.mPlaneBottom);
+          const MsdfHeightMap& map = fromFallback ? *binding.mFallbackHeightMap : *binding.mHeightMap;
+          const SMsdfGlyphRows rows = map.GlyphRows(glyph);
+          const float left = cursor.x + glyph.mPlaneLeft * size;
+          const float right = cursor.x + glyph.mPlaneRight * size;
           const float u0 = (glyph.mAtlasLeft + glyphPageX) * inverseWidth;
           const float u1 = (glyph.mAtlasRight + glyphPageX) * inverseWidth;
-          const float v0 = (glyph.mAtlasTop + glyphPageY) * inverseHeight;
-          const float v1 = (glyph.mAtlasBottom + glyphPageY) * inverseHeight;
-          if (instanced) {
-            MsdfUiQuad quad;
-            const float xs[4] = {topLeft.x, bottomRight.x, bottomRight.x, topLeft.x};
-            const float ys[4] = {topLeft.y, topLeft.y, bottomRight.y, bottomRight.y};
-            const float us[4] = {u0, u1, u1, u0};
-            const float vs[4] = {v0, v0, v1, v1};
-            for (int c = 0; c < 4; ++c) {
-              quad.mX[c] = xs[c];
-              quad.mY[c] = ys[c];
-              quad.mU[c] = us[c];
-              quad.mV[c] = vs[c];
-              quad.mColor[c] = color;
+          float top = rows.mEdges[0].ScreenY(cursor.y, textScale);
+          float v0 = (rows.mEdges[0].mAtlasY + glyphPageY) * inverseHeight;
+          for (std::size_t i = 1; i < rows.mCount; ++i) {
+            const float bottom = rows.mEdges[i].ScreenY(cursor.y, textScale);
+            const float v1 = (rows.mEdges[i].mAtlasY + glyphPageY) * inverseHeight;
+            if (instanced) {
+              MsdfUiQuad quad;
+              const float xs[4] = {left, right, right, left};
+              const float ys[4] = {top, top, bottom, bottom};
+              const float us[4] = {u0, u1, u1, u0};
+              const float vs[4] = {v0, v0, v1, v1};
+              for (int c = 0; c < 4; ++c) {
+                quad.mX[c] = xs[c];
+                quad.mY[c] = ys[c];
+                quad.mU[c] = us[c];
+                quad.mV[c] = vs[c];
+                quad.mColor[c] = color;
+              }
+              quad.mPixelRange = pixelRange;
+              quad.mZ = cursor.z;
+              instancedText.AddGlyph(quad, primBatcher.HasClipRect() ? &primBatcher.GetClipRect() : nullptr);
+            } else {
+              primBatcher.DrawQuad(
+                CD3DPrimBatcher::Vertex{left, top, cursor.z, color, u0, v0},
+                CD3DPrimBatcher::Vertex{right, top, cursor.z, color, u1, v0},
+                CD3DPrimBatcher::Vertex{right, bottom, cursor.z, color, u1, v1},
+                CD3DPrimBatcher::Vertex{left, bottom, cursor.z, color, u0, v1}
+              );
             }
-            quad.mPixelRange = pixelRange;
-            quad.mZ = topLeft.z;
-            instancedText.AddGlyph(quad, primBatcher.HasClipRect() ? &primBatcher.GetClipRect() : nullptr);
-          } else {
-            primBatcher.DrawQuad(
-              CD3DPrimBatcher::Vertex{topLeft.x, topLeft.y, topLeft.z, color, u0, v0},
-              CD3DPrimBatcher::Vertex{bottomRight.x, topLeft.y, topLeft.z, color, u1, v0},
-              CD3DPrimBatcher::Vertex{bottomRight.x, bottomRight.y, topLeft.z, color, u1, v1},
-              CD3DPrimBatcher::Vertex{topLeft.x, bottomRight.y, topLeft.z, color, u0, v1}
-            );
+            ++profileDrawn;
+            top = bottom;
+            v0 = v1;
           }
         }
         cursor.x += advance * textScale;

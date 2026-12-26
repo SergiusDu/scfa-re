@@ -137,6 +137,33 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 - **Log:** the resolved state is logged once at startup and by `ren_Info`, as `GPU-driven paths: ren_GpuIcons=auto:on, ...`.
 - `ui_IconRecords`, `ren_CacheFogFootprint` and `ren_FogCover` are CPU-side and on by default on every backend. All of these variables are also listed in [Switches](../reference/SWITCHES.md).
 
+### Small interface text
+
+A distance field has no hinting. An outline that extends partway into the row above a letter leaves a faint row of pixels.
+
+[`MsdfHeightMap`](../../src/moho/render/font/MsdfFontCook.h) fits heights for one face at one nominal size. On a whole baseline, it places the round tops of o and O just inside their target rows. The 1/16 px inset allows for bilinear sampling and the field's 8-bit channels. The bands from x to o and around H keep the flat tops and nearby lining digits in those rows. Their fitted heights are capped at 3/8 px and 1/8 px, respectively. The capital band extends by the overshoot of O on each side of H.
+
+| State | Geometry |
+|---|---|
+| Nominal size 8 to 40 px | Choose adjacent whole rows in order. Prefer candidates within 10% for both broad bands, then the smallest displacement. When none fit, minimize the larger excess. |
+| At or below the baseline, above the cap band | Keep the baseline and descenders fixed. Above the cap band, apply its top's displacement. |
+| Fractional baseline or animated scale | Translate or scale the fitted geometry as a whole. |
+| Outside 8 to 40 px, or missing or invalid face heights | Use the original geometry. |
+| Across an anchor inside the ink | Both text paths share the split in position and texture coordinates. Adjacent equal slopes and anchors in padding need no split. |
+| Fallback glyphs | Use their own face's map at the same size. |
+| Stored atlas, CPU or GPU cook | Store the face's four metrics and each glyph's band interval. Older atlas formats are rebuilt. |
+| Width, advance, baseline, line box, script measurements | Retain the existing metrics. |
+
+| Other approaches | Effect |
+|---|---|
+| Independent fits | A shared outline such as E and the body of É can land at different heights. |
+| Fitting only x and H | Shorter lining digits can retain faint top rows even when O lands at the row edge. |
+| Hinted bitmaps per size | Requires size-specific textures and resamples the bitmap during scale animation. |
+
+[`MsdfFontCookTests.cpp`](../../tests/font/MsdfFontCookTests.cpp) checks the map and band geometry without a font. With Arial it checks that the top row has at least half the peak coverage of the row below and compares split and unsplit coverage in identity geometry.
+
+**Why strips and not one quad with the breakpoints in the shader:** a frame of a match draws few letters. At 1920x1080 on Seton's Clutch the interface queued 301 to 305 of them, 3.8 strips each, and drew almost all from its kept layer. The strips cost 8 µs of processor time a frame and no graphics time that could be told from chance (medians of a release build, Apple M4, Vulkan on MoltenVK, three rounds in turn with a trial of the shader). The shader would save those 8 µs, and would need a second form of the map, held equal to the first, and a vertex format of its own on Direct3D 9 and 10.
+
 ## Toolchain setup
 
 Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
