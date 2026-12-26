@@ -539,7 +539,7 @@ namespace
      R"(\b(macos|darwin|linux|windows|android|WIN32|APPLE|brew|xcrun|xcode-select|apt|lldb|gdb)\b)",
      // scfa.cmake finds out which system it is; a check says for which one its workflow builds, a linter for which
      // one its authors have a file; and the game for each system is packed in its own way, on whatever system
-     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-(files|jobs|presets)\.cmake|linters/.*|release/.*) \w*)",
+     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-(files|jobs|presets|words)\.cmake|linters/.*|release/.*) \w*)",
      "a command is the same on every system. What differs is in cmake/launch/systems/<system>.cmake",
      "Put the program or the path into a variable there",
      "scfa_run_shown(\"\" xcrun lldb)"},
