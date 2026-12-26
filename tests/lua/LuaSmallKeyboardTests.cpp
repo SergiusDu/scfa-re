@@ -100,7 +100,7 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
         modules['/lua/keymap/keyactions.lua'] = { keyActions = actions }
         modules['/lua/keymap/debugkeyactions.lua'] = { debugKeyActions = debug })");
       Give("faf_mapper", LuaFile(scfa::tests::InCheckout("tests/lua/faf-keymap/keymapper.lua")));
-      Give("hook", LuaFile(scfa::tests::InCheckout("data/scfa/hook/lua/keymap/keymapper.lua")));
+      Give("hook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/keymap/keymapper.lua")));
       Run("mapper = Module(faf_mapper, hook)");
     }
 
