@@ -73,6 +73,13 @@ function(run out beside)
     file(WRITE "${data}/test-0123-2026-01-01T00-00-00-0000.json"
       "{ \"role\" : \"test\", \"testName\" : \"before\", \"timeStart\" : 1767225600000, \"duration\" : 9 }")
   endif()
+  again(page ${beside})
+  set(${out} "${page}" PARENT_SCOPE)
+endfunction()
+
+# Runs the tests of the build folder <beside> once more and sets <out> to the record.
+function(again out beside)
+  set(build "${WORK}/${beside}")
   execute_process(COMMAND "${bin}/ctest" --test-dir "${build}" --output-on-failure
     RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE text)
   if(NOT status EQUAL 0)
@@ -104,6 +111,12 @@ expect("and the record says that it lacks something" "${page}" "Not whole:[^\n]*
 run(page old)
 expect("a test of a run that was broken off is not counted" "${page}" "[|] Tests [|] 4 [|]")
 expect("and the record says so" "${page}" "Not counted: 1 tests")
+again(page old) # it is handed on once, for a run that may go on still
+again(page old)
+if(page MATCHES "Not (whole|counted)")
+  message(FATAL_ERROR "a run that was broken off is told of for ever:\n${page}")
+endif()
+message("holds: and no later record speaks of it")
 run(page run)
 expect("a second run in the same folder takes no test out of the record of the first" "${page}" "[|] Tests [|] 7 [|]")
 if(page MATCHES "Not (whole|counted)")

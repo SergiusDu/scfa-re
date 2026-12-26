@@ -105,7 +105,7 @@ foreach(file IN LISTS others)
   string(REGEX REPLACE "^kept-[^_]*_" "" name "${file}")
   # Where Windows refuses it, the file is still being written. Then CMake cannot delete it either, and it stays.
   set(mark "")
-  if(file IN_LIST late)
+  if(file IN_LIST late OR file MATCHES "^kept-[^_]*-late_")
     set(mark -late)
   endif()
   file(RENAME "${folder}/${file}" "${folder}/kept-${stamp}${mark}_${name}" RESULT refused)
