@@ -28,7 +28,7 @@ cache-mode: none
 jobs:
   # On the runner, which has gh, jq and unzip: the container of the Linux builds has none of them.
   graphs:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'SergiusDu/scfa-re'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -70,7 +70,7 @@ jobs:
 
   # In the container of the Linux builds, with their compiler: the planner is four files of C++23.
   plan:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'SergiusDu/scfa-re'
     needs: graphs
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
@@ -126,7 +126,7 @@ jobs:
 
   # Always evaluated: what did not finish is no plan.
   gate:
-    if: always() && github.repository == 'Draiget/scfa-re'
+    if: always() && github.repository == 'SergiusDu/scfa-re'
     needs: [graphs, plan]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
