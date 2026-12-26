@@ -3,7 +3,8 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1076
 #
 # The record of a test run has each test of it and no other, also when a test asks ctest about the same build folder or
-# builds there meanwhile, when another run has half written what it measured, and after a run that was broken off. With the
+# builds there meanwhile, when another test run goes on in the same folder or has half written what it measured, and after
+# a run that was broken off. What another run took all the same is told. With the
 # real CMake and ctest and the files of cmake/base/record, on a project of four tests that do nothing. ctest runs it as
 # `record`:
 #
@@ -32,7 +33,7 @@ add_test(NAME first COMMAND "${CMAKE_COMMAND}" -E true)
 add_test(NAME asks COMMAND [[@bin@/ctest]] --test-dir "${PROJECT_BINARY_DIR}" -N)
 add_test(NAME asks_again COMMAND [[@bin@/ctest]] --test-dir "${PROJECT_BINARY_DIR}" --show-only=json-v1)
 add_test(NAME builds COMMAND "${CMAKE_COMMAND}" --build "${PROJECT_BINARY_DIR}")
-set_tests_properties(asks PROPERTIES DEPENDS first PASS_REGULAR_EXPRESSION "Total Tests: [45]")
+set_tests_properties(asks PROPERTIES DEPENDS first PASS_REGULAR_EXPRESSION "Total Tests: [4-7]")
 set_tests_properties(asks_again PROPERTIES DEPENDS asks)
 set_tests_properties(builds PROPERTIES DEPENDS asks_again)
 if(BESIDE STREQUAL "half") # after the questions, whose ctest deletes it. A link to nothing is listed and cannot be read.
@@ -43,11 +44,24 @@ if(BESIDE STREQUAL "half") # after the questions, whose ctest deletes it. A link
     add_test(NAME writes COMMAND "${CMAKE_COMMAND}" -E create_symlink nothing "${half}")
   endif()
   set_tests_properties(writes PROPERTIES DEPENDS builds)
+elseif(BESIDE STREQUAL "run") # a second run of ctest during the first, with a test that the first one starts too
+  add_test(NAME inner COMMAND "${CMAKE_COMMAND}" -E true)
+  add_test(NAME runs COMMAND [[@bin@/ctest]] --test-dir "${PROJECT_BINARY_DIR}" -R "^inner$")
+  add_test(NAME keeps COMMAND "${CMAKE_COMMAND}" -E copy "${PROJECT_BINARY_DIR}/record/last.md" "${PROJECT_BINARY_DIR}/inner.md")
+  set_tests_properties(runs PROPERTIES DEPENDS builds)
+  set_tests_properties(keeps PROPERTIES DEPENDS runs)
+  set_tests_properties(inner PROPERTIES DEPENDS keeps)
+elseif(BESIDE STREQUAL "taken") # what a run of ctest without this file does: it deletes the times of the four tests
+  file(WRITE "${PROJECT_BINARY_DIR}/takes.cmake" "file(GLOB times .cmake/instrumentation/v1/data/*test-*.json)\n"
+    "file(REMOVE \${times})\n")
+  add_test(NAME takes COMMAND "${CMAKE_COMMAND}" -P takes.cmake WORKING_DIRECTORY "${PROJECT_BINARY_DIR}")
+  set_tests_properties(takes PROPERTIES DEPENDS builds)
 endif()
 ]==])
 
 # Runs the tests of a new build folder and sets <out> to its record. <beside> says what else lies there: `half`, two
-# measurements that another run is still writing, `old`, one of a test run that was broken off, or `nothing`.
+# measurements that another run is still writing, `old`, one of a test run that was broken off, or `nothing`; `run` and
+# `taken` say what a test of the run does.
 function(run out beside)
   set(build "${WORK}/${beside}")
   execute_process(COMMAND "${CMAKE_COMMAND}" -G Ninja "-DCMAKE_MAKE_PROGRAM=${NINJA}" -S "${WORK}/source" -B "${build}"
@@ -90,3 +104,13 @@ expect("and the record says that it lacks something" "${page}" "Not whole:[^\n]*
 run(page old)
 expect("a test of a run that was broken off is not counted" "${page}" "[|] Tests [|] 4 [|]")
 expect("and the record says so" "${page}" "Not counted: 1 tests")
+run(page run)
+expect("a second run in the same folder takes no test out of the record of the first" "${page}" "[|] Tests [|] 7 [|]")
+if(page MATCHES "Not (whole|counted)")
+  message(FATAL_ERROR "the first run has all of its tests, and its record says otherwise:\n${page}")
+endif()
+file(READ "${WORK}/run/inner.md" page)
+expect("and the second counts its own test alone" "${page}" "[|] Tests [|] 1 [|]")
+expect("and says that there were others" "${page}" "Not counted: 4 tests of another run")
+run(page taken)
+expect("tests whose times are gone are told" "${page}" "Not whole:[^\n]* times of 4 tests")

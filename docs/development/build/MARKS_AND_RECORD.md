@@ -129,8 +129,9 @@ CMake's own instrumentation joined with the marks, so a failed build is explaine
 - The last ten builds are kept. A fault of the record never fails a build; it says that the record is missing.
 - **Each measurement goes to the run it belongs to.** CMake hands all that lies in a build folder to whoever ends first,
   also to a `ctest -N`, and then deletes it. So `times.cmake` puts back what is not its own: the finished tests for the
-  ctest that still runs. What another run had only half written is lost, and the page says how much. Tests of a run that
-  was broken off are not counted. Guard: the test `record` (`tests/launch/record.cmake`).
+  ctest that still runs. Which tests are of the run that is over, ctest's log of it says, also when two run at once. What
+  another run had only half written or took is lost, and the page says how much. Tests of another run or of one that was
+  broken off are not counted. Guard: the test `record` (`tests/launch/record.cmake`).
 - On GitHub the page of a run has it always, also after a failure, and faults of a configure stand at their line.
 
 ## Caches
