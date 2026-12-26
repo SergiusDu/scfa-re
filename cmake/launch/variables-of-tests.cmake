@@ -26,6 +26,8 @@ function(scfa_keep_variables_of_tests out unknown)
     ")$")
   # What scfa tells its own children, or a person tells scfa: no test may differ by it.
   set(lack "^SCFA_(PARTS_FOLLOW|TEST_QUICK|OUTPUT|WITH|DOUBLE_CLICK|MOVED_TO|FA_PATH|VAULT_PATH)$")
+  # What ctest gives each test here: row tests-without-a-case in cmake/settings/build-and-test.cmake. All others of GoogleTest choose what runs.
+  set(of_each_test "^GTEST_FAIL_IF_NO_TEST_(LINKED|SELECTED)$")
   # Folders of ours, whose content tools.cmake decides.
   set(of_ours "^SCFA_(CACHE_DIR|PATH_FOLDER|PATH_BIN|DEPENDENCIES_PARENT|CMAKE_OF|TOOLS_READY)$")
   scfa_ask(all WHY "the names of the variables" ENDS 0 COMMAND "${CMAKE_COMMAND}" -E environment)
@@ -52,7 +54,7 @@ function(scfa_keep_variables_of_tests out unknown)
       continue()
     endif()
     string(APPEND text "${name}=${value}\n")
-    if(upper MATCHES "^GTEST_")
+    if(upper MATCHES "^GTEST_" AND NOT upper MATCHES "${of_each_test}")
       set(foreign ON)
     elseif(upper MATCHES "^(SCFA|PARTICLE|AO)_" AND NOT upper MATCHES "${of_ours}")
       if(IS_DIRECTORY "${value}")
