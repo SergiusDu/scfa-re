@@ -194,7 +194,10 @@ scfa_setting(names-in-a-report TAKEN test "a report of a sanitizer names the fun
   WHY "bare addresses tell nobody where the fault is, and are others in each build"
   MANUAL "clang/AddressSanitizer.html#symbolizing-the-reports"
   GUARD tests/launch/PartRules.cpp
-  UNPROVED LINUX BECAUSE "it was seen without: 22 reports of bare addresses. With it nobody has run them yet"
+  PROOF LINUX OF 72a502c15982 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "each line of a report has its function, file and line. Without it 22 reports had bare addresses only"
+    NOT "what it costs: a report ends the test"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#names-in-a-report"
   WINDOWS "-- the runtime asks the system there (https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_win.cpp)"
   LINUX ASAN_SYMBOLIZER_PATH=<llvm-symbolizer> TSAN_SYMBOLIZER_PATH=<llvm-symbolizer>
   MACOS "-- the runtime finds atos of the system by itself (https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_posix_libcdep.cpp)"
@@ -207,7 +210,11 @@ one ends, with all that it printed"
     "cmake/manual/ctest.1.html#cmdoption-ctest-output-junit"
     "cmake/manual/ctest.1.html#cmdoption-ctest-test-output-size-passed"
   GUARD tests/launch/passed-tests.cmake
-  UNPROVED WINDOWS LINUX MACOS BECAUSE "measured with the stamps of ctest, and not yet with this record"
+  PROOF MACOS OF 491a454a1711 WITH "cmake 4.5.2" ON 2026-12-26
+    GIVES "with nothing changed 31 of 225 tests run, in 6 s. All of them take 256 s"
+    NOT "a change of the engine: all programs that have it link again, so their tests run"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
+  UNPROVED WINDOWS LINUX BECAUSE "the test passed_tests shows there that it leaves the right ones out, and no second run was timed"
   UNPROVED ANDROID BECAUSE "no preset runs the tests there"
   WINDOWS "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"
   LINUX "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"

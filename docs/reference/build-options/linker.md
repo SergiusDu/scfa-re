@@ -339,7 +339,12 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** the runtime has to be in the program, and says what was undefined and where
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for LINUX, MACOS: a program without the runtime does not link. No page of ours says more
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: the report says what was undefined, with its function and line
+  - does not: what it costs
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: the report says what was undefined, with its function and line
+  - does not: what it costs
 
 ### races-link
 

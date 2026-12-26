@@ -116,7 +116,9 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** bare addresses tell nobody where the fault is, and are others in each build
 - **Manual:** [symbolizing-the-reports](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#symbolizing-the-reports)
 - **Its effect is looked at by:** [`tests/launch/PartRules.cpp`](../../../tests/launch/PartRules.cpp)
-- **Not shown** for LINUX: it was seen without: 22 reports of bare addresses. With it nobody has run them yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#names-in-a-report)
+  - gives: each line of a report has its function, file and line. Without it 22 reports had bare addresses only
+  - does not: what it costs: a report ends the test
 
 ### tests-not-again
 
@@ -132,7 +134,10 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** a test that passed would say again what it has said. What it read is known by its content, in a record of our own: tests-passed.txt
 - **Manual:** [cmdoption-ctest-tests-from-file](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-tests-from-file), [cmdoption-ctest-output-junit](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-output-junit), [cmdoption-ctest-test-output-size-passed](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-test-output-size-passed)
 - **Its effect is looked at by:** [`tests/launch/passed-tests.cmake`](../../../tests/launch/passed-tests.cmake)
-- **Not shown** for WINDOWS, LINUX, MACOS: measured with the stamps of ctest, and not yet with this record
+- **Shown** for MACOS (cmake 4.5.2, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-that-passed)
+  - gives: with nothing changed 31 of 225 tests run, in 6 s. All of them take 256 s
+  - does not: a change of the engine: all programs that have it link again, so their tests run
+- **Not shown** for WINDOWS, LINUX: the test passed_tests shows there that it leaves the right ones out, and no second run was timed
 - **Not shown** for ANDROID: no preset runs the tests there
 
 ## Tried and refused

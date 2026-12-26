@@ -978,12 +978,15 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Manual:** [wlifetime-safety](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wlifetime-safety), [wcast-qual](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wcast-qual), [wformat-signedness](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wformat-signedness)
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Shown** for MACOS (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on)
-  - gives: each names a planted mistake over which -Wall and -Wextra go on
+  - gives: eleven of the twelve name a planted mistake over which -Wall and -Wextra go on. A source with the time of the build does not compile there, so the twelfth has none
   - does not: the engine had no place, so nothing of it was cured. All 1972 sources had seven, in tests and tools
 - **Shown** for WINDOWS X64 (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on)
   - gives: eleven of the twelve name a planted mistake. Two places were found and cured: reports with the time of the build in them
   - does not: an enum has a sign there, so one below zero is no mistake
-- **Not shown** for WINDOWS X86, WINDOWS ARM64, LINUX, ANDROID: the engine compiles with them there, and nobody has planted a mistake
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on)
+  - gives: eleven of the twelve name a planted mistake, as on macOS
+  - does not: a place in the engine: it had none
+- **Not shown** for WINDOWS X86, WINDOWS ARM64, ANDROID: the engine compiles with them there, and nobody has planted a mistake
 
 ### layout-offsets
 
@@ -1216,7 +1219,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** the frame pointer and the calls at the end of a function stay, so that the report names every caller
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#usage)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: a test plants a fault and reads the callers in the report, and has not run on each system yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a read outside its memory is named with the functions that led to it
+  - does not: a fault that no test reaches
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a read outside its memory is named with the functions that led to it
+  - does not: a fault that no test reaches
+- **Not shown** for WINDOWS, ANDROID: a test plants the fault there too, and no page shows its run
 
 ### engine-blocks
 
@@ -1250,7 +1259,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** a compiler may compute anything there, another one on each system. It is no form of its own, as the memory tests run the same code
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage), [available-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nine planted faults and the places that memory-ignored.txt names were found, and not yet by this value everywhere
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined)
+  - gives: nine planted faults are named, and 50 places in 20 files were. 217 of 218 tests pass with those known
+  - does not: a fault that no test reaches
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: nine planted faults are named
+  - does not: a fault that no test reaches
+- **Not shown** for WINDOWS, ANDROID: a test plants the fault there too, and no page shows its run
 
 ### library-checks
 
@@ -1267,7 +1282,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** AddressSanitizer sees only memory: what is read there belongs to the program, and is no value all the same
 - **Manual:** [using-hardening-modes](https://releases.llvm.org/23.1.0/projects/libcxx/docs/Hardening.html#using-hardening-modes)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: on Linux all 208 tests of the engine that ran pass with the first word alone, which stops without a reason
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined)
+  - gives: 217 of 218 tests pass with it, and none stops for it. An empty optional that a test reads on purpose is named with its function
+  - does not: whether it costs time, as each way ran once
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: an empty optional that a test reads on purpose is named with its function
+  - does not: a run of all tests
+- **Not shown** for WINDOWS, ANDROID: the library is another one there, or no test runs
 
 ### address-returned
 
@@ -1304,7 +1325,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** a fault that is known and not ours would hide each new one behind it
 - **Manual:** [cmdoption-clang-fsanitize-ignorelist](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsanitize-ignorelist), [issue-suppression](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#issue-suppression)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for WINDOWS, LINUX, MACOS: a test plants a fault in a function that the list names, and has not run on each system yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: without the list 88 of 218 tests stop at the global of issue 900, with it none
+  - does not: a fault that no test reaches
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a planted fault in a function that the list names is passed over, and the same one beside it is not
+  - does not: a fault that no test reaches
+- **Not shown** for WINDOWS: a test plants the fault there too, and no page shows its run
 
 ### races
 
@@ -1321,7 +1348,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** the frame pointer stays, so that the report names every caller of both threads
 - **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/ThreadSanitizer.html#usage)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for LINUX, MACOS, ANDROID: a test plants a race and reads the report, and has not run on each system yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: two threads that write one number are named, with the number and the function
+  - does not: a race in the game: no page of ours shows one
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: two threads that write one number are named, with the number and the function
+  - does not: a race in the game: no page of ours shows one
+- **Not shown** for ANDROID: no preset runs the tests there
 
 ### coverage
 
@@ -1666,7 +1699,81 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Not shown** for LINUX ARM64: measured on Linux x64 only
 - **Again:** when it is known why the code changes
 
+### undefined-float-division
+
+**REFUSED** · stops where a number with a fraction is divided by zero
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fsanitize=float-divide-by-zero` |
+| LINUX | `-fsanitize=float-divide-by-zero` |
+| MACOS | `-fsanitize=float-divide-by-zero` |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything, with ASAN
+- **Why:** clang defines the result, infinity, and the arithmetic of the simulation needs it
+- **Manual:** [available-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks)
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined)
+  - gives: ten places divide so on purpose
+  - does not: a place where it was a mistake
+- **Not shown** for WINDOWS, MACOS, ANDROID: nobody has tried it there. The places are in sources that every system compiles
+- **Again:** when no source divides by zero on purpose any more
+
 ## Undecided
+
+### undefined-classes
+
+**UNDECIDED** · stops where an object is used as a class that it is not
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fsanitize=vptr` |
+| LINUX | `-fsanitize=vptr` |
+| MACOS | `-fsanitize=vptr` |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything, with ASAN
+- **Why:** it names true faults, and 56 programs do not link with it
+- **Manual:** [available-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks)
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined)
+  - gives: it names the global of issue 900 in 19 tests
+  - does not: what 70 of 218 tests do, as their programs did not link
+- **Not shown** for WINDOWS, MACOS, ANDROID: nobody has tried it there
+- **Again:** when issues 900 and 1016 are cured and a source makes the type information of moho::UserEntity
+
+### undefined-local-arrays
+
+**UNDECIDED** · stops at an index past the end of an array whose size the compiler sees only while it optimizes
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fsanitize=local-bounds` |
+| LINUX | `-fsanitize=local-bounds` |
+| MACOS | `-fsanitize=local-bounds` |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything, with ASAN
+- **Why:** it was tried beside undefined-classes, whose faults ended most tests first
+- **Manual:** [available-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: on Linux no test stopped for it, and 89 of 218 did not come to their cases. No test plants one
+- **Again:** when it runs without undefined-classes, with a planted fault
+
+### undefined-null-words
+
+**UNDECIDED** · stops where a pointer that is declared never to be null is null
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fsanitize=nullability` |
+| LINUX | `-fsanitize=nullability` |
+| MACOS | `-fsanitize=nullability` |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything, with ASAN
+- **Why:** it reads words as _Nonnull, and no source of ours has one
+- **Manual:** [available-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it can find nothing without these words
+- **Again:** when a header of ours declares pointers with _Nonnull
 
 ### wrong-types
 

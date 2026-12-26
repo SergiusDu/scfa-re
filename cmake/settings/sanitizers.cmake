@@ -11,7 +11,15 @@ scfa_setting(address-strings TAKEN sanitizer "a text that a function of the C li
   WHY "else only the part that the function reads is looked at"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
   GUARD tests/platform/PlantedFaultTests.cpp
-  UNPROVED WINDOWS LINUX MACOS BECAUSE "a test plants the fault, and has not run on each system yet"
+  PROOF LINUX OF 48754e8939ce WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a text without an end is named, which nothing names without this option"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF cc4a4493e75a WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a text without an end is named, which nothing names without this option"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  UNPROVED WINDOWS BECAUSE "a test plants the fault there too, and no page shows its run"
   WINDOWS strict_string_checks=1
   LINUX strict_string_checks=1
   MACOS strict_string_checks=1
@@ -22,7 +30,10 @@ scfa_setting(address-initializers TAKEN sanitizer "a global that reads another o
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
     "clang/AddressSanitizer.html#initialization-order-checking"
   GUARD tests/platform/PlantedFaultTests.cpp
-  UNPROVED LINUX BECAUSE "a test plants the fault, and has not run on each system yet"
+  PROOF LINUX OF 48f15c2f8395 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a planted global that is read too early is named, and the one of issue 900"
+    NOT "what the compiler can make before the program starts"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
   WINDOWS "-- AddressSanitizer looks at it on Linux only (https://clang.llvm.org/docs/AddressSanitizer.html#initialization-order-checking)"
   LINUX check_initialization_order=1
   MACOS "-- as on Windows"
@@ -33,7 +44,14 @@ scfa_setting(address-after-return TAKEN sanitizer "a pointer to a local of a fun
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
     "clang/AddressSanitizer.html#stack-use-after-return-uar"
   GUARD tests/platform/PlantedFaultTests.cpp
-  UNPROVED LINUX MACOS BECAUSE "a test plants the fault, and has not run on each system yet"
+  PROOF LINUX OF 4af6ca49f65e WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a pointer to a local of a function that has ended is named, which nothing names without this option"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF 29f4320da638 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a pointer to a local of a function that has ended is named, which nothing names without this option"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
   WINDOWS "-- it breaks exceptions there, see the row address-returned (cmake/settings/diagnose.cmake)"
   LINUX detect_stack_use_after_return=1
   MACOS detect_stack_use_after_return=1
@@ -52,7 +70,14 @@ scfa_setting(address-traps TAKEN sanitizer "a program that stops itself by an in
   WHY "the checks of the C++ library stop that way and say nothing: row library-checks in cmake/settings/diagnose.cmake"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
   GUARD tests/platform/PlantedFaultTests.cpp
-  UNPROVED LINUX MACOS BECAUSE "a test plants the fault, and has not run on each system yet"
+  PROOF LINUX OF 43110ec51adf WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "the stop of the C++ library is reported with the function that caused it"
+    NOT "the reason in words: the library gives none"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF 39d5ac80aa4a WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "the stop of the C++ library is reported with the function that caused it"
+    NOT "the reason in words: the library gives none"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
   WINDOWS "-- the library there is Microsoft's, whose own checks nobody has tried (docs/measurements/BUILD_OPTIONS.md)"
   LINUX handle_sigill=1 handle_sigtrap=1
   MACOS handle_sigill=1 handle_sigtrap=1
@@ -71,7 +96,14 @@ scfa_setting(races-deadlocks TAKEN sanitizer "two locks that are taken in both o
   WHY "a deadlock shows only now and then, the two orders at every run"
   MANUAL "sanitizers/ThreadSanitizerFlags#user-content-runtime-flags"
   GUARD tests/platform/LockOrderTests.cpp
-  UNPROVED LINUX MACOS BECAUSE "nobody has written down a deadlock that it found"
+  PROOF LINUX OF ac069f187339 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "two locks that are taken in both orders are named"
+    NOT "a deadlock in the game: no page of ours shows one"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF 7c1961101e51 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "two locks that are taken in both orders are named"
+    NOT "a deadlock in the game: no page of ours shows one"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
   WINDOWS "-- clang-cl has no ThreadSanitizer"
   LINUX second_deadlock_stack=1
   MACOS detect_deadlocks=1 second_deadlock_stack=1

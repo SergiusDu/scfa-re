@@ -199,7 +199,7 @@ The property `COMPILE_WRAPPERS` in place of `CXX_COMPILER_LAUNCHER`.
 | `nonnull-attribute`: no address where one has to be | 1 | `Vector.h` |
 | `shift-exponent`: a shift by the whole width | 1 | the C++ library, `__bit_reference` |
 | all others: a division by zero, an index of another kind, functions without a result | 0 | - |
-| not looked at: a sum that is too large, as `-fwrapv` says what it is; an object of another class (`vptr`) and `local-bounds`, which the group `undefined` does not have | - | - |
+| not looked at: a sum that is too large, as `-fwrapv` says what it is. For what the group does not have, see below | - | - |
 
 On Windows x64 the checks run without their runtime, which nobody has linked beside that of AddressSanitizer: the program stops by an
 instruction and says no reason. All 220 tests on a runner of GitHub: three stop, `core`, `containers` and `remote_wire`, at the kinds `enum`,
@@ -216,9 +216,18 @@ Homebrew fills in. [`bring-tools.cmake`](../../cmake/cache/bring-tools.cmake) wr
 | AddressSanitizer alone | 420 s |
 | Not shown | which one is faster: one run each, on two machines |
 
-**With the checks of LLVM's C++ library** (`_LIBCPP_HARDENING_MODE_EXTENSIVE`) beside both, all 208 tests of the engine that ran on Linux pass, in
-373 s. The mode `DEBUG` does not come to an end: it compares each element with itself, and `PATH_ReverseComponentLess` never ends for two
-equal paths that begin with `\\` or `:`.
+**With the checks of LLVM's C++ library** (`_LIBCPP_HARDENING_MODE_EXTENSIVE`) beside both, 217 of 218 tests pass on Linux. The last one
+failed by a fault of its own that is cured, not by the library. The mode `DEBUG` does not come to an end: it compares each element with itself, and `PATH_ReverseComponentLess` never ends for two
+equal paths that begin with `\` or `:`.
+
+**What the group `undefined` does not have** was tried on Linux too, for 218 tests:
+
+| Kind | Seen | So |
+|---|---|---|
+| `float-divide-by-zero` | ten places divide by zero to get infinity: the exact arithmetic, `STIMap.cpp`, `Scalar.h` and a test. Clang [defines that result](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks) | refused |
+| `vptr`: an object of another class | 56 programs do not link, as no source makes the type information of `moho::UserEntity`, so 70 tests had none. 19 of the others stop where a global gets a number before its constructor has run ([#900](https://github.com/Draiget/scfa-re/issues/900)). 12 places of `SteamLink.cpp` call an interface of Steam, which a test stands in for | not known; wrong classes are [#1016](https://github.com/Draiget/scfa-re/issues/1016) |
+| `local-bounds`: past the end of a local array | in the same run, no test stopped for it | not known: no test plants one, and 89 tests did not come to their cases |
+| `nullability` | nothing: no source of ours has its words, as `_Nonnull` | not known |
 
 **A file cannot be passed over.** The cache hands the compiler the preprocessed text
 ([`compile.sh`](../../cmake/options/compile/compile.sh)), and clang holds a line `src:` against the file that it reads, which is then none. In a run on
@@ -228,24 +237,45 @@ result and did not ask for it. A line `fun:` works for both ways of compiling.
 **So** every kind is on, and stops. What is known is passed over by its kind and its function alone, in
 [`memory-ignored.txt`](../../cmake/settings/memory-ignored.txt), and goes from there with its cure.
 
+## Planted faults
+
+[`PlantedFaultTests.cpp`](../../tests/platform/PlantedFaultTests.cpp) and [`LockOrderTests.cpp`](../../tests/platform/LockOrderTests.cpp) make each
+fault on purpose, and ask the report for its kind and for the functions in it. With LLVM 23.1.7, by `scfa test memory` and `scfa test races`.
+
+| Planted | Linux x64 | macOS ARM64 | Windows x64 |
+|---|---|---|---|
+| a read outside its memory | named, with its callers | named, with its callers | not shown yet |
+| a text without an end | named | named | not shown yet |
+| a pointer to a local of a function that has ended | named | named | - |
+| a global that is read before it is made | named | - | - |
+| nine kinds of what C++ leaves undefined | named | named | not shown yet |
+| one of them in a function that [`memory-ignored.txt`](../../cmake/settings/memory-ignored.txt) names | passed over | passed over | not shown yet |
+| an empty optional that is read | named | named | - |
+| two threads that write one number | named | named | - |
+| two locks in both orders | named | named | - |
+
+`-`: the runtime cannot do it there, and its row says why. Without the list, 88 of 218 tests stop on Linux at the one global of
+[#900](https://github.com/Draiget/scfa-re/issues/900), so the look at the order of globals finds true faults too.
+
 ## Tests that passed
 
-`ctest --out-of-date`, with what [`passed-tests.cmake`](../../cmake/launch/passed-tests.cmake) adds.
+[`passed-tests.cmake`](../../cmake/launch/passed-tests.cmake) keeps a record of what each test had read when it passed, by content
+([how](../development/build/MARKS_AND_RECORD.md#only-what-changed)).
 
 | | |
 |---|---|
 | Measured | the C++ tests of `scfa test dev` for macOS on ARM64, built before, ten at a time, each once, while other work ran on the computer |
 | With | CMake 4.5.2 |
 
-| What changed since the last run | Tests that ran | Time of the tests |
-|---|---|---|
-| all of them run, as before | 217 of 217 | 191 s |
-| nothing | 22 of 219 | 5 s |
+| What changed since the last run | Tests that ran | Time of the tests | Time of the whole command |
+|---|---|---|---|
+| nobody had run them | 225 of 225 | 256 s | 407 s, with 469 steps of the build |
+| nothing | 31 of 225 | 6 s | 15 s |
 
 What still runs with nothing changed: tests that skip a case on this computer, and those whose row says `EACH_RUN`.
 
-On Windows, on a runner of GitHub with 4 processors, a second run with nothing changed started 27 of 220 tests, in 78 s. Three of them
-were tests of the rules that had failed before, and those are run again: without them the longest took 22 s.
+**`ctest --out-of-date` was tried first** and refused: after a run with one failed test the next one said that no tests were found.
+It compares [times](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-out-of-date), so other bytes with an old time are not seen.
 
 **What the tests open** was read with `strace` on Linux, for each of the 209 tests: 45 of them open files of the checkout, which
 ctest does not know. Their rows name them, by the paths that they hand over or behind `READS`.

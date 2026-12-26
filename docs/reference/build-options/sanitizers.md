@@ -21,7 +21,13 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** else only the part that the function reads is looked at
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for WINDOWS, LINUX, MACOS: a test plants the fault, and has not run on each system yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a text without an end is named, which nothing names without this option
+  - does not: a fault that no test reaches
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a text without an end is named, which nothing names without this option
+  - does not: a fault that no test reaches
+- **Not shown** for WINDOWS: a test plants the fault there too, and no page shows its run
 
 ### address-initializers
 
@@ -38,7 +44,9 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** the order of initializers between files is that of the link, and the registrations of the engine rely on it
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags), [initialization-order-checking](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#initialization-order-checking)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for LINUX: a test plants the fault, and has not run on each system yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a planted global that is read too early is named, and the one of issue 900
+  - does not: what the compiler can make before the program starts
 
 ### address-after-return
 
@@ -55,7 +63,12 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** the memory of the local is used again at once, so nobody would see it otherwise
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags), [stack-use-after-return-uar](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#stack-use-after-return-uar)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for LINUX, MACOS: a test plants the fault, and has not run on each system yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a pointer to a local of a function that has ended is named, which nothing names without this option
+  - does not: a fault that no test reaches
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a pointer to a local of a function that has ended is named, which nothing names without this option
+  - does not: a fault that no test reaches
 
 ### address-ends
 
@@ -89,7 +102,12 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** the checks of the C++ library stop that way and say nothing: row library-checks in cmake/settings/diagnose.cmake
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags)
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
-- **Not shown** for LINUX, MACOS: a test plants the fault, and has not run on each system yet
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: the stop of the C++ library is reported with the function that caused it
+  - does not: the reason in words: the library gives none
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: the stop of the C++ library is reported with the function that caused it
+  - does not: the reason in words: the library gives none
 
 ### address-no-leaks
 
@@ -123,7 +141,12 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Why:** a deadlock shows only now and then, the two orders at every run
 - **Manual:** [user-content-runtime-flags](https://github.com/google/sanitizers/wiki/ThreadSanitizerFlags#user-content-runtime-flags)
 - **Its effect is looked at by:** [`tests/platform/LockOrderTests.cpp`](../../../tests/platform/LockOrderTests.cpp)
-- **Not shown** for LINUX, MACOS: nobody has written down a deadlock that it found
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: two locks that are taken in both orders are named
+  - does not: a deadlock in the game: no page of ours shows one
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: two locks that are taken in both orders are named
+  - does not: a deadlock in the game: no page of ours shows one
 
 ### races-in-libraries
 
