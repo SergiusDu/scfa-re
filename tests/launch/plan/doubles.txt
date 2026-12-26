@@ -1,0 +1,2 @@
+gal/a.o
+misc/a.o

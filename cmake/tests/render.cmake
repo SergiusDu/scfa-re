@@ -129,14 +129,16 @@ scfa_test(gal LABEL Gal ENGINE client
     tests/gal/EffectSourceD3D11Tests.cpp tests/gal/ShaderCompilerTests.cpp tests/gal/D3DErrorTests.cpp
     tests/gal/GalMathTests.cpp tests/gal/BackendHelperTests.cpp tests/gal/CopyRegionTests.cpp
     tests/gal/PipelineDeferTests.cpp tests/gal/WindowsCursorTests.cpp
-  BESIDE dependencies/dxc/bin/x64/dxcompiler.dll dependencies/dxc/bin/x64/dxil.dll
+  BESIDE "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxcompiler.dll"
+    "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxil.dll"
   ONLY windows client BECAUSE "the backends of Direct3D and the pointer in the registry are only there")
 
 # A program of its own: the device is one for the whole process. Its window is never shown.
 scfa_test(fit_pass LABEL Gal ENGINE client
   BREAKS "a picture of another size than its window is cut off, shifted or black"
   SOURCES tests/gal/FitPassTests.cpp
-  BESIDE dependencies/dxc/bin/x64/dxcompiler.dll dependencies/dxc/bin/x64/dxil.dll
+  BESIDE "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxcompiler.dll"
+    "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxil.dll"
   ONLY windows client BECAUSE "it draws with Direct3D too, on the software device of Windows")
 
 scfa_test(render_math LABEL Render ENGINE client

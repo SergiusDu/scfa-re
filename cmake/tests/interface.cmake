@@ -138,7 +138,7 @@ scfa_test(script_sound_reap LABEL Audio ENGINE client
   SOURCES tests/audio/ScriptSoundReapTests.cpp
   ONLY client)
 
-scfa_test(tool_window_owner LABEL Shell ENGINE client
+scfa_test(shell_tool_window_owner LABEL Shell ENGINE client
   BREAKS "a developer's window hides behind the game, or keeps the game's window from closing"
   SOURCES tests/shell/ToolWindowOwnerTests.cpp
   ONLY client)

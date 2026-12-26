@@ -20,6 +20,7 @@ on:
       - "tools/release/windows/scfa-launch.cmake"
       - "scripts/perf/**"
       - "tests/launch/**"
+      - "tests/plan/**"
       - "tools/parity-data/shard.py"
       - "tools/parity-data/stretch.py"
       - "src/headless/KeyframeFile.*"

@@ -21,6 +21,7 @@ on:
       - "src/scfa/gal/backends/vulkan/**"
       - "tests/vulkan/**"
       - "tests/memory/**"
+      - "tests/core/LibraryMemoryTests.cpp"
       - ".github/workflows/macos-vulkan.yml"
   workflow_dispatch:
 

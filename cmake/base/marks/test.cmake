@@ -276,6 +276,9 @@ function(scfa_test_again name)
   if(program STREQUAL "")
     return() # the row is not for this build
   endif()
+  if("${it_ARGUMENTS}" MATCHES "--gtest_filter=")
+    list(APPEND it_ARGUMENTS --gtest_fail_if_no_test_selected) # else a filter whose test is gone passes and proves nothing
+  endif()
   add_test(NAME "${name}" COMMAND ${program} ${it_ARGUMENTS})
   scfa_test_starts("${name}" ${program})
   scfa_value_of(label it_LABEL)
