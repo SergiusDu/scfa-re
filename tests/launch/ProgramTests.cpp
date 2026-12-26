@@ -198,6 +198,28 @@ TEST(
 
 TEST(
   Programs,
+  TheLintersNeedNoCompiler
+)
+{
+  EXPECT_EQ(Case("\"scripts without a compiler\""), "the linters ran\nno compiler\n\n(it ended with a failure)\n");
+}
+
+// A command that does not stand in the checkout starts itself again there, with the same words.
+TEST(
+  Programs,
+  AStartFromAnotherFolderKeepsEveryWord
+)
+{
+  const std::string said = rules::Prints(
+    "-E chdir \"" + (rules::kSource / "src").generic_string() +
+    "\" \"" SCFA_TEST_CMAKE "\" -E env --unset=SCFA_TOOLS_READY \"" SCFA_TEST_CMAKE "\" -DSCFA_HOST=linux-x64 -P \"" +
+    (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test dev -R one -P two"
+  );
+  EXPECT_TRUE(said.contains(" -R one -P two\n")) << said;
+}
+
+TEST(
+  Programs,
   ReadTheNotesOfManyCheckouts
 )
 {

@@ -50,7 +50,27 @@ endfunction()
 
 string(REPEAT "x" 100 long)
 
-if(CASE STREQUAL "parts") # every name comes once and in its place, and real programs start
+if(CASE STREQUAL "scripts without a compiler") # what the linters found is told before the rules of the build stop
+  set(SCFA_DRY_RUN OFF)
+  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include("${SCFA_ROOT}/cmake/launch/commands/test/scripts.cmake")
+  function(scfa_lint right left_out)
+    message("the linters ran")
+    set(${right} ON PARENT_SCOPE)
+    set(${left_out} "" PARENT_SCOPE)
+  endfunction()
+  function(scfa_build_preset_field)
+  endfunction()
+  function(scfa_configure_preset_field)
+  endfunction()
+  function(scfa_ask_rules)
+    message("no compiler")
+    cmake_language(EXIT 1)
+  endfunction()
+  set(preset "")
+  set(toolchain "")
+  scfa_test_scripts()
+elseif(CASE STREQUAL "parts") # every name comes once and in its place, and real programs start
   set(names "")
   foreach(number RANGE 1 1380)
     list(APPEND names "${number}-${long}")

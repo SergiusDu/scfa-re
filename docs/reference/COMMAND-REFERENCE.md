@@ -628,11 +628,11 @@ For:       A change to a script, a workflow or Python. A fault there shows
            on another system, or when something fails that no test makes
            fail. `test` and `check` run this by themselves after such
            a change.
-Runs:      The rules of the build, over all of its files: layers, form and marks
-           (docs/development/build/CHECKS.md). Their program is made once, and
-           needs a compiler for C++23. Then the linters and formatters that
-           cmake/launch/linters names for the kinds of the changed files, and
-           only those. The first run fetches them into the shared cache.
+Runs:      The linters and formatters that cmake/launch/linters names for the
+           kinds of the changed files, and only those. The first run fetches
+           them into the shared cache. Then the rules of the build, over all of
+           its files: layers, form and marks (docs/development/build/CHECKS.md).
+           Their program is made once, and needs a compiler for C++23.
 Arguments: --all   every file, not only the changed ones
 Example:   scfa test release scripts
 Time:      Seconds; with --all up to a minute.
