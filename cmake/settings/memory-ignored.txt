@@ -44,7 +44,7 @@ fun:*LuaKeyframe_PlatoonKeepsItsOutdatedUnitTable_Test*
 fun:*negindex*
 fun:{*10MD5Context6UpdateE*,*Update@MD5Context@*}
 fun:{*10MD5Context6DigestE*,*Digest@MD5Context@*}
-fun:*LuaSetNumOurs*
+fun:{*12OursLuaStackC[12]E*,*??0OursLuaStack@*}
 
 # libjuice calls its digests through a pointer to a function with other parameters.
 # https://github.com/Draiget/scfa-re/issues/1076

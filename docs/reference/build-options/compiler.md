@@ -1252,6 +1252,23 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
 - **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nine planted faults and the places that memory-ignored.txt names were found, and not yet by this value everywhere
 
+### library-checks
+
+**TAKEN** · the C++ library stops at a use that it forbids: an empty optional that is read, an index past the end
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: the library is Microsoft's, whose own checks nobody has tried ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| LINUX | `-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE` |
+| MACOS | `-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE` |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything, with ASAN
+- **Why:** AddressSanitizer sees only memory: what is read there belongs to the program, and is no value all the same
+- **Manual:** [using-hardening-modes](https://releases.llvm.org/23.1.0/projects/libcxx/docs/Hardening.html#using-hardening-modes)
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: on Linux all 208 tests of the engine that ran pass with the first word alone, which stops without a reason
+
 ### address-returned
 
 **TAKEN** · leaves exceptions whole under AddressSanitizer

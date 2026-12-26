@@ -467,7 +467,7 @@
       "configurePreset": "macos-arm64-memory",
       "environment": {
         "MallocNanoZone": "0",
-        "ASAN_OPTIONS": "abort_on_error=0:strict_string_checks=1:detect_stack_use_after_return=1"
+        "ASAN_OPTIONS": "abort_on_error=0:strict_string_checks=1:detect_stack_use_after_return=1:handle_sigill=1:handle_sigtrap=1"
       }
     },
     {
@@ -497,7 +497,7 @@
       "name": "linux-x64-memory",
       "inherits": "linux-x64-dev-tests",
       "configurePreset": "linux-x64-memory",
-      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1" }
+      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1:handle_sigill=1:handle_sigtrap=1" }
     }
   ]
 }

@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -142,6 +143,30 @@ namespace
   }
 
 #if !SCFA_PLATFORM_WINDOWS
+  SCFA_PLANTED int ReadsAnEmptyOptional(
+    std::optional<int>& number
+  )
+  {
+    number.reset();
+    return *number;
+  }
+
+  // Rows library-checks and address-traps: the memory is there, but no value in it. The library stops by an
+  // instruction, and AddressSanitizer names the place.
+  TEST_F(
+    PlantedFaultDeathTest,
+    AnOptionalWithoutAValueIsNamed
+  )
+  {
+    EXPECT_DEATH(
+      {
+        std::optional<int> number(Opaque(1));
+        (void)Opaque(ReadsAnEmptyOptional(number));
+      },
+      Report("AddressSanitizer", "ReadsAnEmptyOptional")
+    );
+  }
+
   SCFA_PLANTED int* PointsToALocal()
   {
     int local = Opaque(1);

@@ -12,6 +12,7 @@
 
 scfa_manual(clang https://releases.llvm.org/<docs>/tools/clang/docs LINUX llvm "the compiler, and its drivers clang and clang-cl")
 scfa_manual(clang-tools https://releases.llvm.org/<docs>/tools/clang/tools/extra/docs LINUX llvm "clang-tidy")
+scfa_manual(libcxx https://releases.llvm.org/<docs>/projects/libcxx/docs LINUX llvm "the C++ library of LLVM")
 scfa_manual(llvm https://github.com/llvm/llvm-project/blob/llvmorg-<release> LINUX llvm
   "the sources of compiler and linkers, for what no page describes")
 scfa_manual(msvc https://learn.microsoft.com/en-us/cpp/build/reference LINUX llvm

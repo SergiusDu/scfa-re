@@ -48,6 +48,16 @@ scfa_setting(address-ends TAKEN sanitizer "a program with a fault ends with a nu
   MACOS abort_on_error=0
   ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
 
+scfa_setting(address-traps TAKEN sanitizer "a program that stops itself by an instruction is reported with its callers" FOR address
+  WHY "the checks of the C++ library stop that way and say nothing: row library-checks in cmake/settings/diagnose.cmake"
+  MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED LINUX MACOS BECAUSE "a test plants the fault, and has not run on each system yet"
+  WINDOWS "-- the library there is Microsoft's, whose own checks nobody has tried (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX handle_sigill=1 handle_sigtrap=1
+  MACOS handle_sigill=1 handle_sigtrap=1
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
 scfa_setting(address-no-leaks TAKEN sanitizer "memory that is not given back at the end is no fault" FOR address
   WHY "22 of 211 tests end without giving all back, so the look would stop them. It goes on again when these places are cured"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"

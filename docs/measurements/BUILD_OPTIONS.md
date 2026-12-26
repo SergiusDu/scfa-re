@@ -216,6 +216,10 @@ Homebrew fills in. [`bring-tools.cmake`](../../cmake/cache/bring-tools.cmake) wr
 | AddressSanitizer alone | 420 s |
 | Not shown | which one is faster: one run each, on two machines |
 
+**With the checks of LLVM's C++ library** (`_LIBCPP_HARDENING_MODE_EXTENSIVE`) beside both, all 208 tests of the engine that ran on Linux pass, in
+373 s. The mode `DEBUG` does not come to an end: it compares each element with itself, and `PATH_ReverseComponentLess` never ends for two
+equal paths that begin with `\\` or `:`.
+
 **A file cannot be passed over.** The cache hands the compiler the preprocessed text
 ([`compile.sh`](../../cmake/options/compile/compile.sh)), and clang holds a line `src:` against the file that it reads, which is then none. In a run on
 Linux with 20 such lines 51 of 211 tests failed, each at a place that a line named, and the job was green all the same, as it showed the

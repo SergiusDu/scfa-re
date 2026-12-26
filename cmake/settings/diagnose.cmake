@@ -143,6 +143,17 @@ scfa_setting(undefined-behaviour-link TAKEN link "the linker adds the runtime of
   MACOS -fsanitize=undefined
   ANDROID "-- no preset runs the tests there (CMakePresets.json)")
 
+scfa_setting(library-checks TAKEN compile "the C++ library stops at a use that it forbids: an empty optional that is read, an index past the end" FOR everything
+  WHEN ASAN
+  WHY "AddressSanitizer sees only memory: what is read there belongs to the program, and is no value all the same"
+  MANUAL "libcxx/Hardening.html#using-hardening-modes"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "on Linux all 208 tests of the engine that ran pass with the first word alone, which stops without a reason"
+  WINDOWS "-- the library is Microsoft's, whose own checks nobody has tried (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
+  MACOS -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
 scfa_setting(address-returned TAKEN compile "leaves exceptions whole under AddressSanitizer" FOR everything WHEN ASAN
   WHY "a caught exception is reported though nothing is wrong with it, and one that leaves a catch block ends the program. ASAN_OPTIONS alone do not cure it"
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-address-use-after-return"

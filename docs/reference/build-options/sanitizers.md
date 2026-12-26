@@ -74,6 +74,23 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Not shown** for MACOS: it follows from the manual
 
+### address-traps
+
+**TAKEN** · a program that stops itself by an instruction is reported with its callers
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: the library there is Microsoft's, whose own checks nobody has tried ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| LINUX | `handle_sigill=1` `handle_sigtrap=1` |
+| MACOS | `handle_sigill=1` `handle_sigtrap=1` |
+| ANDROID | none: no preset runs the tests under a sanitizer there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** address
+- **Why:** the checks of the C++ library stop that way and say nothing: row library-checks in cmake/settings/diagnose.cmake
+- **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags)
+- **Its effect is looked at by:** [`tests/platform/PlantedFaultTests.cpp`](../../../tests/platform/PlantedFaultTests.cpp)
+- **Not shown** for LINUX, MACOS: a test plants the fault, and has not run on each system yet
+
 ### address-no-leaks
 
 **TAKEN** · memory that is not given back at the end is no fault
