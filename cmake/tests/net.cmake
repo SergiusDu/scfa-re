@@ -54,6 +54,7 @@ scfa_test(netlink LABEL Existing ENGINE none MAIN own
     tests/netlink/ThreadPlacerTests.cpp tests/netlink/RelayPairingProbe.c
   LIBRARIES scfa_netlink
   FIRST "connections that begin, break and come back, more than a minute in all"
+  MAY_SKIP "the two tests below run these cases, each in a process of its own"
   ONLY netlink
   ON others ARGUMENTS --bind 127.0.0.1 BECAUSE
     "a firewall there can drop what comes to all addresses, and macOS asks the user first")
@@ -108,6 +109,7 @@ scfa_test(remote_netchannel PROGRAM scfa_netchannel_tests LABEL Existing ENGINE 
 scfa_test(remote_gamelink PROGRAM scfa_gamelink_tests LABEL Existing ENGINE none
   BREAKS "the game's packets do not get through the tunnel of a game server"
   SOURCES tests/remote/net/GameLinkTests.cpp
+  MAY_SKIP "a second address of this computer, which an administrator gives it"
   LIBRARIES scfa_netchannel scfa_monocypher)
 
 scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
@@ -134,6 +136,7 @@ scfa_test_module(scfa_fake_steamoverlay FOR "stands for Steam's overlay in the t
 
 scfa_test(online LABEL Online ENGINE none PARTS 4 # most of its time is waiting
   BREAKS "a player cannot sign in to FAF, or the lobby shows wrong games and downloads"
+  MAY_SKIP "a server that a variable names, or a second address of this computer, which an administrator gives it"
   SOURCES tests/online/OnlineTests.cpp tests/online/LauncherHandoffTests.cpp tests/online/DiscordPresenceTests.cpp
     tests/online/HostedGameTests.cpp tests/online/UpdateRulesTests.cpp tests/online/SimulatingProgramTests.cpp
     tests/online/HostReachTests.cpp tests/online/MapGeneratorTests.cpp src/moho/app/MapGenerator.cpp
@@ -161,4 +164,5 @@ scfa_test_file(netlink FILE tests/netlink/RelayPairingProbe.c
   INCLUDES "${SCFA_DEPENDENCIES_DIR}/libjuice/src" "${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
 
 scfa_test_script(sync_policy_gen LABEL Existing PYTHON tools/sync-routing/test_policy_gen.py
+  READS src/remote/SyncRouting.cpp
   BREAKS "a server sends an update of the interface to players who must not see it, or not to those who must")

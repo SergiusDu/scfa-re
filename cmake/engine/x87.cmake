@@ -189,7 +189,8 @@ target_compile_definitions(scfa_x87_workflow_tests PRIVATE
 get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(NOT _multi_config)
   add_test(NAME x87_workflow COMMAND scfa_x87_workflow_tests)
-  set_tests_properties(x87_workflow PROPERTIES LABELS "Sim")
+  set_tests_properties(x87_workflow PROPERTIES LABELS "Sim"
+    SCFA_EACH_RUN "it compares the commands of this build with workflows and digests")
 endif()
 set_target_properties(scfa_x87_workflow_tests PROPERTIES FOLDER "Tests/Sim")
 set_target_properties(scfa_x87_soft_tests scfa_x87_fast_tests PROPERTIES FOLDER "Tests/Sim")

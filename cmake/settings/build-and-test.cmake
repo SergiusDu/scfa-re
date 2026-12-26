@@ -122,3 +122,156 @@ scfa_setting(links-one-by-one TAKEN configure "a release links one program at a 
   LINUX CMAKE_JOB_POOLS=link=1 CMAKE_JOB_POOL_LINK=link
   MACOS CMAKE_JOB_POOLS=link=1 CMAKE_JOB_POOL_LINK=link
   ANDROID CMAKE_JOB_POOLS=link=1 CMAKE_JOB_POOL_LINK=link)
+
+scfa_setting(warnings-of-cmake-stop TAKEN configure "what CMake warns of ends the run: an old way, a warning for the author, an option for a whole folder, a variable that nobody has set"
+  WHY "in a script such a warning went by, and the script ended well. A CMake that is newer than ours only warns, as it calls more things old"
+  MANUAL "cmake/command/cmake_diagnostic.html#command:cmake_diagnostic"
+    "cmake/manual/cmake-diagnostics.7.html#diagnostic:CMD_AUTHOR"
+  GUARD tests/launch/BuildRules.cpp
+  PROOF MACOS OF a797d274a85e WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a script that warns ends with 1, and ended with 0"
+    NOT "a script still goes on to its last line before it ends"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#what-cmake-warns-of"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  WINDOWS CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR
+  LINUX CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR
+  MACOS CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR
+  ANDROID CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR)
+
+scfa_setting(unread-options-stop TAKEN configure "an option -D that no file reads stops the configure"
+  WHY "a misspelt one would change nothing, and give another build than somebody asked for"
+  MANUAL "cmake/manual/cmake-presets.7.html#cmakepresets-configurepresets-errors-unusedcli"
+  GUARD tests/launch/OptimizeRules.cpp
+  PROOF MACOS OF ec423d1a070c WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "the configure ends with 1 and names the option"
+    NOT "the same words a second time pass, as the folder has kept the value: `scfa` lets CMake forget it first"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#an-option-that-no-file-reads"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  WINDOWS unusedCli=true
+  LINUX unusedCli=true
+  MACOS unusedCli=true
+  ANDROID unusedCli=true)
+
+scfa_setting(no-circles TAKEN configure "static libraries that need each other in a circle stop the configure"
+  WHY "CMake lets them pass. A layer of the engine could then use one above it, and nobody would see it"
+  MANUAL "cmake/prop_gbl/GLOBAL_DEPENDS_NO_CYCLES.html#prop_gbl:GLOBAL_DEPENDS_NO_CYCLES"
+  PROOF MACOS OF 980c055dbf79 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "two planted libraries in a circle end the configure, which names both"
+    NOT "the project has none, so nothing had to be cured"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#libraries-in-a-circle"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  WINDOWS GLOBAL_DEPENDS_NO_CYCLES=ON
+  LINUX GLOBAL_DEPENDS_NO_CYCLES=ON
+  MACOS GLOBAL_DEPENDS_NO_CYCLES=ON
+  ANDROID GLOBAL_DEPENDS_NO_CYCLES=ON)
+
+scfa_setting(made-files-are-inputs TAKEN build "a source that reads a made file, and does not name it as an input, fails a test"
+  WHY "it is not compiled again when that file changes, or is compiled before it is there"
+  MANUAL "ninja/doc/manual.asciidoc#missingdeps"
+  GUARD cmake/programs/test-programs.cmake
+  PROOF MACOS OF d4d0efa08d36 WITH "ninja 1.13.2" ON 2026-12-25
+    GIVES "a planted reader is named, and Ninja ends with 3"
+    NOT "it knows only what this folder has compiled. In the 2526 steps of the tests for macOS there was none"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#made-files-that-nobody-names"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "the test made_files looks there too, and nobody has planted one"
+  WINDOWS "-t missingdeps"
+  LINUX "-t missingdeps"
+  MACOS "-t missingdeps"
+  ANDROID "-t missingdeps")
+
+scfa_setting(tests-not-again TAKEN test "a test that passed is left out until its program, a file that it reads or the computer is another one"
+  WHY "it would say again what it has said"
+  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-out-of-date"
+  GUARD tests/launch/passed-tests.cmake
+  PROOF MACOS OF 8006617f8865 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "with nothing changed 22 of 219 tests run, in 5 s. All of them take 191 s"
+    NOT "a change of the engine links every program that has it again, and all of these tests run"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  WINDOWS --out-of-date
+  LINUX --out-of-date
+  MACOS --out-of-date
+  ANDROID --out-of-date)
+
+scfa_setting(searches-must-find REFUSED configure "each find_program and find_library stops when it finds nothing"
+  WHY "our rule way-find says it for our own files"
+  MANUAL "cmake/variable/CMAKE_FIND_REQUIRED.html#variable:CMAKE_FIND_REQUIRED"
+  PROOF MACOS OF db8ce2ecec39 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a configure stops in a file of CMake, which looks for a program that macOS does not have"
+    NOT "whether other modules stop too was not looked at"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#searches-that-must-find-something"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when the modules of CMake say OPTIONAL where they may find nothing"
+  WINDOWS CMAKE_FIND_REQUIRED=ON
+  LINUX CMAKE_FIND_REQUIRED=ON
+  MACOS CMAKE_FIND_REQUIRED=ON
+  ANDROID CMAKE_FIND_REQUIRED=ON)
+
+scfa_setting(libraries-are-targets REFUSED configure "a library that is no target stops the configure"
+  WHY "a misspelt target is found by CMake and not by the linker"
+  MANUAL "cmake/variable/CMAKE_LINK_LIBRARIES_ONLY_TARGETS.html#variable:CMAKE_LINK_LIBRARIES_ONLY_TARGETS"
+  PROOF MACOS OF ca3f6efb3d41 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "five calls stop, all of them for libraries of macOS that are there"
+    NOT "no fault of ours was among them, and the linker names a misspelt one too"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#libraries-that-are-no-targets"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when each library of the systems has a target of ours"
+  WINDOWS CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON
+  LINUX CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON
+  MACOS CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON
+  ANDROID CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON)
+
+scfa_setting(environment-by-digest REFUSED configure "a folder that was configured with another compiler, SDK or variable is started anew by CMake"
+  WHY "our own look at the compiler (scfa_other_compiler) could go"
+  MANUAL "cmake/variable/CMAKE_SYSTEM_ENVIRONMENT_ID.html#variable:CMAKE_SYSTEM_ENVIRONMENT_ID"
+  PROOF MACOS OF 02ae33a9bca6 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "the new start loses each option -D, and a configure that Ninja starts warns"
+    NOT "what it gives a folder without options was not looked at"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#a-digest-of-the-environment"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when a new start keeps the options -D of the folder"
+  WINDOWS CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON
+  LINUX CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON
+  MACOS CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON
+  ANDROID CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON)
+
+scfa_setting(wrappers-of-the-compiler REFUSED configure "the program before the compiler or the linker is a wrapper and no launcher"
+  WHY "the plan of Ninja could become smaller"
+  MANUAL "cmake/prop_tgt/COMPILE_WRAPPERS.html#prop_tgt:COMPILE_WRAPPERS"
+  PROOF MACOS OF d6db566038a4 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "it stands in the plan once for each source, as a launcher does"
+    NOT "the time of a build was not measured, as the plan is the same"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#wrappers-of-the-compiler"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when two programs have to stand before one compiler"
+  WINDOWS "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+  LINUX "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+  MACOS "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+  ANDROID "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>")
+
+scfa_setting(short-names-of-objects REFUSED configure "an object is called by a digest and not by the path of its source"
+  WHY "the plan is smaller, and no name reaches the longest that Windows allows"
+  MANUAL "cmake/variable/CMAKE_INTERMEDIATE_DIR_STRATEGY.html#variable:CMAKE_INTERMEDIATE_DIR_STRATEGY"
+  PROOF WINDOWS OF d7bf98cd4a43 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a configure writes the plan in 7.8 s, and in 9.9 s with the long names. Ninja reads both in 0.12 s"
+    NOT "a fault of the compiler, the gates of the arithmetic and the profile would name a digest, and nobody could tell the source"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#short-names-of-objects"
+  UNPROVED LINUX MACOS ANDROID BECAUSE "only the system with the longest names and the slowest plan was measured"
+  AGAIN "when a name comes near 250 signs: today the longest has 193"
+  WINDOWS CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT
+  LINUX CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT
+  MACOS CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT
+  ANDROID CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT)
+
+scfa_setting(linker-by-a-word-of-cmake REFUSED configure "CMake chooses the linker of LLVM by its own word, and not by an option in the flags"
+  WHY "the flags would name one thing less"
+  MANUAL "cmake/variable/CMAKE_LINKER_TYPE.html#variable:CMAKE_LINKER_TYPE"
+  PROOF LINUX OF ff004e933214 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "nothing that was seen. By its source CMake writes the word that the flags have, -fuse-ld=lld"
+    NOT "the trials of the rows read only the flags, take the linker of the system, and the configure stops"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#the-linker-by-a-word-of-cmake"
+  AGAIN "when no link of ours is put together outside the targets of CMake"
+  WINDOWS "-- its toolchain file names lld-link as CMAKE_LINKER (cmake/base/toolchains/clang-cl-common.cmake)"
+  LINUX CMAKE_LINKER_TYPE=LLD
+  MACOS "-- Xcode gives the linker (cmake/settings/tools.cmake)"
+  ANDROID "-- the NDK asks for it by itself (cmake/base/toolchains/ndk.cmake)")

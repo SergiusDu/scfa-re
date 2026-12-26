@@ -89,6 +89,27 @@ a job of their own, `rules` in [`check-files.yml`](../../../.github/workflows/ch
 still compiles. The Linux client runs the others. A test has the label or has it not, so a new one is in one of the two jobs
 without a list; one that wrongly has no label fails in `rules`, where its program is not built.
 
+## Only what changed
+
+`scfa test <mode>` leaves out each test that passed and of which nothing has changed since. So a run that follows another one
+asks only what is new, and says how many it left out. `-R .`, or any other choice of tests, runs what is chosen.
+
+| A test runs again when this is another one | Who sees it |
+|---|---|
+| its program, and each file or target behind `NEEDS` or `BUILD_DEPENDS` | ctest (`--out-of-date`): the time of the file beside that of the test's stamp |
+| a file of the checkout that it opens: a path in its `DEFINES`, `ARGUMENTS` or `ENVIRONMENT`, and what stands behind `READS` | [`passed-tests.cmake`](../../../cmake/launch/passed-tests.cmake), by the content, so another branch and back changes nothing |
+| its command and properties; the system, the processor, ctest, the presets, the variables that tests read | `passed-tests.cmake` |
+| nothing, but it failed, skipped a case, or the run was broken off | `passed-tests.cmake`: ctest writes a stamp for these too |
+| something that no file shows | its row: `EACH_RUN "<what>"` |
+
+- **A test that names no file is a fault** (`test-inputs`). ctest alone leaves it out without a word.
+- **A skipped case counts as not passed,** as nobody here knows what it waits for. `MAY_SKIP` is for a long test whose skipped
+  case waits for something that only a person brings, such as a variable or a second address of the computer.
+- **Refused:** the times of the checkout's files, as git gives a file a new time with each change of the branch; ctest's answer in
+  JSON, as it does not say what a test is built from; a list of files beside the rows, as the next test would not be in it.
+
+Guard: the test `passed_tests` ([`passed-tests.cmake`](../../../tests/launch/passed-tests.cmake)), with the real ctest and git.
+
 ## Failing: first, loud, seen
 
 A step ends right, and says nothing; or wrong, and stops with a fault; or right by another way, and says which. No fourth.

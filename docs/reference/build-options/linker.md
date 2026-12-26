@@ -285,6 +285,23 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: a program without the runtime does not link. No page of ours says more
 
+### undefined-behaviour-link
+
+**TAKEN** · the linker adds the runtime of the look at undefined behaviour
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: nobody has linked its runtime beside that of AddressSanitizer there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| LINUX | `-fsanitize=undefined` |
+| MACOS | `-fsanitize=undefined` |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything, with ASAN
+- **Why:** the runtime has to be in the program
+- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS: a program without the runtime does not link. No page of ours says more
+
 ### races-link
 
 **TAKEN** · the linker adds the runtime of ThreadSanitizer

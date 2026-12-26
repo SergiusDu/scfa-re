@@ -85,3 +85,56 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Manual:** [cmdoption-ctest-test-dir](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-test-dir), [cmdoption-ctest-R](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-R)
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it chooses tests, and changes none
+
+### tests-not-again
+
+**TAKEN** · a test that passed is left out until its program, a file that it reads or the computer is another one
+
+| Where | Option |
+|---|---|
+| WINDOWS | `--out-of-date` |
+| LINUX | `--out-of-date` |
+| MACOS | `--out-of-date` |
+| ANDROID | `--out-of-date` |
+
+- **Why:** it would say again what it has said
+- **Manual:** [cmdoption-ctest-out-of-date](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-out-of-date)
+- **Its effect is looked at by:** [`tests/launch/passed-tests.cmake`](../../../tests/launch/passed-tests.cmake)
+- **Shown** for MACOS (cmake 4.5.2, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#tests-that-passed)
+  - gives: with nothing changed 22 of 219 tests run, in 5 s. All of them take 191 s
+  - does not: a change of the engine links every program that has it again, and all of these tests run
+- **Not shown** for WINDOWS, LINUX, ANDROID: nobody has tried it there, and it is CMake itself that does it
+
+## Undecided
+
+### test-under-a-program
+
+**UNDECIDED** · CTest starts each test by a program of ours
+
+| Where | Option |
+|---|---|
+| WINDOWS | `CMAKE_TEST_LAUNCHER=<program>` `CMAKE_CROSSCOMPILING_EMULATOR=<program>` |
+| LINUX | `CMAKE_TEST_LAUNCHER=<program>` `CMAKE_CROSSCOMPILING_EMULATOR=<program>` |
+| MACOS | `CMAKE_TEST_LAUNCHER=<program>` `CMAKE_CROSSCOMPILING_EMULATOR=<program>` |
+| ANDROID | `CMAKE_TEST_LAUNCHER=<program>` `CMAKE_CROSSCOMPILING_EMULATOR=<program>` |
+
+- **Why:** a test that stands would be named by the one that started it
+- **Manual:** [prop_tgt:TEST_LAUNCHER](https://cmake.org/cmake/help/v4.5/prop_tgt/TEST_LAUNCHER.html#prop_tgt:TEST_LAUNCHER), [prop_tgt:CROSSCOMPILING_EMULATOR](https://cmake.org/cmake/help/v4.5/prop_tgt/CROSSCOMPILING_EMULATOR.html#prop_tgt:CROSSCOMPILING_EMULATOR)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: one program watches ctest and all tests at once (tools/testwatch/TestWatch.cpp), which is one start and not one for each test. A phone has its emulator from cmake/base/marks/test.cmake
+- **Again:** when a system needs a program before each test
+
+### tests-by-what-they-need
+
+**UNDECIDED** · a test says how many processors, how much memory or which thing it needs for itself, and CTest starts others beside it by that
+
+| Where | Option |
+|---|---|
+| WINDOWS | `PROCESSORS=<n>` `PROCESSOR_AFFINITY=ON` `RUN_SERIAL=ON` `RESOURCE_LOCK=<name>` `RESOURCE_GROUPS=<what>` `RESOURCE_ERROR_ACTION=<what>` `--resource-spec-file` `--test-load` |
+| LINUX | `PROCESSORS=<n>` `PROCESSOR_AFFINITY=ON` `RUN_SERIAL=ON` `RESOURCE_LOCK=<name>` `RESOURCE_GROUPS=<what>` `RESOURCE_ERROR_ACTION=<what>` `--resource-spec-file` `--test-load` |
+| MACOS | `PROCESSORS=<n>` `PROCESSOR_AFFINITY=ON` `RUN_SERIAL=ON` `RESOURCE_LOCK=<name>` `RESOURCE_GROUPS=<what>` `RESOURCE_ERROR_ACTION=<what>` `--resource-spec-file` `--test-load` |
+| ANDROID | `PROCESSORS=<n>` `PROCESSOR_AFFINITY=ON` `RUN_SERIAL=ON` `RESOURCE_LOCK=<name>` `RESOURCE_GROUPS=<what>` `RESOURCE_ERROR_ACTION=<what>` `--resource-spec-file` `--test-load` |
+
+- **Why:** a test with many threads beside as many others is slow, and one that counts time can fail
+- **Manual:** [prop_test:PROCESSORS](https://cmake.org/cmake/help/v4.5/prop_test/PROCESSORS.html#prop_test:PROCESSORS), [resource-allocation](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#resource-allocation), [prop_test:RESOURCE_LOCK](https://cmake.org/cmake/help/v4.5/prop_test/RESOURCE_LOCK.html#prop_test:RESOURCE_LOCK), [cmdoption-ctest-test-load](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-test-load)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: read in the manual. In a run of 217 tests, ten at a time, none failed because of another one, and nobody has compared the times
+- **Again:** when the record shows tests that were slow by each other, or one that fails only beside others

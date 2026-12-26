@@ -1184,6 +1184,23 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** [`tests/memory`](../../../tests/memory)
 - **Not shown** for WINDOWS: no page of ours shows the fault that was missed
 
+### undefined-behaviour
+
+**TAKEN** · stops where a program does what C++ leaves undefined: a number that is too large for its type, a shift past the end, a wrong enum, a cast to another class
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: nobody has linked its runtime beside that of AddressSanitizer there ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| LINUX | `-fsanitize=undefined` `-fno-sanitize=alignment,array-bounds,function,null` `-fno-sanitize-recover=undefined` |
+| MACOS | `-fsanitize=undefined` `-fno-sanitize=alignment,array-bounds,function,null` `-fno-sanitize-recover=undefined` |
+| ANDROID | none: no preset runs the tests there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything, with ASAN
+- **Why:** a compiler may compute anything there, another one on each system. It is no form of its own, as the memory tests run the same code
+- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage), [available-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the first run found 31 places in four parts, which are left out. Whether the rest passes is not seen yet
+
 ### address-returned
 
 **TAKEN** · leaves exceptions whole under AddressSanitizer
@@ -1543,23 +1560,6 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Again:** when it leaves that group
 
 ## Undecided
-
-### undefined-behaviour
-
-**UNDECIDED** · what C++ leaves undefined is named where it happens
-
-| Where | Option |
-|---|---|
-| WINDOWS | `-fsanitize=undefined` |
-| LINUX | `-fsanitize=undefined` |
-| MACOS | `-fsanitize=undefined` |
-| ANDROID | `-fsanitize=undefined` |
-
-- **For:** everything
-- **Why:** a compiler may compute anything there, another one on each system
-- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage)
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
-- **Again:** when a mode of its own ran the tests of the simulation with it
 
 ### wrong-types
 

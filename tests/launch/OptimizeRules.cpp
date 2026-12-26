@@ -78,8 +78,9 @@ namespace
     {"release-base", {"SCFA_WARNINGS_AS_ERRORS"}},                   // no package without it, whatever the folder says
   };
 
-  /** CMake only prints its warnings, in the middle of hundreds of lines, unless the preset makes errors of them. */
-  Breaches PresetsThatPassWarningsOfCMake(
+  /** Only a preset, or the line that starts CMake, can stop an option that no file reads. The other warnings of CMake
+   * are errors by cmake/base/least.cmake (BuildRules.WhatCMakeWarnsOfEndsTheRun). */
+  Breaches PresetsThatPassUnreadOptions(
     const Texts& texts
   )
   {
@@ -88,19 +89,18 @@ namespace
     for (const auto& [name, preset] : presets.byName) {
       std::vector<std::string> all = presets.MadeOf(name);
       all.push_back(name);
-      for (const char* const kind : {"dev", "deprecated"}) {
-        if (!std::ranges::any_of(all, [&](const std::string& one) {
-          const auto* const errors = presets.byName.at(one).Get("errors");
-          return errors != nullptr && errors->Bool(kind);
-        })) {
-          breaches.push_back(
-            {kPresets,
-             presets.LineOf(name),
-             name + " lets a warning of CMake pass (" + kind + ")",
-             "nobody would read it (docs/rules/a-warning-stops-the-build.md)",
-             "Inherit a preset with \"errors\", or give it \"errors\": { \"dev\": true, \"deprecated\": true }"}
-          );
-        }
+      if (!std::ranges::any_of(all, [&](const std::string& one) {
+        const auto* const errors = presets.byName.at(one).Get("errors");
+        return errors != nullptr && errors->Bool("unusedCli");
+      })) {
+        breaches.push_back(
+          {kPresets,
+           presets.LineOf(name),
+           name + " passes over a misspelt -D option",
+           "the build would be another one than somebody asked for, without a word "
+           "(docs/rules/a-warning-stops-the-build.md)",
+           "Inherit a preset with \"errors\", or give it \"errors\": { \"unusedCli\": true }"}
+        );
       }
     }
     return breaches;
@@ -949,22 +949,15 @@ namespace
 
   TEST(
     OptimizeRules,
-    EachPresetStopsAtAWarningOfCMake
+    EachPresetStopsAtAnOptionThatNoFileReads
   )
   {
-    ExpectKept(PresetsThatPassWarningsOfCMake);
-    const std::string errors = R"("errors": { "dev": true, "deprecated": true })";
+    ExpectKept(PresetsThatPassUnreadOptions);
     ExpectFound(
-      PresetsThatPassWarningsOfCMake,
-      Planted(Checkout(), kPresets, errors, R"("errors": { "dev": true })"),
+      PresetsThatPassUnreadOptions,
+      Planted(Checkout(), kPresets, R"("errors": { "unusedCli": true })", R"("errors": { "unusedCli": false })"),
       kPresets,
-      "(deprecated)"
-    );
-    ExpectFound(
-      PresetsThatPassWarningsOfCMake,
-      Planted(Checkout(), kPresets, errors, R"("errors": { "deprecated": true })"),
-      kPresets,
-      "(dev)"
+      "misspelt -D option"
     );
   }
 
@@ -1595,7 +1588,9 @@ namespace
     static const std::regex test(R"(\bTEST(?:_F)?\(\s*(\w+),\s*(\w+)\s*\))");
     static const std::regex name(R"(\n  (\w+\.\w+)(?=\n))");
     Breaches breaches;
-    std::set<std::string> wanted{"OptimizeRules.EachPresetStopsAtAWarningOfCMake"}; // it reads CMakePresets.json
+    std::set<std::string> wanted{
+      "OptimizeRules.EachPresetStopsAtAnOptionThatNoFileReads"
+    }; // it reads CMakePresets.json
     std::set<std::string> all;
     std::set<std::string> listed;
     for (const auto& [file, text] : tests) {
@@ -1651,6 +1646,8 @@ namespace
       "AnotherOne",
       "leaves out CompileProgram.An"
     );
-    expect(kList, "  OptimizeRules.EachPresetStopsAtAWarningOfCMake\n", "", "leaves out OptimizeRules.EachPreset");
+    expect(
+      kList, "  OptimizeRules.EachPresetStopsAtAnOptionThatNoFileReads\n", "", "leaves out OptimizeRules.EachPreset"
+    );
   }
 } // namespace

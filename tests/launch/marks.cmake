@@ -27,6 +27,7 @@ set(cmake "${CMAKE_COMMAND}")
 
 # ---- What is right ----
 cmake_path(SET PROJECT_SOURCE_DIR NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..") # a script has no project
+set(PROJECT_BINARY_DIR "${PROJECT_SOURCE_DIR}/build")
 if(CASE STREQUAL "right")
   scfa_engine_for_tests(none options)
   set(CMAKE_CURRENT_BINARY_DIR /build)
@@ -106,6 +107,7 @@ elseif(CASE MATCHES "^rows on (WINDOWS|LINUX|MACOS|ANDROID)$")
     set(SCFA_PLATFORM_LINUX ON) # as cmake/base/platform.cmake has it
   endif()
   set(PROJECT_SOURCE_DIR /src)
+  set(PROJECT_BINARY_DIR /src/build)
   scfa_engine_for_tests(none options)
   scfa_engine_for_tests(client one two)
   scfa_build_has(roof ON)
@@ -117,6 +119,13 @@ elseif(CASE MATCHES "^rows on (WINDOWS|LINUX|MACOS|ANDROID)$")
   scfa_test(wine SOURCES e.cpp ENGINE none BREAKS "the wine is gone" ONLY cellar)
   scfa_test_again(doors_again OF doors BREAKS "a door opens once" ARGUMENTS --gtest_filter=Doors.Again*)
   scfa_test_again(wine_again OF wine BREAKS "the wine is gone twice" ARGUMENTS --gtest_filter=Wine.Again*)
+
+# ---- What a test opens while it runs ----
+elseif(CASE MATCHES "^a row that reads (.*)$")
+  scfa_engine_for_tests(none options)
+  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls" READS "${CMAKE_MATCH_1}"
+    DEFINES "HEIGHTS=${PROJECT_SOURCE_DIR}/tests/launch" "MADE=${PROJECT_BINARY_DIR}/made.txt"
+    ARGUMENTS "${PROJECT_SOURCE_DIR}" EACH_RUN "it asks the moon")
 
 # ---- An end that is no answer ----
 elseif(CASE STREQUAL "any end")
@@ -334,6 +343,24 @@ elseif(CASE MATCHES "^warnings( .*)?$")
     set(${out} "${text}" PARENT_SCOPE)
   endfunction()
   scfa_try_warnings()
+# ---- What a test is made of: cmake/launch/passed-tests.cmake ----
+elseif(CASE MATCHES "^a test with(out)? files$")
+  set(SCFA_ROOT "${PROJECT_SOURCE_DIR}")
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/launch/passed-tests.cmake")
+  set(built ON)
+  if(CMAKE_MATCH_1)
+    set(built OFF)
+  endif()
+  _scfa_look_at_inputs(one ${built})
+# ---- What CMake warns of: cmake/base/least.cmake ----
+elseif(CASE STREQUAL "an author warning")
+  cmake_language(EVAL CODE "message(AUTHOR_WARNING planted)")
+elseif(CASE STREQUAL "an old way")
+  cmake_language(EVAL CODE "message(DEPRECATION planted)")
+elseif(CASE STREQUAL "an old command")
+  make_directory("${CMAKE_CURRENT_LIST_DIR}") # it is there: nothing is made
+elseif(CASE STREQUAL "an unset variable")
+  message("${nobody_sets_this}")
 else()
   message(FATAL_ERROR "There is no case ${CASE}")
 endif()

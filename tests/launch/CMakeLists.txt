@@ -136,7 +136,7 @@ set(_scfa_native
   X87Registers.AreFoundInThePartThatWasNotWritten
   X87Registers.AreNotFollowedOverAJump
   X87Registers.OfATextThatIsNoDisassemblyAreNotRead
-  OptimizeRules.EachPresetStopsAtAWarningOfCMake
+  OptimizeRules.EachPresetStopsAtAnOptionThatNoFileReads
 )
 set(_scfa_only "")
 if(SCFA_ASAN)
@@ -151,11 +151,12 @@ foreach(_scfa_part RANGE 1 8)
 endforeach()
 # That the parts have every case. Not in a part alone, where it would go with the part that is gone.
 add_test(NAME launch_parts COMMAND scfa_launch_tests --gtest_filter=CheckRules.ThePartsOfLaunchHaveEachCase*)
-set_tests_properties(launch_parts PROPERTIES LABELS "Launch")
+set_tests_properties(launch_parts PROPERTIES LABELS "Launch" SCFA_EACH_RUN "it asks ctest for the tests of this build")
 
 # `scfa ... with <pull requests>` with the real git on small repositories. It writes about 2 MB, into its own folder.
 add_test(NAME with_pull_requests COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/with-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/with.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/with.cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 # The longest of all: before the others, else everything waits for it at the end.
 set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: " COST 1000)
@@ -163,12 +164,14 @@ set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_
 # `scfa clean` on a small shared cache of its own. It writes about 30 MB, into its own folder.
 add_test(NAME clean_cache COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/clean-cache-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/clean-cache.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/clean-cache.cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(clean_cache PROPERTIES LABELS "Launch")
 
 # A library that the build makes once, with the real Ninja, after a header of it is gone. It writes a few kB.
 add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}"
   "-DWORK=${PROJECT_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake" "${PROJECT_BINARY_DIR}/CMakeCache.txt"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
@@ -176,41 +179,62 @@ set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 # compiles for a second and writes less than 1 MB, into its own folder.
 add_test(NAME engine_archive COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}"
   "-DWORK=${PROJECT_BINARY_DIR}/engine-archive-test" -P "${CMAKE_CURRENT_LIST_DIR}/engine-archive.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/engine-archive.cmake" "${PROJECT_BINARY_DIR}/CMakeCache.txt"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(engine_archive PROPERTIES LABELS "Launch")
 
 # What the job of each night makes of the answers of servers.
 add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(tool_updates PROPERTIES LABELS "Launch")
 
 # A build tool that is missing or too old is fetched, from a folder in place of a server.
 add_test(NAME bring_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/bring-tools-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/bring-tools.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/bring-tools.cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(bring_tools PROPERTIES LABELS "Launch")
 
 # The compiler cache with the real ccache and compiler. It writes a few MB, into its own folder.
 add_test(NAME compiler_cache COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}"
   "-DWORK=${PROJECT_BINARY_DIR}/compiler-cache-test" -P "${CMAKE_CURRENT_LIST_DIR}/compiler-cache.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/compiler-cache.cmake" "${PROJECT_BINARY_DIR}/CMakeCache.txt"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(compiler_cache PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
 
 # When `scfa` leaves CMake out, with the real git and CMake on a small repository in its own folder.
 add_test(NAME configured COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/configured-test"
-  "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/configured.cmake")
+  "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/configured.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/configured.cmake")
 set_tests_properties(configured PROPERTIES LABELS "Launch")
 
 # The record of a test run while others ask ctest or build in the same folder, with the real CMake on a project of its own.
 add_test(NAME record COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/record-test"
-  "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/record.cmake")
+  "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/record.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/record.cmake")
 set_tests_properties(record PROPERTIES LABELS "Launch")
+
+# Which tests are left out, as nothing of them changed, with the real ctest and git on a project of its own.
+add_test(NAME passed_tests COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/passed-tests-test"
+  "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/passed-tests.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/passed-tests.cmake")
+set_tests_properties(passed_tests PROPERTIES LABELS "Launch")
 
 # `scfa profile`, with the real git and a compiler and games that are made up.
 add_test(NAME profile COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/profile-test"
-  -P "${CMAKE_CURRENT_LIST_DIR}/profile.cmake")
+  -P "${CMAKE_CURRENT_LIST_DIR}/profile.cmake"
+  BUILD_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/profile.cmake")
 set_tests_properties(profile PROPERTIES LABELS "Launch")
 
 # From the root: CMake looks for a variable that nobody has set only in scripts below the folder in which it was started.
 get_property(_scfa_launch_tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${_scfa_launch_tests} PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+# The rules read every file of the checkout. A script starts the commands, which read all but the sources of the game.
+foreach(_scfa_test IN LISTS _scfa_launch_tests)
+  if(_scfa_test MATCHES "^launch_[0-9]+$")
+    scfa_test_reads(${_scfa_test} .)
+  elseif(NOT _scfa_test STREQUAL "launch_parts")
+    scfa_test_reads(${_scfa_test} . !src !data !tests tests/launch)
+  endif()
+endforeach()

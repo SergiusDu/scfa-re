@@ -13,6 +13,7 @@ include("${SCFA_ROOT}/cmake/launch/failures.cmake")
 include("${SCFA_ROOT}/cmake/launch/parts.cmake")
 include("${SCFA_ROOT}/cmake/launch/profiles.cmake")
 include("${SCFA_ROOT}/cmake/launch/configured.cmake")
+include("${SCFA_ROOT}/cmake/launch/passed-tests.cmake")
 include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 # ---- Arguments ----
@@ -619,14 +620,12 @@ function(scfa_space_in_path out)
   endif()
 endfunction()
 
-# Adds to the list <out> what stops a configure at an option -D<NAME>=<VALUE> of <...> that no file reads, such as a
-# misspelt one, which else changes nothing and only gets a warning. No preset of version 6 can say this.
-#
-# CMake names such an option only when its value is new to the folder, and a configure that was refused has kept it: the
-# same command given again would pass. So it forgets each before it reads them again. The compiler and its toolchain stay:
-# a change of them asks for another folder.
-function(scfa_refuse_unread out)
-  set(all "${${out}}" -Werror=unused-cli)
+# Each preset stops a configure at an option -D<NAME>=<VALUE> that no file reads, such as a misspelt one ("unusedCli"). CMake
+# names it only when its value is new to the folder, and a configure that was refused has kept it: the same command given
+# again would pass. So this adds to the list <out> what makes CMake forget each option of <...> before it reads them again.
+# The compiler and its toolchain stay: a change of them asks for another folder.
+function(scfa_forget_options out)
+  set(all ${${out}})
   foreach(argument IN LISTS ARGN)
     if(argument MATCHES "^-D([^:=]+)")
       set(name "${CMAKE_MATCH_1}")
@@ -701,7 +700,7 @@ function(scfa_configure profile out)
   if(NOT folder STREQUAL play)
     scfa_machine_settings(settings)
   endif()
-  scfa_refuse_unread(settings ${ARGN})
+  scfa_forget_options(settings ${ARGN})
   scfa_lock(dependencies) # configure fills it, whatever the profile
   # The game takes this computer's own profile, or the stored one, while it fits the code and the compiler. That is only
   # known after a configure, and then the next one is taken. Somebody who names a profile gets that one.
@@ -1009,9 +1008,15 @@ endfunction()
 
 # Runs the tests of the built <profile> with ctest and the other arguments. The test preset of the same name holds their
 # environment. <command> is the command that does this, <failure> what scfa_build_tests set. Says what failed and sets
-# <out> to the status of ctest, or to 1 when the build before it failed.
+# <out> to the status of ctest, or to 1 when the build before it failed. Without other arguments, or with SCFA_ONLY_CHANGED,
+# a test that passed is left out until something of it changes (cmake/launch/passed-tests.cmake).
 function(scfa_try_tests out profile command failure)
   scfa_test_command(tests "${profile}" ${ARGN})
+  set(only_changed OFF)
+  if(NOT ARGN OR SCFA_ONLY_CHANGED)
+    set(only_changed ON)
+    list(APPEND tests --out-of-date)
+  endif()
   if(NOT SCFA_DRY_RUN) # which has no build folder to look into
     # Starts ctest, and names a test that stands and where. It ends nothing (tools/testwatch/TestWatch.cpp).
     scfa_build_folder("${profile}" folder)
@@ -1034,7 +1039,18 @@ function(scfa_try_tests out profile command failure)
     set(list "${full}/Testing/Temporary/LastTestsFailed.log")
     file(TIMESTAMP "${list}" before "%s%f")
   endif()
+  if(only_changed AND NOT SCFA_DRY_RUN)
+    scfa_forget_what_changed(count "${full}")
+  endif()
   scfa_try_logged(status "${SCFA_HOST}-${profile}-test" "" ${tests})
+  if(only_changed AND NOT SCFA_DRY_RUN)
+    scfa_keep_only_passed(ran "${full}")
+    if(ran LESS count)
+      math(EXPR same "${count} - ${ran}")
+      scfa_print("${ran} of ${count} tests ran. Nothing of the other ${same} has changed since they passed; all of them: \
+${SCFA_COMMAND} ${command} -R .")
+    endif()
+  endif()
   # ctest writes the list after a failure, and leaves an old one there after a success. Empty, it names none.
   if(list AND status EQUAL 0)
     file(WRITE "${list}" "")

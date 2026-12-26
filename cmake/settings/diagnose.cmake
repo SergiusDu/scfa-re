@@ -66,6 +66,27 @@ scfa_setting(engine-blocks TAKEN compile "the engine takes its blocks from mallo
   ANDROID "-- as on Linux")
 
 # This row goes when the release of LLVM in tools.cmake has https://github.com/llvm/llvm-project/issues/215376 solved.
+# The four parts that are left out name 31 places that the tests reach. Each part comes when its places are cured:
+# https://github.com/Draiget/scfa-re/blob/master/docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined
+scfa_setting(undefined-behaviour TAKEN compile "stops where a program does what C++ leaves undefined: a number that is too large for \
+its type, a shift past the end, a wrong enum, a cast to another class" FOR everything WHEN ASAN
+  WHY "a compiler may compute anything there, another one on each system. It is no form of its own, as the memory tests run the same code"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#usage"
+    "clang/UndefinedBehaviorSanitizer.html#available-checks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "the first run found 31 places in four parts, which are left out. Whether the rest passes is not seen yet"
+  WINDOWS "-- nobody has linked its runtime beside that of AddressSanitizer there (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -fsanitize=undefined -fno-sanitize=alignment,array-bounds,function,null -fno-sanitize-recover=undefined
+  MACOS -fsanitize=undefined -fno-sanitize=alignment,array-bounds,function,null -fno-sanitize-recover=undefined
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+scfa_setting(undefined-behaviour-link TAKEN link "the linker adds the runtime of the look at undefined behaviour" FOR everything WHEN ASAN
+  WHY "the runtime has to be in the program"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#usage"
+  UNPROVED LINUX MACOS BECAUSE "a program without the runtime does not link. No page of ours says more"
+  WINDOWS "-- nobody has linked its runtime beside that of AddressSanitizer there (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -fsanitize=undefined
+  MACOS -fsanitize=undefined
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
 scfa_setting(address-returned TAKEN compile "leaves exceptions whole under AddressSanitizer" FOR everything WHEN ASAN
   WHY "a caught exception is reported though nothing is wrong with it, and one that leaves a catch block ends the program. ASAN_OPTIONS alone do not cure it"
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-address-use-after-return"

@@ -1291,11 +1291,11 @@ TEST(
 {
   EXPECT_EQ(
     Case("options"),
-    "macos-arm64-play-configure: cmake;--preset;macos-arm64-play;-Werror=unused-cli;-USCFA_PROCESSOR;-USCFA_MISSPELT;"
+    "macos-arm64-play-configure: cmake;--preset;macos-arm64-play;-USCFA_PROCESSOR;-USCFA_MISSPELT;"
     "-DSCFA_PROCESSOR=a;-DSCFA_MISSPELT=ON\n"
-    "macos-arm64-test-configure: cmake;--preset;macos-arm64-test;-DOF_PLAY=mine;-Werror=unused-cli;-UOTHER;"
+    "macos-arm64-test-configure: cmake;--preset;macos-arm64-test;-DOF_PLAY=mine;-UOTHER;"
     "-DOTHER:BOOL=a=b;-DCMAKE_CXX_COMPILER=c\n"
-    "release-linux-x64-configure: cmake;--fresh;--preset;release-linux-x64;-Werror=unused-cli;-DSCFA_MISSPELT=ON;"
+    "release-linux-x64-configure: cmake;--fresh;--preset;release-linux-x64;-DSCFA_MISSPELT=ON;"
     "-DSCFA_PROCESSOR=v3\nrelease-linux-x64-build: \n"
   );
 }

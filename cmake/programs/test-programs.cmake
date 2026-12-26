@@ -49,8 +49,21 @@ function(_scfa_add_test_watch)
   target_link_libraries(scfa_test_watch_tests PRIVATE gtest_main)
   set_target_properties(scfa_test_watch_tests PROPERTIES FOLDER "Tests/Platform")
   add_dependencies(scfa_test_watch_tests ${programs})
-  add_test(NAME test_watch COMMAND scfa_test_watch_tests)
+  add_test(NAME test_watch COMMAND scfa_test_watch_tests BUILD_DEPENDS ${programs})
   set_tests_properties(test_watch PROPERTIES LABELS "Platform")
+endfunction()
+
+# Ninja looks through what the compiler read in this folder: a file that the build makes, and that its reader does not name, is
+# compiled against an old one, or before it is there (row made-files-are-inputs in cmake/settings/build-and-test.cmake).
+function(_scfa_add_made_files_test)
+  if(NOT CMAKE_GENERATOR MATCHES "Ninja")
+    return()
+  endif()
+  add_test(NAME made_files COMMAND "${CMAKE_MAKE_PROGRAM}" -C "${PROJECT_BINARY_DIR}" -t missingdeps
+    BUILD_DEPENDS "${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
+  set_tests_properties(made_files PROPERTIES LABELS "Platform;Engine" # with the engine there is most to look at
+    SCFA_BREAKS "a file is compiled against an old text, or a clean build fails now and then"
+    SCFA_EACH_RUN "it looks at what the last build has compiled")
 endfunction()
 
 # Makes the target <name>, which builds the programs <...>.
@@ -211,6 +224,7 @@ endfunction()
 
 function(scfa_add_tests_target directory)
   _scfa_add_test_watch()
+  _scfa_add_made_files_test()
   _scfa_tests_fail_when_empty()
   _scfa_collect_gtest_targets("${directory}" targets)
   # A test of ctest that is no GoogleTest program: the golden check of tools/difffuzz/dump.cmake.

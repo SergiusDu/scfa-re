@@ -716,6 +716,25 @@ namespace
     RefusedBy("script-place", from(rules::kSource / "cmake"));
   }
 
+  // A script says it goes on, as CMake ends it only behind its last line: what counts is the error and the end.
+  TEST(
+    BuildRules,
+    WhatCMakeWarnsOfEndsTheRun
+  )
+  {
+    for (const auto& [name, says] : std::initializer_list<std::pair<const char*, const char*>>{
+           {"an author warning", "CMake Error (author)"},
+           {"an old way", "CMake Error (deprecated)"},
+           {"an old command", "CMake Error (deprecated)"},
+           {"an unset variable", "CMake Error (uninitialized)"}
+         }) {
+      SCOPED_TRACE(name);
+      const std::string said = Said(name);
+      EXPECT_TRUE(said.contains(says)) << said;
+      EXPECT_FALSE(said.contains("CMake Warning")) << said;
+    }
+  }
+
   TEST(
     BuildRules,
     AFunctionRefusesACallWithoutItsMarks
@@ -819,6 +838,14 @@ namespace
     }
     KeepsRule("file-stays", Said("right"));
     RefusedBy("file-stays", Said("a file that stays"));
+    // With a real ctest: passed-tests.cmake beside this file.
+    KeepsRule("test-inputs", Said("a test with files"));
+    RefusedBy("test-inputs", Said("a test without files"));
+    const std::string reads = Said("a row that reads cmake/base");
+    KeepsRule("mark-missing", reads);
+    EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_READS;cmake/base;tests/launch;.")) << reads;
+    EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_EACH_RUN;it asks the moon")) << reads;
+    RefusedBy("mark-missing", Said("a row that reads no/such/file"));
   }
 
   // ---- The rules themselves ----

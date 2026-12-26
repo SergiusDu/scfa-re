@@ -41,7 +41,7 @@ scfa_test(fa_lua_overrides PROGRAM scfa_fa_lua_tests LABEL Zip ENGINE simulation
   SOURCES tests/zip/ScfaLuaOverridesTests.cpp
   DEFINES "SCFA_FA_LUA_ARCHIVE=\"${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2\""
     "SCFA_FA_LUA_SOURCE=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
-  NEEDS scfa_fa_lua_archive)
+  NEEDS scfa_fa_lua_archive "${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2")
 
 scfa_test(console_trail_seal PROGRAM scfa_console_trail_tests LABEL Console ENGINE none
   BREAKS "a sealed line of the console can be read, or the program that has the key cannot open it"
@@ -148,6 +148,7 @@ scfa_test(lua LABEL Lua ENGINE simulation
     "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
     "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
     "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
+  READS data/scfa
   ON windows SOURCES tests/lua/ScrDebugHooksTests.cpp tests/lua/ScrMauiItemListTests.cpp
     tests/lua/ScrMauiBitmapTests.cpp tests/lua/ScrImportTests.cpp tests/lua/ScrMauiMovieTests.cpp
     tests/lua/ScrFromLuaTests.cpp tests/lua/ScrTextureDimensionsTests.cpp tests/lua/ScrSelectUnitsTests.cpp BECAUSE

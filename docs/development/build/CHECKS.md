@@ -69,7 +69,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | Old | New | Held by |
 |---|---|---|
 | option, or `CMAKE_<LANG>_FLAGS`, for a whole folder | on a target, from a row; what each target gets, those of libraries too, is noted with `scfa_every_target` | CMake (`CMD_NON_TARGET_DIRECTIVE`), text |
-| deprecated command | what the message says | CMake (`CMD_DEPRECATED`) |
+| deprecated command, a warning for the author | what the message says; in a script too, which else ends well after it | CMake (`CMD_AUTHOR`), `least.cmake` |
 | behaviour of an older CMake | the policies of the least version, all new. A policy that a newer CMake brings only warns, so a newer CMake passes | CMake |
 | a variable read before it is set | set, or asked with `DEFINED` in an `if` of its own | CMake (`CMD_UNINITIALIZED`) |
 | what `get_property` gave, compared by its name | `"${x}" STREQUAL ...`: without a value the variable is not there, and CMake takes the word `x` | text |
@@ -80,7 +80,7 @@ What stops a build, where each check stands, which ways of CMake are over, and t
 | `CMAKE_SOURCE_DIR`, `CMAKE_BINARY_DIR` | `PROJECT_*_DIR`, the file's own folder | text |
 | `${APPLE}` and the other flags that CMake sets only where they hold | `if(APPLE)`, `$<PLATFORM_ID:Darwin>` | text |
 | `macro` | `function`; a macro only where it has to act for its caller, with the reason | text |
-| `find_*` without its end | CMake stops by itself (`CMAKE_FIND_REQUIRED`); `OPTIONAL` with `scfa_instead` | CMake, text |
+| `find_*` without its end | `REQUIRED`, or `OPTIONAL` with `scfa_instead`. CMake's own switch for all searches at once [stops in its own files](../../measurements/BUILD_OPTIONS.md#searches-that-must-find-something) | text |
 | own flags for "a warning stops" | `COMPILE_WARNING_AS_ERROR`, `LINK_WARNING_AS_ERROR`; a planted warning shows on every tool that they work (`options/try-warnings.cmake`) | configure |
 | `cmake_policy(SET ... OLD)`, a diagnostic made weaker | nothing: the cause is cured | text |
 | list of files by pattern | rows; a pattern with `CONFIGURE_DEPENDS`, so that a new file is seen; a library's files change with its digest alone | text |

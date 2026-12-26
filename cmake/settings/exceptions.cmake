@@ -522,7 +522,7 @@ scfa_exception(bare-command
     FILE cmake/programs/legacy-targets.cmake USES add_custom_target=1
     FILE cmake/programs/macos-app.cmake USES add_custom_target=1 configure_file=1 execute_process=4 file:REMOVE_RECURSE=2 message:FATAL_ERROR=5
     FILE cmake/programs/server.cmake USES add_executable=3
-    FILE cmake/programs/test-programs.cmake USES add_custom_target=1 add_executable=3 add_test=1 file:CONFIGURE=2 message:FATAL_ERROR=1
+    FILE cmake/programs/test-programs.cmake USES add_custom_target=1 add_executable=3 add_test=2 file:CONFIGURE=2 message:FATAL_ERROR=1
     FILE cmake/programs/tools.cmake USES add_executable=9
     FILE cmake/programs/tracy-profiler.cmake USES file:REMOVE_RECURSE=1 file:WRITE=1 message:FATAL_ERROR=1
   BECAUSE "it is older than the functions that ask for the marks"
@@ -552,6 +552,7 @@ scfa_exception(bare-command
     FILE tests/launch/option-rows.cmake USES message:FATAL_ERROR
     FILE tests/launch/on-each-system.cmake USES execute_process file:CONFIGURE file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/on-windows.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
+    FILE tests/launch/passed-tests.cmake USES file:CONFIGURE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/print-and-fail.cmake USES execute_process
     FILE tests/launch/profile.cmake USES execute_process file:APPEND file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/programs.cmake USES file:REMOVE message:FATAL_ERROR

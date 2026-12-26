@@ -82,10 +82,17 @@ function(scfa_look_at_presets text)
   list(TRANSFORM found REPLACE "^\"(CMAKE_[A-Z_]+)\": \"([^\"]*)\"$" "\\1=\\2")
   list(REMOVE_DUPLICATES found)
   scfa_tool_options(rows configure LINUX "")
+  set(errors "${rows}")
   list(FILTER rows INCLUDE REGEX "^CMAKE_JOB_POOL")
   _scfa_same_options("CMakePresets.json, cacheVariables" "${found}" "${rows}")
+  string(REGEX MATCHALL "\"errors\": {[^}]*}" found "${text}")
+  list(TRANSFORM found REPLACE "^\"errors\": { *\"([A-Za-z]+)\": ([a-z]+) *}$" "\\1=\\2")
+  list(REMOVE_DUPLICATES found)
+  list(FILTER errors INCLUDE REGEX "^[a-z][A-Za-z]+=")
+  _scfa_same_options("CMakePresets.json, errors" "${found}" "${errors}")
   string(JSON presets ARRAY_SPLIT "${text}" buildPresets)
   scfa_tool_options(rows build LINUX "")
+  list(FILTER rows EXCLUDE REGEX "^-t ") # the test made_files asks it (cmake/programs/test-programs.cmake)
   set(goes_on OFF)
   foreach(preset IN LISTS presets)
     string(JSON count ERROR_VARIABLE none LENGTH "${preset}" nativeToolOptions)
@@ -120,13 +127,16 @@ function(scfa_look_at_ctest file text)
   endforeach()
 endfunction()
 
-# The variables of CMake that <texts> set, the files that every build reads.
+# The variables, global properties and diagnostics of CMake that <texts> set, the files that every build reads.
 function(scfa_look_at_variables texts)
-  string(REGEX MATCHALL "\nset\\(CMAKE_[A-Z_]+ (ON|OFF)\\)" found "${texts}")
-  list(TRANSFORM found REPLACE "\nset\\((CMAKE_[A-Z_]+) (ON|OFF)\\)" "\\1=\\2")
+  string(REGEX MATCHALL "\nset\\(CMAKE_[A-Z_]+ (ON|OFF)\\)|\nset_property\\(GLOBAL PROPERTY [A-Z_]+ ON\\)|\ncmake_diagnostic\\(SET CMD_[A-Z_]+ [^)]*\\)"
+    found "${texts}")
+  list(TRANSFORM found REPLACE "^\n(set\\(|set_property\\(GLOBAL PROPERTY |cmake_diagnostic\\(SET )([A-Z_]+) ([^ )]+).*$" "\\2=\\3")
+  # the word that least.cmake chooses by the release of CMake, here the one of the build
+  list(TRANSFORM found REPLACE "=\\\${_scfa_least}$" "=SEND_ERROR")
   list(REMOVE_DUPLICATES found)
   scfa_tool_options(rows configure LINUX "")
-  list(FILTER rows EXCLUDE REGEX "^CMAKE_JOB_POOL") # those of the presets
+  list(FILTER rows EXCLUDE REGEX "^CMAKE_JOB_POOL|^[a-z]") # those of the presets
   _scfa_same_options("what CMakeLists.txt, least.cmake and compiler-cache.cmake set" "${found}" "${rows}")
 endfunction()
 
