@@ -77,9 +77,10 @@ endforeach()
 if(SCFA_PGO_PROFILE)
   set(SCFA_PROFILE ON)
 endif()
-if((SCFA_MODE_USED STREQUAL "MEMORY" AND NOT SCFA_ASAN) OR (SCFA_MODE_USED STREQUAL "RACES" AND NOT SCFA_TSAN))
-  message(FATAL_ERROR "SCFA_ASAN or SCFA_TSAN is off in a build of the mode ${SCFA_MODE_USED}: its tests would pass and "
-    "have looked at nothing. Take the option away, or another mode.")
+if((SCFA_MODE_USED STREQUAL "MEMORY" AND NOT SCFA_ASAN) OR (SCFA_MODE_USED STREQUAL "RACES" AND NOT SCFA_TSAN) OR
+    (SCFA_TSAN AND SCFA_PLATFORM_WINDOWS)) # the row races of cmake/settings/diagnose.cmake
+  message(FATAL_ERROR "SCFA_ASAN or SCFA_TSAN is off or unknown to this compiler in a build of the mode "
+    "${SCFA_MODE_USED}: its tests would pass and have looked at nothing. Take the option away, or another mode.")
 endif()
 message(STATUS "SCFA_MODE: ${SCFA_MODE_USED}")
 

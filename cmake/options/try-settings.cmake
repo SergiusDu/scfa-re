@@ -111,8 +111,10 @@ function(_scfa_try_link out library without)
   endif()
   separate_arguments(flags NATIVE_COMMAND "${CMAKE_CXX_FLAGS} ${CMAKE_SHARED_LINKER_FLAGS}")
   set(alone -nostdlib)
-  if(APPLE)
-    set(alone "") # Apple's linker makes nothing without the library of the system
+  if(APPLE) # its linker makes nothing without the library of the system
+    set(alone "")
+  elseif(ANDROID AND (SCFA_PGO_GENERATE OR SCFA_COVERAGE OR SCFA_TSAN)) # their runtime asks for it, and a name that is missing stops
+    set(alone "")
   endif()
   set(shared -shared)
   if(NOT library MATCHES "[.]dll$")
