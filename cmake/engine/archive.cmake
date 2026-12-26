@@ -7,10 +7,14 @@ include_guard(GLOBAL)
 # thousand paths for each program.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
 #
-#   scfa_engine_archive(<name> OF <object library> FOR "<which tests take it>")
+#   scfa_engine_archive(<name> OF <object library>... FOR "<which tests take it>")
 #
-# A test links <name>, and gets every object of the archive, also one that nothing names: they register themselves when the
-# program starts.
+# The libraries stand in the order of the program that is shipped. A test links <name>, and gets every object of the archive,
+# also one that nothing names: they register themselves when the program starts. The test's own files start before them, as
+# CMake puts a program's objects before its libraries; in the shipped programs they come last. Two of the engine's files that
+# tests add for themselves register a console variable then, and the console makes its list for whoever comes first. One that
+# asks for a type of the engine throws, so its test fails at once.
+# Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/engine-archive.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/../base/marks/target.cmake")
 
 # Stops when the linker cannot take each object of an archive.
@@ -22,10 +26,13 @@ function(scfa_look_at_linker)
 endfunction()
 
 function(scfa_engine_archive name)
-  cmake_parse_arguments(PARSE_ARGV 1 it "" "OF;FOR" "")
+  cmake_parse_arguments(PARSE_ARGV 1 it "" "FOR" "OF")
   scfa_look_at_linker()
+  set(wanted ${it_OF})
+  list(TRANSFORM wanted REPLACE "^(.+)$" "$<TARGET_OBJECTS:\\1>")
+  list(JOIN wanted "$<SEMICOLON>" wanted)
+  set(members "${wanted}")
   # LLVM's archiver for Windows writes its objects from the last to the first, and the linker reads them as they lie there.
-  set(members "$<TARGET_OBJECTS:${it_OF}>")
   if(MSVC)
     set(members "$<LIST:REVERSE,${members}>")
   endif()
@@ -43,7 +50,7 @@ function(scfa_engine_archive name)
     set_target_properties(${name}_archive PROPERTIES STATIC_LIBRARY_OPTIONS /llvmlibthin)
   endif()
   set(objects "${CMAKE_CURRENT_BINARY_DIR}/${name}-objects-$<CONFIG>.txt")
-  file(GENERATE OUTPUT "${objects}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${it_OF}>,\n>\n")
+  file(GENERATE OUTPUT "${objects}" CONTENT "$<JOIN:${wanted},\n>\n")
   set(lister "${CMAKE_AR}")
   if(MSVC) # llvm-lib /list turns the order round, and so hides it; llvm-ar tells it as it is
     cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH programs)

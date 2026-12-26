@@ -9,6 +9,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../assets/lua-archive.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../assets/ui-textures.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../deps/dxc/build.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../engine/gates/nan-sign.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../engine/objects/client.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/macos-client.cmake")
 
 # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
@@ -50,12 +51,10 @@ function(scfa_add_client)
     endif()
   endforeach()
   target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/headless/GameEntry.cpp")
-  # The simulation's objects first: their static initializers run in link order, and the client's
-  # register factories for the sim's reflected types (SBatchTextureDataFactory.cpp looks up
-  # SBatchTextureData, whose type info scfa_sim registers). The sim's never need the client's, as
-  # headless links scfa_sim alone. Each optimized link looks whether they do run in that order:
+  # Each optimized link looks whether the static initializers do run in the order of the list:
   # https://github.com/Draiget/scfa-re/blob/master/cmake/engine/start-order.cmake
-  target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
+  scfa_client_engine(engine)
+  target_link_libraries(scfa_client PRIVATE ${engine} scfa_directxtex_linux)
   scfa_check_nan_sign(scfa_client SHARED_WITH_DRAWING)
   # hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
   target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")

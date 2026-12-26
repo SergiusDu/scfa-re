@@ -8,7 +8,16 @@ include_guard(GLOBAL)
 # minus the backends that only Windows has: Direct3D 9 to 12, DXGI and Effects 11. Vulkan draws here.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/files/disk.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../archive.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../deps/dxc/build.cmake")
+
+# Sets <out> to the object libraries of the game, for its program and for the archive of the tests. The simulation's first:
+# static initializers run in the order of the link, and the client's register factories for the simulation's reflected types
+# (SBatchTextureDataFactory.cpp looks up SBatchTextureData, whose type info scfa_sim registers). The simulation's never need
+# the client's, as headless links scfa_sim alone.
+function(scfa_client_engine out)
+  set(${out} scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging PARENT_SCOPE)
+endfunction()
 
 # Sets <out> to the client's files.
 function(_scfa_client_files out)
@@ -141,7 +150,7 @@ function(_scfa_add_mac_quit)
   scfa_ours(scfa_mac_quit)
 endfunction()
 
-# The object libraries scfa_client_objs, scfa_client_dxc and scfa_client_imaging.
+# The object libraries scfa_client_objs, scfa_client_dxc and scfa_client_imaging, and scfa_client_whole for the tests.
 function(scfa_add_client_objects)
   _scfa_client_files(files)
   _scfa_add_client_dxc()
@@ -175,4 +184,6 @@ function(scfa_add_client_objects)
   if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (scfa/gal/backends/vulkan/VulkanSurface.cpp)
     target_link_libraries(scfa_client_objs PUBLIC android)
   endif()
+  scfa_client_engine(engine)
+  scfa_engine_archive(scfa_client_whole OF ${engine} FOR "the tests that take the engine with the game's client")
 endfunction()

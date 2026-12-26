@@ -172,6 +172,13 @@ add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DI
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
+# The archive from which the tests link the engine, with the real tools of this build on an engine of three files. It
+# compiles for a second and writes less than 1 MB, into its own folder.
+add_test(NAME engine_archive COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}"
+  "-DWORK=${PROJECT_BINARY_DIR}/engine-archive-test" -P "${CMAKE_CURRENT_LIST_DIR}/engine-archive.cmake"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(engine_archive PROPERTIES LABELS "Launch")
+
 # What the job of each night makes of the answers of servers.
 add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")

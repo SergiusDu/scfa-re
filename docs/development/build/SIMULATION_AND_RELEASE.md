@@ -6,9 +6,11 @@ How the build keeps the simulation equal, whom it trusts, and what a player gets
 
 1. The game, headless and server link the engine's objects one by one, in their order. Recorded games show that the
    simulation is equal; equal commands or bytes are no condition, so the build takes each newer way of its tools.
-2. A test links an archive, whole. There is one for each kind of engine: simulation, and simulation with client. Its
-   members, their order and what it asks of its users are compared with the objects, and the order in which the test
-   starts them with the program that is shipped. Only the link of a test waits for the archive, never the compiling of its
+2. A test links an archive, whole. There is one for each kind of engine: simulation, and simulation with client; on Windows
+   one for both, as its engine always has the client. The game and the archive of the client take their object libraries
+   from one place, `scfa_client_engine`, and each build compares the members of an archive and their order with the objects
+   (`engine-order`). The test [`engine_archive`](../../../tests/launch/engine-archive.cmake) does the rest with the real
+   tools on a small engine: all objects start, in the order of a program that takes them by name. Only the link of a test waits for the archive, never the compiling of its
    sources. There is one way on every system: a list of the objects in a response file
    ([#1146](https://github.com/Draiget/scfa-re/pull/1146)) spares CMake the same work on Windows; the archive takes its
    place, as one way serves all systems.

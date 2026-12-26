@@ -141,6 +141,30 @@ namespace
   constexpr const char* kForUsAlone =
     R"(scfa_\w+_tests|scfa-sim-link|scfa_(server_probe|netbench|registration_dump(_sim)?|terrain_check)|\$\{\w+\})";
 
+  /** The programs that players and servers run, each with the file that describes it. */
+  const std::vector<std::pair<const char*, const char*>> kGames{
+    {"cmake/programs/server.cmake", "server"},
+    {"cmake/programs/headless.cmake", "headless"},
+    {"cmake/programs/client.cmake", "scfa_client"},
+    {"src/CMakeLists.txt", "server"},
+    {"src/CMakeLists.txt", "headless"},
+    {"src/CMakeLists.txt", "scfa_main"},
+  };
+
+  /** Whether `command` links the simulation: by its name, or by a list that a function scfa_<name>_engine has given. */
+  bool LinksSimulation(
+    const Commands& commands,
+    const Command& command
+  )
+  {
+    static const std::regex byName("scfa_(sim|engine)");
+    static const std::regex list(R"(scfa_\w+_engine)");
+    return command.Has(byName) || std::ranges::any_of(commands, [&](const Command& other) {
+      return other.function == command.function && std::regex_match(other.name, list) &&
+        Line(command).contains("${" + other.At(0) + "}");
+    });
+  }
+
   /** The programs that players or servers run and that go without the look at their order or their math functions. */
   Breaches GamesWithoutAnEffectCheck(
     const Texts& texts
@@ -158,7 +182,7 @@ namespace
       for (const Command& command : commands) {
         const std::string name = command.At(0);
         if (
-          command.name != "target_link_libraries" || !command.Has(std::regex("scfa_(sim|engine)")) ||
+          command.name != "target_link_libraries" || !LinksSimulation(commands, command) ||
           std::regex_match(name, std::regex(kForUsAlone)) ||
           FindCommand(commands, command.function, "^add_executable " + name + "( |$)") == nullptr ||
           !games.insert(file + name).second
@@ -197,8 +221,10 @@ namespace
         }
       }
     }
-    if (games.size() < 6) { // headless and the server for two kinds of systems, the client, and the game of Windows
-      breaches.push_back({kEntry, 0, "the programs of the game are no longer found", kOrder, "Read them anew here"});
+    for (const auto& [file, name] : kGames) {
+      if (!games.contains(std::string(file) + name)) {
+        breaches.push_back({file, 0, std::string(name) + " is no longer found", kOrder, "Read it anew here"});
+      }
     }
     return breaches;
   }
@@ -219,17 +245,16 @@ namespace
     const char* const headless = "cmake/programs/headless.cmake";
     const char* const server = "cmake/programs/server.cmake";
     const char* const client = "cmake/programs/client.cmake";
-    const char* const windows = "src/CMakeLists.txt";
-    for (const auto& [file, name] :
-         {std::pair{server, "server"},
-          std::pair{headless, "headless"},
-          std::pair{client, "scfa_client"},
-          std::pair{windows, "server"},
-          std::pair{windows, "headless"},
-          std::pair{windows, "scfa_main"}}) {
+    for (const auto& [file, name] : kGames) {
       const std::string call = "scfa_check_start_order(" + std::string(name) + ")";
-      ExpectFound(GamesWithoutAnEffectCheck, Planted(Checkout(), file, call, ""), file, name);
+      ExpectFound(GamesWithoutAnEffectCheck, Planted(Checkout(), file, call, ""), file, "without a look at its order");
     }
+    ExpectFound(
+      GamesWithoutAnEffectCheck,
+      Planted(Checkout(), client, "scfa_client PRIVATE ${engine}", "scfa_client PRIVATE ${objects}"),
+      client,
+      "scfa_client is no longer found"
+    );
     for (const auto& [file, name] :
          {std::pair{server, "server"}, std::pair{headless, "headless"}, std::pair{client, "scfa_client"}}) {
       const std::string call = "scfa_check_memory_functions(" + std::string(name) + ")";

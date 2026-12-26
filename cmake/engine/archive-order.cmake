@@ -28,7 +28,7 @@ endforeach()
 list(LENGTH wanted_names count)
 list(LENGTH there_names stored)
 if(count EQUAL 0 OR NOT stored EQUAL count)
-  scfa_fault(engine-order FOUND "${ARCHIVE} has ${stored} objects, the engine ${count}" NEEDED "each object of the engine, once"
+  scfa_fault(engine-order FOUND "the archive ${ARCHIVE} has ${stored} objects, the engine ${count}" NEEDED "each object of the engine, once"
     NEXT "Build it again; when it stays, look at what cmake/engine/archive.cmake links")
 endif()
 if(NOT there_names STREQUAL wanted_names)
@@ -41,7 +41,7 @@ if(NOT there_names STREQUAL wanted_names)
     endif()
     math(EXPR at "${at} + 1")
   endforeach()
-  scfa_fault(engine-order FOUND "from object ${at} on, ${ARCHIVE} has ${there} where the engine has ${needed}"
+  scfa_fault(engine-order FOUND "from object ${at} on, the archive ${ARCHIVE} has ${there} where the engine has ${needed}"
     NEEDED "the order of the shipped program" NEXT "Look at how cmake/engine/archive.cmake hands the objects to the archiver")
 endif()
 if(THIN)
@@ -62,7 +62,7 @@ if(THIN)
       math(EXPR end "${given} - ${needed}")
     endif()
     if(NOT at EQUAL end)
-      scfa_fault(engine-order FOUND "${ARCHIVE} has ${pair_1} where the engine has ${pair_0}"
+      scfa_fault(engine-order FOUND "the archive ${ARCHIVE} has ${pair_1} where the engine has ${pair_0}"
         NEEDED "the order of the shipped program" NEXT "Look at how cmake/engine/archive.cmake hands the objects to the archiver")
     endif()
   endforeach()
