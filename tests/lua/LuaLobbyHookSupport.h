@@ -77,10 +77,14 @@ namespace scfa_lua_tests
       return "";
     }
 
+    /** After that Lua: modules (LoadModule) the hook asks for as it loads. */
+    virtual void LoadModules() {}
+
     void SetUp() override
     {
       Run(kLobbyHookPrelude);
       Run(BeforeHook());
+      LoadModules();
       const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/lobby/lobby.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;

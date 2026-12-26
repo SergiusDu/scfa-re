@@ -251,6 +251,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
+  platform/windows/LoaderLiftWindows.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
   moho/net/NetGameChannel.cpp
@@ -537,6 +538,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimKeyframe.cpp
   moho/sim/SimKeyframeHeader.cpp
   moho/sim/SimDriverNetworkStats.cpp
+  moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
@@ -1154,9 +1156,11 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CNetUDPConnector.cpp
   moho/net/CDiscoveryService.cpp
   moho/net/MatchLobbyTypeInfo.cpp
+  moho/net/MatchLobbyLanFiles.cpp
   moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
+  moho/mesh/TeamColourMask.cpp
   moho/render/UnitReadAhead.cpp
   moho/mesh/SpatialDb.cpp
   moho/mesh/MeshInstance.cpp
@@ -1250,6 +1254,8 @@ set(SCFA_ENGINE_SOURCES
   moho/app/KeptReplays.cpp
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
+  moho/app/LanModInfo.cpp
+  moho/app/LanShare.cpp
   moho/app/LauncherPhoneShare.cpp
   moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp

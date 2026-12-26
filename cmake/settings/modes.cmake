@@ -21,9 +21,11 @@ scfa_switch(PROFILE_COUNTS SCFA_PGO_GENERATE "Count what the code does, to recor
 scfa_switch(LINE_COUNTS SCFA_COVERAGE "Instrument every object for llvm-cov source-based coverage")
 scfa_switch(ASAN SCFA_ASAN "Build with AddressSanitizer")
 scfa_switch(TSAN SCFA_TSAN "Build with ThreadSanitizer")
+scfa_switch(ORDER_CHECK SCFA_WORKER_ORDER_CHECK "The sim can run the pieces of its parallel phases in another order (sim_WorkerOrderCheck), to find one that depends on it")
 scfa_switch(LINE_TABLES SCFA_LINE_TABLES_ONLY "Debug information that names files and lines, enough for a report, and no variables")
 scfa_switch(CALL_HASH SCFA_CALL_HASH_BUILD "Instrument the build for tests/replay_sets (x86 headless only)")
 scfa_switch(BOLT SCFA_BOLT_RELOCS "Linux: keep relocations in the linked binaries, the input llvm-bolt needs")
+scfa_switch(ORDER_CHECK SCFA_WORKER_ORDER_CHECK "The sim can run the pieces of its parallel phases in another order (sim_WorkerOrderCheck), to find one that depends on it")
 
 # ---- The modes ----
 # scfa_mode(<value of MODE> <configuration of CMake> "<what for>" <switches>)
@@ -39,13 +41,13 @@ scfa_mode(PERF Release "looks where the time goes, in Tracy" WARNINGS THINLTO VT
 # long as without on three systems (https://github.com/Draiget/scfa-re/issues/1076). LINE_TABLES: a crash, a failing
 # test and a profiler name the function, its file and its line. It is the default: a configure that names no mode has
 # it.
-scfa_mode(DEV Release "daily work, the tests and the checks of a pull request; the default" WARNINGS LINE_TABLES)
-scfa_mode(DEBUG Debug "one finds a fault with a debugger" WARNINGS)
+scfa_mode(DEV Release "daily work, the tests and the checks of a pull request; the default" WARNINGS LINE_TABLES ORDER_CHECK)
+scfa_mode(DEBUG Debug "one finds a fault with a debugger" WARNINGS ORDER_CHECK)
 # These look at the code as it is written: without a profile and ThinLTO.
 scfa_mode(RECORD Release "records a profile" WARNINGS PROFILE_COUNTS)
-scfa_mode(COVERAGE Release "which lines the tests reach" WARNINGS LINE_COUNTS)
-scfa_mode(MEMORY RelWithDebInfo "stops at memory that is not the program's" WARNINGS ASAN LINE_TABLES)
-scfa_mode(RACES RelWithDebInfo "reports threads that touch the same memory without order" WARNINGS TSAN LINE_TABLES)
+scfa_mode(COVERAGE Release "which lines the tests reach" WARNINGS LINE_COUNTS ORDER_CHECK)
+scfa_mode(MEMORY RelWithDebInfo "stops at memory that is not the program's" WARNINGS ASAN LINE_TABLES ORDER_CHECK)
+scfa_mode(RACES RelWithDebInfo "reports threads that touch the same memory without order" WARNINGS TSAN LINE_TABLES ORDER_CHECK)
 
 scfa_mode_was(TEST DEV)
 scfa_mode_was(PLAIN DEV)

@@ -161,6 +161,17 @@ scfa_setting(races-link TAKEN link "the linker adds the runtime of ThreadSanitiz
   MACOS -fsanitize=thread
   ANDROID -fsanitize=thread)
 
+# A definition and no option, so that a game for people has none of it: src/moho/sim/SimWorkerOrder.h.
+scfa_setting(order-check TAKEN compile "the sim's parallel phases can run their pieces in another order" FOR engine
+  WHEN ORDER_CHECK
+  WHY "a phase whose result hangs on the order of its pieces gives another checksum then, on one thread and each time"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-D"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "it is a definition: tests/sim/WorkerOrderTests.cpp runs the code behind it"
+  WINDOWS /DSCFA_WORKER_ORDER_CHECK
+  LINUX -DSCFA_WORKER_ORDER_CHECK
+  MACOS -DSCFA_WORKER_ORDER_CHECK
+  ANDROID -DSCFA_WORKER_ORDER_CHECK)
+
 scfa_setting(coverage TAKEN compile "counts which lines the tests reach" FOR everything WHEN LINE_COUNTS
   WHY "the report shows lines and branches of the source, not of the machine code"
   MANUAL "clang/SourceBasedCodeCoverage.html#compiling-with-coverage-enabled"

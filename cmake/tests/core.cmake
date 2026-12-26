@@ -69,6 +69,8 @@ scfa_test(core LABEL Core ENGINE simulation
     tests/core/NetworkPanelScaleTests.cpp tests/core/BackgroundRuleTests.cpp tests/core/FirstUseSettingsTests.cpp
     tests/core/HitMarkOverlapsTests.cpp tests/core/BugReportTests.cpp tests/core/ListReadAheadTests.cpp
     tests/core/ThreadWorkTests.cpp
+  ON windows SOURCES tests/core/LoaderLiftWindowsTests.cpp BECAUSE
+    "the lock of the loader and its priority are of Windows"
   ON others SOURCES src/moho/app/BugReport.cpp src/online/Zip.cpp src/update/Utf8Path.cpp BECAUSE
     "on Windows the engine that is linked has the bug report, which is a part of the client")
 
@@ -138,12 +140,15 @@ scfa_test(lua LABEL Lua ENGINE simulation
     tests/lua/LuaAiTargetTests.cpp tests/lua/LuaLanguageOptionTests.cpp tests/lua/LuaRegistryTests.cpp
     tests/lua/LuaRestrictionsTests.cpp tests/lua/LuaGcThreadsTests.cpp tests/lua/LuaLauncherBugReportTests.cpp
     tests/lua/LuaLobbyHandicapTests.cpp tests/lua/LuaLobbySpectatorDelayTests.cpp
+    tests/lua/LuaKeyBindingsTests.cpp tests/lua/LuaKeysPageTests.cpp tests/lua/LuaLauncherFriendsTests.cpp
+    tests/lua/LuaLobbyLanFilesTests.cpp tests/lua/LuaLanModTests.cpp tests/lua/LanPackTests.cpp
   ARGUMENTS --gtest_filter=-LuaGcThreads.*
   ON windows SOURCES tests/lua/ScrDebugHooksTests.cpp tests/lua/ScrMauiItemListTests.cpp
     tests/lua/ScrMauiBitmapTests.cpp tests/lua/ScrImportTests.cpp tests/lua/ScrMauiMovieTests.cpp
     tests/lua/ScrFromLuaTests.cpp tests/lua/ScrTextureDimensionsTests.cpp tests/lua/ScrSelectUnitsTests.cpp BECAUSE
     "they call functions of the client"
   ON others SOURCES tests/lua/LuaLobbyPatchNotesTests.cpp src/moho/app/ProfileFile.cpp src/online/Json.cpp
+    src/moho/app/LanModInfo.cpp src/online/ModInfo.cpp
     src/moho/app/ModFolder.cpp src/moho/app/LauncherPaths.cpp src/update/Utf8Path.cpp src/moho/ui/TouchHandlers.cpp
     src/moho/ui/UiVecSvg.cpp BECAUSE "they need these files of the client, which the simulation has not")
 

@@ -116,7 +116,8 @@ void platform::windows::DescribeCode(
 std::uint32_t platform::windows::WalkStack(
   const HANDLE thread,
   CONTEXT& context,
-  const std::span<std::uintptr_t> frames
+  const std::span<std::uintptr_t> frames,
+  const PREAD_PROCESS_MEMORY_ROUTINE64 read
 )
 {
   std::uint32_t count = 0;
@@ -136,6 +137,7 @@ std::uint32_t platform::windows::WalkStack(
   (void)frame;
   (void)context;
   (void)thread;
+  (void)read;
 #endif
   frame.AddrPC.Mode = AddrModeFlat;
   frame.AddrStack.Mode = AddrModeFlat;
@@ -149,7 +151,7 @@ std::uint32_t platform::windows::WalkStack(
         thread,
         &frame,
         &context,
-        nullptr,
+        read,
         ::SymFunctionTableAccess64,
         ::SymGetModuleBase64,
         nullptr

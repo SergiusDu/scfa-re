@@ -10,6 +10,7 @@ add_library(scfa_online STATIC
   FafAuth.cpp
   FafChat.cpp
   FafServerSession.cpp
+  FafSocial.cpp
   FafUid.cpp
   FafReplay.cpp
   FafVault.cpp
@@ -17,8 +18,10 @@ add_library(scfa_online STATIC
   HostedGame.cpp
   HostReach.cpp
   Json.cpp
+  LanFiles.cpp
   LaunchArgs.cpp
   LauncherHandoff.cpp
+  ModInfo.cpp
   PhoneShare.cpp
   PortMapping.cpp
   QrCode.cpp

@@ -299,6 +299,10 @@ scfa_test(mesh_bone_patch LABEL Render ENGINE none
   BREAKS "the patch for many bones no longer fits, and units are drawn crumpled"
   SOURCES tests/mesh/MeshBoneEffectPatchTests.cpp src/moho/mesh/MeshBoneEffectPatch.cpp)
 
+scfa_test(team_colour_mask LABEL Render ENGINE none
+  BREAKS "a unit far away loses its team colour, or a near one takes it from a texture that has none"
+  SOURCES tests/mesh/TeamColourMaskTests.cpp src/moho/mesh/TeamColourMask.cpp)
+
 scfa_test(geometry_debug_text PROGRAM scfa_geometry_debug_tests LABEL Render ENGINE none
   BREAKS "the panel that explains a frame's geometry shows wrong numbers"
   SOURCES tests/render/GeometryDebugTextTests.cpp src/moho/render/GeometryDebugText.cpp)

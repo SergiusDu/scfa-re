@@ -17,6 +17,8 @@
 #endif
 #include <Windows.h>
 
+#include <DbgHelp.h>
+
 namespace platform::windows
 {
   /** @return whether dbghelp has the names of this process. It loads them once; the other threads do not wait for that.
@@ -34,7 +36,13 @@ namespace platform::windows
    *
    * @param thread this one, or one that is suspended.
    * @param context its registers. The walk changes them.
+   * @param read reads the memory of the stack, for a thread that runs again and whose stack was copied before.
    * @return how many `frames` were written.
    */
-  [[nodiscard]] std::uint32_t WalkStack(HANDLE thread, CONTEXT& context, std::span<std::uintptr_t> frames);
+  [[nodiscard]] std::uint32_t WalkStack(
+    HANDLE thread,
+    CONTEXT& context,
+    std::span<std::uintptr_t> frames,
+    PREAD_PROCESS_MEMORY_ROUTINE64 read = nullptr
+  );
 } // namespace platform::windows

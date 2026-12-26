@@ -51,6 +51,10 @@ scfa_test(jobstream LABEL Sim ENGINE simulation
   BREAKS "the simulation waits for ever for a worker that is busy with something else"
   SOURCES tests/sim/JobStreamTests.cpp)
 
+scfa_test(worker_order LABEL Sim ENGINE simulation
+  BREAKS "a parallel phase whose result hangs on the order of its pieces is not found, and players go out of step"
+  SOURCES tests/sim/WorkerOrderTests.cpp)
+
 scfa_test(collector_pool LABEL Sim ENGINE simulation
   BREAKS "collecting the scripts' memory on several threads frees something in use, or never ends"
   SOURCES tests/sim/CollectorPoolTests.cpp)
