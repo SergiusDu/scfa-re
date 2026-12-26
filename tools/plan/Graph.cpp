@@ -797,6 +797,9 @@ namespace scfa::plan
     const std::string tidy = Tidy(path);
     std::string rest;
     if (Below(tidy, Tidy(buildRoot), rest)) {
+      if (rest.starts_with("toolchain/")) {
+        return ""; // a link to LLVM or the SDK, whose headers are no files of the checkout (cmake/options/compile)
+      }
       return rest.empty() ? "@build" : "@build/" + rest;
     }
     if (Below(tidy, Tidy(sourceRoot), rest)) {

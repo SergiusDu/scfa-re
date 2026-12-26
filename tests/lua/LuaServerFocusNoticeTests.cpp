@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ namespace
           error('unexpected import ' .. path)
         end
       )");
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/ui/uimain.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/ui/uimain.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     }

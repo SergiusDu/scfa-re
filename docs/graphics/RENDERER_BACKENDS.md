@@ -193,7 +193,7 @@ The full-screen entry of the Options screen (the console command it runs, `SC_Pr
 
 What the switch does is rebuild the chain at the chosen size (1920 x 1080, 1280 x 720, then 1920 x 1080 again, then `windowed`). The window frame follows that size and stays a window in the corner of the monitor it is on, it does not cover the screen. (This run was made before #481: `windowed` then gave the engine's 1024 x 768 window and the frame sat at the top left of the desktop. With #481 `windowed` restores the saved `Windows.Main` size and position, 1024 x 768 only when none is saved, and the frame goes to the corner of its own monitor.) Alt-tab away and back keeps the game running without a Reset and without a debug-layer message.
 
-Real full screen on D3D11 and D3D12 is not part of this change. The pure decisions (`ClassifyPresent`, `PresentFlags`, `PlanReset`) have host tests: `scfa test release -R dxgi` on Windows.
+Real full screen on D3D11 and D3D12 is not part of this change. The pure decisions (`ClassifyPresent`, `PresentFlags`, `PlanReset`) have host tests: `scfa test dev -R dxgi` on Windows.
 
 **Verified on NVIDIA (TITAN RTX, driver 572.70, x64 Release, a replay in a 1600 x 900 window)**: vsync toggled 8 times, then the window resized to 1280 x 720 and 1800 x 1000, minimised for 6 s, restored, maximised and restored. Direct3D 12 (debug layer) and Direct3D 11 (debug layer): a vsync-only Reset keeps the chain, a resize is one `ResizeBuffers`, minimising makes no Reset and no new chain, and the debug layer says nothing about swap chains, presents or back buffers.
 

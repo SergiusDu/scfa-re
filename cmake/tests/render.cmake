@@ -168,24 +168,20 @@ scfa_test(msdf_font_safety PROGRAM scfa_msdf_safety_tests LABEL Existing ENGINE 
 scfa_test(water_effect_patch PROGRAM scfa_water_tests LABEL Render ENGINE none
   BREAKS "the patch of the water effect no longer fits, and the sea looks wrong or the effect does not compile"
   SOURCES tests/water/WaterEffectPatchTests.cpp src/moho/terrain/water/WaterEffectPatch.cpp
-    src/moho/terrain/water/WaterReflectionPatch.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\"")
+    src/moho/terrain/water/WaterReflectionPatch.cpp)
 
 scfa_test(river_flow LABEL Render ENGINE none
   BREAKS "a river's waves run against its stream, or its effect does not compile"
-  SOURCES tests/water/RiverFlowTests.cpp src/moho/terrain/water/RiverFlowPatch.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\"")
+  SOURCES tests/water/RiverFlowTests.cpp src/moho/terrain/water/RiverFlowPatch.cpp)
 
 scfa_test(water_banks PROGRAM scfa_water_bank_tests LABEL Render ENGINE none
   BREAKS "the bank of a river shows holes, or water stands on land"
   SOURCES tests/water/WaterBankTests.cpp src/moho/terrain/water/WaterBankGrowth.cpp
-    src/moho/terrain/water/WaterBankPatch.cpp src/moho/terrain/water/RiverFlowPatch.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\"")
+    src/moho/terrain/water/WaterBankPatch.cpp src/moho/terrain/water/RiverFlowPatch.cpp)
 
 scfa_test(water_detail_patch LABEL Render ENGINE client
   BREAKS "the detailed water loses its relief, or its effect does not compile"
   SOURCES tests/water/WaterDetailPatchTests.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\""
   ONLY client)
 
 scfa_test(dynamic_lights PROGRAM scfa_light_tests LABEL Render ENGINE none MAIN own

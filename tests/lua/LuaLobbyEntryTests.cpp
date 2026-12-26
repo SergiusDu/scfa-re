@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -49,7 +50,7 @@ namespace
         return { Leave = function() return false end, SimMods = function() return {} end }
       end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local launcher = setmetatable({ Refresh = function() end }, Launcher)
       -- A game on our servers goes through its own join: no room screen to prepare.
       launcher:Join({ uid = '1', source = 'server' })
@@ -85,7 +86,7 @@ namespace
         }, { __index = function() return GetFrame end })
       end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua")) + R"LUA(
       function LobbyView:BuildRows() end
       function LobbyView:BuildMap() self.mapCard = GetFrame() end
       function LobbyView:Refresh() paints = paints + 1 end

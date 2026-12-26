@@ -62,10 +62,10 @@ The first build also makes libraries from source. The times are those of `releas
 
 | Build | For | Not for |
 |---|---|---|
-| `dev`, the same for all commands | your day: trying an edit in the game and in the tests | measuring speed, and the last run before a push: a warning does not stop it |
+| `dev`, the same for all commands and for the checks of a pull request | your day: trying an edit in the game, and all tests | measuring speed |
 | `release` of `play`, `build` and `test replays` | playing, and measuring speed | stepping through code: variables are optimized away |
 | `debug`, the same for all commands | a debugger, or a fault that `release` does not show | measuring, or a game with others: it is slow |
-| `test release` | tests; `test races` and `test memory` find what a test cannot see | playing |
+| `test races`, `test memory` | faults that a test cannot see | playing |
 | `package` | the packages that people download | **your day:** it takes nothing from the cache of compiled code, and builds and looks into a whole package |
 
 ## What makes it fast by itself
@@ -92,7 +92,7 @@ The first build also makes libraries from source. The times are those of `releas
    git switch -c my-topic
    ```
 
-2. **Your part is right:** `scfa test release -R <name>`, as in [the daily loop](#the-daily-loop).
+2. **Your part is right:** `scfa test dev -R <name>`, as in [the daily loop](#the-daily-loop).
 3. **The replays:** only a change to code that the simulation runs needs them, [on x64 and on x86](PR_REPLAY_CHECK.md#which-replays). The x86 game runs on Windows.
 4. **One commit** for one topic. Its title says what kind of change it is ([titles](../../CONTRIBUTING.md#commits-and-pull-request-titles)). `git status` shows first what goes in:
 

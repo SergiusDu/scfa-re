@@ -30,6 +30,8 @@ flowchart LR
    itself writes knows stops, and so does one that a row refuses or forbids.
 3. What a tool reads from a file of its own, as clang-tidy its checks and a test preset the options of the sanitizers, is
    compared with the rows in the first job of a pull request ([`tool-files.cmake`](../../../cmake/launch/tool-files.cmake)).
+   Files in which a computer keeps options for clang are not read at all: each configure plants one that would stop the
+   compiler ([`try-file-of-this-computer.cmake`](../../../cmake/options/try-file-of-this-computer.cmake)).
 4. The pages are made from the rows, by one command. The first job of a pull request only reads: it makes the
    text again and compares it with each page, and with the list of pages.
 5. The first job of a pull request holds the rows against those of the merge base: a proof that was new when its options were

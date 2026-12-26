@@ -8,6 +8,8 @@
 #   tools/linux/toolchain.sh            the toolchain
 #   tools/linux/toolchain.sh --client   plus the headers SDL3 builds its X11, Wayland and audio
 #                                       backends against (SCFA_POSIX_CLIENT), the packaging tools and ccache
+#   tools/linux/toolchain.sh --git      plus git, compiled from its own release where the system's is older: for
+#                                       `scfa ... with <pull requests>`
 #
 # Why that old a system: cmake/settings/tools.cmake, at LINUX image. Its own archive has no new enough clang, so there LLVM
 # comes from its release, whose digest is checked, and only what a build uses is unpacked. Another system gets the packages
@@ -45,11 +47,15 @@ ninja=$(tool ALL ninja RELEASE)
 ninja_sha256=$(tool ALL ninja "SHA256 linux-x64")
 CCACHE_VERSION=$(tool ALL ccache RELEASE)
 CCACHE_SHA256=$(tool ALL ccache "SHA256 linux-x64")
+git_release=$(tool LINUX git RELEASE)
+git_sha256=$(tool LINUX git "SHA256 linux-x64")
 
 client=0
+git=0
 for arg in "$@"; do
   case "$arg" in
     --client) client=1 ;;
+    --git) git=1 ;;
     *) echo "toolchain.sh: unknown option $arg" >&2; exit 2 ;;
   esac
 done
@@ -180,10 +186,28 @@ if [ "$client" = 1 ]; then
   fi
 fi
 
+if [ "$git" == 1 ]; then
+  # shellcheck disable=SC2312 # without a git there is no version, and sed has nothing to fail at
+  installed=$(git --version 2> /dev/null | sed -n '1s/^git version \([0-9.]*\).*/\1/p' || true)
+  if ! dpkg --compare-versions "${installed:-0}" ge "$git_release"; then
+    # Its project has no programs for Linux. What is left out: Perl, Python and Tcl for commands that nobody here calls,
+    # translations, and Rust, which it can do without until its version 3.
+    $sudo apt-get install -y --no-install-recommends libcurl4-gnutls-dev zlib1g-dev
+    fetch "$downloads/git.tar.xz" "https://www.kernel.org/pub/software/scm/git/git-$git_release.tar.xz"
+    echo "$git_sha256  $downloads/git.tar.xz" | sha256sum -c -
+    tar -xJf "$downloads/git.tar.xz" -C "$downloads"
+    parts=(NO_RUST=1 NO_PERL=1 NO_PYTHON=1 NO_TCLTK=1 NO_GETTEXT=1 NO_EXPAT=1 NO_OPENSSL=1 INSTALL_SYMLINKS=1)
+    build=(make -s -C "$downloads/git-$git_release" "-j$(nproc)" prefix=/usr/local "CC=/usr/lib/llvm-$llvm/bin/clang")
+    "${build[@]}" "${parts[@]}" all
+    $sudo "${build[@]}" "${parts[@]}" install
+  fi
+fi
+
 # A job builds with the versions of the file, and stops when it would not. A computer of your own may have older ones.
 if [ "${GITHUB_ACTIONS:-}" == true ]; then
   used="cmake ninja"
   [ "$client" == 0 ] || used="$used ccache"
+  [ "$git" == 0 ] || used="$used git"
   cmake "-DUSED=$used" -P "${tools%/settings/tools.cmake}/launch/job-tools.cmake"
 fi
 "/usr/lib/llvm-$llvm/bin/clang" --version | head -n 1

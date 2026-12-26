@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -99,9 +100,13 @@ namespace
           return {}
         end
       )");
-      std::ifstream battle(SCFA_LAUNCHER_LUA_DIR "/battle.lua", std::ios::binary);
-      std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
-      std::ifstream switchMod(SCFA_LAUNCHER_LUA_DIR "/switchmod.lua", std::ios::binary);
+      std::ifstream battle(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/battle.lua"), std::ios::binary);
+      std::ifstream launcher(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua"), std::ios::binary
+      );
+      std::ifstream switchMod(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/switchmod.lua"), std::ios::binary
+      );
       ASSERT_TRUE(battle.good() && launcher.good() && switchMod.good());
       Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
@@ -360,7 +365,9 @@ namespace
     ASearchForAMatchGoesToTheUsualFilesFirst
   )
   {
-    std::ifstream matchPage(SCFA_LAUNCHER_LUA_DIR "/matchpage.lua", std::ios::binary);
+    std::ifstream matchPage(
+      scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/matchpage.lua"), std::ios::binary
+    );
     ASSERT_TRUE(matchPage.good());
     Run(R"(
       -- A screen that takes everything: only what a press on Search does counts here.

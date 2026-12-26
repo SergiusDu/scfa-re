@@ -53,6 +53,14 @@ function(_scfa_add_test_watch)
   set_tests_properties(test_watch PROPERTIES LABELS "Platform")
 endfunction()
 
+# Makes the one object that knows the checkout's folder, for the tests that read a file of it.
+function(_scfa_add_checkout_for_tests)
+  scfa_target(scfa_checkout_for_tests KIND STATIC FOR "tells a test where the checkout is"
+    SOURCES tests/checkout/Checkout.cpp EXCLUDE_FROM_ALL)
+  target_include_directories(scfa_checkout_for_tests PUBLIC "${PROJECT_SOURCE_DIR}/tests/checkout")
+  target_compile_definitions(scfa_checkout_for_tests PRIVATE "SCFA_CHECKOUT=\"${PROJECT_SOURCE_DIR}\"")
+endfunction()
+
 # Makes the target <name>, which builds the programs <...>.
 function(_scfa_group_tests name)
   add_custom_target(${name})
@@ -209,10 +217,33 @@ function(_scfa_tests_fail_when_empty)
   set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
 endfunction()
 
+# Gives each of the tests <...> that no row made what a row gives its program: the names of the functions in which a fault
+# stopped it. The engine has that in it on Linux, macOS and Android, and the walk along the stack on Windows.
+function(_scfa_tests_name_their_crash)
+  foreach(target IN LISTS ARGN)
+    get_target_property(row ${target} SCFA_TESTS)
+    get_target_property(libraries ${target} LINK_LIBRARIES)
+    if(row OR NOT libraries)
+      continue()
+    endif()
+    set(engine OFF)
+    if(libraries MATCHES "(^|;)scfa_(engine|sim|client)_whole(;|$)")
+      set(engine ON)
+    endif()
+    if(TARGET scfa_fault_stack)
+      target_link_libraries(${target} PRIVATE scfa_fault_stack $<$<NOT:$<BOOL:${engine}>>:scfa_stack>)
+    elseif(NOT engine)
+      target_link_libraries(${target} PRIVATE scfa_crash_stack)
+    endif()
+  endforeach()
+endfunction()
+
 function(scfa_add_tests_target directory)
+  _scfa_add_checkout_for_tests()
   _scfa_add_test_watch()
   _scfa_tests_fail_when_empty()
   _scfa_collect_gtest_targets("${directory}" targets)
+  _scfa_tests_name_their_crash(${targets})
   # A test of ctest that is no GoogleTest program: the golden check of tools/difffuzz/dump.cmake.
   if(TARGET scfa_math_dump)
     list(APPEND targets scfa_math_dump)

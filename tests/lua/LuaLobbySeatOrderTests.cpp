@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaLobbyHookSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -33,7 +34,7 @@ namespace
     void SetUp() override
     {
       LuaLobbyHookFixture::SetUp();
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(R"(

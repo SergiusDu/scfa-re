@@ -16,6 +16,7 @@
 #include "platform/PlatformDefines.h"
 #include "platform/EnvNames.h"
 #include "moho/sim/SimChecksumMessage.h"
+#include "Checkout.h"
 #include <gtest/gtest.h>
 
 #include <cstdio>
@@ -306,7 +307,8 @@ TEST(
     std::ofstream out(init);
     out << "InitFileDir = [[" << zoo.init.parent_path().generic_string() << "]]\n"
         << "dofile([[" << zoo.init.generic_string() << "]])\n"
-        << "table.insert(path, { dir = [[" << std::filesystem::path(SCFA_REPLAY_ZOO_DIR).generic_string()
+        << "table.insert(path, { dir = [["
+        << std::filesystem::path(scfa::tests::InCheckout("tests/replay/zoo")).generic_string()
         << "]], mountpoint = '/zoo' })\n"
         << "table.insert(hook, '/zoo')\n";
   }
@@ -334,7 +336,8 @@ TEST(
     }
   }
   // The golden file holds them for 26930624, the original game's up to the beat its header names.
-  const std::filesystem::path golden = std::filesystem::path(SCFA_REPLAY_ZOO_DIR) / ("golden_" + zoo.id + ".txt");
+  const std::filesystem::path golden =
+    std::filesystem::path(scfa::tests::InCheckout("tests/replay/zoo")) / ("golden_" + zoo.id + ".txt");
   if (!std::filesystem::exists(golden)) {
     std::string pairs;
     for (const auto& [beat, md5] : sums) {

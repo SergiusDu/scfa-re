@@ -966,7 +966,7 @@ namespace
          presets.LineOf(configure),
          configure + " builds the tests with ThinLTO",
          "the linker would optimize the engine again in each of the many test programs, which takes hours",
-         "Give the tests a preset with \"SCFA_MODE\": \"TEST\""}
+         "Give the tests a preset with \"SCFA_MODE\": \"DEV\""}
       );
     }
     return breaches;
@@ -988,7 +988,10 @@ namespace
     ExpectFound(
       TestsOptimizedAtTheLink,
       Planted(
-        Checkout(), kPresets, "\"configurePreset\": \"macos-arm64-test\"", "\"configurePreset\": \"macos-arm64-play\""
+        Checkout(),
+        kPresets,
+        "\"macos-arm64-dev-tests\", \"configurePreset\": \"macos-arm64-dev\"",
+        "\"macos-arm64-dev-tests\", \"configurePreset\": \"macos-arm64-play\""
       ),
       kPresets,
       "ThinLTO"
@@ -1001,12 +1004,13 @@ namespace
     R"(cmake/cache/build-once-run\.cmake run_recipe (environment|ARGN))"  // the few variables that a recipe names
     R"(|cmake/options/apply-settings\.cmake _scfa_try_processor options)" // a processor's, and three rows of
                                                                           // exact.cmake
-    R"(|cmake/options/try-settings\.cmake _scfa_try_run commands)"      // four small files with the options of the rows
-    R"(|cmake/cache/submodule-state\.cmake  what)"                      // one command of git
-    R"(|cmake/cache/bring-tools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
-    R"(|cmake/launch/check-presets\.cmake  programs)"                   // one for each processor, with four words
-    R"(|cmake/launch/scfa\.cmake  typed)"                               // what somebody typed
-    R"(|cmake/cache/rights\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
+    R"(|cmake/options/try-settings\.cmake _scfa_try_run commands)" // four small files with the options of the rows
+    R"(|cmake/cache/once/rules-program\.cmake scfa_rules_program chosen)" // the toolchain file and six folders
+    R"(|cmake/cache/submodule-state\.cmake  what)"                        // one command of git
+    R"(|cmake/cache/bring-tools\.cmake _scfa_load_from_beside options)"   // the few libraries that one program loads
+    R"(|cmake/launch/check-presets\.cmake  programs)"                     // one for each processor, with four words
+    R"(|cmake/launch/scfa\.cmake  typed)"                                 // what somebody typed
+    R"(|cmake/cache/rights\.cmake _scfa_cache_who_writes folders)"        // five of the cache, or those above it
     R"(|cmake/deps/dependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/cache/find-ccache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names

@@ -35,7 +35,7 @@ Every version stands once, in [`cmake/settings/tools.cmake`](../../cmake/setting
 
 ### The tools of a workflow
 
-**A job uses no CMake, Ninja, ccache or Python that GitHub's computer brings.** That one is older, and it changes from one day to the next. [`cmake/launch/job-tools.cmake`](../../cmake/launch/job-tools.cmake) installs those of the rows, as `scfa` does on a contributor's computer, prints which ones the job then finds, and stops when one is older than `RELEASE`. In a container [`toolchain.sh`](../../tools/linux/toolchain.sh) does the same. The CMake of the computer runs this first step, and nothing else.
+**A job uses no CMake, Ninja, ccache, Python or, where `scfa ... with` is tested, git that GitHub's computer brings.** That one is older, and it changes from one day to the next. [`cmake/launch/job-tools.cmake`](../../cmake/launch/job-tools.cmake) installs those of the rows, as `scfa` does on a contributor's computer, prints which ones the job then finds, and stops when one is older than `RELEASE`. In a container [`toolchain.sh`](../../tools/linux/toolchain.sh) does the same. The CMake of the computer runs this first step, and nothing else.
 
 Git, `gh`, `jq`, `curl`, Docker, `zstd` and the shells come with GitHub's computer or from the archive of its system. Nothing that a build makes depends on them.
 

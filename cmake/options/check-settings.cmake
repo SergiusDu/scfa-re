@@ -58,7 +58,7 @@ scfa_plant("says nothing about LINUX X64 CLANG x RACES" WINDOWS -a MACOS -a ANDR
 scfa_plant("both fit WINDOWS X64" WINDOWS -a LINUX -a MACOS -a ANDROID -a X64 -b)
 scfa_plant("both fit ANDROID" WINDOWS -a LINUX -a MACOS -a ANDROID -a NDK -b)
 scfa_plant("both fit LINUX X64 CLANG x86-64-v3" WINDOWS -a LINUX -a MACOS -a ANDROID -a x86-64-v3 -b)
-scfa_plant("both fit WINDOWS X86 CLANG_CL x TEST" WINDOWS -a LINUX -a MACOS -a ANDROID -a TEST -b)
+scfa_plant("both fit WINDOWS X86 CLANG_CL x DEV" WINDOWS -a LINUX -a MACOS -a ANDROID -a DEV -b)
 # a value that no dimension has, two of one, a condition or an option too few, a reason that is none
 scfa_plant("LINUXX.* is no value" WINDOWS -a LINUXX -a MACOS -a ANDROID -a)
 scfa_plant("ARM65.* is no value" WINDOWS -a LINUX -a MACOS -a ANDROID -a WINDOWS+ARM65 -b)

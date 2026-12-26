@@ -395,6 +395,10 @@ namespace
     // A file of the compiler is no file of the checkout: counted, and not kept.
     EXPECT_EQ(graph.Find("C:/tools/cmake/Modules/CMakeCXXInformation.cmake"), -1);
     EXPECT_GE(graph.outside, 1);
+    EXPECT_EQ(
+      NodePath("/checkout/build/x/toolchain/llvm/bin/../include/c++/v1/vector", "/checkout", "/checkout/build/x"), ""
+    );
+    EXPECT_EQ(NodePath("/checkout/build/x/made.h", "/checkout", "/checkout/build/x"), "@build/made.h");
     EXPECT_EQ(graph.cmakeInputs.size(), 5U);
   }
 

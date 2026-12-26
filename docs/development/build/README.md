@@ -79,6 +79,33 @@ A person's computer, a workflow, a container and an editor run the same phases o
    its mark.
 5. An editor takes the presets, which are made from the rows, and gets the same gate.
 
+### Forms
+
+A form is a mode of [`modes.cmake`](../../../cmake/settings/modes.cmake). A preset, a command and a workflow name one and set
+no option of their own.
+
+| Form | For | Inside |
+|---|---|---|
+| `dev`, the default of a configure that names none | an edit, all C++ tests, each check of a pull request that is not about the game that people get | the options of a release for the simulation, and lines for a crash report; no profile, no optimization across files |
+| `release`: `PLAY` here, `RELEASE` in a package | playing, recorded games, what people get, and the checks of just that | all optimizations |
+| `debug` | one fault, step by step | no optimization |
+| `memory`, `races`, `coverage`, `perf`, `profile` | what its name says | what that search needs |
+
+- A warning stops each of them.
+- A test that crashes names the function on each system, with the engine in it or without:
+  [`FatalSignals.cpp`](../../../src/platform/posix/FatalSignals.cpp),
+  [`FaultStack.cpp`](../../../src/platform/windows/FaultStack.cpp).
+- The files and lines for that take the build folder on Linux from 1.9 to 3.1 GB, and to 4.7 GB without the packing. A build
+  that takes nothing from the cache lasts 7 % longer than without them (rows `line-tables` and `line-tables-packed` of
+  [`diagnose.cmake`](../../../cmake/settings/diagnose.cmake)).
+- An object of `dev` that one computer has compiled serves another one: [compiler cache](../../reference/SWITCHES.md#compiler-cache).
+- One object of the tests knows the checkout's folder, [`Checkout.cpp`](../../../tests/checkout/Checkout.cpp). A row that gives
+  a folder to each of its files stops with `folder-in-test`.
+- An older name stops and says the new one: `scfa_mode_was` for a mode, `scfa_was` in
+  [`parts.cmake`](../../../cmake/settings/parts.cmake) for a word of `scfa`.
+- Guards: `OptimizeRules.EachFormStopsAtAWarning`, `OptimizeRules.ChecksBuildTheDailyOrTheReleasedForm`,
+  `OptimizeRules.ThePresetsNameAModeAndNoSwitch`.
+
 ## Layers
 
 An arrow reads "is used by". A layer uses itself and everything before it.
@@ -144,7 +171,8 @@ Files that serve two layers are cut before they move:
 - **A failed configure leaves no plan that looks good:**
   1. Phase 1 opens an attempt: its number goes into `plan-wanted`, and that is all it writes. The number also stands in the gate's own command, inside the plan. A configure or generate that
      fails leaves the old plan with the old number.
-  2. The gate depends on `plan-wanted`, compares the two and refuses.
+  2. The gate depends on `plan-wanted`, compares the two and refuses. It refuses a configure that ended well and has warned too:
+     CMake writes its warnings into `.cmake/sarif/cmake.sarif`, whoever started it.
   3. Everything of ours that compiles, links, makes, tests or packs waits for the gate by order only. So an object asked of Ninja
      by its name waits too, and a new configure compiles nothing again.
   4. The gate then judges the finished commands, launchers and lists of files, as CMake's File API and Ninja's own tools
@@ -222,6 +250,8 @@ Example, a test of the pathfinder, from the first line to green:
 |---|---|---|
 | exceptions of today stand in lists from the first day | so each rule holds at once for all that is new | rules that begin after the move |
 | tests link an archive | on Windows CMake writes the plan in 12.7 s instead of 20.3 s, with 32,831 names of files instead of 117,399 ([run](https://github.com/SergiusDu/scfa-re/actions/runs/51741411880)) | objects by name where the linker can do better |
+| one form for daily work and for pull requests | green here is green there, and no object is compiled twice for two forms. A lighter form for workflows was at most 5 % faster without a cache, on Linux; with one, a build takes a quarter of the time ([#1076](https://github.com/Draiget/scfa-re/issues/1076)) | a form of its own for tests or for workflows |
+| `test release` runs no C++ test | the optimizer would work through the engine again in each of the many test programs, which takes hours | `release` without that: neither the daily build nor the game |
 | recording is always on | it costs about 1.3 ms for each file on ten processors | only when asked: the failure has gone by then |
 | CMake's own means first | others keep them | own readers of the plan |
 | delete, cut, move: apart, in this order | nobody can review a move with an edit | all in one change |
@@ -234,5 +264,6 @@ Example, a test of the pathfinder, from the first line to green:
 | Ninja, started by hand, takes no lock: one that has passed the gate goes on while a configure begins | objects by the commands of the plan before | Ninja keeps each command with its object, so the next build makes them again |
 | a plain `cmake`, started without `scfa`, that fails early | its cause is only on the screen and in SARIF | `scfa` keeps it |
 | the 143.7 s of [#1066](https://github.com/Draiget/scfa-re/issues/1066) are explained in part | a second cause | the record of that computer |
+| a C++ test runs in `dev` alone | a fault that only the optimizations of a release bring is not seen in it | the checks that build the released game (`released-client`, `released`, the x87 gate on Windows) and the recorded games, which play `release` |
 | disk and network are not measured | a slow disk looks like a slow step | length beside processor time |
 | 14,000 lines of `scfa` are CMake | faults that a compiler would show | the text checks |

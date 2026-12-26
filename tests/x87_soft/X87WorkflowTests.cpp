@@ -12,6 +12,7 @@
 
 #include "X87Cases.h"
 #include "X87Parts.h"
+#include "Checkout.h"
 
 #include <gtest/gtest-spi.h>
 #include <gtest/gtest.h>
@@ -36,7 +37,7 @@ namespace fs = std::filesystem;
 
 namespace
 {
-  const fs::path kSource = SCFA_SOURCE_DIR;
+  const fs::path kSource = scfa::tests::InCheckout("");
   constexpr std::string_view kWorkflow = ".github/workflows/x87-reference.yml";
 
   std::string Read(
@@ -121,7 +122,9 @@ namespace
       // `ninja -t deps`: a line for each object, and below it the files the compiler read, each behind four spaces.
       for (const std::string& line : Lines(Read(build / "x87-deps.txt"))) {
         if (!line.starts_with("    ")) {
-          ofTheChecks = line.starts_with("CMakeFiles/scfa_x87_") && line.ends_with("(VALID)");
+          ofTheChecks =
+            (line.starts_with("CMakeFiles/scfa_x87_") || line.starts_with("CMakeFiles/scfa_checkout_for_tests")) &&
+            line.ends_with("(VALID)");
         } else if (ofTheChecks) {
           const std::string path = Relative(build / line.substr(4));
           // Not the compiler's headers, what the build generated, or the test framework.

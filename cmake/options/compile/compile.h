@@ -26,6 +26,8 @@
 
 #pragma once
 
+#include "toolchain-names.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -42,7 +44,6 @@
 
 namespace scfa::compile
 {
-  using Words = std::vector<std::string>;
   using Take = std::function<void(std::string_view)>;
 
   /** Which file a name leads to, and what tells that it was written since: its times are the system's, down to the
@@ -180,7 +181,8 @@ namespace scfa::compile
   /** Runs <command>, which prints the text of a source with all that it includes. The digest is of the text, of every
    * word of <command> and of every word of <given>, the command of the build: ccache leaves out the definitions, as it
    * expects them to show in the text, and here they do not; it gives some options to the compiler alone; and what
-   * stands behind --ccache-skip has to count as well. */
+   * stands behind --ccache-skip has to count as well. A folder of this computer counts by the name that the object has
+   * for it, so that another computer finds the object. */
   inline Text ReadText(
     System& system,
     const Words& given,
@@ -189,32 +191,50 @@ namespace scfa::compile
   {
     Text text;
     bool hides = false;
-    const auto look = [&](std::string_view line) {
-      hides = hides || HidesSomething(line);
-      if (std::string file = NamedFile(line); !file.empty()) {
-        text.files.insert(std::move(file));
+    std::vector<Named> folders;
+    for (const std::string& word : given) {
+      if (std::optional<Named> named = NamedBy(word, system.IsWindows())) {
+        folders.push_back(*std::move(named));
       }
+    }
+    const auto look = [&](std::string_view line, const Take& count) {
+      hides = hides || HidesSomething(line);
+      std::string file = NamedFile(line);
+      if (file.empty()) {
+        count(line);
+        return;
+      }
+      if (const std::string named = AsNamed(file, folders); named != file) {
+        count(line.substr(0, line.find('"') + 1));
+        count(named);
+        count(line.substr(line.rfind('"')));
+      } else {
+        count(line);
+      }
+      text.files.insert(std::move(file));
     };
     text.digest = system.DigestOf([&](const Take& count) {
       for (const Words* const words : {&given, &command}) {
         for (const std::string& word : *words) {
-          count(word + '\0');
+          if (!NamedBy(word, system.IsWindows())) {
+            count(WordAsNamed(word, folders) + '\0');
+          }
         }
         count(std::string_view("\0", 1)); // where the one ends and the other begins
       }
       std::string begun; // a line that the next piece ends
       text.status = system.Run(command, false, [&](std::string_view piece) {
-        count(piece);
         std::size_t from = 0;
         for (std::size_t end = piece.find('\n'); end != std::string_view::npos; end = piece.find('\n', from)) {
           begun.append(piece.substr(from, end - from));
-          look(begun);
+          look(begun, count);
+          count("\n");
           begun.clear();
           from = end + 1;
         }
         begun.append(piece.substr(from));
       });
-      look(begun);
+      look(begun, count);
     });
     if (text.status == 0 && (hides || !IsDigest(text.digest))) {
       text.status = 1;
@@ -422,7 +442,7 @@ namespace scfa::compile
     if (!note) {
       return 1;
     }
-    command = WithList(system, std::move(command));
+    command = WithList(system, WithThisComputer(std::move(command), note->given, system.IsWindows()));
     if (!EmptyList(system, command)) {
       return 1;
     }
@@ -543,7 +563,7 @@ namespace scfa::compile
       });
     };
 
-    const Words withList = WithList(system, command);
+    const Words withList = WithList(system, WithThisComputer(command, note->given, system.IsWindows()));
     if (!EmptyList(system, withList)) {
       return 1;
     }
@@ -639,15 +659,6 @@ namespace scfa::compile
     return word;
   }
 
-  /** Whether <word> is the option <name> of clang-cl, which takes either sign before it. */
-  inline bool IsClOption(
-    std::string_view word,
-    std::string_view name
-  )
-  {
-    return (word.starts_with('-') || word.starts_with('/')) && word.substr(1).starts_with(name);
-  }
-
   /** What ccache gets for <command>, or nothing when this is no compile for the cache. */
   inline std::optional<Words> ForTheCache(
     System& system,
@@ -662,8 +673,7 @@ namespace scfa::compile
           "RC_DEBUG_PREFIX_MAP",
           "CCACHE_DISABLE",
           "CL",
-          "_CL_",
-          "CLANG_NO_DEFAULT_CONFIG"}) {
+          "_CL_"}) {
       if (!system.Variable(name).empty()) {
         return {};
       }
@@ -673,7 +683,11 @@ namespace scfa::compile
     bool compile = false;
     bool shows = false;
     const std::optional<std::string> list = ListOf(command, windows);
-    for (const std::string& word : command) {
+    for (std::size_t at = 0; at < command.size(); ++at) {
+      const std::string& word = command[at];
+      if (IsOfThisComputer(command, at, windows)) {
+        continue;
+      }
       if (word.starts_with('@')) { // ccache and the compiler may take such a file apart in two ways
         return {};
       }

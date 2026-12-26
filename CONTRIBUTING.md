@@ -43,6 +43,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
 - [Every raise brings its new abilities](docs/rules/every-raise-brings-its-new-abilities.md)
 - [Every script passes its linter](docs/rules/every-script-passes-its-linter.md)
+- **[Every stage is as strict as it can be](docs/rules/every-stage-is-as-strict-as-it-can-be.md)**: nothing is only shown.
 - **[Every version stands in one file](docs/rules/every-version-stands-in-one-file.md)**: `cmake/settings/tools.cmake`, for tools, libraries, images and SDKs.
 - [No compiler option may change simulation results](docs/rules/no-compiler-option-may-change-simulation-results.md)
 - **[One command does each task](docs/rules/one-command-does-each-task.md)**: where a new command goes, and what refuses a second way.
@@ -143,14 +144,13 @@ Use **GoogleTest (GTest)** for all unit and integration tests. Do not roll custo
 - **Running tests** ([all commands](README.md#one-command-for-each-task)):
   | Command | Builds and runs |
   |---|---|
-  | `scfa test dev` | every test, while you work |
-  | `scfa test release` | every test, before the pull request; `scfa check` runs it too |
+  | `scfa test dev` | every test, while you work and before the pull request, with the build that its checks have; `scfa check` runs it too |
   | `scfa test dev -R sim_math` | the tests whose name matches |
   | `scfa test dev -L Existing` | the existing group |
 
   For one case of a program, start the program from the build folder after that:
   ```powershell
-  .\build\windows-x64-test\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.LuaValidValues
+  .\build\windows-x64-dev\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.LuaValidValues
   ```
 - **Client fixes come with a test**: when a fix has logic that can run without a window or a GPU (coordinate conversion, a resize queue, a path or prefs rule), move that logic into a function or small class that a test can call without the window. The `Linux client` check builds the Linux client and every test program, and runs ctest, on each pull request that changes code or build files.
 - **Coverage**: `scfa test coverage` builds with llvm-cov counters ([cmake/settings/diagnose.cmake](cmake/settings/diagnose.cmake)), runs every test and writes a per-file and per-folder line coverage report of `src/` to `tmp/coverage/`.

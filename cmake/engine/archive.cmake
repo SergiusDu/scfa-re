@@ -16,6 +16,7 @@ include_guard(GLOBAL)
 # asks for a type of the engine throws, so its test fails at once.
 # Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/engine-archive.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/../base/marks/target.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../options/named-options.cmake")
 
 # Stops when the linker cannot take each object of an archive.
 function(scfa_look_at_linker)

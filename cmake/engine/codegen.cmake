@@ -24,6 +24,7 @@
 #    outside the range of its integer gives the nearest integer and NaN gives 0, on every system. MSVC's code gives
 #    0x80000000 there: https://github.com/Draiget/scfa-re/issues/958 is about the places where that matters.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/marks/target.cmake")
 add_library(scfa_codegen INTERFACE)
 
 # Sets <out> to what is compiled in the source folder <dir> and those below it, without the code of other projects.
@@ -66,11 +67,31 @@ endfunction()
 
 # Makes scfa_test_options: what each source of ours is compiled with, for a test that links nothing of the engine. Windows
 # has scfa_sim_settings for it (src/CMakeLists.txt), as exceptions are asked for there.
+#
+# And scfa_crash_stack, the objects by which such a test names the function that a fault stopped, as the engine does by
+# itself (src/platform/posix/FatalSignals.h). Without them ctest says SegFault and nothing else.
 function(scfa_add_test_options)
   add_library(scfa_test_options INTERFACE)
   scfa_options_for(options compile ours)
   target_compile_options(scfa_test_options INTERFACE ${options})
   target_link_libraries(scfa_test_options INTERFACE scfa_codegen)
+  scfa_target(scfa_crash_stack KIND OBJECT FOR "names the function in which a test without the engine stopped"
+    SOURCES "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp" "${PROJECT_SOURCE_DIR}/src/platform/posix/FatalSignals.cpp"
+      "${PROJECT_SOURCE_DIR}/src/platform/posix/FunctionName.cpp"
+    EXCLUDE_FROM_ALL)
+  target_include_directories(scfa_crash_stack PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_crash_stack PRIVATE scfa_test_options PUBLIC ${CMAKE_DL_LIBS}) # dladdr
+endfunction()
+
+# The same on Windows: scfa_fault_stack for every test, and scfa_stack, which the engine has in it, for those without it.
+function(scfa_add_fault_stack)
+  scfa_target(scfa_stack KIND OBJECT FOR "walks a stack and finds the names in it"
+    SOURCES "${PROJECT_SOURCE_DIR}/src/platform/windows/Stack.cpp" EXCLUDE_FROM_ALL)
+  scfa_target(scfa_fault_stack KIND OBJECT FOR "names the function in which a test stopped"
+    SOURCES "${PROJECT_SOURCE_DIR}/src/platform/windows/FaultStack.cpp" EXCLUDE_FROM_ALL)
+  foreach(target IN ITEMS scfa_stack scfa_fault_stack)
+    target_link_libraries(${target} PRIVATE scfa_sim_settings PUBLIC dbghelp)
+  endforeach()
 endfunction()
 
 # Every build of a program or library of ours first looks whether the commands have the options of cmake/settings, on

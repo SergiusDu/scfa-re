@@ -125,6 +125,8 @@ on:
       - src/legacy/math/x87/model/Trig.h
       - src/platform/NanSign.h
       - src/platform/PlatformDefines.h
+      - tests/checkout/Checkout.cpp
+      - tests/checkout/Checkout.h
       - tests/x87_reference/digests.txt
       - tests/x87_reference/hard-cases.txt
       - tests/x87_soft/X87Engine.h

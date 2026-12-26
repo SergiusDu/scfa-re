@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -14,7 +15,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/replays.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/replays.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       LoadLauncherLang();
@@ -40,8 +41,8 @@ namespace
                      } }
         end)"
       );
-      LoadModule("downloads", std::string(SCFA_LAUNCHER_LUA_DIR) + "/downloads.lua");
-      LoadModule("mapfetch", std::string(SCFA_LAUNCHER_LUA_DIR) + "/mapfetch.lua");
+      LoadModule("downloads", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/downloads.lua"));
+      LoadModule("mapfetch", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/mapfetch.lua"));
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
       Run(R"(
         local function Noop() end
@@ -177,7 +178,7 @@ namespace
     WatchRetriesAFailedGeneratorAndWaitsForTheMountedMap
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -225,7 +226,7 @@ namespace
     AGeneratorThatCannotStartLetsTheNextWatchGoOnWithoutTheMap
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -264,7 +265,7 @@ namespace
     AReplaysMissingModsComeFromTheCacheOrGoThere
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -311,7 +312,7 @@ namespace
     AReplayTakesItsModsFromTheCacheOnceItIsLaunched
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -344,7 +345,7 @@ namespace
     AReplaysMissingMapIsFetchedForTheGame
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -380,7 +381,7 @@ namespace
     AQueuesMissingMapsAreFetchedForTheGame
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/matchpage.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/matchpage.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};

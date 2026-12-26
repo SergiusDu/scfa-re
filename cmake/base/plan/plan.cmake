@@ -53,6 +53,11 @@ function(scfa_open_plan)
   string(RANDOM LENGTH 16 ALPHABET "0123456789abcdef" number)
   scfa_write("${CMAKE_CURRENT_BINARY_DIR}/plan-wanted" CONTENT "${number}\n" WHY "a plan with another number is of another configure")
   set_property(GLOBAL PROPERTY SCFA_PLAN_NUMBER "${number}")
+  # CMake writes down each warning, whoever started it: judge-plan.cmake reads that. One of the configure before must not stand
+  # for this one, as CMake writes the file last. In the cache, since CMake looks for the variable there alone.
+  scfa_made("${CMAKE_CURRENT_BINARY_DIR}/.cmake/sarif") # by CMake for this very build folder
+  scfa_delete("${CMAKE_CURRENT_BINARY_DIR}/.cmake/sarif" IN "${CMAKE_CURRENT_BINARY_DIR}" WHY "it is what the configure before said")
+  set(CMAKE_EXPORT_SARIF ON CACHE BOOL "CMake writes down what it warns of, and the build stops at that" FORCE)
 endfunction()
 
 # Sets <out> to all targets of <folder> and below it that Ninja has a step for, and <tests> to the folders with tests.

@@ -15,7 +15,7 @@
 #   To change it: show that the objects of all sources stay the same, and that no file is read beside the text.
 #
 # The launcher of the compilers (cmake/options/compile/compiler-cache.cmake):
-#   cmake/options/compile/compile.sh <build folder> <list of files> <ccache> <setting>=<value>... <compiler> <option>...
+#   cmake/options/compile/compile.sh <build folder> <list of files> <folder of LLVM> <SDK> <ccache> <setting>=<value>... <compiler> <option>...
 # When ccache has no such object, it starts this file again in the place of the compiler:
 #   cmake/options/compile/compile.sh <compiler> <option>... <source>
 
@@ -31,7 +31,7 @@ as_reader() {
     shift
     left=$((left - 1))
   done
-  "$@" -E 2> /dev/null # the compiler says the same of the text
+  with_toolchain_names reader "$@" -E 2> /dev/null # the compiler says the same of the text
 }
 
 # as_compiler <compiler> <option>... <source>: compiles the text from the standard input under the name of the source.
@@ -56,7 +56,7 @@ as_compiler() {
     *) return 1 ;;
   esac
   # A file that is not on the list does not exist for the compiler, so #embed and the like fail.
-  "$@" -Xclang -ivfsoverlay -Xclang "$SCFA_COMPILE_FILES" -Xclang -main-file-name -Xclang "$source" -x "$language" -c -
+  with_toolchain_names compiler "$@" -Xclang -ivfsoverlay -Xclang "$SCFA_COMPILE_FILES" -Xclang -main-file-name -Xclang "$source" -x "$language" -c -
 }
 
 # through_ccache <setting>=<value>... <compiler> <option>... <source>
@@ -69,6 +69,9 @@ through_ccache() {
     # where the compiler runs, the name is the same in all of them, and it says what is in the file.
     case $1 in
       -fprofile-use="$PWD"/pgo/profile-*) set -- "$@" "-fprofile-use=${1#"-fprofile-use=$PWD/"}" ;;
+      # And it counts the folder of the SDK, which is another one on each computer (toolchain-names.sh). What the SDK is
+      # counts all the same: its description (compiler-cache.cmake) and the text of its headers.
+      "$SCFA_COMPILE_SDK") set -- "$@" toolchain/MacOSX.sdk ;;
       *) set -- "$@" "$1" ;;
     esac
     shift
@@ -78,6 +81,8 @@ through_ccache() {
 }
 
 if [ -n "$SCFA_COMPILE_TEXT" ]; then # in the place of the compiler
+  # shellcheck source=cmake/options/compile/toolchain-names.sh
+  . "${0%/*}/toolchain-names.sh" || exit
   read -r named < "$SCFA_COMPILE_TEXT" || exit
   # The text goes to three readers at once: the compiler, the digest and the search for .incbin and .include, with which
   # the assembler reads a file past the list. Each one takes the text to its end: for clang a closed pipe is a
@@ -137,9 +142,9 @@ for argument; do
   previous=$argument
 done
 
-PWD=$1 SCFA_COMPILE_FILES=$2 SCFA_COMPILE_CCACHE=$3
-export PWD SCFA_COMPILE_FILES SCFA_COMPILE_CCACHE
-shift 3
+PWD=$1 SCFA_COMPILE_FILES=$2 SCFA_COMPILE_LLVM=$3 SCFA_COMPILE_SDK=$4 SCFA_COMPILE_CCACHE=$5
+export PWD SCFA_COMPILE_FILES SCFA_COMPILE_LLVM SCFA_COMPILE_SDK SCFA_COMPILE_CCACHE
+shift 5
 # Without the cache: what is no compile of one source; with one of the variables that change an object and are in no
 # command; and for a report of the coverage, whose regions clang counts in the lines of the text and not of the source.
 case " $* " in *" -fcoverage-mapping "*) object="" ;; *) ;; esac

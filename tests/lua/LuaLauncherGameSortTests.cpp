@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -30,7 +31,9 @@ namespace
   )
   {
     LoadLauncherLang();
-    state.GetGlobals().SetString("ruSource", ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/lang/ru.lua").c_str());
+    state.GetGlobals().SetString(
+      "ruSource", ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/lang/ru.lua")).c_str()
+    );
     Run(R"LUA(
       ruModule = setmetatable({}, { __index = _G })
       local chunk = assert(loadstring(ruSource, 'ru.lua'))
@@ -51,7 +54,7 @@ namespace
       end
       function LOG() end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local games = { { title = 'b', host = 'z' }, { title = 'a', host = 'y' }, { title = 'c', host = 'x' } }
       -- No column: the launcher's own order, the same table.
       assert(SortedGames(games, { down = false }) == games)
@@ -89,7 +92,7 @@ namespace
       end
       function LOG() end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local function Fixed(value) return function() return value end end
       local view = {
           games = { Left = Fixed(36) }, search = { Right = Fixed(350) },

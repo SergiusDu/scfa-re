@@ -32,6 +32,7 @@
 #include "moho/misc/ScfaLuaOverrides.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -312,7 +313,7 @@ TEST(
   const moho::CZipFile zip(archivePath.c_str());
   ASSERT_FALSE(zip.mEntries.empty()) << archivePath.c_str() << " has no entries the engine can read";
   const auto readSource = [](const std::string& entry) {
-    std::ifstream in(std::filesystem::path(SCFA_FA_LUA_SOURCE) / entry, std::ios::binary);
+    std::ifstream in(std::filesystem::path(scfa::tests::InCheckout("data/fa-lua")) / entry, std::ios::binary);
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   };
   const auto readEntry = [&zip](const std::string& entry) -> std::string {

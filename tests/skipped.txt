@@ -1,0 +1,38 @@
+# The tests that a check may skip, each with the reason and with what finds the fault instead. ctest counts a skipped test as
+# passed; `scfa check` compares each one with this list, and one that is not here is a failure in a job of GitHub.
+#
+# test: Suite.Test of GoogleTest, or the name in ctest of a script; * stands for any letters
+# systems: windows, linux, macos, android, those on which it may be skipped
+# why: what keeps it from running there, and where it does run
+#
+# test | systems | why
+CrtMathPath.BaselinePathAfterUseBaselineCrtMath | linux macos android | only the C runtime of Windows for x64 has a second path; `scfa test dev` runs it there
+EffectCoverPatch.StockFiles | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+Existing_MsdfFontCook.CookAndValidate | linux macos | reads Arial from the folder of Windows, where `scfa test dev` runs it
+Heap.AFaultInAnAlignedBlockIsSeen | windows linux macos | only a build with AddressSanitizer looks at each read; asan.yml runs it
+Heap.AFaultInAnEngineBlockIsSeen | windows linux macos | only a build with AddressSanitizer looks at each read; asan.yml runs it
+HostReach.PublicStunServersAnswer | windows linux macos | asks servers and a router outside; with SCFA_TEST_NETWORK=1 on a computer with a network
+HostReach.TheRouterAnswersAForwardRequest | windows linux macos | asks servers and a router outside; with SCFA_TEST_NETWORK=1 on a computer with a network
+HostedGame.RealServerOpensItsLobbyAndEnds | windows linux macos | starts a whole game server with the files of the game; with SCFA_HOSTED_SERVER on a computer that has them
+LuaRoomLinkReconnect.TheBindingTakesOnlyAWholeTextId | linux macos android | the program of the test has the simulation alone there; on Windows it has the whole engine, and `scfa test dev` runs it there
+MeshBoneEffectPatch.StockMeshEffect | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+ModernLightingPatch.Stock* | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+OnlineFafUid.ReadsThisComputerAsFafUidDid | windows linux macos | compares with what the program faf-uid said of the same computer; with SCFA_FAFUID_GOLDEN where that was kept
+ReplayPlayback.* | windows linux macos | plays recorded games with the files of the game, which GitHub may not have; with SCFA_REPLAY_DATA on a computer that has them
+ReplayPlaybackServer.* | windows linux macos | plays recorded games with the files of the game, which GitHub may not have; with SCFA_REPLAY_DATA on a computer that has them
+RiverFlow.StockEffect | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+ShellFileOperation.ABindMountedSaveGoesToTheHomeTrashByCopy | linux | needs the right to mount a disk, which a container of GitHub does not give; as root outside of one
+ShellFileOperation.AFolderWithAMountBelowIsNotDeleted | linux | needs the right to mount a disk, which a container of GitHub does not give; as root outside of one
+ShellFileOperation.AMountPointFolderIsNotDeleted | linux | needs the right to mount a disk, which a container of GitHub does not give; as root outside of one
+SkyIrradiance.StockCubes | windows linux macos | reads the skies of the game, which GitHub may not have; with SCFA_STOCK_CUBE_DIR on a computer that has the game
+TerrainDecalPatch.StockTerrainKeepsTheOtherPatches | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+TerrainStrataPatch.StockTerrainKeepsTheOtherPatches | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+TerrainWaterLevels.PatchesStockEffect | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+ToolWindowOwner.* | linux | the stand-in for a screen has no such windows; `scfa test dev` runs it on macOS and Windows
+UiVecSvg.MatchesTheConverterOnItsPictures | windows linux macos | compares with a pack of the converter and its pictures, which the checkout has not; with SCFA_VEC_COMPARE_PACK and SCFA_VEC_COMPARE_DIR
+WaterBanks.StockEffect | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+WaterEffectPatch.PatchesStockEffect | windows linux macos | reads the effects of the game, which GitHub may not have; with SCFA_STOCK_FX_DIR on a computer that has the game
+X87Double.FmaRoundsOnce | windows linux android | this build has no instruction for a fused multiply-add; android-sim.yml runs it on ARM64
+X87Fast.StructuredOperandsStayWithinBudget | windows linux android | this build has no instruction for a fused multiply-add; android-sim.yml runs it on ARM64
+X87Fast.UndecidedCallsStayWithinBudget | windows linux android | this build has no instruction for a fused multiply-add; android-sim.yml runs it on ARM64
+X87Workflow.PathFilterIsExactlyWhatTheChecksAreBuiltFrom | windows linux macos | reads the build of the workflow x87-reference.yml, which runs it on each change that can alter the list

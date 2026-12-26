@@ -14,11 +14,64 @@ scfa_setting(line-tables TAKEN compile "names files and lines, enough for a repo
   WHEN LINE_TABLES
   WHY "a report needs files and lines, and the variables would only make each object larger"
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-gline-tables-only"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has written down the sizes"
+  PROOF LINUX+X64 OF 0efa997eb23e WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "a crash in a test names the function, the file and the line"
+    NOT "no other machine code, and the build folder grows from 1.9 to 4.7 GB"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test"
+  PROOF WINDOWS+X64 OF efe84d73f3dc WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "a build folder of 10.9 GB, where whole debug information takes 18.5"
+    NOT "nobody has compared the machine code there"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test"
+  PROOF MACOS OF 0683e119a696 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "a crash in a test names the function"
+    NOT "the build folder grows from 1.7 to 2.4 GB, and nobody has compared the machine code there"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test"
+  UNPROVED LINUX+ARM64 WINDOWS+X86 WINDOWS+ARM64 ANDROID BECAUSE "nobody has written down the sizes there"
   WINDOWS -gline-tables-only # in the .obj, from which the linker makes the .pdb (crash-names)
   LINUX -gline-tables-only
   MACOS -gline-tables-only
   ANDROID -gline-tables-only)
+
+scfa_setting(line-tables-packed TAKEN link "the files and lines are packed in the program" FOR programs WHEN LINE_TABLES
+  WHY "each test has the lines of the whole engine in it, more than half of a build folder"
+  MANUAL "llvm/lld/ELF/Options.td#compress_debug_sections"
+  PROOF LINUX+X64 OF 9f88aa575d20 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "a build folder of 3.1 GB, not 4.7"
+    NOT "no quicker build: it lasted 0.1 to 2.4 % longer"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test"
+  UNPROVED LINUX+ARM64 BECAUSE "measured on Linux x64 only"
+  WINDOWS "-- they are in the .pdb, and no program holds them (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -Wl,--compress-debug-sections=zlib
+  MACOS "-- they stay in the objects, and no program holds them (docs/measurements/BUILD_OPTIONS.md)"
+  ANDROID "-- its builds link a few programs, not each test (cmake/launch/checks/android-sim.cmake)")
+
+scfa_setting(line-tables-zstd REFUSED link "the files and lines are packed smaller and quicker" FOR programs WHEN LINE_TABLES
+  WHY "the debugger of the oldest Linux that we build on (tools.cmake, LINUX image) does not read it"
+  MANUAL "llvm/lld/ELF/Options.td#compress_debug_sections"
+  PROOF LINUX+X64 OF bb9a4c9e145e WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "a build folder of 3.0 GB, where zlib gives 3.1, and links that take a quarter less time"
+    NOT "gdb 12 has no zstd in its source"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test"
+  UNPROVED LINUX+ARM64 BECAUSE "measured on Linux x64 only"
+  AGAIN "when that image has gdb 13 or later"
+  WINDOWS "-- they are in the .pdb, and no program holds them (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -Wl,--compress-debug-sections=zstd
+  MACOS "-- they stay in the objects, and no program holds them (docs/measurements/BUILD_OPTIONS.md)"
+  ANDROID "-- its builds link a few programs, not each test (cmake/launch/checks/android-sim.cmake)")
+
+scfa_setting(line-columns REFUSED compile "the lines have no columns" FOR everything WHEN LINE_TABLES
+  WHY "it changes the machine code of a test, and the packing saves more"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-gcolumn-info"
+  PROOF LINUX+X64 OF 38bdd7d25837 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "a build folder of 4.4 GB, not 4.7"
+    NOT "not the same machine code in a test as with columns"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#files-and-lines-in-each-test"
+  UNPROVED LINUX+ARM64 BECAUSE "measured on Linux x64 only"
+  AGAIN "when it is known why the code changes"
+  WINDOWS "-- tried on Linux, and refused there (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -gno-column-info
+  MACOS "-- tried on Linux, and refused there (docs/measurements/BUILD_OPTIONS.md)"
+  ANDROID "-- tried on Linux, and refused there (docs/measurements/BUILD_OPTIONS.md)")
 
 scfa_setting(x87-lines TAKEN compile "a profiler tells apart the kernels that are inlined into a routine of the software x87" FOR x87 WHEN OPTIMIZED
   WHY "the kernels are inlined into one routine, and a profiler shows only its name otherwise"

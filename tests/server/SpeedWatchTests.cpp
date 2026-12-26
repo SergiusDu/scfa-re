@@ -3,8 +3,8 @@
 // Added in our engine implementation, dedicated server: which sim speed news reaches the
 // server's console.
 //
-// Build: cmake --build --preset linux-clang-x64-release-plain --target scfa_server_tests
-// Run:   build/linux-clang-x64-release-plain/scfa_server_tests   (exit code = failures)
+// Build: cmake --build --preset linux-x64-dev --target scfa_server_tests
+// Run:   build/linux-x64-dev/scfa_server_tests   (exit code = failures)
 
 #include <cmath>
 #include <cstdio>

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 #include <fstream>
 #include <iterator>
@@ -126,6 +127,6 @@ namespace scfa_lua_tests
 
   void LuaFixture::LoadLauncherLang()
   {
-    LoadModule("launcherLang", std::string(SCFA_LAUNCHER_LUA_DIR) + "/lang.lua");
+    LoadModule("launcherLang", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/lang.lua"));
   }
 } // namespace scfa_lua_tests

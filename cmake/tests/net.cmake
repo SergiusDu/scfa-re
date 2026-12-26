@@ -119,7 +119,7 @@ scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
     tests/remote/PoseTrackerTests.cpp tests/remote/ShotLeadTests.cpp tests/remote/StateDigestTests.cpp
     tests/remote/ContentNamesTests.cpp src/server/EffectOpEncoder.cpp src/server/EffectOpRecorder.cpp
     src/headless/StateDigest.cpp
-  DEFINES SCFA_SERVER_MODE=1 "SCFA_SYNC_POLICY_DIR=\"${PROJECT_SOURCE_DIR}/tools/sync-routing/policy\""
+  DEFINES SCFA_SERVER_MODE=1
   ONLY server-mode)
 
 scfa_test(netcore LABEL Net ENGINE simulation

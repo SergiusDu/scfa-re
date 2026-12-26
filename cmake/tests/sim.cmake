@@ -13,10 +13,10 @@ scfa_test(replay_scan LABEL Existing ENGINE simulation
 scfa_test(replay_playback LABEL Replay ENGINE none
   BREAKS "a recorded game no longer plays to the same checksums"
   SOURCES tests/replay/ReplayPlaybackTests.cpp
-  DEFINES "SCFA_HEADLESS_EXE=\"$<TARGET_FILE:headless>\""
-    "SCFA_REPLAY_ZOO_DIR=\"${PROJECT_SOURCE_DIR}/tests/replay/zoo\""
   NEEDS headless
   ON server-mode DEFINES SCFA_HEADLESS_SERVER_MODE=1)
+scfa_test_file(replay_playback FILE tests/replay/ReplayPlaybackTests.cpp
+  DEFINES "SCFA_HEADLESS_EXE=\"$<TARGET_FILE:headless>\"")
 
 scfa_test(tread_rotation_guard PROGRAM scfa_tread_rotation_tests LABEL Existing ENGINE simulation
   BREAKS "the tracks of a tank stand still or run backwards while it turns in place"

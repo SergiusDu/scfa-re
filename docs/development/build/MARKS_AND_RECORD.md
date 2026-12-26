@@ -165,6 +165,10 @@ counter there: CMake measures each compile, by its role and source, and each has
 ([`judge-use.cmake`](../../../cmake/cache/judge-use.cmake)). A path that ccache could not start once made each compiler go
 past it, and every job stayed green.
 
+**Is it of use to the next one?** The entry of master says what it was made with: all of `cmake/`, the compiler and what the
+computer has installed. A job with the same, which finds not one object in it, stops: at least the libraries have not changed.
+With another compiler, rows or computer nothing has to fit, and the job only says its share.
+
 **How sure is a number?** Each one says it: *measured* in this build, *from an earlier build* with its number and
 computer, or *not known*. Sums say how much of them is of each kind. An unknown is never counted as saved.
 

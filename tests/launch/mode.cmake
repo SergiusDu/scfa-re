@@ -56,3 +56,15 @@ set(SCFA_MODE DEBUG CACHE STRING "" FORCE) # and in the same command the type th
 set(CMAKE_BUILD_TYPE Release CACHE STRING "No help, variable specified on the command line." FORCE)
 configure()
 configure()
+
+folder(SCFA_MODE=MEMORY) # a project of Xcode could build the others too, with the options of this mode
+set(CMAKE_GENERATOR Xcode)
+scfa_choose_mode()
+message(NOTICE "Xcode builds ${CMAKE_CONFIGURATION_TYPES}")
+unset(CMAKE_GENERATOR)
+
+folder(SCFA_MODE=PLAIN) # a folder of an older checkout, whose mode has another name now
+function(message kind text)
+  _message(NOTICE "${kind}: ${text}")
+endfunction()
+scfa_choose_mode()

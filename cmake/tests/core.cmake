@@ -15,13 +15,11 @@ scfa_test(command_line_quote LABEL Platform ENGINE none
 
 scfa_test(nan_sign LABEL Platform ENGINE none
   BREAKS "two machines disagree about the sign of a NaN, and their game ends in a desync"
-  SOURCES tests/platform/NanSignTests.cpp
-  DEFINES "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+  SOURCES tests/platform/NanSignTests.cpp)
 
 scfa_test(sim_math LABEL Existing ENGINE simulation MAIN own
   BREAKS "one result of the simulation's arithmetic differs from the recorded one, and players desync"
   SOURCES tests/sim_math/SimMathTests.cpp tests/sim_math/SimKernelTests.cpp tests/sim_math/CrtMathPathTests.cpp
-  DEFINES "SCFA_SIM_MATH_GOLDEN=\"${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt\""
   ARGUMENTS "${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt"
   EACH_BUILD "Checking the simulation's arithmetic against tests/sim_math/golden.txt")
 
@@ -39,9 +37,9 @@ scfa_test(zip_offset LABEL Existing ENGINE client
 scfa_test(fa_lua_overrides PROGRAM scfa_fa_lua_tests LABEL Zip ENGINE simulation
   BREAKS "the interface scripts that the engine ships replace files of another FAF release than they were made from"
   SOURCES tests/zip/ScfaLuaOverridesTests.cpp
-  DEFINES "SCFA_FA_LUA_ARCHIVE=\"${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2\""
-    "SCFA_FA_LUA_SOURCE=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
   NEEDS scfa_fa_lua_archive)
+scfa_test_file(fa_lua_overrides FILE tests/zip/ScfaLuaOverridesTests.cpp
+  DEFINES "SCFA_FA_LUA_ARCHIVE=\"${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2\"")
 
 scfa_test(console_trail_seal PROGRAM scfa_console_trail_tests LABEL Console ENGINE none
   BREAKS "a sealed line of the console can be read, or the program that has the key cannot open it"
@@ -141,13 +139,6 @@ scfa_test(lua LABEL Lua ENGINE simulation
     tests/lua/LuaRestrictionsTests.cpp tests/lua/LuaGcThreadsTests.cpp tests/lua/LuaLauncherBugReportTests.cpp
     tests/lua/LuaLobbyHandicapTests.cpp tests/lua/LuaLobbySpectatorDelayTests.cpp
   ARGUMENTS --gtest_filter=-LuaGcThreads.*
-  DEFINES "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
-    "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
-    "SCFA_GRIFF_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/griff\""
-    "SCFA_GAME_UI_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/game\""
-    "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
-    "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
-    "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
   ON windows SOURCES tests/lua/ScrDebugHooksTests.cpp tests/lua/ScrMauiItemListTests.cpp
     tests/lua/ScrMauiBitmapTests.cpp tests/lua/ScrImportTests.cpp tests/lua/ScrMauiMovieTests.cpp
     tests/lua/ScrFromLuaTests.cpp tests/lua/ScrTextureDimensionsTests.cpp tests/lua/ScrSelectUnitsTests.cpp BECAUSE
@@ -178,6 +169,10 @@ scfa_test(lua_coroutine PROGRAM scfa_coroutine_tests LABEL Existing ENGINE simul
 scfa_test(damage_callback_stack LABEL Sim ENGINE simulation
   BREAKS "a script that is called when a unit is hit spoils the stack, and the game crashes later"
   SOURCES tests/lua/DamageCallbackStackTests.cpp)
+
+scfa_test(fatal_signals LABEL Core ENGINE none
+  BREAKS "a test without the engine crashes, and nothing says in which function"
+  SOURCES tests/platform/FatalSignalTests.cpp)
 
 scfa_test(linux_toolchain PROGRAM scfa-linux-toolchain-check LABEL Core ENGINE none
   BREAKS "the compiler or its library was set up so that floating point, threads or exceptions behave otherwise"

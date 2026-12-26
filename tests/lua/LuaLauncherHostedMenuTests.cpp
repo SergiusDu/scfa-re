@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -88,7 +89,7 @@ namespace
           GameInfo = function() return info end, NumSlots = function() return 12 end } }
       host = false
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/hostbrowser.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/hostbrowser.lua")) + R"LUA(
       -- A guest: two players of twelve slots, Return keeps the room, Leave asks and Cancel stays.
       Open(view)
       assert(lastText == 'In a lobby   2/12', tostring(lastText))
@@ -178,7 +179,7 @@ namespace
       function FafOnline_ServerGames() return { { key = '2', name = 'Server game', state = 'lobby' } } end
       function LOG() end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local returned, switched = 0, 0
       -- Only the window construction and painting are replaced; selection and joins are the launcher's own.
       Build = function(menu)
@@ -253,7 +254,7 @@ namespace
       function FafOnline_ServerGames() return {} end
       function LOG() end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local joined = {}
       local function NewLauncher(match)
           local menu = setmetatable({ lastStatus = { lobby = 'signedin', match = match } }, Launcher)
@@ -303,7 +304,7 @@ namespace
       function LOG() end
       function WARN(text) warned = text end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionspage.lua")) + R"LUA(
       -- The game's options window has no launcher: the restart prompt shows.
       local window = { data = {}, Paint = noop }
       Model(window)

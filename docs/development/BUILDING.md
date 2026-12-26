@@ -10,8 +10,8 @@ How the build itself is put together, and where a new file of it goes: [build/RE
 |---|---|---|
 | play | `scfa play release` | the game with the settings of a release; with ThinLTO, and with [the best profile](../reference/SWITCHES.md#your-own-profile) of recorded games that fits this computer |
 | have it optimized for this computer | `scfa profile`, once | headless with counters, which plays recorded games for hours. Later builds take the result by themselves |
-| work on the code | `scfa play dev`, and `scfa test dev -R <name>` for the tests of your part | the game and the tests in one build folder, optimized, without optimization across files and without the recorded profile: [the daily loop](DEVELOPING.md#the-daily-loop) |
-| test everything before a push | `scfa test release` | every test. After a change to code it also builds with ThreadSanitizer and AddressSanitizer |
+| work on the code | `scfa play dev`, and `scfa test dev -R <name>` for the tests of your part | the game and the tests in one build folder, optimized, without optimization across files and without the recorded profile: [the daily loop](DEVELOPING.md#the-daily-loop). The checks of a pull request have the same build |
+| test everything before a push | `scfa test dev` | every test. After a change to code it also builds with ThreadSanitizer and AddressSanitizer |
 | find a fault | `scfa debug debug` | without optimization, with all debug information: slow, for a debugger |
 | know whether a pull request will pass | `scfa check` | what its workflows build, as far as this system can |
 | find what takes the time | `scfa perf` | the build of `play`. Never measure the debug or a sanitizer's build |

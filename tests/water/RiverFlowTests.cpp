@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/terrain/water/RiverFlow.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -482,8 +483,8 @@ TEST(
   DetailedWaterFlows
 )
 {
-  std::ifstream in(SCFA_WATER_HD_FX, std::ios::binary);
-  ASSERT_TRUE(in) << SCFA_WATER_HD_FX;
+  std::ifstream in(scfa::tests::InCheckout("data/scfa/effects/water_hd.fx"), std::ios::binary);
+  ASSERT_TRUE(in) << scfa::tests::InCheckout("data/scfa/effects/water_hd.fx");
   const std::string original((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   std::string text = original;
   const RiverPatchResult result = PatchWaterDetailRivers(text);

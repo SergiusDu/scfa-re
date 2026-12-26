@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -57,9 +58,9 @@ namespace
           return text
         end
       )");
-      Give("replayHook", LuaFile(SCFA_HOOK_LUA_DIR "/ui/dialogs/replay.lua"));
-      Give("sideHook", LuaFile(SCFA_HOOK_LUA_DIR "/ui/game/factionselect.lua"));
-      Give("tutorialHook", LuaFile(SCFA_HOOK_LUA_DIR "/ui/game/tutorial.lua"));
+      Give("replayHook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/dialogs/replay.lua")));
+      Give("sideHook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/factionselect.lua")));
+      Give("tutorialHook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/tutorial.lua")));
     }
 
     void Give(

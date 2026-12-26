@@ -220,7 +220,9 @@ function(scfa_list_file path who)
   set_property(GLOBAL APPEND PROPERTY SCFA_LISTED_FILES "${path}")
 endfunction()
 
-# Sets <out> to the names of the configure presets behind this machine's build presets; each is a folder of build/.
+# Sets <out> to the names of the configure presets behind this machine's build presets; each is a folder of build/. The
+# folder of a build that older checkouts made and no preset makes any more, `test`, is one too: else it would lie there
+# for good, several GB large.
 function(scfa_configure_presets out)
   file(READ "${SCFA_ROOT}/CMakePresets.json" json)
   string(JSON count LENGTH "${json}" buildPresets)
@@ -233,6 +235,7 @@ function(scfa_configure_presets out)
       list(APPEND names "${name}")
     endif()
   endforeach()
+  list(APPEND names "${SCFA_HOST}-test")
   list(REMOVE_DUPLICATES names)
   set(${out} "${names}" PARENT_SCOPE)
 endfunction()

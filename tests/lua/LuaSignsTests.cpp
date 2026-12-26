@@ -7,6 +7,7 @@
 
 #include "LuaTestSupport.h"
 #include "moho/ui/UiVecSvg.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -17,7 +18,7 @@ namespace
     {
       LuaFixture::SetUp();
       Run("function ScfaUi_Svg(w, h, layers) drawn = layers[1] return 'svg' .. w .. 'x' .. h end");
-      LoadModule("Signs", SCFA_LAUNCHER_LUA_DIR "/../remaster/signs.lua");
+      LoadModule("Signs", scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/signs.lua"));
     }
   };
 
@@ -106,7 +107,7 @@ namespace
       function LOC(text) return (string.gsub(text, '^<LOC [^>]*>', '')) end
       function import() return {} end
     )");
-    LoadModule("Rejoin", SCFA_GAME_UI_LUA_DIR "/rejoinglass.lua");
+    LoadModule("Rejoin", scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/rejoinglass.lua"));
     EXPECT_EQ(
       Str("local _, words = Rejoin.Words('transfer', 0.426) return words"),
       "Reconnecting: receiving the game so far: 42%"
@@ -135,7 +136,7 @@ namespace
       end
       function Old(stage, progress) calls = calls .. stage .. progress .. ' ' end
     )");
-    LoadModule("Rejoin", SCFA_GAME_UI_LUA_DIR "/rejoinglass.lua");
+    LoadModule("Rejoin", scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/rejoinglass.lua"));
     Run("Rejoin.Show('connecting', -1, Old)");
     EXPECT_EQ(Str("return calls .. warned"), "connecting-1 0");
     // Nothing here can build the panel, so the new screen fails at its first stage; the old one says that stage too.

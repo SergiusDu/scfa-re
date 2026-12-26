@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaLobbyHookSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -24,7 +25,7 @@ namespace
         "Theme = setmetatable({ Colors = {}, Upper = launcherLang.Upper }, { __index = function() return function() "
         "end end }) lobbyImports['/scfa/modules/lua/ui/launcher/theme.lua'] = Theme"
       );
-      const std::string launcher = SCFA_LAUNCHER_LUA_DIR;
+      const std::string launcher = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher");
       LoadModule("downloads", launcher + "/downloads.lua");
       Run(
         "lobbyImports['/scfa/modules/lua/ui/launcher/downloads.lua'] = downloads "
@@ -453,7 +454,7 @@ namespace
       lobbyImports['/lua/ui/maputil.lua'] = MapUtil
       LOC = function(text) return text end
     )");
-    LoadModule("room", std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua");
+    LoadModule("room", scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua"));
     Run(R"(
       local Room
       for i = 1, 100 do

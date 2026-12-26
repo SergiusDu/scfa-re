@@ -48,14 +48,12 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/sources.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/uses.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/base/tools/rules/ways.cpp")
-target_link_libraries(scfa_launch_tests PRIVATE gtest_main $<$<PLATFORM_ID:Windows>:ws2_32>)
+target_link_libraries(scfa_launch_tests PRIVATE scfa_checkout_for_tests gtest_main $<$<PLATFORM_ID:Windows>:ws2_32>)
 target_include_directories(scfa_launch_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tools" "${PROJECT_SOURCE_DIR}")
 target_compile_features(scfa_launch_tests PRIVATE cxx_std_23)
 
-# Every file here reads the checkout, so none of them has an object that another checkout could use.
-target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
-  "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"")
+target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"")
 # Each job of the workflows has a build folder of its own. Only the files that ask it are compiled again for another one.
 set_property(SOURCE CheckRules.cpp CompilerCacheRules.cpp APPEND PROPERTY COMPILE_DEFINITIONS
   "SCFA_TEST_BUILD=\"${PROJECT_BINARY_DIR}\"")
@@ -69,7 +67,9 @@ if(NOT SCFA_PLATFORM_WINDOWS)
   endif()
   scfa_write_compile_files("${PROJECT_BINARY_DIR}/CMakeFiles/ScfaCompileFilesOfTests.json" "${_scfa_profile}"
     "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}")
+  scfa_toolchain_links(_scfa_llvm _scfa_sdk)
   set_property(SOURCE CompilerCacheRules.cpp APPEND PROPERTY COMPILE_DEFINITIONS "SCFA_TEST_PROFILE=\"${_scfa_profile}\""
+    "SCFA_TEST_LLVM=\"${_scfa_llvm}\"" "SCFA_TEST_SDK=\"${_scfa_sdk}\""
     "SCFA_TEST_COMPILE_FILES=\"${PROJECT_BINARY_DIR}/CMakeFiles/ScfaCompileFilesOfTests.json\"")
 endif()
 
@@ -85,6 +85,7 @@ set_target_properties(scfa_launch_tests PROPERTIES FOLDER "Tests/Toolchain")
 set(_scfa_native
   CompileProgram.KeepsWhatTheScriptKeeps
   CompileProgram.TakesAnObjectFromTheCache
+  CompileProgram.TakesAnObjectOfAnotherComputer
   CompileProgram.KnowsTheListOfEachCMake
   CompileProgram.KeepsNothingWithoutOneCertainList
   CompileProgram.KeepsASourceThatAsksForAFile
