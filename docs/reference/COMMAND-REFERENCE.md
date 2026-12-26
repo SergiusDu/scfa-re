@@ -505,8 +505,16 @@ Runs:      The build of every test with the compiler's AddressSanitizer, in a
            folder of its own, then all of them. A test with such an error
            fails, and its output names the line, and where the memory came
            from: https://clang.llvm.org/docs/AddressSanitizer.html
-           Small blocks of Lua and of the game's entities come from pages of
-           their own, inside which it sees nothing.
+           So does one that does what C++ leaves undefined, such as a number
+           too large for its type:
+           https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html
+           On Windows such a test ends with 0xc000001d and names no line.
+Sees not:  Small blocks of Lua and of the game's entities come from pages of
+           their own, inside which it sees nothing. Memory that is never
+           given back is no error. The order in which globals are made is
+           looked at on Linux only, a pointer to a local of an ended function
+           not on Windows. What is known already:
+           cmake/settings/memory-ignored.txt
 Arguments: ctest's options: -R <regex> runs the tests whose name matches,
            --rerun-failed those that failed last time.
 Example:   scfa test memory -R lua

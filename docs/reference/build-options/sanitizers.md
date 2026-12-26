@@ -86,10 +86,10 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 | ANDROID | none: no preset runs the tests under a sanitizer there ([`CMakePresets.json`](../../../CMakePresets.json)) |
 
 - **For:** address
-- **Why:** it is switched off for the tests, and nobody has written down why
+- **Why:** 22 of 211 tests end without giving all back, so the look would stop them. It goes on again when these places are cured
 - **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags)
 - **Its effect is looked at by:** nothing, only that the option is there
-- **Not shown** for LINUX: nobody has counted what it would name
+- **Not shown** for LINUX: counted for Linux only in a run in which 42 tests ended early for another fault: Cluster::SetData 2.7 MB, Tss.h 72 bytes, a test 8 bytes
 
 ### races-deadlocks
 

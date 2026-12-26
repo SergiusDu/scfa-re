@@ -296,7 +296,9 @@ namespace
     });
     gShared = Opaque(2);
     other.join();
-    std::exit(EXIT_SUCCESS); // the runtime makes a failure of it after a report
+    std::exit(
+      gShared == 3 ? EXIT_FAILURE : EXIT_SUCCESS
+    ); // 1 or 2, and the runtime makes a failure of it after a report
   }
 
   // Row races, and names-in-a-report

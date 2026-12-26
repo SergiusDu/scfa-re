@@ -131,7 +131,8 @@ function(_scfa_time out ms)
 endfunction()
 
 # Sets <out> to one line on how the processors were used, and what was waited for while some of them had nothing to do.
-# <events> has "<ms> <+1 or -1> <step>" for the start and the end of each step.
+# <events> has "<ms> <1 or 2> <step>" for the start and the end of each step. Sorted, a start stands before an end of the same
+# moment: else a step that took no time would end before it began, and count as running for ever.
 function(_scfa_load out events cores)
   list(SORT events COMPARE NATURAL)
   set(running 0)
@@ -281,7 +282,7 @@ if(taken)
     string(REPLACE "${build}/" "" what "${what}")
     string(REPLACE "${sources}/" "" what "${what}")
     list(APPEND rows_${role} "${ms} ${work} ${kib} ${what}")
-    list(APPEND events "${start} 1 ${what}" "${end} 0 ${what}")
+    list(APPEND events "${start} 1 ${what}" "${end} 2 ${what}")
     if(kib)
       math(EXPR wait "${ms} - ${work}")
       if(wait GREATER 2000 AND work LESS wait) # more waiting than work

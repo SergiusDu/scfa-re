@@ -473,8 +473,8 @@ scfa_exception(bare-command
     FILE cmake/engine/gates/nan-sign.cmake USES add_custom_command=1 message:FATAL_ERROR=1
     FILE cmake/engine/gates/x87-registers.cmake USES add_custom_command=1 add_executable=1 execute_process=1 message:FATAL_ERROR=2
     FILE cmake/engine/memory-functions.cmake USES add_custom_command=1 execute_process=1 message:FATAL_ERROR=2
-    FILE cmake/engine/objects/client.cmake USES add_library=3 file:WRITE=1
-    FILE cmake/engine/objects/simulation.cmake USES add_library=2 file:WRITE=1
+    FILE cmake/engine/objects/client.cmake USES add_library=3
+    FILE cmake/engine/objects/simulation.cmake USES add_library=2
     FILE cmake/engine/start-order.cmake USES add_custom_command=1 message:FATAL_ERROR=4
     FILE cmake/engine/x87-codegen.cmake USES add_custom_target=1 add_executable=2 add_test=6 file:CONFIGURE=2
     FILE cmake/engine/x87.cmake USES add_executable=10 add_library=3 add_test=4 file:CONFIGURE=2

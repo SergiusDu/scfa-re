@@ -59,7 +59,7 @@ function(_scfa_add_made_files_test)
     return()
   endif()
   add_test(NAME made_files COMMAND "${CMAKE_COMMAND}" "-DFOLDER=${PROJECT_BINARY_DIR}" -DTARGETS=scfa_tests
-    -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-made-files.cmake"
+    -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-made-files.cmake" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     BUILD_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-made-files.cmake")
   set_tests_properties(made_files PROPERTIES LABELS "Platform;Engine" # with the engine there is most to look at
     SCFA_BREAKS "a file is compiled against an old text, or a clean build fails now and then"

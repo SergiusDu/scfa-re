@@ -49,9 +49,9 @@ scfa_setting(address-ends TAKEN sanitizer "a program with a fault ends with a nu
   ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
 
 scfa_setting(address-no-leaks TAKEN sanitizer "memory that is not given back at the end is no fault" FOR address
-  WHY "it is switched off for the tests, and nobody has written down why"
+  WHY "22 of 211 tests end without giving all back, so the look would stop them. It goes on again when these places are cured"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
-  UNPROVED LINUX BECAUSE "nobody has counted what it would name"
+  UNPROVED LINUX BECAUSE "counted for Linux only in a run in which 42 tests ended early for another fault: Cluster::SetData 2.7 MB, Tss.h 72 bytes, a test 8 bytes"
   WINDOWS "-- AddressSanitizer looks for leaks on Linux only (https://clang.llvm.org/docs/AddressSanitizer.html#memory-leak-detection)"
   LINUX detect_leaks=0
   MACOS "-- AddressSanitizer looks for leaks on Linux only (https://clang.llvm.org/docs/AddressSanitizer.html#memory-leak-detection)"

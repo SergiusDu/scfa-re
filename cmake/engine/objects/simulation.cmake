@@ -37,7 +37,9 @@ function(scfa_add_simulation)
   list(LENGTH _scfa_sim_files _scfa_sim_count)
   message(STATUS "scfa_sim: ${_scfa_sim_count} translation units")
 
-  file(WRITE "${PROJECT_BINARY_DIR}/win32-alias/windows.h" "#pragma once\n#include <Windows.h>\n")
+  # scfa_write leaves an equal file alone: a new time would compile all that reads it once more after each configure.
+  scfa_write("${PROJECT_BINARY_DIR}/win32-alias/windows.h" CONTENT "#pragma once\n#include <Windows.h>\n"
+    WHY "sources write the name in small letters, and the file system tells them apart")
 
   # The wire format of server-authoritative sessions (remote/sources.cmake, SCFA_REMOTE_SOURCES),
   # after the engine's sources as in the Windows server-mode build: headless's wire checks
