@@ -18,6 +18,7 @@ foreach(names IN ITEMS there wanted)
   set(${names}_paths "")
   foreach(each IN LISTS ${names})
     string(REPLACE "\\" "/" path "${each}")
+    cmake_path(NORMAL_PATH path) # CMake's list has engine.dir/./src/a.cpp.obj, and the archiver tells it without the dot
     string(REGEX REPLACE "^.*/" "" each "${path}")
     if(each MATCHES "\\.(o|obj)$")
       list(APPEND ${names}_names "${each}")
