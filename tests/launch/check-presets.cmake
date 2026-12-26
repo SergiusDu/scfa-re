@@ -21,7 +21,14 @@ string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}" system)
 string(REPLACE "darwin" "macos" system "${system}")
 set(name b)
 set(check "")
-if(CASE STREQUAL "path")
+set(modes ONE)
+if(CASE STREQUAL "right") # a mode that no preset has is tried with the preset of the game
+  set(modes ONE TWO)
+  set(name x64-play)
+  if(system STREQUAL "macos")
+    set(name arm64-play)
+  endif()
+elseif(CASE STREQUAL "path")
   set(name "x/../../../2026-notes")
 elseif(CASE STREQUAL "worker") # the program that looks at the presets ends badly behind the last of them
   set(name "") # one preset, so one such program: a second one could come too late to find the file at all
@@ -34,17 +41,20 @@ project(made_up LANGUAGES NONE)
 if(PLANTED)
   message(WARNING \"a warning; with [a] bracket\")
 endif()
+message(STATUS \"mode \${SCFA_MODE}\")
 add_custom_target(engine_check ${check})
 ")
+list(JOIN modes " " modes)
+file(WRITE "${root}/cmake/settings/dimensions.cmake" "scfa_dimension(MODE ${modes})\n")
 find_program(ninja ninja OPTIONAL) # as our builds; a generator of the system is slower and does as well
 if(ninja)
   set(ENV{CMAKE_GENERATOR} Ninja)
 endif()
 if(name)
-  set(name ",\n  {\"name\": \"${system}-${name}\"}")
+  set(name ",\n  {\"name\": \"${system}-${name}\", \"inherits\": [\"${system}-a\"]}")
 endif()
 file(WRITE "${root}/CMakePresets.json" "{\"version\": 6, \"configurePresets\": [
-  {\"name\": \"${system}-a\", \"cacheVariables\": {\"PLANTED\": \"ON\"}}${name}]}
+  {\"name\": \"${system}-a\", \"cacheVariables\": {\"PLANTED\": \"ON\", \"SCFA_MODE\": \"ONE\"}}${name}]}
 ")
 file(WRITE "${work}/2026-notes/mine.txt" "")
 file(WRITE "${work}/start-earlier1/next.txt" "")

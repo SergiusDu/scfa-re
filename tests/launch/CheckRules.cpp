@@ -446,6 +446,7 @@ namespace
     const std::string right = said("right");
     EXPECT_TRUE(right.contains("Right: ") && right.contains("a warning, with [a] bracket")) << right;
     EXPECT_TRUE(right.ends_with("left: 2 folders, 0 logs, 0 builds\n")) << right;
+    EXPECT_TRUE(right.contains("-play.TWO") && !right.contains(".ONE")) << right; // the mode that no preset has
     const std::string wrong = said("wrong");
     EXPECT_TRUE(wrong.contains("Not as it should be: ") && wrong.contains("The logs are in")) << wrong;
     EXPECT_TRUE(wrong.ends_with("left: 3 folders, 2 logs, 0 builds\n")) << wrong;
