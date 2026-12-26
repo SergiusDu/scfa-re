@@ -637,10 +637,14 @@ namespace
 
   // ---- The files ----
 
+  /** The text of a file; "" for a table of bytes, and for a submodule that a change moved, which is a folder. */
   std::string TextOf(
     const std::string& file
   )
   {
+    if (!std::filesystem::is_regular_file(kSource / file)) { // Linux opens a folder too, and calls it endless
+      return "";
+    }
     std::ifstream in(kSource / file, std::ios::binary | std::ios::ate);
     std::string text(static_cast<std::size_t>(std::max<std::streamoff>(in.tellg(), 0)), '\0');
     in.seekg(0);
@@ -1360,6 +1364,7 @@ namespace
         << file << " changes what the others are compared with";
     }
     const std::size_t before = looked;
+    EXPECT_EQ(TextOf("dependencies"), "") << "a folder, as a submodule is one";
     const Facts facts = FactsOf({"README.md"}, ToolsOf(Checkout()));
     EXPECT_EQ(looked - before, 1);
     EXPECT_EQ(facts.size(), 1);

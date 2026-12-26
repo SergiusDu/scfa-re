@@ -112,6 +112,7 @@ jobs:
         with:
           name: android-arm64-tests
           path: build/check-android-sim-build-arm64
+      - run: sudo install -d -m 1777 /data/local/tmp # Android's folder for temporary files
       - run: chmod +x build/check-android-sim-build-arm64/* # an artifact does not keep the right to run
       - run: ./scfa check android-sim --job test-arm64
 
