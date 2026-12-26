@@ -1,0 +1,53 @@
+name: Windows client and AddressSanitizer
+on:
+  push:
+    branches: ["try/second-*"]
+permissions:
+  contents: read
+cache-mode: read
+jobs:
+  client:
+    if: github.repository == 'SergiusDu/scfa-re'
+    runs-on: windows-2022
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/windows-build
+        with:
+          packages: numpy pillow
+      - run: ./scfa.cmd build release
+      - if: always()
+        run: Get-ChildItem tmp/logs/*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
+  asan-linux:
+    if: github.repository == 'SergiusDu/scfa-re'
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tools/linux/toolchain.sh --client
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: dependencies/.downloads
+          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
+          restore-keys: deps-
+      - run: ./scfa test memory
+  asan-windows:
+    if: github.repository == 'SergiusDu/scfa-re'
+    runs-on: windows-2022
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/windows-build
+        with:
+          commit: ${{ steps.checkout.outputs.commit }}
+      - run: ./scfa.cmd test memory
