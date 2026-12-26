@@ -42,7 +42,7 @@ cache-mode: none
 jobs:
   pages:
     name: Pages and website
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'SergiusDu/scfa-re'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -142,7 +142,7 @@ jobs:
   publish:
     name: GitHub Pages
     needs: pages
-    if: github.repository == 'Draiget/scfa-re' && needs.pages.outputs.publish == 'true'
+    if: github.repository == 'SergiusDu/scfa-re' && needs.pages.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
