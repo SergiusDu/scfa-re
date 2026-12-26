@@ -101,9 +101,7 @@ function(scfa_add_simulation_services)
   # The wrapper also starts a thread with the process's CPUs rather than its creator's, on every
   # architecture of Linux and Android: https://github.com/Draiget/scfa-re/issues/633
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FpEnvPosix.cpp")
-  if(NOT SCFA_PLATFORM_MACOS)
-    target_link_options(scfa_sim_settings INTERFACE "-Wl,--wrap=pthread_create")
-  endif()
+  scfa_target_takes(scfa_sim_settings INTERFACE link thread-start)
 
   # The Windows build's engine definitions without the Win32 ones (WIN32,
   # _WINDOWS, WIN32_LEAN_AND_MEAN, UNICODE, _CRT_*).

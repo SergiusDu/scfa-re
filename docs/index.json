@@ -116,6 +116,7 @@
     {"file": "development/build/README.md", "title": "Architecture of the build", "kind": "design", "about": "The layers and phases of the build, where each fact of it stands, and how to add something."},
     {"file": "development/build/MARKS_AND_RECORD.md", "title": "Build: marks, faults and record", "kind": "design", "about": "What each step of the build says about itself, how it fails, and what is recorded of it."},
     {"file": "development/build/CHECKS.md", "title": "Build: checks", "kind": "design", "about": "Which check holds each border of the build, and which old ways of CMake are refused."},
+    {"file": "development/build/OPTION_ROWS.md", "title": "Build: a row for each option", "kind": "design", "about": "How each option of each build tool has its verdict, reason, manual and proof in one row, and what stops a build that goes round it."},
     {"file": "development/build/SIMULATION_AND_RELEASE.md", "title": "Build: simulation, trust and release", "kind": "design", "about": "How the build keeps the simulation equal, what a stranger may do, and what a package has to hold."},
     {"file": "development/COMMANDS.md", "title": "The launch commands: decisions and reasons", "kind": "design", "about": "The launch commands: what was decided about each, why, and what a change needs."},
     {"file": "development/TOOLCHAINS.md", "title": "Toolchains", "kind": "reference", "about": "Where every tool's version is set, for each system."},
@@ -145,7 +146,8 @@
     {"file": "measurements/NETWORK_COMPARISON.md", "title": "Four ways to connect: the same games, the same networks", "kind": "report", "about": "Whole 4-player games played four ways on the same simulated networks."},
     {"file": "measurements/SERVER_NETWORK_MEASUREMENTS.md", "title": "Client-server: network measurements", "kind": "report", "about": "The server design measured on its own: one real internet path and simulated links."},
     {"file": "measurements/CARRIED_PLAYERS_MEASUREMENTS.md", "title": "Carried players: lab measurements", "kind": "report", "about": "What a game gains when its slow PC doesn't simulate, measured in the lab."},
-    {"file": "measurements/VIRTUAL_GEOMETRY.md", "title": "Virtualized geometry: what was measured, what was kept", "kind": "report", "about": "Whether a Nanite-like system would help Forged Alliance: what was measured and what was kept."}
+    {"file": "measurements/VIRTUAL_GEOMETRY.md", "title": "Virtualized geometry: what was measured, what was kept", "kind": "report", "about": "Whether a Nanite-like system would help Forged Alliance: what was measured and what was kept."},
+    {"file": "measurements/BUILD_OPTIONS.md", "title": "Options of the build: what was tried", "kind": "report", "about": "What the trial of an option of compiler or linker showed, for the rows of cmake/settings that name it as their proof."}
    ]
   }
  ]

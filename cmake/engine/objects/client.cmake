@@ -118,7 +118,7 @@ function(_scfa_add_client_dxc)
   scfa_dxc_headers(_scfa_dxc_include)
   target_include_directories(scfa_client_dxc PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_include_directories(scfa_client_dxc SYSTEM PRIVATE "${_scfa_dxc_include}")
-  target_compile_options(scfa_client_dxc PRIVATE -pthread "SHELL:-include platform/PlatformDefines.h")
+  scfa_target_takes(scfa_client_dxc PRIVATE compile threads platform-header)
   scfa_ours(scfa_client_dxc)
 endfunction()
 
@@ -135,7 +135,7 @@ function(_scfa_add_client_imaging)
   # A pinned header-only library: its own warnings (sprintf, deprecated on macOS) stay out of the log.
   target_include_directories(scfa_client_imaging SYSTEM PRIVATE "${SCFA_DEPENDENCIES_DIR}/stb")
   target_link_libraries(scfa_client_imaging PUBLIC scfa_directxtex_linux)
-  target_compile_options(scfa_client_imaging PRIVATE -pthread "SHELL:-include platform/PlatformDefines.h")
+  scfa_target_takes(scfa_client_imaging PRIVATE compile threads platform-header)
   scfa_ours(scfa_client_imaging)
 endfunction()
 
@@ -165,7 +165,7 @@ function(scfa_add_client_objects)
     # scfa/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
     # adapter is that lowercase file; here it meets platform/posix/win32/Windows.h. A build on a disk of the other kind,
     # as each one of Linux on GitHub, still turns a wrong spelling into an error.
-    target_compile_options(scfa_client_objs PRIVATE -Wno-nonportable-include-path)
+    scfa_target_takes(scfa_client_objs PRIVATE compile include-case)
   endif()
   scfa_options_for(_scfa_options compile event-tables)
   foreach(_src IN LISTS SCFA_EVENT_TABLE_SOURCES)

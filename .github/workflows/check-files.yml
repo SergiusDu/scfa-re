@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # cmake/launch/check-option-rows.cmake holds the rows against the commit before
       - uses: $/.github/actions/tools
         with:
           more: node

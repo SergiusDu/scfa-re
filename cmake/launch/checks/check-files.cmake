@@ -2,6 +2,9 @@
 scfa_check_job(files)
 # The rules of the build, before anything is built: docs/development/build/CHECKS.md. Their program is made here first.
 scfa_check_run(cmake -P cmake/launch/check-rules.cmake)
+# The rows of the options against those that the pull request starts from, and the pages that are made from them.
+scfa_check_run(cmake -P cmake/launch/check-option-rows.cmake)
+scfa_check_run(cmake -DCHECK=ON -P cmake/options/pages.cmake)
 scfa_check_run(cmake -P cmake/launch/check-files.cmake)
 # The real files with a mistake for each file, command and need, in memory: every one has to be found.
 scfa_check_run(cmake -DPROVE=ON -P cmake/launch/check-files.cmake)

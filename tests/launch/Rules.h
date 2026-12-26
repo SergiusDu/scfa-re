@@ -1236,6 +1236,40 @@ namespace rules
     return breaches;
   }
 
+  /**
+   * The answers of a row of cmake/settings: the system, and each option that it gets. PROOF and UNPROVED name systems
+   * too, and end with the text behind SEEN or BECAUSE.
+   */
+  inline std::vector<std::pair<std::string, std::string>> AnswersOf(
+    const Command& row
+  )
+  {
+    static const std::set<std::string> systems{"WINDOWS", "LINUX", "MACOS", "ANDROID"};
+    static const std::set<std::string> fields{
+      "PROOF", "UNPROVED", "AGAIN", "WHY", "MANUAL", "GUARD", "FOR", "WHEN", "UNLESS"
+    };
+    std::vector<std::pair<std::string, std::string>> answers;
+    std::string system;
+    bool shown = false; // inside PROOF or UNPROVED
+    bool last = false;  // the text that ends it comes next
+    for (const Word& word : row.words) {
+      if (last) {
+        shown = false;
+        last = false;
+      } else if (shown) {
+        last = word.text == "SEEN" || word.text == "BECAUSE";
+      } else if (fields.contains(word.text)) {
+        shown = word.text == "PROOF" || word.text == "UNPROVED";
+        system.clear();
+      } else if (systems.contains(word.text)) {
+        system = word.text;
+      } else if (!system.empty() && !word.text.starts_with("-- ")) {
+        answers.emplace_back(system, word.text);
+      }
+    }
+    return answers;
+  }
+
   /** Something that must not be there: a command with a word like this, outside of the places that may. */
   struct Never
   {

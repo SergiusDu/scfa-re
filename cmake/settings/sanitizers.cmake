@@ -1,0 +1,73 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# What the sanitizers read when a program starts: ASAN_OPTIONS and TSAN_OPTIONS of the test presets. CMakePresets.json cannot read
+# a row, so cmake/launch/check-option-rows.cmake compares the two.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/OPTION_ROWS.md#a-row
+
+
+scfa_setting(address-strings TAKEN sanitizer "a text that a function of the C library gets has to end within its memory" FOR address
+  WHY "else only the part that the function reads is looked at"
+  MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
+  UNPROVED WINDOWS LINUX MACOS BECAUSE "nobody has written down a fault that it found"
+  WINDOWS strict_string_checks=1
+  LINUX strict_string_checks=1
+  MACOS strict_string_checks=1
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(address-initializers TAKEN sanitizer "a global that reads another one before that was made is a fault" FOR address
+  WHY "the order of initializers between files is that of the link, and the registrations of the engine rely on it"
+  MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
+    "clang/AddressSanitizer.html#initialization-order-checking"
+  UNPROVED LINUX MACOS BECAUSE "nobody has written down a fault that it found"
+  WINDOWS "-- AddressSanitizer looks at it on Linux only (https://clang.llvm.org/docs/AddressSanitizer.html#initialization-order-checking)"
+  LINUX check_initialization_order=1
+  MACOS check_initialization_order=1
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(address-after-return TAKEN sanitizer "a pointer to a local of a function that has ended is a fault" FOR address
+  WHY "the memory of the local is used again at once, so nobody would see it otherwise"
+  MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
+    "clang/AddressSanitizer.html#stack-use-after-return-uar"
+  UNPROVED LINUX MACOS BECAUSE "nobody has written down a fault that it found"
+  WINDOWS "-- it breaks exceptions there, see the row address-returned (cmake/settings/diagnose.cmake)"
+  LINUX detect_stack_use_after_return=1
+  MACOS detect_stack_use_after_return=1
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(address-ends TAKEN sanitizer "a program with a fault ends with a number, and writes no report of a crash" FOR address
+  WHY "on macOS AddressSanitizer ends a program by a crash of its own, else by a number that the test sees"
+  MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
+  UNPROVED MACOS BECAUSE "it follows from the manual"
+  WINDOWS "-- it is off there without a word"
+  LINUX "-- it is off there without a word"
+  MACOS abort_on_error=0
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(address-no-leaks TAKEN sanitizer "memory that is not given back at the end is no fault" FOR address
+  WHY "it is switched off for the tests, and nobody has written down why"
+  MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
+  UNPROVED LINUX BECAUSE "nobody has counted what it would name"
+  WINDOWS "-- AddressSanitizer looks for leaks on Linux only (https://clang.llvm.org/docs/AddressSanitizer.html#memory-leak-detection)"
+  LINUX detect_leaks=0
+  MACOS "-- AddressSanitizer looks for leaks on Linux only (https://clang.llvm.org/docs/AddressSanitizer.html#memory-leak-detection)"
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(races-deadlocks TAKEN sanitizer "two locks that are taken in both orders are named, with both places" FOR races
+  WHY "a deadlock shows only now and then, the two orders at every run"
+  MANUAL "sanitizers/ThreadSanitizerFlags#user-content-runtime-flags"
+  UNPROVED LINUX MACOS BECAUSE "nobody has written down a deadlock that it found"
+  WINDOWS "-- clang-cl has no ThreadSanitizer"
+  LINUX second_deadlock_stack=1
+  MACOS detect_deadlocks=1 second_deadlock_stack=1
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
+scfa_setting(races-in-libraries TAKEN sanitizer "a race in a library that was not compiled for it counts too" FOR races
+  WHY "on macOS ThreadSanitizer passes over them by itself"
+  MANUAL "sanitizers/ThreadSanitizerFlags#user-content-runtime-flags"
+  UNPROVED MACOS BECAUSE "nobody has written down a race that it found"
+  WINDOWS "-- clang-cl has no ThreadSanitizer"
+  LINUX "-- it does so there without a word"
+  MACOS ignore_noninstrumented_modules=0
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")

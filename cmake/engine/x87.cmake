@@ -18,7 +18,7 @@ scfa_x87_codegen_options()
 # Compiled once: the checks below link the very objects the simulation runs.
 add_library(scfa_x87_soft STATIC EXCLUDE_FROM_ALL ${SCFA_X87_SOFT_SOURCES})
 target_include_directories(scfa_x87_soft PUBLIC "${PROJECT_SOURCE_DIR}/src")
-target_compile_options(scfa_x87_soft PRIVATE "SHELL:-include platform/PlatformDefines.h")
+scfa_target_takes(scfa_x87_soft PRIVATE compile platform-header)
 target_link_libraries(scfa_x87_soft PUBLIC scfa_codegen)
 if(SCFA_ARCH_X87 AND NOT SCFA_SOFT_X87)
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math64.S")
@@ -34,7 +34,7 @@ endif()
 add_library(scfa_x87_cases OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Cases.cpp"
   ${SCFA_X87_TESTING_SOURCES})
 target_include_directories(scfa_x87_cases PUBLIC "${PROJECT_SOURCE_DIR}/tools/x87-oracle")
-target_compile_options(scfa_x87_cases PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include platform/PlatformDefines.h>")
+scfa_target_takes(scfa_x87_cases PUBLIC compile platform-header)
 target_link_libraries(scfa_x87_cases PUBLIC scfa_x87_soft -pthread)
 
 # How the two recorders below write what took them hours, and its test on files in memory. Neither is a part of the
@@ -87,7 +87,7 @@ add_executable(scfa_x87_stage_bench EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tool
 foreach(_target scfa_x87_fast_tests scfa_x87_fast_proof scfa_x87_helper_sweep scfa_x87_stage_bench)
   target_sources(${_target} PRIVATE ${SCFA_X87_TESTING_SOURCES})
   target_include_directories(${_target} PRIVATE "${PROJECT_SOURCE_DIR}")
-  target_compile_options(${_target} PRIVATE "SHELL:-include platform/PlatformDefines.h")
+  scfa_target_takes(${_target} PRIVATE compile platform-header)
   target_link_libraries(${_target} PRIVATE scfa_x87_soft -pthread)
 endforeach()
 # These also run X87Math.cpp on the software, where the simulation of this build uses the x87 unit too.
@@ -167,6 +167,9 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/tests/x87_soft/workflow.cmake"
   "${PROJECT_SOURCE_DIR}/.github/actions/**"
   "${PROJECT_SOURCE_DIR}/cmake/options/settings.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/options/row-fields.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/options/expression-rows.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/options/named-options.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/options/apply-settings.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/base/least.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/base/rows/settings.cmake"

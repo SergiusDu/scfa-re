@@ -44,10 +44,11 @@ function(scfa_engine_archive name)
   #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
   #   Guard: the rule engine-thin in cmake/engine/archive-order.cmake, which each build with this archive runs
   #   To change it: measure the links of all tests again, on several machines
-  set(thin OFF) # Apple's linker takes no thin archive, and on Linux nobody has measured one
-  if(MSVC)
+  scfa_named_options(thin_words archive thin-archive) # which systems, and why not the others: cmake/settings/named.cmake
+  set(thin OFF)
+  if(thin_words)
     set(thin ON)
-    set_target_properties(${name}_archive PROPERTIES STATIC_LIBRARY_OPTIONS /llvmlibthin)
+    set_target_properties(${name}_archive PROPERTIES STATIC_LIBRARY_OPTIONS "${thin_words}")
   endif()
   set(objects "${CMAKE_CURRENT_BINARY_DIR}/${name}-objects-$<CONFIG>.txt")
   file(GENERATE OUTPUT "${objects}" CONTENT "$<JOIN:${wanted},\n>\n")

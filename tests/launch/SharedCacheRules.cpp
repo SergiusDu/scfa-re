@@ -518,7 +518,7 @@ namespace
      R"(((^| )(curl|wget|clone|pull|ls-remote)|(^|[^-] )fetch)( |$))",
      // A commit of this repository by its full name, and what is known of a release: no file.
      R"(cmake/cache/downloads\.cmake scfa_download_commit|cmake/base/tools/tool-of\.cmake _scfa_tools_for_workflow)"
-     R"(|cmake/base/tools/advisories\.cmake _scfa_ask_osv)",
+     R"(|cmake/base/tools/advisories\.cmake _scfa_ask_osv|cmake/options/check-manuals\.cmake scfa_wrong_manuals)",
      "what is fetched here has no digest that somebody compares, and every checkout fetches it again",
      "Call scfa_download or scfa_download_commit (cmake/cache/downloads.cmake)",
      "execute_process(COMMAND git clone https://a.b/c)"},

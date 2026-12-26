@@ -5,7 +5,6 @@
 // does what its name says. CONTRIBUTING.md, "Naming", has the rules for the names.
 #include "Rules.h"
 
-#include <array>
 
 namespace
 {
@@ -1715,12 +1714,9 @@ namespace
       if (row.name != "scfa_setting" || row.At(0) != name) {
         continue;
       }
-      bool its = false;
-      for (const Word& word : row.words) {
-        if (std::ranges::contains(std::array{"WINDOWS", "LINUX", "MACOS", "ANDROID"}, word.text)) {
-          its = word.text == system;
-        } else if (its) {
-          options += word.text + " ";
+      for (const auto& [its, word] : AnswersOf(row)) {
+        if (its == system) {
+          options += word + " ";
         }
       }
     }
@@ -1829,7 +1825,7 @@ namespace
       has["compiler cache of `test coverage`"].push_back(builds("COVERAGE"));
       has["compiler cache of `profile`"].push_back(builds("RECORD"));
       has["linker cache"].push_back(there ? yes(cached.contains(presets.Value(preset, "SCFA_MODE"))) : "-");
-      has["downloads"].push_back("yes"); // scfa_download has no other way
+      has["downloads"].push_back("yes");            // scfa_download has no other way
       has["program of the rules"].push_back("yes"); // each configure asks it, whatever it builds for
       systems.insert(pair.system);
     }
@@ -2136,9 +2132,9 @@ namespace
       presets.insert(presets.find(name) + name.size(), " \"cacheVariables\": { \"SCFA_COMPILER_CACHE\": \"OFF\" },");
       ExpectFound(SystemsThatDiffer, off, kGuide, "compiler cache on " + shown);
     }
-    const char* const fast = "cmake/settings/fast.cmake";
-    plant(fast, "  LINUX -fprofile-generate -fcov", "  LINUX -fprofile-generate -fold", "`profile` on Linux x64");
-    plant(fast, "  MACOS -fprofile-generate -fcov", "  MACOS -fprofile-generate -fold", "`profile` on macOS ARM64");
+    const char* const profile = "cmake/settings/profile.cmake";
+    plant(profile, "  LINUX -fprofile-generate -fcov", "  LINUX -fprofile-generate -fold", "`profile` on Linux x64");
+    plant(profile, "  MACOS -fprofile-generate -fcov", "  MACOS -fprofile-generate -fold", "`profile` on macOS ARM64");
     // The shared step for some systems only, and something in the cache that nobody has written down.
     const char* const pictures = "cmake/assets/ui-textures.cmake";
     plant(pictures, "  scfa_build_once(", "  if(NOT WIN32)\n  scfa_build_once(", "interface pictures on Windows x64");

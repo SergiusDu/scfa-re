@@ -193,7 +193,8 @@ scfa_options_for(_scfa_options compile effects11)
 set_property(SOURCE ${_fx11_sources} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 
 
-set_property(SOURCE moho/movie/sfd/FfmpegSfdDecoder.cpp APPEND PROPERTY COMPILE_OPTIONS -Wno-everything)
+scfa_named_options(_scfa_options compile decoder-warnings)
+set_property(SOURCE moho/movie/sfd/FfmpegSfdDecoder.cpp APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 include("${PROJECT_SOURCE_DIR}/cmake/engine/precompiled-headers.cmake")
 scfa_precompile(scfa_engine)
 
@@ -224,17 +225,12 @@ target_link_libraries(scfa_engine PUBLIC
   # Visual Studio's default AdditionalDependencies beyond CMake's defaults.
   odbc32 odbccp32)
 
-target_link_options(scfa_engine INTERFACE
-  # Nothing may pull in the DLL runtime beside the static one.
-  /NODEFAULTLIB:msvcrt.lib /NODEFAULTLIB:msvcprt.lib /NODEFAULTLIB:msvcrtd.lib /NODEFAULTLIB:msvcprtd.lib
-  /NODEFAULTLIB:ucrt.lib /NODEFAULTLIB:vcruntime.lib)
-# The manifest comes from MohoManifest.rc.
-target_link_options(scfa_main PRIVATE /MANIFEST:NO)
+scfa_target_takes(scfa_engine INTERFACE link one-c-runtime)
 # Changed in our engine implementation (issue #317): d3dx9_43.dll, from the DirectX End-User
 # Runtime of June 2010, is loaded when the Direct3D 9 renderer first calls it, not when the exe
 # starts; only that renderer calls it. DeviceD3D9::Setup checks for it first, so a machine without
 # it gets a clear error there instead of a crash.
-target_link_options(scfa_main PRIVATE /DELAYLOAD:d3dx9_43.dll)
+scfa_target_takes(scfa_main PRIVATE link own-manifest d3dx-late)
 target_link_libraries(scfa_main PRIVATE delayimp)
 
 # The static UCRT is the C runtime's math library, so its release decides
@@ -261,7 +257,7 @@ if(NOT SCFA_UCRT_LIB_VERSION STREQUAL "10.0.22000.0")
 endif()
 # Debug links the debug flavour (libucrtd.lib) from the same SDK.
 set(_scfa_ucrt_dir "${SCFA_WINSDK_DIR}/Lib/${SCFA_UCRT_LIB_VERSION}/ucrt/${_scfa_sdk_arch}")
-target_link_options(scfa_engine INTERFACE "/NODEFAULTLIB:libucrt$<$<CONFIG:Debug>:d>.lib")
+scfa_target_takes(scfa_engine INTERFACE link chosen-c-runtime WITH "<d>" "$<$<CONFIG:Debug>:d>")
 target_link_libraries(scfa_engine PUBLIC "${_scfa_ucrt_dir}/libucrt$<$<CONFIG:Debug>:d>.lib")
 
 if(SCFA_ENABLE_TRACY)
@@ -269,7 +265,7 @@ if(SCFA_ENABLE_TRACY)
 endif()
 
 if(SCFA_TARGET_ARCH STREQUAL "x86")
-  target_link_options(scfa_engine INTERFACE /LARGEADDRESSAWARE /STACK:2000000)
+  scfa_target_takes(scfa_engine INTERFACE link address-space stack-size)
 else()
   # x64 address-space mode: full - large-address-aware with high-entropy ASLR
   # (the default), heap - large-address-aware, image pinned low, none - the 2 GB
@@ -277,13 +273,12 @@ else()
   set(SCFA_X64_LARGE_ADDRESS full CACHE STRING "x64 address-space mode: none, heap or full")
   set_property(CACHE SCFA_X64_LARGE_ADDRESS PROPERTY STRINGS none heap full)
   if(SCFA_X64_LARGE_ADDRESS STREQUAL "full")
-    target_link_options(scfa_engine INTERFACE /LARGEADDRESSAWARE)
+    scfa_target_takes(scfa_engine INTERFACE link address-space stack-size)
   elseif(SCFA_X64_LARGE_ADDRESS STREQUAL "heap")
-    target_link_options(scfa_engine INTERFACE /LARGEADDRESSAWARE /HIGHENTROPYVA:NO /BASE:0x10000000)
+    scfa_target_takes(scfa_engine INTERFACE link address-space-heap stack-size)
   else()
-    target_link_options(scfa_engine INTERFACE /LARGEADDRESSAWARE:NO /HIGHENTROPYVA:NO)
+    scfa_target_takes(scfa_engine INTERFACE link address-space-none stack-size)
   endif()
-  target_link_options(scfa_engine INTERFACE /STACK:4000000)
 endif()
 
 # --- Staging next to the executable ---------------------------------------------------

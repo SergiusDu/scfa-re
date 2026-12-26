@@ -201,8 +201,10 @@ namespace
     NumberedLines found;
     for (const auto& numbered : Lines(text)) {
       const std::string& line = numbered.second;
+      // A row of an option names the release that its proof was made with, which no raise changes.
+      const bool proof = file.starts_with("cmake/settings/") && line.starts_with("  PROOF ");
       if (
-        !line.contains("/blob/") && !line.contains("clang-format") &&
+        !proof && !line.contains("/blob/") && !line.contains("clang-format") &&
         (std::regex_search(line, compilers) || (file.ends_with(".md") && std::regex_search(line, majors)))
       ) {
         found.push_back(numbered);
@@ -233,7 +235,14 @@ namespace
       const auto& versions = OfFile(file, text, [](const std::string& path, const std::string& content) {
         return LongVersionsOf(path, content);
       });
+      const auto proofs = file.starts_with("cmake/settings/") ? Lines(text) : NumberedLines{};
       for (const auto& [number, version] : versions) {
+        // A row of an option names the release that its proof was made with, which no raise changes.
+        if (std::ranges::any_of(proofs, [&](const auto& line) {
+          return line.first == number && line.second.starts_with("  PROOF ");
+        })) {
+          continue;
+        }
         if (const auto value = values.find(version); value != values.end()) {
           breaches.push_back(
             {file,

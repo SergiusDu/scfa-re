@@ -5,7 +5,7 @@
 # GUARDED(speed): no name in a stored profile holds a folder of the computer that recorded it.
 #   Why: a profile finds a function by its name, and two kinds of names hold the path of their source:
 #     - a function that only its own file sees is "<path>;<name>" in a profile. With -static-func-full-module-prefix=false,
-#       which scfa_pgo_name_options gives to recording and using alike, <path> is the name of the file alone;
+#       which the row profile-names of cmake/settings/profile.cmake gives to recording and using alike, <path> is the name of the file alone;
 #     - clang-cl puts a digest of the path into each name of an anonymous namespace, ?A0x1937BE35, and has no option
 #       against it. The stored profile has ?A0x{src/lua/LuaObject.cpp} there, and each configure puts in the digest that
 #       the compiler makes in this checkout.
@@ -25,11 +25,6 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
 # At least so many of a hundred source files that the profile names must be in this checkout. One that was renamed or
 # deleted loses its counts, as a function that changed does; far fewer means that the names no longer fit.
 set(SCFA_PGO_SOURCES_FOUND 80)
-
-# For recording and for using a profile.
-function(scfa_pgo_name_options)
-  scfa_every_target(COMPILE_OPTIONS "$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:SHELL:-mllvm -static-func-full-module-prefix=false>")
-endfunction()
 
 # ---- XXH3, 64 bits, no seed: the digest that clang-cl makes of a source's path ----
 # https://github.com/Cyan4973/xxHash/blob/v0.8.3/doc/xxhash_spec.md#xxh3-algorithm-overview

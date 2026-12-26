@@ -10,19 +10,16 @@ option(SCFA_COMPILER_CACHE "Take objects that were compiled before from ccache, 
 # So it is the same in every checkout, and on macOS also with this option off. ccache gives the compiler the names as
 # they are seen from the build folder, hence the second prefix, of real paths: behind a link `..` leads elsewhere. Where
 # two prefixes fit, the compiler takes the later one.
-set(_scfa_c_family "$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>")
+include("${CMAKE_CURRENT_LIST_DIR}/../named-options.cmake")
 set(SCFA_OBJECTS_NAME_NO_FOLDER FALSE)
 if((SCFA_COMPILER_CACHE AND NOT MSVC) OR APPLE)
   set(SCFA_OBJECTS_NAME_NO_FOLDER TRUE)
   file(REAL_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
   file(REAL_PATH "${PROJECT_BINARY_DIR}" _scfa_build)
   cmake_path(RELATIVE_PATH _scfa_checkout BASE_DIRECTORY "${_scfa_build}")
-  scfa_every_target(COMPILE_OPTIONS "$<${_scfa_c_family}:-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>"
-    "$<${_scfa_c_family}:-ffile-prefix-map=${_scfa_checkout}/=>"
-    "$<${_scfa_c_family}:-ffile-prefix-map=${PROJECT_BINARY_DIR}/=>"
-    "$<${_scfa_c_family}:-ffile-compilation-dir=.>"
-    # A source that uses one of these does not compile. -Werror=date-time would let a dependency pass that has -w.
-    "$<${_scfa_c_family}:-U__DATE__;-U__TIME__;-U__TIMESTAMP__;-Wno-builtin-macro-redefined>")
+  # A source that uses a time does not compile. -Werror=date-time would let a dependency pass that has -w.
+  scfa_every_target_takes(compile object-folders object-time
+    WITH "<source>" "${PROJECT_SOURCE_DIR}" "<checkout>" "${_scfa_checkout}" "<build>" "${PROJECT_BINARY_DIR}")
   # A debugger looks for such names in the folder that it was started in. This file tells it where they are:
   # lldb -S <build folder>/lldbinit -- <program>
   file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/lldbinit" @ONLY CONTENT [[
@@ -78,8 +75,11 @@ if(CMAKE_OSX_SYSROOT)
   endif()
 endif()
 # These files count as the compiler does. ccache compares only that an option like -ffile-prefix-map is there, and not
-# what it says, which is in this one. And no object outlives a mistake in them.
-set(_scfa_compared_files "${CMAKE_CURRENT_LIST_FILE}" ${_scfa_compiler_files})
+# what it says, which is in the first one: the rows of this file, as cmake/settings has them. And no object outlives a
+# mistake in them.
+set(_scfa_compared_files "${PROJECT_BINARY_DIR}/CMakeFiles/ScfaObjectRows.txt" "${CMAKE_CURRENT_LIST_FILE}" ${_scfa_compiler_files})
+scfa_write_rows("${PROJECT_BINARY_DIR}/CMakeFiles/ScfaObjectRows.txt" object-folders object-time object-command cache-text
+  cache-debug-format)
 foreach(_scfa_file compile.sh compile-files.json.in preprocess.sh)
   list(APPEND _scfa_compared_files "${CMAKE_CURRENT_LIST_DIR}/${_scfa_file}")
 endforeach()
@@ -96,48 +96,14 @@ if(MSVC)
 endif()
 list(JOIN _scfa_compared_files ":" _scfa_compared_files)
 
-# The settings that decide which object is taken. They stand on ccache's command line, so that neither the environment
-# nor a configuration file changes them. Where the cache is and how large it may grow stay the developer's.
-#
-# GUARDED(sim-parity): an object from the cache is the one that this compiler would make of these sources now.
-#   Why: in the simulation an object of other code is a desync with every other player. What each one keeps out:
-#     direct_mode, depend_mode  a new header that hides one of those a source read last time: these modes, ccache's
-#       faster ways to look, compare only the files of that time
-#     compiler_check, extra_files_to_hash  another compiler in the place of this one, or only another of the files
-#       above, also with the same size and time: Homebrew gives every build of a package the same times. And an object
-#       that the options in this file made before they were changed
-#     ignore_options, ignore_headers_in_manifest  an option or a header that would not count
-#     cmake/options/compile/compile.sh  any other text than the one that names the object, a file that a source embeds, and options that
-#       clang takes from the environment, where ccache does not look
-#     cmake/options/compile/preprocess.sh  another text: ccache compares the digest that this prints
-#     -fpch-preprocess (below)  another definition on the command line
-#     -frewrite-includes (below)  code that has moved, with its old columns in the debug information
-#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#compiler-cache
-#   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompilerCacheRules.cpp
-#   To change it: repeat the comparison of the objects that the page describes, then change the guard with it.
-set(_scfa_hash_dir "")
-if(MSVC) # the objects of clang-cl name no folder (below), and ccache does not know the option that sees to it
-  set(_scfa_hash_dir hash_dir=false)
-endif()
-set(_scfa_ccache_settings
-  direct_mode=false depend_mode=false
-  compiler_check=content "extra_files_to_hash=${_scfa_compared_files}"
-  ignore_options= ignore_headers_in_manifest=
-  # Without this ccache leaves out every source with -fpch-preprocess (below). What it no longer looks for are the
-  # macros that do not compile above.
-  # https://ccache.dev/manual/latest.html#_precompiled_headers
-  sloppiness=time_macros
-  # What became of each source, for the account of the cache (cmake/base/record/caches.cmake).
-  "stats_log=${PROJECT_BINARY_DIR}/record/ccache.log"
-  # What is in the checkout has the same name in every checkout, seen from the build folder. A message of the compiler
-  # that comes from the cache still names this one's files.
-  "base_dir=${PROJECT_SOURCE_DIR}" absolute_paths_in_stderr=true
-  # The compiler of the command runs, known as what it is. cmake/options/compile/compile.sh sets what runs before it.
-  compiler= compiler_type=auto
-  # No file of the build folder is a file of the cache: a change to one leaves the other as it is.
-  hard_link=false ${_scfa_hash_dir}
-  # `scfa clean cache` empties this and leaves the objects of other projects.
-  namespace=scfa-re)
+# The settings that decide which object is taken stand on ccache's command line, so that neither the environment nor a
+# configuration file changes them: cmake/settings/compiler-cache.cmake, with the reason of each. What is not a setting:
+#   cmake/options/compile/compile.sh  any other text than the one that names the object, a file that a source embeds, and options
+#     that clang takes from the environment, where ccache does not look
+#   cmake/options/compile/preprocess.sh  another text: ccache compares the digest that this prints
+scfa_named_options(_scfa_ccache_settings cache cache-reads-all cache-knows-the-compiler cache-counts-all cache-time-macros
+  cache-account cache-names cache-runs-the-compiler cache-own-files cache-folder cache-of-its-own
+  WITH "<compared>" "${_scfa_compared_files}" "<record>" "${PROJECT_BINARY_DIR}/record/ccache.log" "<source>" "${PROJECT_SOURCE_DIR}")
 
 # The path stays in the build folder: a configure from a program with another PATH must not change every command of the
 # build.
@@ -167,12 +133,11 @@ if(MSVC)
   # An object names its sources from the checkout on, and no folder, command or time: it is the same in each checkout.
   file(TO_NATIVE_PATH "${_scfa_from_build}/" _scfa_prefix)
   set(SCFA_OBJECTS_NAME_NO_FOLDER TRUE)
-  scfa_every_target(COMPILE_OPTIONS "$<${_scfa_c_family}:-ffile-compilation-dir=.;-gno-codeview-command-line;/Brepro>"
-    "$<${_scfa_c_family}:/clang:-ffile-prefix-map=${_scfa_prefix}=>")
+  scfa_every_target_takes(compile object-folders object-time object-command WITH "<checkout>" "${_scfa_prefix}")
 
   # The linker writes whole paths for the debugger, and would put the build folder before these names.
   file(TO_NATIVE_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
-  scfa_every_target(LINK_OPTIONS "/PDBSOURCEPATH:${_scfa_checkout}")
+  scfa_every_target_takes(link pdb-folder WITH "<source>" "${_scfa_checkout}")
 
   foreach(_scfa_language C CXX)
     set(CMAKE_${_scfa_language}_COMPILER_LAUNCHER "${_scfa_program}" "${PROJECT_SOURCE_DIR}"
@@ -198,5 +163,4 @@ endforeach()
 # is the text as it was written, with every space and comment; with the second, every option of the command counts too.
 # The others change only what a debugger reads: the fifth version of its format has a digest of each header, which the
 # text of a source cannot give, and some builds of clang write their whole command there. The code stays the same.
-scfa_every_target(COMPILE_OPTIONS "$<${_scfa_c_family}:-frewrite-includes;-fpch-preprocess>"
-  "$<${_scfa_c_family}:-fdebug-default-version=4;-gno-record-command-line>")
+scfa_every_target_takes(compile cache-text cache-debug-format object-command)

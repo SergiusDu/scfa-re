@@ -37,6 +37,9 @@ on:
       - cmake/options/compile/compiler-cache.cmake
       - cmake/options/pgo-names.cmake
       - cmake/options/settings.cmake
+      - cmake/options/row-fields.cmake
+      - cmake/options/expression-rows.cmake
+      - cmake/options/named-options.cmake
       - cmake/engine/x87.cmake
       - cmake/engine/x87-codegen.cmake
       - cmake/base/least.cmake
@@ -46,19 +49,29 @@ on:
       - cmake/launch/commands/check.cmake
       - cmake/options/pgo/apple-to-ndk.txt
       - cmake/options/pgo/headless-macos-arm64.profdata
+      - cmake/settings/build-and-test.cmake
       - cmake/settings/compatible.cmake
+      - cmake/settings/compiler-cache.cmake
       - cmake/settings/diagnose.cmake
       - cmake/settings/dimensions.cmake
       - cmake/settings/exact.cmake
       - cmake/settings/fast.cmake
+      - cmake/settings/untried.cmake
+      - cmake/settings/x87.cmake
       - cmake/settings/flags.cmake
+      - cmake/settings/given.cmake
       - cmake/settings/language.cmake
+      - cmake/settings/linters.cmake
+      - cmake/settings/manuals.cmake
       - cmake/settings/modes.cmake
+      - cmake/settings/named.cmake
       - cmake/settings/never.cmake
       - cmake/settings/parts.cmake
       - cmake/settings/points.cmake
       - cmake/settings/processors.cmake
+      - cmake/settings/profile.cmake
       - cmake/settings/released.cmake
+      - cmake/settings/sanitizers.cmake
       - cmake/settings/strict.cmake
       - cmake/settings/support.cmake
       - cmake/settings/tools.cmake

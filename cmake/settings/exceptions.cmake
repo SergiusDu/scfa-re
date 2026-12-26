@@ -213,7 +213,7 @@ scfa_exception(form-kind
     FILE cmake/options/compile/compile-files.cmake USES guard
     FILE cmake/options/compile/compiler-cache-windows.cmake USES guard work=17
     FILE cmake/options/compile/compiler-cache.cmake USES guard work=55
-    FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=42
+    FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=23
     FILE cmake/options/try-settings.cmake USES guard work=5
     FILE cmake/programs/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=61
     FILE cmake/programs/test-programs.cmake USES guard FILE cmake/settings/exact.cmake USES work=3
@@ -279,8 +279,8 @@ scfa_exception(form-constant
     FILE cmake/launch/wsl.cmake USES constant=5 FILE cmake/options/address-sanitizer.cmake USES constant=7
     FILE cmake/options/apply-settings.cmake USES constant=48
     FILE cmake/options/compile/compiler-cache-windows.cmake USES constant=10
-    FILE cmake/options/compile/compiler-cache.cmake USES constant=29
-    FILE cmake/options/linux-libcxx.cmake USES constant=2 FILE cmake/options/settings.cmake USES constant=21
+    FILE cmake/options/compile/compiler-cache.cmake USES constant=25
+    FILE cmake/options/linux-libcxx.cmake USES constant=2 FILE cmake/options/settings.cmake USES constant=4
     FILE cmake/options/try-settings.cmake USES constant=6 FILE cmake/programs/legacy-targets.cmake USES constant=9
     FILE cmake/programs/macos-app.cmake USES constant=18 FILE src/editor/sources.cmake USES constant=1
     FILE src/headless/sources.cmake USES constant=2 FILE src/remote/sources.cmake USES constant=2
@@ -514,7 +514,7 @@ scfa_exception(bare-command
     FILE cmake/options/pgo-names.cmake USES execute_process=3 file:REMOVE=2 file:WRITE=3 message:FATAL_ERROR=8
     FILE cmake/options/pgo-share.cmake USES execute_process=2 file:REMOVE_RECURSE=2 file:WRITE=3 message:FATAL_ERROR=8
     FILE cmake/options/posix.cmake USES message:FATAL_ERROR=3
-    FILE cmake/options/settings.cmake USES message:FATAL_ERROR=4
+    FILE cmake/options/settings.cmake USES message:FATAL_ERROR=3
     FILE cmake/options/try-settings.cmake USES execute_process=1 file:REMOVE_RECURSE=1 message:FATAL_ERROR=6
     FILE cmake/programs/client.cmake USES add_custom_command=1 add_executable=1 add_library=2
     FILE cmake/programs/headless-imports.cmake USES execute_process=1 message:FATAL_ERROR=2
@@ -549,6 +549,7 @@ scfa_exception(bare-command
     FILE tests/launch/formatter.cmake USES execute_process file:WRITE message:FATAL_ERROR
     FILE tests/launch/lost-files.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR message:SEND_ERROR
     FILE tests/launch/marks.cmake USES message:FATAL_ERROR
+    FILE tests/launch/option-rows.cmake USES message:FATAL_ERROR
     FILE tests/launch/on-each-system.cmake USES execute_process file:CONFIGURE file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/on-windows.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/print-and-fail.cmake USES execute_process

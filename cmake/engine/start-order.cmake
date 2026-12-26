@@ -80,11 +80,7 @@ function(scfa_check_start_order program)
   if(NOT APPLE)
     set(map "${PROJECT_BINARY_DIR}/start-order/${program}.map")
     file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/start-order")
-    if(MSVC)
-      target_link_options(${program} PRIVATE "/lldmap:${map}")
-    else()
-      target_link_options(${program} PRIVATE "-Wl,-Map=${map}")
-    endif()
+    scfa_target_takes(${program} PRIVATE link link-map WITH "<map>" "${map}")
   endif()
   add_custom_command(TARGET ${program} POST_BUILD
     COMMAND "${CMAKE_COMMAND}" "-DBUILD=${PROJECT_BINARY_DIR}" "-DTARGET=${program}" "-DPROGRAM=$<TARGET_FILE:${program}>"

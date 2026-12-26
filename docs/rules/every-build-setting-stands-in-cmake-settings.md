@@ -9,7 +9,8 @@ Each system had its own options in its own files. One that was lost on one syste
 ## How
 
 1. Pick the file by [purpose](../development/BUILDING.md#settings).
-2. Add a row. A system that does without gets `"-- <reason>"`.
+2. Add a row, [with its proof](an-option-is-taken-or-refused-with-its-proof.md). A system that does without gets `"-- <reason>"`.
+   An option for one target is `FOR named`, and the target takes it with `scfa_target_takes`.
 3. A preset names a mode, never an option.
 
 ## Example
@@ -19,7 +20,8 @@ Each system had its own options in its own files. One that was lost on one syste
 add_compile_options(-ffp-model=precise)
 
 # right: cmake/settings/exact.cmake
-scfa_setting(floating-point compile "each operation is rounded as it is written" FOR engine
+scfa_setting(floating-point TAKEN compile "each operation is rounded as it is written" FOR engine
+  WHY ... MANUAL ... PROOF ...
   WINDOWS /fp:precise
   LINUX -ffp-model=precise
   MACOS -ffp-model=precise

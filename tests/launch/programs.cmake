@@ -1187,7 +1187,7 @@ elseif(CASE STREQUAL "order") # which builds look at the order of the static ini
   function(add_custom_command)
     _message("  looks")
   endfunction()
-  function(target_link_options)
+  function(scfa_target_takes)
   endfunction()
   function(file)
   endfunction()

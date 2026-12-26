@@ -180,6 +180,9 @@ namespace
         {R"(cmake/(cache/link-cache\.cmake|cache/link-cached\.cmake|options/compile/compiler-cache\.cmake))",
          R"(.*)",
          "for the cache alone: they change no code"},
+        {R"(cmake/options/known-options\.cmake)",
+         R"(.*)",
+         "asks the compiler which inner switches it has, and compiles nothing"},
         {R"(cmake/(options/pgo-names\.cmake|options/pgo-share\.cmake))",
          R"(.*)",
          "looks what the compiler writes, and builds nothing"},
@@ -792,7 +795,8 @@ namespace
     static const std::regex link(R"re( \([^()]*\)$)re");
     static const std::regex issue(R"re(https://github\.com/Draiget/scfa-re/issues/\d+)re");
     Breaches breaches;
-    for (const std::string file : {"cmake/settings/fast.cmake", "cmake/settings/released.cmake"}) {
+    for (const std::string file :
+         {"cmake/settings/fast.cmake", "cmake/settings/profile.cmake", "cmake/settings/released.cmake"}) {
       const auto found = texts.find(file);
       if (found == texts.end()) {
         breaches.push_back(
@@ -839,7 +843,7 @@ namespace
       ExpectFound(FaultsWithoutAnIssue, Planted(Checkout(), file, from, to), file, "no issue is named");
     };
     const std::string unrecorded =
-      "\"-- none is recorded, and the 64-bit one does not fit (cmake/settings/fast.cmake)\"";
+      "\"-- none is recorded, and the 64-bit one does not fit (cmake/settings/profile.cmake)\"";
     finds(released, unrecorded, "\"-- recorded games go out of step\"");
     finds(released, unrecorded, "\"-- it crashes (docs/reference/SWITCHES.md)\"");
     finds(
@@ -1240,7 +1244,8 @@ namespace
         continue;
       }
       const bool row = command.name == "scfa_setting" && command.file == "cmake/settings/diagnose.cmake" &&
-        words.contains(" FOR engine WHEN ASAN WINDOWS " + std::string(kEngineBlocks) + " LINUX ");
+        words.contains(" FOR engine WHEN ASAN ") &&
+        words.contains(" WINDOWS " + std::string(kEngineBlocks) + " LINUX ");
       rows += row ? 1 : 100;
     }
     Breaches breaches;
@@ -1276,7 +1281,8 @@ namespace
         continue;
       }
       const bool row = command.name == "scfa_setting" && command.file == "cmake/settings/diagnose.cmake" &&
-        words.contains(" FOR everything WHEN ASAN WINDOWS " + std::string(kReturnedOff) + " LINUX --");
+        words.contains(" FOR everything WHEN ASAN ") &&
+        words.contains(" WINDOWS " + std::string(kReturnedOff) + " LINUX --");
       rows += row ? 1 : 100;
     }
     Breaches breaches;

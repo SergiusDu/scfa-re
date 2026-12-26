@@ -1,106 +1,204 @@
 # Diagnose: builds that look for faults, and what a report needs. None of it is in a released game but the first row. The
 # form of a row is explained in docs/development/BUILDING.md, "Settings".
 
-scfa_setting(crash-names link "a crash report can name functions" FOR everything WHEN OPTIMIZED
+scfa_setting(crash-names TAKEN link "a crash report can name functions" FOR everything WHEN OPTIMIZED
+  WHY "without it a report of a crash has numbers in place of names"
+  MANUAL "msvc/debug-generate-debug-info#remarks"
+  UNPROVED WINDOWS BECAUSE "nobody has compared the programs with and without it"
   WINDOWS /DEBUG # writes the .pdb beside the program
   LINUX "-- the names are in the program"
   MACOS "-- the names are in the program"
   ANDROID "-- the names are in the library, until the app's build takes them out")
 
-scfa_setting(line-tables compile "names files and lines, enough for a report, and no variables" FOR everything
+scfa_setting(line-tables TAKEN compile "names files and lines, enough for a report, and no variables" FOR everything
   WHEN LINE_TABLES
+  WHY "a report needs files and lines, and the variables would only make each object larger"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-gline-tables-only"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has written down the sizes"
   WINDOWS -gline-tables-only # in the .obj, from which the linker makes the .pdb (crash-names)
   LINUX -gline-tables-only
   MACOS -gline-tables-only
   ANDROID -gline-tables-only)
 
-# In each optimized build, whatever the others get. The code is the same byte for byte.
-scfa_setting(x87-lines compile "a profiler tells apart the kernels that are inlined into a routine of the software x87" FOR x87 WHEN OPTIMIZED
+scfa_setting(x87-lines TAKEN compile "a profiler tells apart the kernels that are inlined into a routine of the software x87" FOR x87 WHEN OPTIMIZED
+  WHY "the kernels are inlined into one routine, and a profiler shows only its name otherwise"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-gline-tables-only"
+  GUARD cmake/engine/gates/check-x87-commands.cmake
+  PROOF MACOS OF 3af2371e175e WITH "apple-clang unknown" ON 2026-12-24
+    GIVES "a profiler tells the kernels inside a routine apart"
+    NOT "no other code: it is the same byte for byte, also with ThinLTO"
+    SEEN "docs/development/X87_MATH.md#compiler-settings"
+  UNPROVED LINUX ANDROID BECAUSE "compared on macOS only"
   WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
   LINUX -gline-tables-only
   MACOS -gline-tables-only
   ANDROID -gline-tables-only)
 
-scfa_setting(address compile "stops at memory that is not the program's" FOR everything WHEN ASAN
+scfa_setting(address TAKEN compile "stops at memory that is not the program's" FOR everything WHEN ASAN
+  WHY "the frame pointer and the calls at the end of a function stay, so that the report names every caller"
+  MANUAL "clang/AddressSanitizer.html#usage"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "no test plants a fault and reads the callers in the report"
   WINDOWS -fsanitize=address /clang:-fno-omit-frame-pointer /clang:-fno-optimize-sibling-calls
   LINUX -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
   MACOS -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
   ANDROID -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls)
 # lld-link gets the runtime by name (cmake/options/address-sanitizer.cmake), and names lines from the .pdb.
-scfa_setting(address-link link "the same" FOR everything WHEN ASAN
+scfa_setting(address-link TAKEN link "the linker adds the runtime of AddressSanitizer" FOR everything WHEN ASAN
+  WHY "the runtime has to be in the program, and the linker of Windows may not patch the last one"
+  MANUAL "clang/AddressSanitizer.html#usage"
+    "msvc/debug-generate-debug-info#remarks"
+    "msvc/incremental-link-incrementally#remarks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "a program without the runtime does not link. No page of ours says more"
   WINDOWS /DEBUG /INCREMENTAL:NO
   LINUX -fsanitize=address
   MACOS -fsanitize=address
   ANDROID -fsanitize=address)
 
-# On Windows AddressSanitizer leaves the heap functions of the system alone, and the engine takes its blocks there:
-# without this row no fault in one of them would be seen, and the tests would pass.
-scfa_setting(engine-blocks compile "the engine takes its blocks from malloc, which AddressSanitizer watches" FOR engine
+scfa_setting(engine-blocks TAKEN compile "the engine takes its blocks from malloc, which AddressSanitizer watches" FOR engine
   WHEN ASAN
+  WHY "on Windows AddressSanitizer leaves the heap functions of the system alone, and the engine takes its blocks there. No fault in one of them would be seen, and the tests would pass"
+  MANUAL "msvc/d-preprocessor-definitions#remarks"
+  GUARD tests/memory
+  UNPROVED WINDOWS BECAUSE "no page of ours shows the fault that was missed"
   WINDOWS /DSCFA_BLOCKS_FROM_MALLOC
   LINUX "-- HeapAlloc is malloc there (src/platform/posix/Win32Shim.cpp)"
   MACOS "-- as on Linux"
   ANDROID "-- as on Linux")
 
-# A function's locals can lie in memory that AddressSanitizer keeps after the return, so that a pointer to one is found.
-# With clang on Windows this code breaks C++ exceptions: a caught one is reported though nothing is wrong with it, and one
-# that leaves a catch block crashes the program (https://github.com/llvm/llvm-project/issues/215376). ASAN_OPTIONS alone do
-# not cure the crash. Not seen there for as long: a local that is used after its function has returned, and a read past a
-# local whose function was running when an exception was thrown further down; Linux and macOS see both. This row goes when
-# the release of LLVM in tools.cmake has that issue solved.
-scfa_setting(address-returned compile "leaves exceptions whole under AddressSanitizer" FOR everything WHEN ASAN
+# This row goes when the release of LLVM in tools.cmake has https://github.com/llvm/llvm-project/issues/215376 solved.
+scfa_setting(address-returned TAKEN compile "leaves exceptions whole under AddressSanitizer" FOR everything WHEN ASAN
+  WHY "a caught exception is reported though nothing is wrong with it, and one that leaves a catch block ends the program. ASAN_OPTIONS alone do not cure it"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-address-use-after-return"
+    "clang/AddressSanitizer.html#stack-use-after-return-uar"
+  PROOF WINDOWS+X64 OF ae0477462734 WITH "llvm 22.1.8" ON 2026-08-10
+    GIVES "an exception that leaves a catch block no longer ends the program"
+    NOT "a local that is used after its function has returned is not found, which Linux and macOS see"
+    SEEN "https://github.com/llvm/llvm-project/issues/215376"
+  UNPROVED WINDOWS+X86 WINDOWS+ARM64 BECAUSE "the report is about x64 only"
   WINDOWS -fsanitize-address-use-after-return=never
   LINUX "-- exceptions work with the check, and its preset switches it on"
   MACOS "-- as on Linux"
   ANDROID "-- as on Linux, and no preset runs the tests there")
 
-scfa_setting(address-known compile "passes over the known faults that memory-ignored.txt names" FOR everything WHEN ASAN
+scfa_setting(address-known TAKEN compile "passes over the known faults that memory-ignored.txt names" FOR everything WHEN ASAN
+  WHY "a fault that is known and not ours would hide each new one behind it"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-ignorelist"
+    "clang/AddressSanitizer.html#issue-suppression"
+  GUARD cmake/settings/memory-ignored.txt
+  UNPROVED LINUX BECAUSE "the list names the fault. No page of ours has its report"
   WINDOWS "-- the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only"
   LINUX -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
   MACOS "-- the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only"
   ANDROID "-- as on macOS")
 
-scfa_setting(races compile "reports two threads that touch the same memory without order" FOR everything WHEN TSAN
+scfa_setting(races TAKEN compile "reports two threads that touch the same memory without order" FOR everything WHEN TSAN
+  WHY "the frame pointer stays, so that the report names every caller of both threads"
+  MANUAL "clang/ThreadSanitizer.html#usage"
+  UNPROVED LINUX MACOS ANDROID BECAUSE "no test plants a race and reads the report"
   WINDOWS "-- clang-cl has no ThreadSanitizer"
   LINUX -fsanitize=thread -fno-omit-frame-pointer
   MACOS -fsanitize=thread -fno-omit-frame-pointer
   ANDROID -fsanitize=thread -fno-omit-frame-pointer)
-scfa_setting(races-link link "the same" FOR everything WHEN TSAN
+scfa_setting(races-link TAKEN link "the linker adds the runtime of ThreadSanitizer" FOR everything WHEN TSAN
+  WHY "the runtime has to be in the program"
+  MANUAL "clang/ThreadSanitizer.html#usage"
+  UNPROVED LINUX MACOS ANDROID BECAUSE "a program without the runtime does not link. No page of ours says more"
   WINDOWS "-- as above"
   LINUX -fsanitize=thread
   MACOS -fsanitize=thread
   ANDROID -fsanitize=thread)
 
-scfa_setting(coverage compile "counts which lines the tests reach" FOR everything WHEN LINE_COUNTS
+scfa_setting(coverage TAKEN compile "counts which lines the tests reach" FOR everything WHEN LINE_COUNTS
+  WHY "the report shows lines and branches of the source, not of the machine code"
+  MANUAL "clang/SourceBasedCodeCoverage.html#compiling-with-coverage-enabled"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has compared it with another way to count"
   WINDOWS -fprofile-instr-generate -fcoverage-mapping
   LINUX -fprofile-instr-generate -fcoverage-mapping
   MACOS -fprofile-instr-generate -fcoverage-mapping
   ANDROID -fprofile-instr-generate -fcoverage-mapping)
-# On Windows the linker keeps functions that nothing calls: their records sit in sections of their own, and a record
-# without its function makes llvm-cov refuse the program.
-scfa_setting(coverage-link link "the same" FOR everything WHEN LINE_COUNTS
+scfa_setting(coverage-link TAKEN link "the linker adds the runtime that writes the counts of lines" FOR everything WHEN LINE_COUNTS
+  WHY "the runtime writes the counts. On Windows a record of counts without its function makes llvm-cov refuse the program, so the linker keeps all functions there"
+  MANUAL "clang/SourceBasedCodeCoverage.html#compiling-with-coverage-enabled"
+    "msvc/include-force-symbol-references#remarks"
+    "msvc/opt-optimizations#remarks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "no page of ours shows the program that llvm-cov refused"
   WINDOWS /INCLUDE:__llvm_profile_runtime /OPT:NOREF /OPT:NOICF
   LINUX -fprofile-instr-generate
   MACOS -fprofile-instr-generate
   ANDROID -fprofile-instr-generate)
 
-# For tests/replay_sets (tools/retail-recorder/README.md): no inlining and no folding, so each function has its own
-# entry, and 8 bytes of nops there for the recorder's hook. -finstrument-functions (src/headless/CallHashHooks.cpp) keeps
-# each internal function's calling convention and parameters as its PDB signature says.
-scfa_setting(call-hash compile "each function has its own entry and reports its call" FOR everything
+# For tests/replay_sets (tools/retail-recorder/README.md). -finstrument-functions (src/headless/CallHashHooks.cpp) keeps each
+# internal function's calling convention and parameters as its PDB signature says.
+scfa_setting(call-hash TAKEN compile "each function has its own entry and reports its call" FOR everything
   LANGUAGES CXX WHEN CALL_HASH
+  WHY "the recorder puts its hook into the 8 bytes at the entry of a function, so each function needs an entry of its own that nothing is folded or inlined into"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fpatchable-function-entry"
+    "clang/ClangCommandLineReference.html#cmdoption-clang-finstrument-functions"
+    "msvc/ob-inline-function-expansion#remarks"
+  UNPROVED WINDOWS BECAUSE "tools/retail-recorder/README.md says how it is used, not what happens without it"
   WINDOWS /Ob0 /clang:-fpatchable-function-entry=8 /clang:-finstrument-functions
   LINUX "-- compared with the shipped game, which is a Windows program"
   MACOS "-- as Linux"
   ANDROID "-- as Linux")
-scfa_setting(call-hash-link link "the same" FOR everything WHEN CALL_HASH
+scfa_setting(call-hash-link TAKEN link "the linker folds no function" FOR everything WHEN CALL_HASH
+  WHY "two folded functions have one entry, and the recorder could not tell their calls apart"
+  MANUAL "msvc/opt-optimizations#remarks"
+  UNPROVED WINDOWS BECAUSE "nobody has recorded with folded functions"
   WINDOWS /OPT:NOICF
   LINUX "-- as above"
   MACOS "-- as above"
   ANDROID "-- as above")
 
-scfa_setting(relocations link "keeps what llvm-bolt needs, for a trial" FOR everything WHEN BOLT
+scfa_setting(relocations TAKEN link "keeps what llvm-bolt needs, for a trial" FOR everything WHEN BOLT
+  WHY "llvm-bolt moves code, and has to know every place that names an address"
+  MANUAL "llvm/lld/ELF/Options.td#emit_relocs"
+  PROOF LINUX+X64 OF a4bfe034673e WITH "llvm 18.1.8" ON 2026-12-11
+    GIVES "with a profile of another game llvm-bolt cuts the misses of the instruction cache by 18 %"
+    NOT "the game plays no faster"
+    SEEN "docs/reference/SWITCHES.md#what-a-released-game-is-built-with"
+  UNPROVED LINUX+ARM64 BECAUSE "tried on x64 only"
   WINDOWS "-- llvm-bolt takes ELF programs only"
   LINUX -Wl,--emit-relocs
   MACOS "-- llvm-bolt takes ELF programs only"
   ANDROID "-- nobody tried it")
+
+# ---- The builds that look for mistakes, and Debug ----
+# Neither OPTIMIZED nor AS_WRITTEN: CMAKE_BUILD_TYPE is RelWithDebInfo.
+scfa_setting(optimize-looked-at TAKEN compile "a build with a sanitizer is optimized, but keeps most calls" FOR everything
+  UNLESS OPTIMIZED AS_WRITTEN
+  WHY "it is the level that CMake has for this configuration, and nobody has written down another reason"
+  MANUAL "clang/AddressSanitizer.html#usage"
+    "msvc/ob-inline-function-expansion#remarks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has compared the time of the tests, or what a report names, at another level"
+  WINDOWS /O2 /Ob1
+  LINUX -O2
+  MACOS -O2
+  ANDROID -O2)
+scfa_setting(no-assert-looked-at TAKEN compile "no assert of the C library is in a build with a sanitizer" FOR everything
+  UNLESS OPTIMIZED AS_WRITTEN
+  WHY "the released game has none either (the row no-assert)"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-D-macro"
+    "msvc/d-preprocessor-definitions#remarks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "it is what CMake gives to RelWithDebInfo. No page of ours says more"
+  WINDOWS /DNDEBUG
+  LINUX -DNDEBUG
+  MACOS -DNDEBUG
+  ANDROID -DNDEBUG)
+scfa_setting(as-written TAKEN compile "nothing is optimized or inlined" FOR everything WHEN AS_WRITTEN
+  WHY "a debugger then follows the source line by line"
+  MANUAL "msvc/od-disable-debug#remarks"
+    "msvc/ob-inline-function-expansion#remarks"
+  UNPROVED WINDOWS BECAUSE "it is what CMake gives to Debug, and no page of ours says more"
+  WINDOWS /Od /Ob0
+  LINUX "-- clang optimizes nothing by itself (https://clang.llvm.org/docs/CommandGuide/clang.html#cmdoption-O0)"
+  MACOS "-- clang optimizes nothing by itself (https://clang.llvm.org/docs/CommandGuide/clang.html#cmdoption-O0)"
+  ANDROID "-- clang optimizes nothing by itself (https://clang.llvm.org/docs/CommandGuide/clang.html#cmdoption-O0)")
+scfa_setting(names-for-a-debugger TAKEN compile "a debugger knows each variable and type" FOR everything WHEN AS_WRITTEN
+  WHY "that is what the build is for. The NDK asks for the types of the C++ library as well"
+  MANUAL "clang/UsersManual.html#cmdoption-g"
+    "clang/UsersManual.html#cmdoption-fstandalone-debug"
+  UNPROVED LINUX MACOS ANDROID BECAUSE "it is what CMake and the NDK give to Debug, and no page of ours says more"
+  WINDOWS "-- CMakeLists.txt asks CMake for it, in every configuration (CMakeLists.txt)"
+  LINUX -g
+  MACOS -g
+  ANDROID -g -fno-limit-debug-info)

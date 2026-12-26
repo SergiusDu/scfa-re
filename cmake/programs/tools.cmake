@@ -51,7 +51,7 @@ function(scfa_add_engine_tools)
   add_executable(scfa_datachannel_test EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/DataChannelTest.cpp")
   target_link_libraries(scfa_datachannel_test PRIVATE scfa_datachannel scfa_codegen)
   set_target_properties(scfa_datachannel_test PROPERTIES CXX_STANDARD 17)
-  target_compile_options(scfa_datachannel_test PRIVATE /EHsc) # libdatachannel throws
+  scfa_target_takes(scfa_datachannel_test PRIVATE compile throws) # libdatachannel throws
 
   # Added in our engine implementation (dedicated-server plan WPL.4, WPR.11): what
   # the static initialisers of scfa_main's objects registered (tests/registry).
@@ -81,8 +81,8 @@ function(scfa_add_engine_tools)
   target_link_libraries(scfa_fontfuzz PRIVATE scfa_freetype scfa_msdfgen scfa_zstd)
   if(SCFA_FONTFUZZ_SANITIZE)
     foreach(_target scfa_fontfuzz scfa_freetype scfa_msdfgen)
-      target_compile_options(${_target} PRIVATE -fsanitize=address -fno-omit-frame-pointer -g)
+      scfa_target_takes(${_target} PRIVATE compile address line-tables)
     endforeach()
-    target_link_options(scfa_fontfuzz PRIVATE -fsanitize=address)
+    scfa_target_takes(scfa_fontfuzz PRIVATE link address-link)
   endif()
 endfunction()

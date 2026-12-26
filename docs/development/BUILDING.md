@@ -62,16 +62,22 @@ Give a CMake option once to `build`, as in `scfa build release -DSCFA_UI_TEXTURE
 
 ## Settings
 
-Every option of the compiler and the linker is a row in [`cmake/settings`](../../cmake/settings). A build takes its options from there and, before it compiles anything, looks whether its own commands have them. So an option cannot reach one system and be forgotten on another.
+Every option of the build tools is a row in [`cmake/settings`](../../cmake/settings), with its reason, manual and proof: [the form](build/OPTION_ROWS.md#a-row), [what each option gives](../reference/build-options/README.md). A build takes its options from there and, before it compiles anything, looks whether its own commands have them. So an option cannot reach one system and be forgotten on another.
 
 | File | What its rows are for |
 |---|---|
+| [`x87.cmake`](../../cmake/settings/x87.cmake) | the software x87: options that its files have for themselves |
+| [`named.cmake`](../../cmake/settings/named.cmake) | options that one target takes by the name of the row |
 | [`exact.cmake`](../../cmake/settings/exact.cmake) | every computer computes the same simulation |
+| [`profile.cmake`](../../cmake/settings/profile.cmake) | the profile of recorded games: which one a system takes, how it is used and recorded |
 | [`fast.cmake`](../../cmake/settings/fast.cmake) | speed: optimization, the profile, ThinLTO, direct calls, what the linker drops and folds |
 | [`strict.cmake`](../../cmake/settings/strict.cmake) | which mistakes stop a build |
 | [`compatible.cmake`](../../cmake/settings/compatible.cmake), [`language.cmake`](../../cmake/settings/language.cmake) | the oldest systems, and how the source is read |
 | [`diagnose.cmake`](../../cmake/settings/diagnose.cmake) | builds that look for faults |
 | [`never.cmake`](../../cmake/settings/never.cmake) | what no build may have, and which kinds of options need a row of their own |
+| [`given.cmake`](../../cmake/settings/given.cmake) | arguments that CMake and the toolchain files write; each other one has a row |
+| [`compiler-cache.cmake`](../../cmake/settings/compiler-cache.cmake), [`sanitizers.cmake`](../../cmake/settings/sanitizers.cmake), [`build-and-test.cmake`](../../cmake/settings/build-and-test.cmake), [`linters.cmake`](../../cmake/settings/linters.cmake) | the other tools |
+| [`manuals.cmake`](../../cmake/settings/manuals.cmake) | where the manual of each tool is |
 | [`released.cmake`](../../cmake/settings/released.cmake) | what a game for people has to have |
 | [`modes.cmake`](../../cmake/settings/modes.cmake) | what a build is for, and the switches that follow: `SCFA_MODE` |
 | [`support.cmake`](../../cmake/settings/support.cmake), [`processors.cmake`](../../cmake/settings/processors.cmake), [`dimensions.cmake`](../../cmake/settings/dimensions.cmake) | the systems, processors and compilers that there are. Windows x86 is `LEGACY`: it gets every option that is possible there, and no processor rows of its own |
@@ -85,7 +91,8 @@ cmake -DSYSTEM=linux -DARCH=x64 -DMODE=play -P cmake/options/settings.cmake
 A row looks like this. `WHEN` names the switches that it needs; `FOR` says who gets it:
 
 ```cmake
-scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
+scfa_setting(fold-equal TAKEN link "functions of equal code are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
+  WHY ... MANUAL ... PROOF ... # docs/development/build/OPTION_ROWS.md
   WINDOWS /OPT:ICF
   LINUX -Wl,--icf=safe
   MACOS "-- Apple's linker does it by itself (<link>)"

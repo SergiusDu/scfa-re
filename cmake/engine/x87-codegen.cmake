@@ -17,7 +17,7 @@ set(SCFA_X87_SOFT_SOURCES
   "${PROJECT_SOURCE_DIR}/src/legacy/math/x87/X87SoftTrig.cpp")
 set(SCFA_X87_TESTING_SOURCES "${PROJECT_SOURCE_DIR}/tests/x87_soft/X87SoftTesting.cpp")
 
-# The options are the rows FOR x87 of cmake/settings/fast.cmake.
+# The options are the rows FOR x87 of cmake/settings/x87.cmake.
 function(scfa_x87_codegen_options)
   scfa_options_for(_options compile x87 FOR_ANOTHER_BUILD) # one word each: a source file's options know no SHELL:
   list(JOIN _options " " _options)
@@ -162,7 +162,7 @@ function(scfa_x87_codegen_guards)
   endif()
   foreach(_target IN LISTS _targets)
     target_include_directories(${_target} PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_compile_options(${_target} PRIVATE "SHELL:-include platform/PlatformDefines.h")
+    scfa_target_takes(${_target} PRIVATE compile platform-header)
     target_link_libraries(${_target} PRIVATE scfa_codegen gtest_main)
     string(REGEX REPLACE "^scfa_(.*)_tests$" "\\1" _name ${_target})
     add_test(NAME ${_name} COMMAND ${_target})

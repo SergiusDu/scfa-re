@@ -137,6 +137,7 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [Architecture of the build](development/build/README.md) | `README.md` | The layers and phases of the build, where each fact of it stands, and how to add something. <sub>design</sub> |
 | [Build: marks, faults and record](development/build/MARKS_AND_RECORD.md) | `MARKS_AND_RECORD.md` | What each step of the build says about itself, how it fails, and what is recorded of it. <sub>design</sub> |
 | [Build: checks](development/build/CHECKS.md) | `CHECKS.md` | Which check holds each border of the build, and which old ways of CMake are refused. <sub>design</sub> |
+| [Build: a row for each option](development/build/OPTION_ROWS.md) | `OPTION_ROWS.md` | How each option of each build tool has its verdict, reason, manual and proof in one row, and what stops a build that goes round it. <sub>design</sub> |
 | [Build: simulation, trust and release](development/build/SIMULATION_AND_RELEASE.md) | `SIMULATION_AND_RELEASE.md` | How the build keeps the simulation equal, what a stranger may do, and what a package has to hold. <sub>design</sub> |
 | [The launch commands: decisions and reasons](development/COMMANDS.md) | `COMMANDS.md` | The launch commands: what was decided about each, why, and what a change needs. <sub>design</sub> |
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |
@@ -167,6 +168,7 @@ Folder: [`measurements/`](measurements/). Numbers taken at a date, and experimen
 | [Client-server: network measurements](measurements/SERVER_NETWORK_MEASUREMENTS.md) | `SERVER_NETWORK_MEASUREMENTS.md` | The server design measured on its own: one real internet path and simulated links. <sub>report</sub> |
 | [Carried players: lab measurements](measurements/CARRIED_PLAYERS_MEASUREMENTS.md) | `CARRIED_PLAYERS_MEASUREMENTS.md` | What a game gains when its slow PC doesn't simulate, measured in the lab. <sub>report</sub> |
 | [Virtualized geometry: what was measured, what was kept](measurements/VIRTUAL_GEOMETRY.md) | `VIRTUAL_GEOMETRY.md` | Whether a Nanite-like system would help Forged Alliance: what was measured and what was kept. <sub>report</sub> |
+| [Options of the build: what was tried](measurements/BUILD_OPTIONS.md) | `BUILD_OPTIONS.md` | What the trial of an option of compiler or linker showed, for the rows of cmake/settings that name it as their proof. <sub>report</sub> |
 
 ## For agents and tools
 

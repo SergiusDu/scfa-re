@@ -7,14 +7,22 @@
 #   Guard: cmake/options/check-settings.cmake compares each build's commands with the rows, and takes each row out once.
 #   To change it: recorded games on every system that the row names, in a pull request of its own.
 
-scfa_setting(floating-point compile "each operation is done and rounded as it is written" FOR engine
+scfa_setting(floating-point TAKEN compile "each operation is done and rounded as it is written" FOR engine
+  WHY "fast math may reorder, which gives another last bit on another system"
+  MANUAL "clang/UsersManual.html#cmdoption-ffp-model"
+    "msvc/fp-specify-floating-point-behavior#remarks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /fp:precise
   LINUX -ffp-model=precise
   MACOS -ffp-model=precise
   ANDROID -ffp-model=precise)
 
-scfa_setting(no-contraction compile "a product and a sum round twice, also where the processor could do both at once"
+scfa_setting(no-contraction TAKEN compile "a product and a sum round twice, also where the processor could do both at once"
   FOR engine
+  WHY "a fused operation rounds once. A processor that has it would compute another bit than one without"
+  MANUAL "clang/UsersManual.html#cmdoption-ffp-contract"
+  GUARD cmake/options/check-settings.cmake
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-ffp-contract=off
   LINUX -ffp-contract=off
   MACOS -ffp-contract=off
@@ -25,7 +33,10 @@ set(_scfa_math acos asin atan atan2 cos cosh sin sinh tan tanh exp exp2 expm1 lo
   erf erfc tgamma lgamma)
 list(TRANSFORM _scfa_math REPLACE "(.+)" "-fno-builtin-\\1;-fno-builtin-\\1f;-fno-builtin-\\1l" OUTPUT_VARIABLE _scfa_math)
 list(TRANSFORM _scfa_math PREPEND "/clang:" OUTPUT_VARIABLE _scfa_math_windows)
-scfa_setting(math-calls compile "sin of a constant is computed by the library at run time, as every other sin" FOR engine
+scfa_setting(math-calls TAKEN compile "sin of a constant is computed by the library at run time, as every other sin" FOR engine
+  WHY "the compiler's own library rounds otherwise than the one that the game calls. A constant argument would give another bit than the same number from a variable"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fno-builtin"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS ${_scfa_math_windows}
   # sqrt too: under the x87 control word of the simulation it has to stay a call.
   WINDOWS+X86 ${_scfa_math_windows} /clang:-fno-builtin-sqrt /clang:-fno-builtin-sqrtf /clang:-fno-builtin-sqrtl
@@ -33,81 +44,116 @@ scfa_setting(math-calls compile "sin of a constant is computed by the library at
   MACOS ${_scfa_math}
   ANDROID ${_scfa_math})
 
-# libc++ spells std::sin(float), std::pow(float, float) and the like as __builtin_sinf and __builtin_powf, which
-# -fno-builtin does not reach. Without errno clang takes them for pure: std::sin(0.5f) became a constant from the
-# compiler's own library and std::pow(x, 2.0f) became x*x (Apple clang 17). The cost is a look at sqrt's argument.
-scfa_setting(math-errno compile "libc++'s spelling of the same functions stays a call too" FOR engine
+scfa_setting(math-errno TAKEN compile "libc++'s spelling of the same functions stays a call too" FOR engine
+  WHY "libc++ writes __builtin_sinf, which -fno-builtin does not reach. Without errno clang takes it for pure: std::sin(0.5f) became a constant, and std::pow(x, 2.0f) became x*x"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fmath-errno"
+  UNPROVED LINUX MACOS ANDROID BECAUSE "seen with Apple's clang 17, and no page of ours shows how. It costs a look at the argument of sqrt"
   WINDOWS "-- clang-cl uses Microsoft's library, which calls them by their own names"
   LINUX -fmath-errno
   MACOS -fmath-errno
   ANDROID -fmath-errno)
 
-scfa_setting(aliasing compile "memory that is read as another type is read, not assumed" FOR engine
+scfa_setting(aliasing TAKEN compile "memory that is read as another type is read, not assumed" FOR engine
+  WHY "the optimizer takes memory of two types for two places, and may go on with an old value"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fno-strict-aliasing"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-fno-strict-aliasing
   LINUX -fno-strict-aliasing
   MACOS -fno-strict-aliasing
   ANDROID -fno-strict-aliasing)
 
-scfa_setting(integer-overflow compile "an integer that overflows wraps" FOR engine
+scfa_setting(integer-overflow TAKEN compile "an integer that overflows wraps" FOR engine
+  WHY "the language leaves such an overflow open, and the optimizer may drop a check that only an overflow makes true"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fwrapv"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-fwrapv
   LINUX -fwrapv
   MACOS -fwrapv
   ANDROID -fwrapv)
 
-# Since clang 20 -fwrapv leaves pointers out: https://releases.llvm.org/20.1.0/tools/clang/docs/ReleaseNotes.html
-scfa_setting(pointer-overflow compile "a check whether a pointer went over the end of memory stays" FOR engine
+scfa_setting(pointer-overflow TAKEN compile "a check whether a pointer went over the end of memory stays" FOR engine
+  WHY "since clang 20 -fwrapv leaves pointers out, and the optimizer may drop such a check"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fwrapv-pointer"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-fwrapv-pointer
   LINUX -fwrapv-pointer
   MACOS -fwrapv-pointer
   ANDROID -fwrapv-pointer)
 
-scfa_setting(null-checks compile "a check for null stays, also behind a use" FOR engine
+scfa_setting(null-checks TAKEN compile "a check for null stays, also behind a use" FOR engine
+  WHY "the optimizer takes a pointer that was used for one that is not null, and drops a later check"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fno-delete-null-pointer-checks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-fno-delete-null-pointer-checks
   LINUX -fno-delete-null-pointer-checks
   MACOS -fno-delete-null-pointer-checks
   ANDROID -fno-delete-null-pointer-checks)
 
-scfa_setting(float-to-integer compile "a float outside its integer's range gives the nearest one, and NaN 0" FOR engine
+scfa_setting(float-to-integer TAKEN compile "a float outside its integer's range gives the nearest one, and NaN 0" FOR engine
+  WHY "the language leaves the result open, and each processor gives another one"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fno-strict-float-cast-overflow"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-fno-strict-float-cast-overflow
   LINUX -fno-strict-float-cast-overflow
   MACOS -fno-strict-float-cast-overflow
   ANDROID -fno-strict-float-cast-overflow)
 
-scfa_setting(endless-loops compile "a loop is not assumed to end" FOR engine
+scfa_setting(endless-loops TAKEN compile "a loop is not assumed to end" FOR engine
+  WHY "the optimizer may take out a loop without an effect, and go on behind one that waits"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fno-finite-loops"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-fno-finite-loops
   LINUX -fno-finite-loops
   MACOS -fno-finite-loops
   ANDROID -fno-finite-loops)
 
-scfa_setting(missing-return compile "code behind a missing return stays as it is" FOR engine LANGUAGES CXX
+scfa_setting(missing-return TAKEN compile "code behind a missing return stays as it is" FOR engine LANGUAGES CXX
+  WHY "the optimizer may let a function without its return run into the next one"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fno-strict-return"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS /clang:-fno-strict-return
   LINUX -fno-strict-return
   MACOS -fno-strict-return
   ANDROID -fno-strict-return)
 
-scfa_setting(signed-char compile "char has a sign" FOR engine
+scfa_setting(signed-char TAKEN compile "a char has a sign" FOR engine
+  WHY "on ARM a char has none by the rules of the system, and the data of the game are read as signed"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsigned-char"
+  UNPROVED LINUX MACOS ANDROID BECAUSE "recorded games come out equal with all options of this file together. What this one alone keeps out was never tried"
   WINDOWS "-- clang-cl gives it one on each processor"
   LINUX -fsigned-char
   MACOS -fsigned-char
   ANDROID -fsigned-char)
 
-scfa_setting(volatile compile "volatile orders what threads see, as Microsoft's compiler has it" FOR own
+scfa_setting(volatile TAKEN compile "volatile orders what threads see, as Microsoft's compiler has it" FOR own
+  WHY "the code counts on the order that Microsoft's compiler gives them on x86, and ARM has a weaker one"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fms-volatile"
+    "msvc/volatile-volatile-keyword-interpretation#remarks"
+  UNPROVED WINDOWS+ARM64 LINUX MACOS ANDROID BECAUSE "a missing order shows only now and then, and nobody has caught one"
   WINDOWS "-- clang-cl does so by itself for x86 and x64"
   WINDOWS+ARM64 /volatile:ms # Microsoft's own is off there
   LINUX -fms-volatile
   MACOS -fms-volatile
   ANDROID -fms-volatile)
 
-scfa_setting(sqrt-call compile "sqrt stays a call under the x87 control word of the simulation" FOR own
+scfa_setting(sqrt-call TAKEN compile "sqrt stays a call under the x87 control word of the simulation" FOR own
+  WHY "under the control word of the simulation the call rounds to 24 bits, and the instruction that the compiler writes in its place does not"
+  MANUAL "msvc/fi-name-forced-include-file#remarks"
+  PROOF WINDOWS+X86 OF 630f499850ee WITH "msvc unknown" ON 2026-09-02
+    GIVES "the same 24 bits in every build. Without it each of 2,000,000 inputs gave another result"
+    NOT "under 53 bits there was no difference"
+    SEEN "src/platform/X87SqrtCall.h"
   WINDOWS "-- only x86 computes under that control word"
   WINDOWS+X86 /FIplatform/X87SqrtCall.h
   LINUX "-- as Windows x64"
   MACOS "-- as Windows x64"
   ANDROID "-- as Windows x64")
 
-# Without symbols, debug lines and a build id, equal code gives an equal program. .github/workflows/x87-reference.yml
-# compares the program with the base's, to skip the full check after a comment or a rename.
-scfa_setting(x87-digest link "equal code gives an equal program that compares the software x87" FOR x87-digest
+scfa_setting(x87-digest TAKEN link "equal code gives an equal program that compares the software x87" FOR x87-digest
+  WHY "symbols, debug lines and a build id change with a comment or a rename. The workflow would play the full check for it"
+  MANUAL "llvm/lld/ELF/Options.td#strip_all"
+    "llvm/lld/ELF/Options.td#build_id"
+  UNPROVED ANDROID BECAUSE "the workflow compares the programs each time. No page of ours shows two that are equal"
   WINDOWS "-- the workflow compares the build for Android"
   LINUX "-- the workflow compares the build for Android"
   MACOS "-- the workflow compares the build for Android"

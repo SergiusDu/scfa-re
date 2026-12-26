@@ -111,3 +111,12 @@ scfa_rule(exception-needless BORDER all HOME text PAGE "README.md#one-source"
   REASON "a row that nothing needs lets the next fault of its kind pass")
 scfa_rule(rule-untested BORDER all HOME text PAGE "CHECKS.md#checks"
   REASON "a rule that was never seen to refuse anything may refuse nothing")
+
+# ---- The rows of the options ----
+
+scfa_rule(option-row BORDER settings HOME run PAGE "OPTION_ROWS.md#a-row"
+  REASON "an option without its reason and its proof is changed by the next one who does not know them")
+scfa_rule(option-page BORDER settings HOME run PAGE "OPTION_ROWS.md#how-it-works"
+  REASON "a page that is not as its rows tells a reader what no build does")
+scfa_rule(option-change BORDER settings HOME run PAGE "OPTION_ROWS.md#the-proof-and-its-options"
+  REASON "a choice that was proved once goes, and nobody is told that the new one was never tried")

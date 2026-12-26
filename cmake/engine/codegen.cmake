@@ -87,7 +87,10 @@ function(scfa_check_settings)
             -P "${PROJECT_SOURCE_DIR}/cmake/options/check-settings.cmake"
     COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
     DEPENDS "${PROJECT_SOURCE_DIR}/cmake/options/check-settings.cmake" "${PROJECT_SOURCE_DIR}/cmake/options/settings.cmake"
-            ${files} "${PROJECT_BINARY_DIR}/compile_commands.json"
+            "${PROJECT_SOURCE_DIR}/cmake/options/row-fields.cmake" "${PROJECT_SOURCE_DIR}/cmake/options/check-rows.cmake"
+            "${PROJECT_SOURCE_DIR}/cmake/options/expression-rows.cmake" "${PROJECT_SOURCE_DIR}/cmake/options/unknown-arguments.cmake"
+            # the commands that compile, and those that link: a change of an option of the linker is in the second file alone
+            ${files} "${PROJECT_BINARY_DIR}/compile_commands.json" "${PROJECT_BINARY_DIR}/build.ninja"
     COMMENT "Checking the settings of the engine"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   add_custom_target(engine_check DEPENDS "${stamp}")

@@ -26,7 +26,7 @@ function(_scfa_add_import)
   # Only its Java entry point shows: its own copy of libc++, libarchive's and liblzma's names stay inside, where the
   # game's library, in the same process once a game starts, can't bind to them.
   set_target_properties(scfa_import PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-  target_link_options(scfa_import PRIVATE -Wl,--exclude-libs,ALL)
+  scfa_target_takes(scfa_import PRIVATE link import-names)
   add_dependencies(scfa_client scfa_import)
 endfunction()
 

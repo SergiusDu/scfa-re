@@ -20,68 +20,67 @@ namespace
   // What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
   // for. https://ccache.dev/manual/latest.html#_configuration_options
   const std::vector<Need> kNeeds{
-    // ---- ccache's settings ----
+    // ---- ccache's settings: the rows that it is started with. What is in them: SettingsThatAreOthers below ----
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "direct_mode=false"},
-     "in direct mode ccache asks only whether the headers of last time are the same. A new header that hides one of "
-     "them is not seen, and the object of the old code comes back"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-reads-all"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "depend_mode=false"},
-     "this mode, too, looks only at the headers of last time and misses a new one that hides another"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-knows-the-compiler"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "compiler_check=content"},
-     "by size and time two compilers look the same: Homebrew gives every build of a package the same times"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-counts-all"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "extra_files_to_hash=${_scfa_compared_files}"},
-     "the libraries of the compiler, the SDK and this file's own options would not count, and after an update of one "
-     "of them the old objects come back"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-time-macros"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "ignore_options="},
-     "an option that the developer's own configuration names there would not count"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-names"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "ignore_headers_in_manifest="},
-     "a header that the developer's own configuration names there would not count"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-runs-the-compiler"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "compiler=", "compiler_type=auto"},
-     "the developer's own configuration could name another compiler than the build has"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-own-files"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "base_dir=${PROJECT_SOURCE_DIR}", "absolute_paths_in_stderr=true"},
-     "each checkout would compile everything for itself, or a message would name another checkout's files"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-folder"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "hard_link=false"},
-     "the object in the build folder would be the one in the cache, and a tool that changes it there changes it for "
-     "every checkout"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "cache", "cache-of-its-own"},
+     "its settings stand in cmake/settings/compiler-cache.cmake, and only this call gives them to ccache"},
     {kCache,
      "",
-     "set",
-     {"_scfa_ccache_settings", "namespace=scfa-re"},
-     "`scfa clean cache` empties this namespace. Without it the objects of other projects go, or none"},
-    {kCache,
-     "",
-     "set",
-     {"_scfa_ccache_settings", "sloppiness=time_macros"},
-     "ccache leaves out every source with a precompiled header without it, nearly all of the engine's. Any further "
-     "sloppiness lets something change that would not count"},
+     "scfa_named_options",
+     {"_scfa_ccache_settings", "<compared>", "${_scfa_compared_files}", "<source>", "${PROJECT_SOURCE_DIR}"},
+     "the libraries of the compiler, the SDK and this file's own options would not count, or each checkout would "
+     "compile "
+     "everything for itself"},
 
     // ---- What counts as the compiler does ----
+    {kCache,
+     "",
+     "set",
+     {"_scfa_compared_files", "*/ScfaObjectRows.txt"},
+     "ccache compares that -ffile-prefix-map is there and not what it says, so after a change of the row the old "
+     "objects come back"},
     {kCache,
      "",
      "file",
@@ -103,41 +102,26 @@ namespace
      {"_scfa_compared_files", "${CMAKE_CURRENT_LIST_FILE}", "${_scfa_compiler_files}"},
      "ccache compares that an option like -ffile-prefix-map is there, but not what it says, which is in this file"},
 
-    // ---- The options that go with it ----
+    // ---- The options that go with it. What is in the rows: OptionsThatAreMissing below ----
     {kCache,
      "",
-     "scfa_every_target",
-     {"COMPILE_OPTIONS", "*-frewrite-includes*"},
-     "code that has only moved would get the object with its old lines and columns, and a debugger shows the wrong "
-     "ones"},
+     "scfa_every_target_takes",
+     {"compile", "cache-text", "cache-debug-format", "object-command"},
+     "the text that ccache compares would not be the one that the compiler gets, or an object would hold its command"},
     {kCache,
      "",
-     "scfa_every_target",
-     {"COMPILE_OPTIONS", "*-fpch-preprocess*"},
-     "the definitions on the command line are not in the text that ccache compares: without this another one finds the "
-     "old object"},
-    {kCache,
-     "",
-     "scfa_every_target",
-     {"COMPILE_OPTIONS", "*-fdebug-default-version=4*"},
-     "the fifth version of the debug information has a digest of each header, which a text does not give: the object "
-     "would not be the one that the compiler makes of the files"},
-    {kCache,
-     "",
-     "scfa_every_target",
-     {"COMPILE_OPTIONS",
-      "*-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=>",
-      "*-ffile-prefix-map=${_scfa_checkout}/=>",
-      "*-ffile-prefix-map=${PROJECT_BINARY_DIR}/=>",
-      "*-ffile-compilation-dir=.>"},
+     "scfa_every_target_takes",
+     {"compile",
+      "object-folders",
+      "object-time",
+      "<source>",
+      "${PROJECT_SOURCE_DIR}",
+      "<checkout>",
+      "${_scfa_checkout}",
+      "<build>",
+      "${PROJECT_BINARY_DIR}"},
      "an object would name the folder of the checkout that compiled it first, and the debugger, coverage and __FILE__ "
      "of every other one would show that checkout's files"},
-    {kCache,
-     "",
-     "scfa_every_target",
-     {"COMPILE_OPTIONS", "*-U__DATE__*", "*-U__TIME__*", "*-U__TIMESTAMP__*"},
-     "with sloppiness=time_macros a source that uses one of these gets the time of another build. Without the macro it "
-     "does not compile"},
 
     // ---- The guard in the compiler's place ----
     {kCache,
@@ -269,24 +253,14 @@ namespace
     // ---- Windows: the program cmake/options/compile/compile.cpp, whose rules CompileProgramTests.cpp asks ----
     {kCache,
      "",
-     "set",
-     {"_scfa_hash_dir", "hash_dir=false"},
-     "ccache would count the folder of the checkout, and a second one would compile everything again"},
-    {kCache,
-     "",
-     "scfa_every_target",
-     {"COMPILE_OPTIONS", "*-ffile-compilation-dir=.*", "*-gno-codeview-command-line*", "*/Brepro*"},
+     "scfa_every_target_takes",
+     {"compile", "object-folders", "object-time", "object-command", "<checkout>", "${_scfa_prefix}"},
      "each object would hold its folder, its command or its time, so none could be compared with one that was made "
      "without the cache"},
     {kCache,
      "",
-     "scfa_every_target",
-     {"COMPILE_OPTIONS", "*/clang:-ffile-prefix-map=*"},
-     "each object would name the folder of its checkout"},
-    {kCache,
-     "",
-     "scfa_every_target",
-     {"LINK_OPTIONS", "/PDBSOURCEPATH:${_scfa_checkout}"},
+     "scfa_every_target_takes",
+     {"link", "pdb-folder", "<source>", "${_scfa_checkout}"},
      "the linker would put the build folder before each name, so a debugger would find no source"},
     {kWindows,
      "",
@@ -333,51 +307,118 @@ namespace
     ExpectEveryWordCounts(kNeeds);
   }
 
-  /** Each setting has one value: ccache takes the last one, so a second one would undo the first. */
-  Breaches SettingsThatUndoAnother(
+  constexpr const char* kSettings = "cmake/settings/compiler-cache.cmake";
+
+  /** A setting of ccache, and what breaks when it has another value or stands there twice: ccache takes the last one.
+   */
+  struct Setting
+  {
+    const char* word;
+    const char* system; ///< the only one that has it, or "" for all
+    const char* why;
+  };
+
+  const std::vector<Setting> kSettingsOfCcache{
+    {"direct_mode=false",
+     "",
+     "in direct mode ccache asks only whether the headers of last time are the same. A new header that hides one of "
+     "them is not seen, and the object of the old code comes back"},
+    {"depend_mode=false",
+     "",
+     "this mode, too, looks only at the headers of last time and misses a new one that hides another"},
+    {"compiler_check=content",
+     "",
+     "by size and time two compilers look the same: Homebrew gives every build of a package the same times"},
+    {"extra_files_to_hash=<compared>",
+     "",
+     "the libraries of the compiler, the SDK and the options of the cache would not count, and after an update of one "
+     "of them the old objects come back"},
+    {"ignore_options=", "", "an option that the developer's own configuration names there would not count"},
+    {"ignore_headers_in_manifest=", "", "a header that the developer's own configuration names there would not count"},
+    {"sloppiness=time_macros",
+     "",
+     "ccache leaves out every source with a precompiled header without it, nearly all of the engine's. Any further "
+     "sloppiness lets something change that would not count, and this one is safe only because the time macros do not "
+     "compile here"},
+    {"stats_log=<record>", "", "the record of a build would not say what became of each source"},
+    {"base_dir=<source>", "", "each checkout would compile everything for itself"},
+    {"absolute_paths_in_stderr=true", "", "a message would name another checkout's files"},
+    {"compiler=", "", "the developer's own configuration could name another compiler than the build has"},
+    {"compiler_type=auto", "", "the developer's own configuration could name another compiler than the build has"},
+    {"hard_link=false",
+     "",
+     "the object in the build folder would be the one in the cache, and a tool that changes it there changes it for "
+     "every checkout"},
+    {"hash_dir=false", "WINDOWS", "the folder of the build would count, which no object of clang-cl names"},
+    {"namespace=scfa-re",
+     "",
+     "`scfa clean cache` empties this namespace. Without it the objects of other projects go, or none"},
+  };
+
+  /**
+   * What ccache is started with on some system, and is not exactly the list above. A word more is one too:
+   * prefix_command, prefix_command_cpp and path would start the compiler past the scripts that keep a wrong object out.
+   */
+  Breaches SettingsThatAreOthers(
     const Texts& texts
   )
   {
     Breaches breaches;
+    std::set<std::string> asked;
     for (const Command& command : CommandsOf(texts, kCache)) {
-      if (command.At(0) != "_scfa_ccache_settings" && command.At(1) != "_scfa_ccache_settings") {
-        continue;
+      if (command.At(0) == "_scfa_ccache_settings" && command.name == "scfa_named_options") {
+        for (const Word& word : command.words) {
+          asked.insert(word.text);
+        }
+      } else if (command.At(0) == "_scfa_ccache_settings" || command.At(1) == "_scfa_ccache_settings") {
+        breaches.push_back(
+          {command.file,
+           command.line,
+           command.name + "(...) changes the settings beside the rows",
+           "ccache takes the last value, so the one of the row, which keeps a wrong object out, counts no more",
+           std::string("Write it into its row in ") + kSettings}
+        );
       }
-      std::set<std::string> names;
-      for (const Word& word : command.words) {
-        const std::size_t equals = word.text.find('=');
-        if (
-          equals != std::string::npos && (command.name != "set" || !names.insert(word.text.substr(0, equals)).second)
-        ) {
+    }
+    const std::set<std::string> systems{"WINDOWS", "LINUX", "MACOS", "ANDROID"};
+    for (const std::string& system : systems) {
+      std::multiset<std::string> has;
+      for (const Command& row : CommandsOf(texts, R"(cmake/settings/compiler-cache\.cmake)")) {
+        if (row.name != "scfa_setting" || !asked.contains(row.At(0))) {
+          continue;
+        }
+        for (const auto& [its, word] : AnswersOf(row)) {
+          if (its == system) {
+            has.insert(word);
+          }
+        }
+      }
+      for (const Setting& setting : kSettingsOfCcache) {
+        if (*setting.system != 0 && setting.system != system) {
+          continue;
+        }
+        if (const auto found = has.find(setting.word); found != has.end()) {
+          has.erase(found);
+        } else {
           breaches.push_back(
-            {command.file,
-             command.line,
-             word.text + " after the setting was made already",
-             "ccache takes the last value, so the one above, which keeps a wrong object out, counts no more",
-             "Keep one value of each setting, all in the one list"}
+            {kSettings,
+             1,
+             system + " has no " + setting.word,
+             setting.why,
+             "Put it back into its row. If ccache does the same in another way now, change the list in tests/launch"}
           );
         }
-        if (std::regex_search(word.text, std::regex("^(prefix_command|prefix_command_cpp|path)="))) {
-          breaches.push_back(
-            {command.file,
-             command.line,
-             word.text + " in the list",
-             "ccache takes the last value, and this list comes after what cmake/options/compile/compile.sh gives. "
-             "ccache would "
-             "then "
-             "start the compiler past the scripts that keep a wrong object out",
-             "Leave this setting to cmake/options/compile/compile.sh"}
-          );
-        }
-        if (word.text.starts_with("sloppiness=") && word.text != "sloppiness=time_macros") {
-          breaches.push_back(
-            {command.file,
-             command.line,
-             word.text,
-             "each kind of sloppiness is a change that would not count",
-             "Leave it at time_macros, which is safe only because the time macros do not compile here"}
-          );
-        }
+      }
+      for (const std::string& word : has) {
+        breaches.push_back(
+          {kSettings,
+           1,
+           system + " has " + word + " as well",
+           "ccache takes the last value, so one that keeps a wrong object out may count no more, or the compiler "
+           "starts "
+           "past the scripts that do so",
+           "Leave it out. What cmake/options/compile/compile.sh gives stays there"}
+        );
       }
     }
     return breaches;
@@ -388,7 +429,7 @@ namespace
     NoSettingUndoesAnother
   )
   {
-    ExpectKept(SettingsThatUndoAnother);
+    ExpectKept(SettingsThatAreOthers);
   }
 
   TEST(
@@ -396,13 +437,36 @@ namespace
     NoSettingUndoesAnother_FindsIt
   )
   {
-    const auto plant = [](const std::string& from, const std::string& to, const std::string& part) {
-      ExpectFound(SettingsThatUndoAnother, Planted(Checkout(), kCache, from, to), kCache, part);
+    const auto plant =
+      [](const std::string& file, const std::string& from, const std::string& to, const std::string& part) {
+      ExpectFound(SettingsThatAreOthers, Planted(Checkout(), file, from, to), file, part);
     };
-    plant("namespace=scfa-re", "namespace=scfa-re direct_mode=true", "direct_mode=true");
-    plant("", "\nlist(APPEND _scfa_ccache_settings depend_mode=true)\n", "depend_mode=true");
-    plant("namespace=scfa-re", "namespace=scfa-re prefix_command_cpp=", "prefix_command_cpp=");
-    plant("sloppiness=time_macros", "\"sloppiness=time_macros,locale\"", "locale");
+    const std::string own = "LINUX namespace=scfa-re";
+    plant(kSettings, own, own + " direct_mode=true", "LINUX has direct_mode=true as well");
+    plant(kSettings, own, own + " prefix_command_cpp=", "LINUX has prefix_command_cpp= as well");
+    plant(kSettings, own, own + " namespace=scfa-re", "LINUX has namespace=scfa-re as well");
+    plant(kSettings, "sloppiness=time_macros", "\"sloppiness=time_macros,locale\"", "has no sloppiness=time_macros");
+    plant(kCache, "", "\nlist(APPEND _scfa_ccache_settings depend_mode=true)\n", "beside the rows");
+    // Each setting, on each system that has it.
+    const std::string& rows = Checkout().at(kSettings);
+    for (const Setting& setting : kSettingsOfCcache) {
+      int places = 0;
+      for (const std::string system : {"WINDOWS", "LINUX", "MACOS", "ANDROID"}) {
+        std::istringstream lines(rows);
+        for (std::string line; std::getline(lines, line);) {
+          const std::string words = line.substr(0, line.find_last_not_of(')') + 1) + " ";
+          const std::size_t at = words.find(std::string(" ") + setting.word + " ");
+          if (!line.starts_with("  " + system + " ") || at == std::string::npos) {
+            continue;
+          }
+          ++places;
+          std::string without = line;
+          without.erase(at + 1, std::string(setting.word).size());
+          plant(kSettings, line, without, system + " has no " + setting.word);
+        }
+      }
+      EXPECT_EQ(places, *setting.system == 0 ? 4 : 1) << setting.word;
+    }
   }
 
   /** Every script that runs in a compile is one of the files that ccache compares. */
@@ -452,6 +516,186 @@ namespace
     return breaches;
   }
 
+  /** An option in a row of cmake/settings/named.cmake that decides what is in an object, or which one is taken. */
+  struct ObjectOption
+  {
+    const char* row;
+    std::vector<std::string> systems;
+    const char* word;
+    const char* why;
+  };
+
+  const std::vector<std::string> kUnixes{"LINUX", "MACOS", "ANDROID"};
+  constexpr const char* kFolders = "an object would name the folder of the checkout that compiled it first";
+
+  const std::vector<ObjectOption> kObjectOptions{
+    {"cache-text",
+     kUnixes,
+     "-frewrite-includes",
+     "code that has only moved would get the object with its old lines and columns, and a debugger shows the wrong "
+     "ones"},
+    {"cache-text",
+     kUnixes,
+     "-fpch-preprocess",
+     "the definitions on the command line are not in the text that ccache compares: without this another one finds "
+     "the "
+     "old object"},
+    {"cache-debug-format",
+     kUnixes,
+     "-fdebug-default-version=4",
+     "the fifth version of the debug information has a digest of each header, which a text does not give: the object "
+     "would not be the one that the compiler makes of the files"},
+    {"object-folders", kUnixes, "-ffile-prefix-map=<source>/=", kFolders},
+    {"object-folders", kUnixes, "-ffile-prefix-map=<checkout>/=", kFolders},
+    {"object-folders", kUnixes, "-ffile-prefix-map=<build>/=", kFolders},
+    {"object-folders", {"WINDOWS"}, "/clang:-ffile-prefix-map=<checkout>=", kFolders},
+    {"object-folders", {"WINDOWS", "LINUX", "MACOS", "ANDROID"}, "-ffile-compilation-dir=.", kFolders},
+    {"object-time",
+     kUnixes,
+     "-U__DATE__",
+     "with sloppiness=time_macros a source that uses it gets the time of another build. Without it none compiles"},
+    {"object-time",
+     kUnixes,
+     "-U__TIME__",
+     "with sloppiness=time_macros a source that uses it gets the time of another build. Without it none compiles"},
+    {"object-time",
+     kUnixes,
+     "-U__TIMESTAMP__",
+     "with sloppiness=time_macros a source that uses it gets the time of another build. Without it none compiles"},
+    {"object-time", {"WINDOWS"}, "/Brepro", "each object would hold the time at which it was made"},
+    {"object-command", {"WINDOWS"}, "-gno-codeview-command-line", "each object would hold its command"},
+    {"pdb-folder",
+     {"WINDOWS"},
+     "/PDBSOURCEPATH:<source>",
+     "the linker would put the build folder before each name, so a debugger would find no source"},
+  };
+
+  constexpr const char* kNamed = "cmake/settings/named.cmake";
+
+  Breaches OptionsThatAreMissing(
+    const Texts& texts
+  )
+  {
+    std::set<std::string> has; // "<row> <system> <word>"
+    for (const Command& row : CommandsOf(texts, R"(cmake/settings/named\.cmake)")) {
+      for (const auto& [system, word] : AnswersOf(row)) {
+        has.insert(row.At(0) + " " + system + " " + word);
+      }
+    }
+    Breaches breaches;
+    for (const ObjectOption& option : kObjectOptions) {
+      for (const std::string& system : option.systems) {
+        if (!has.contains(std::string(option.row) + " " + system + " " + option.word)) {
+          breaches.push_back(
+            {kNamed,
+             1,
+             std::string("the row ") + option.row + " has no " + option.word + " for " + system,
+             option.why,
+             "Put it back. If the compiler does the same in another way now, change the list in tests/launch"}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CompilerCacheRules,
+    EachOptionOfTheObjectsStaysInItsRow
+  )
+  {
+    ExpectKept(OptionsThatAreMissing);
+  }
+
+  TEST(
+    CompilerCacheRules,
+    EachOptionOfTheObjectsStaysInItsRow_FindsEach
+  )
+  {
+    const std::string& text = Checkout().at(kNamed);
+    for (const ObjectOption& option : kObjectOptions) {
+      for (const std::string& system : option.systems) {
+        const std::size_t row = text.find(std::string("scfa_setting(") + option.row + " ");
+        const std::size_t line = text.find("\n  " + system + " ", row);
+        const std::size_t word = text.find(option.word, line);
+        ASSERT_NE(row, std::string::npos) << option.row;
+        ASSERT_LT(word, text.find('\n', line + 1)) << option.row << " " << system << " " << option.word;
+        const std::string whole = text.substr(row, word - row) + option.word;
+        const std::string without = text.substr(row, word - row) + "x";
+        ExpectFound(OptionsThatAreMissing, Planted(Checkout(), kNamed, whole, without), kNamed, option.word);
+      }
+    }
+  }
+
+  /** Each row whose options this file gives to the compiler is in the file that ccache compares. */
+  Breaches RowsThatDoNotCount(
+    const Texts& texts
+  )
+  {
+    std::set<std::string> counted;
+    std::vector<std::pair<std::string, int>> given;
+    for (const Command& command : CommandsOf(texts, kCache)) {
+      const bool writes = command.name == "scfa_write_rows" && command.At(0).ends_with("/ScfaObjectRows.txt");
+      if (writes || (command.name == "scfa_every_target_takes" && command.At(0) == "compile")) {
+        for (const Word& word : command.words) {
+          if (word.text == "WITH") {
+            break;
+          }
+          if (writes) {
+            counted.insert(word.text);
+          } else if (word.text != "compile") {
+            given.emplace_back(word.text, command.line);
+          }
+        }
+      }
+    }
+    Breaches breaches;
+    for (const auto& [row, line] : given) {
+      if (!counted.contains(row)) {
+        breaches.push_back(
+          {kCache,
+           line,
+           "the row " + row + " does not count",
+           "ccache does not compare what each option says, so after a change of the row the old objects come back, in "
+           "the "
+           "simulation too",
+           "Name it in the call of scfa_write_rows"}
+        );
+      }
+    }
+    if (given.empty()) {
+      breaches.push_back(
+        {kCache, 1, "no row goes to the compiler", "this look sees nothing", "Correct RowsThatDoNotCount"}
+      );
+    }
+    return breaches;
+  }
+
+  TEST(
+    CompilerCacheRules,
+    EveryRowOfTheObjectsCounts
+  )
+  {
+    ExpectKept(RowsThatDoNotCount);
+  }
+
+  TEST(
+    CompilerCacheRules,
+    EveryRowOfTheObjectsCounts_FindsOneThatDoesNot
+  )
+  {
+    for (const std::string row : {"object-folders", "object-time", "object-command", "cache-text"}) {
+      const std::string call = "scfa_write_rows(\"${PROJECT_BINARY_DIR}/CMakeFiles/ScfaObjectRows.txt\" ";
+      const std::string& text = Checkout().at(kCache);
+      const std::size_t at = text.find(call);
+      ASSERT_NE(at, std::string::npos);
+      const std::string whole = text.substr(at, text.find(')', at) - at);
+      std::string without = whole;
+      without.replace(without.find(row), row.size(), "x");
+      ExpectFound(RowsThatDoNotCount, Planted(Checkout(), kCache, whole, without), kCache, "the row " + row);
+    }
+  }
+
   TEST(
     CompilerCacheRules,
     EveryScriptOfACompileCounts
@@ -484,7 +728,7 @@ namespace
      "",
      "the settings of ccache stand on its command line, where each one is explained. From the environment they would "
      "hold in one terminal and not in the next",
-     "Set it in _scfa_ccache_settings in cmake/options/compile/compiler-cache.cmake",
+     "Set it in its row in cmake/settings/compiler-cache.cmake",
      "set(ENV{CCACHE_SLOPPINESS} pch_defines)"},
     {R"(cmake/options/compile/preprocess\.sh)",
      "sh",

@@ -40,6 +40,7 @@ endif()
 
 # What the build is for, before CMake asks for a configuration: cmake/settings/modes.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/options/settings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/options/named-options.cmake")
 scfa_choose_mode()
 
 # The build for Linux, macOS and Android is chosen by its toolchain file (cmake/base/toolchains), which project() reads.
@@ -256,7 +257,7 @@ else()
   # with the engine in it starts without it, as the game does (src/CMakeLists.txt). A build for coverage keeps the
   # functions that no test calls (cmake/settings/diagnose.cmake), so there each test asks for it, and none started: the
   # program ended with 0xC0000135 and no word.
-  target_link_options(scfa_engine_whole INTERFACE /DELAYLOAD:d3dx9_43.dll)
+  scfa_target_takes(scfa_engine_whole INTERFACE link d3dx-late)
   target_link_libraries(scfa_engine_whole INTERFACE delayimp)
   scfa_engine_for_tests(none scfa_sim_settings)
   scfa_engine_for_tests(simulation scfa_engine_whole)

@@ -20,6 +20,7 @@
 #   To change it: a setting changes in cmake/settings alone; docs/development/BUILDING.md, "Settings", says how.
 
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+set(SCFA_LOOK_AT_PAGES ON) # each file that a row names has to be there
 include("${CMAKE_CURRENT_LIST_DIR}/settings.cmake")
 
 # ---- The reader, first: a wrong row in cmake/settings is found, in each dimension ----
@@ -41,6 +42,9 @@ function(scfa_plant says)
   endif()
 endfunction()
 
+include("${CMAKE_CURRENT_LIST_DIR}/check-rows.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/unknown-arguments.cmake")
+scfa_plant_rows()
 set_property(GLOBAL PROPERTY SCFA_PLANTS 0)
 scfa_plant("" WINDOWS -a LINUX -b MACOS -c ANDROID -d WINDOWS+X86 -e WINDOWS+X64+x86-64-v3 -f WINDOWS+X86+RACES -g)
 scfa_plant("" CLANG_CL -a CLANG -b NDK -c)
@@ -233,7 +237,8 @@ endfunction()
 
 # Sets <out> to what is wrong with <lines>, commands of one <kind>: a text for people, "" when all is right.
 function(scfa_wrong_settings out kind lines options opposite)
-  cmake_parse_arguments(PARSE_ARGV 5 s "NOT_ITS_SPEED" "" "") # a project of others can have a level of its own
+  # NOT_ITS_SPEED: a project of others can have a level of its own. EACH_ARGUMENT: a target of ours, which has only what a row knows.
+  cmake_parse_arguments(PARSE_ARGV 5 s "NOT_ITS_SPEED;EACH_ARGUMENT" "" "")
   # A path with spaces is one word in quotes, and what follows a space in it is no option: `/games -mine/include`. Only its
   # beginning stays. In compile_commands.json a quote has a backslash, and one without begins a whole command.
   set(quote "\"")
@@ -245,6 +250,9 @@ function(scfa_wrong_settings out kind lines options opposite)
     string(REPLACE "\\\"" "\"" lines "${lines}") # an option whose path has a space stands in quotes too
   endif()
   set(wrong "")
+  if(s_EACH_ARGUMENT)
+    scfa_unknown_arguments(wrong ${kind} "${lines}" "${ON}" "${PLACE}" "${OF_PROCESSOR}")
+  endif()
   foreach(option IN LISTS options OF_PROCESSOR)
     if(kind STREQUAL "link" AND SYSTEM STREQUAL "WINDOWS" AND option STREQUAL OF_PROCESSOR)
       continue() # lld-link reads it in the objects
@@ -375,6 +383,18 @@ foreach(kind IN ITEMS compile link)
   if(wrong)
     message(FATAL_ERROR "cmake/options/check-settings.cmake refuses a right command:${wrong}")
   endif()
+  scfa_wrong_settings(wrong ${kind} "${whole}" "" "" EACH_ARGUMENT)
+  if(wrong)
+    scfa_fault(option-row FOUND "the gate does not know an option of a row:${wrong}"
+        NEEDED "a look at every argument" NEXT "Correct _scfa_words_of_rows, in cmake/options/unknown-arguments.cmake")
+  endif()
+  foreach(plant IN ITEMS "-finvented" "\"-finvented\"" "-Wl,--invented" "--invented=1")
+    scfa_wrong_settings(wrong ${kind} "${whole}${plant} " "" "" EACH_ARGUMENT)
+    if(NOT wrong MATCHES "invented[=1]* is in no row of cmake/settings")
+      scfa_fault(option-row FOUND "the gate lets ${plant} pass, which no row knows:${wrong}"
+        NEEDED "a look at every argument" NEXT "Give scfa_unknown_arguments its look back, in cmake/options/unknown-arguments.cmake")
+    endif()
+  endforeach()
   set(quote "\"")
   if(kind STREQUAL "compile")
     set(quote "\\\"") # as it stands in the file
@@ -425,6 +445,22 @@ foreach(kind IN ITEMS compile link)
     endif()
   endforeach()
 endforeach()
+
+scfa_unknown_arguments(wrong link " -Wl,-mllvm,-use-source-filename-for-promoted-locals " "PROFILE_NAMES;THINLTO"
+  "LINUX;X64;x86-64;CLANG;PLAY" "")
+if(NOT wrong MATCHES "was tried and REFUSED \\(the row names-by-source")
+  scfa_fault(option-row FOUND "the gate does not name the row that has refused an option:${wrong}"
+        NEEDED "a look at every argument" NEXT "Give scfa_refused_options its look back, in cmake/options/unknown-arguments.cmake")
+endif()
+
+# What the NDK writes is known on Android alone.
+foreach(system IN ITEMS LINUX ANDROID)
+  scfa_unknown_arguments(wrong_${system} compile " -no-canonical-prefixes " "" "${system};X64;x86-64;CLANG;PLAY" "")
+endforeach()
+if(wrong_ANDROID OR NOT wrong_LINUX)
+  scfa_fault(option-row FOUND "a row of cmake/settings/given.cmake for Android counts so: ${wrong_ANDROID}; and on Linux: ${wrong_LINUX}"
+    NEEDED "a row that counts for the systems that it names" NEXT "Correct _scfa_given_places, in cmake/options/unknown-arguments.cmake")
+endif()
 
 # ---- The commands ----
 
@@ -489,8 +525,8 @@ list(FILTER compile_c INCLUDE REGEX "\\.c${END}")
 list(FILTER compile EXCLUDE REGEX "\\.c${END}")
 scfa_one_of_each(compile)
 scfa_one_of_each(compile_c)
-scfa_wrong_settings(wrong compile "${compile}" "${compile_options}" "${compile_opposite}")
-scfa_wrong_settings(wrong_c compile "${compile_c}" "${compile_options_c}" "${compile_opposite_c}")
+scfa_wrong_settings(wrong compile "${compile}" "${compile_options}" "${compile_opposite}" EACH_ARGUMENT)
+scfa_wrong_settings(wrong_c compile "${compile_c}" "${compile_options_c}" "${compile_opposite_c}" EACH_ARGUMENT)
 
 # Third-party code and the engine's small libraries. All of it takes the rows FOR everything, and none of it what must never
 # be there. What the simulation computes with takes the rows FOR engine as well: that is each library but those that are
@@ -553,7 +589,7 @@ if(link STREQUAL "")
   message(FATAL_ERROR "No program of the engine is linked in ${BUILD}/build.ninja")
 endif()
 string(REGEX REPLACE " -Xlinker ([^ ]+)" " -Wl,\\1" link "${link}") # CMake writes those of a property so, for the same word
-scfa_wrong_settings(wrong_link link "${link}" "${link_options}" "${link_opposite}")
+scfa_wrong_settings(wrong_link link "${link}" "${link_options}" "${link_opposite}" EACH_ARGUMENT)
 
 if(wrong OR wrong_c OR wrong_link)
   message(FATAL_ERROR "The engine is not built with its settings (${SYSTEM} ${ARCH}):${wrong}${wrong_c}${wrong_link}\n\n"

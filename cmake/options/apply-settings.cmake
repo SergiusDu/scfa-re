@@ -316,9 +316,11 @@ function(scfa_ours)
   endforeach()
 endfunction()
 
-# CMake's own -O3 or /O2 for Release: they stand in cmake/settings/fast.cmake.
-foreach(_language C CXX OBJC OBJCXX)
-  set(CMAKE_${_language}_FLAGS_RELEASE "")
+# What CMake and the NDK add for a configuration, as -O3 or /O2 for Release: it stands in cmake/settings, fast.cmake and
+# diagnose.cmake.
+foreach(_flags C_FLAGS_RELEASE C_FLAGS_RELWITHDEBINFO C_FLAGS_DEBUG CXX_FLAGS_RELEASE CXX_FLAGS_RELWITHDEBINFO CXX_FLAGS_DEBUG
+    OBJC_FLAGS_RELEASE OBJC_FLAGS_RELWITHDEBINFO OBJC_FLAGS_DEBUG OBJCXX_FLAGS_RELEASE OBJCXX_FLAGS_RELWITHDEBINFO OBJCXX_FLAGS_DEBUG)
+  set(CMAKE_${_flags} "")
 endforeach()
 
 _scfa_processor_options(_scfa_options "${SCFA_PROCESSOR_USED}")

@@ -1,0 +1,1923 @@
+<!-- Made from the rows of cmake/settings: run `cmake -P cmake/options/pages.cmake`, don't edit. -->
+
+# Options of the compiler
+
+The form of a row, and what stops a build that goes round it: [a row for each option](../../development/build/OPTION_ROWS.md). All tools: [README.md](README.md).
+
+## Taken
+
+### exceptions
+
+**TAKEN** · a function in C may throw
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/EHs` |
+| LINUX | none: clang's default |
+| MACOS | none: clang's default |
+| ANDROID | none: clang's default |
+
+- **For:** own
+- **Why:** the Lua fork raises script errors as C++ exceptions out of functions declared in C. With /EHsc the optimizer drops the handlers around them, and the try and catch of luaB_pcall vanish
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/eh-exception-handling-model#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: the vanished handlers were seen when the row was written, and no page says with which release
+
+### standard-only
+
+**TAKEN** · Microsoft's own readings of C++ are off
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/permissive-` |
+| LINUX | none: it has none of them |
+| MACOS | none: it has none of them |
+| ANDROID | none: it has none of them |
+
+- **For:** own
+- **Why:** code that only Microsoft's reading accepts does not compile on the other systems
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/permissive-standards-conformance#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: nobody has counted what it finds
+
+### no-min-max-macros
+
+**TAKEN** · windows.h leaves the names min and max alone
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/DNOMINMAX` |
+| LINUX | none: it has no windows.h |
+| MACOS | none: it has no windows.h |
+| ANDROID | none: it has no windows.h |
+
+- **For:** ours
+- **Why:** with the macros std::max( does not compile, and no check on another system sees that. So it holds for the tools and tests too
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/d-preprocessor-definitions#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: it follows from windows.h. No page of ours shows the failure
+
+### standard-c-functions
+
+**TAKEN** · standard C functions give no warning on Windows
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/D_CRT_SECURE_NO_WARNINGS` |
+| LINUX | none: its headers do not warn of them |
+| MACOS | none: its headers do not warn of them |
+| ANDROID | none: its headers do not warn of them |
+
+- **For:** ours
+- **Why:** Microsoft calls getenv, sscanf and fopen deprecated for functions that only Windows has
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/d-preprocessor-definitions#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: nobody has counted the warnings without it
+
+### platform-header
+
+**TAKEN** · SCFA_PLATFORM_LINUX and the other names, in every file
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/FIplatform/PlatformDefines.h` |
+| LINUX | `-include platform/PlatformDefines.h` |
+| MACOS | `-include platform/PlatformDefines.h` |
+| ANDROID | `-include platform/PlatformDefines.h` |
+
+- **For:** own
+- **Why:** a file that forgets the header would take the name of a platform for one that is not there, and leave its code out without a word
+- **Manual:** [cmdoption-clang-include](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-include), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/fi-name-forced-include-file#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has built without it since the names exist
+
+### windows-names
+
+**TAKEN** · the Windows names that the shared code uses
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it has them |
+| LINUX | `-include platform/PosixCompat.h` |
+| MACOS | `-include platform/PosixCompat.h` |
+| ANDROID | `-include platform/PosixCompat.h` |
+
+- **For:** own
+- **Why:** the engine was written with the types of windows.h. One header gives them to every file, in place of an include in each
+- **Manual:** [cmdoption-clang-include](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-include)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: the engine does not compile without it, which no page of ours shows
+
+### microsoft-extensions
+
+**TAKEN** · the extensions of Microsoft's compiler that the shared code uses
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: clang-cl has them on |
+| LINUX | `-fms-extensions` |
+| MACOS | none: src/platform/PlatformDefines.h defines the spellings instead |
+| ANDROID | `-fms-extensions` |
+
+- **For:** own
+- **Why:** the shared code is written with them. On macOS src/platform/PlatformDefines.h defines the spellings
+- **Manual:** [cmdoption-clang-fms-extensions](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fms-extensions)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, ANDROID: nobody has written down which files need it
+
+### threads
+
+**TAKEN** · the threads of the C library
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: nothing to ask for |
+| LINUX | `-pthread` |
+| MACOS | `-pthread` |
+| ANDROID | `-pthread` |
+
+- **For:** own
+- **Why:** it gives the definitions and the library that the threads of the C library need
+- **Manual:** [cmdoption-clang-pthread](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-pthread)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: nobody has tried whether the C libraries of today still need it
+
+### effects11
+
+**TAKEN** · Microsoft's Effects 11 is compiled as its own project does
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/std:c++17` `/permissive` `/Zc:twoPhase-` `/W0` |
+| LINUX | none: Direct3D is on Windows only |
+| MACOS | none: Direct3D is on Windows only |
+| ANDROID | none: Direct3D is on Windows only |
+
+- **For:** effects11
+- **Why:** the library is Microsoft's, and is compiled with the options of its own project
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/std-specify-language-standard-version#remarks), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/permissive-standards-conformance#remarks), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/zc-twophase#remarks), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/compiler-option-warning-level#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: nobody has tried its sources with our options
+
+### floating-point
+
+**TAKEN** · each operation is done and rounded as it is written
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/fp:precise` |
+| LINUX | `-ffp-model=precise` |
+| MACOS | `-ffp-model=precise` |
+| ANDROID | `-ffp-model=precise` |
+
+- **For:** engine
+- **Why:** fast math may reorder, which gives another last bit on another system
+- **Manual:** [cmdoption-ffp-model](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-ffp-model), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/fp-specify-floating-point-behavior#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### no-contraction
+
+**TAKEN** · a product and a sum round twice, also where the processor could do both at once
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-ffp-contract=off` |
+| LINUX | `-ffp-contract=off` |
+| MACOS | `-ffp-contract=off` |
+| ANDROID | `-ffp-contract=off` |
+
+- **For:** engine
+- **Why:** a fused operation rounds once. A processor that has it would compute another bit than one without
+- **Manual:** [cmdoption-ffp-contract](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-ffp-contract)
+- **Its effect is looked at by:** [`cmake/options/check-settings.cmake`](../../../cmake/options/check-settings.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### math-calls
+
+**TAKEN** · sin of a constant is computed by the library at run time, as every other sin
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fno-builtin-acos` `/clang:-fno-builtin-acosf` `/clang:-fno-builtin-acosl` `/clang:-fno-builtin-asin` `/clang:-fno-builtin-asinf` `/clang:-fno-builtin-asinl` and so on, 75 in all |
+| WINDOWS, X86 | `/clang:-fno-builtin-acos` `/clang:-fno-builtin-acosf` `/clang:-fno-builtin-acosl` `/clang:-fno-builtin-asin` `/clang:-fno-builtin-asinf` `/clang:-fno-builtin-asinl` and so on, 78 in all |
+| LINUX | `-fno-builtin-acos` `-fno-builtin-acosf` `-fno-builtin-acosl` `-fno-builtin-asin` `-fno-builtin-asinf` `-fno-builtin-asinl` and so on, 75 in all |
+| MACOS | `-fno-builtin-acos` `-fno-builtin-acosf` `-fno-builtin-acosl` `-fno-builtin-asin` `-fno-builtin-asinf` `-fno-builtin-asinl` and so on, 75 in all |
+| ANDROID | `-fno-builtin-acos` `-fno-builtin-acosf` `-fno-builtin-acosl` `-fno-builtin-asin` `-fno-builtin-asinf` `-fno-builtin-asinl` and so on, 75 in all |
+
+- **For:** engine
+- **Why:** the compiler's own library rounds otherwise than the one that the game calls. A constant argument would give another bit than the same number from a variable
+- **Manual:** [cmdoption-clang-fno-builtin](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-builtin)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### math-errno
+
+**TAKEN** · libc++'s spelling of the same functions stays a call too
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: clang-cl uses Microsoft's library, which calls them by their own names |
+| LINUX | `-fmath-errno` |
+| MACOS | `-fmath-errno` |
+| ANDROID | `-fmath-errno` |
+
+- **For:** engine
+- **Why:** libc++ writes __builtin_sinf, which -fno-builtin does not reach. Without errno clang takes it for pure: std::sin(0.5f) became a constant, and std::pow(x, 2.0f) became x*x
+- **Manual:** [cmdoption-clang-fmath-errno](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fmath-errno)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: seen with Apple's clang 17, and no page of ours shows how. It costs a look at the argument of sqrt
+
+### aliasing
+
+**TAKEN** · memory that is read as another type is read, not assumed
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fno-strict-aliasing` |
+| LINUX | `-fno-strict-aliasing` |
+| MACOS | `-fno-strict-aliasing` |
+| ANDROID | `-fno-strict-aliasing` |
+
+- **For:** engine
+- **Why:** the optimizer takes memory of two types for two places, and may go on with an old value
+- **Manual:** [cmdoption-clang-fno-strict-aliasing](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-strict-aliasing)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### integer-overflow
+
+**TAKEN** · an integer that overflows wraps
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fwrapv` |
+| LINUX | `-fwrapv` |
+| MACOS | `-fwrapv` |
+| ANDROID | `-fwrapv` |
+
+- **For:** engine
+- **Why:** the language leaves such an overflow open, and the optimizer may drop a check that only an overflow makes true
+- **Manual:** [cmdoption-clang-fwrapv](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fwrapv)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### pointer-overflow
+
+**TAKEN** · a check whether a pointer went over the end of memory stays
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fwrapv-pointer` |
+| LINUX | `-fwrapv-pointer` |
+| MACOS | `-fwrapv-pointer` |
+| ANDROID | `-fwrapv-pointer` |
+
+- **For:** engine
+- **Why:** since clang 20 -fwrapv leaves pointers out, and the optimizer may drop such a check
+- **Manual:** [cmdoption-clang-fwrapv-pointer](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fwrapv-pointer)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### null-checks
+
+**TAKEN** · a check for null stays, also behind a use
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fno-delete-null-pointer-checks` |
+| LINUX | `-fno-delete-null-pointer-checks` |
+| MACOS | `-fno-delete-null-pointer-checks` |
+| ANDROID | `-fno-delete-null-pointer-checks` |
+
+- **For:** engine
+- **Why:** the optimizer takes a pointer that was used for one that is not null, and drops a later check
+- **Manual:** [cmdoption-clang-fno-delete-null-pointer-checks](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-delete-null-pointer-checks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### float-to-integer
+
+**TAKEN** · a float outside its integer's range gives the nearest one, and NaN 0
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fno-strict-float-cast-overflow` |
+| LINUX | `-fno-strict-float-cast-overflow` |
+| MACOS | `-fno-strict-float-cast-overflow` |
+| ANDROID | `-fno-strict-float-cast-overflow` |
+
+- **For:** engine
+- **Why:** the language leaves the result open, and each processor gives another one
+- **Manual:** [cmdoption-clang-fno-strict-float-cast-overflow](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-strict-float-cast-overflow)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### endless-loops
+
+**TAKEN** · a loop is not assumed to end
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fno-finite-loops` |
+| LINUX | `-fno-finite-loops` |
+| MACOS | `-fno-finite-loops` |
+| ANDROID | `-fno-finite-loops` |
+
+- **For:** engine
+- **Why:** the optimizer may take out a loop without an effect, and go on behind one that waits
+- **Manual:** [cmdoption-clang-fno-finite-loops](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-finite-loops)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### missing-return
+
+**TAKEN** · code behind a missing return stays as it is
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-fno-strict-return` |
+| LINUX | `-fno-strict-return` |
+| MACOS | `-fno-strict-return` |
+| ANDROID | `-fno-strict-return` |
+
+- **For:** engine
+- **Why:** the optimizer may let a function without its return run into the next one
+- **Manual:** [cmdoption-clang-fno-strict-return](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-strict-return)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### signed-char
+
+**TAKEN** · a char has a sign
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: clang-cl gives it one on each processor |
+| LINUX | `-fsigned-char` |
+| MACOS | `-fsigned-char` |
+| ANDROID | `-fsigned-char` |
+
+- **For:** engine
+- **Why:** on ARM a char has none by the rules of the system, and the data of the game are read as signed
+- **Manual:** [cmdoption-clang-fsigned-char](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsigned-char)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: recorded games come out equal with all options of this file together. What this one alone keeps out was never tried
+
+### volatile
+
+**TAKEN** · volatile orders what threads see, as Microsoft's compiler has it
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: clang-cl does so by itself for x86 and x64 |
+| ARM64, WINDOWS | `/volatile:ms` |
+| LINUX | `-fms-volatile` |
+| MACOS | `-fms-volatile` |
+| ANDROID | `-fms-volatile` |
+
+- **For:** own
+- **Why:** the code counts on the order that Microsoft's compiler gives them on x86, and ARM has a weaker one
+- **Manual:** [cmdoption-clang-fms-volatile](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fms-volatile), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/volatile-volatile-keyword-interpretation#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS ARM64, LINUX, MACOS, ANDROID: a missing order shows only now and then, and nobody has caught one
+
+### sqrt-call
+
+**TAKEN** · sqrt stays a call under the x87 control word of the simulation
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: only x86 computes under that control word |
+| WINDOWS, X86 | `/FIplatform/X87SqrtCall.h` |
+| LINUX | none: as Windows x64 |
+| MACOS | none: as Windows x64 |
+| ANDROID | none: as Windows x64 |
+
+- **For:** own
+- **Why:** under the control word of the simulation the call rounds to 24 bits, and the instruction that the compiler writes in its place does not
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/fi-name-forced-include-file#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Shown** for WINDOWS X86 (msvc, release not written down, 2026-09-02, **an older release**), [`src/platform/X87SqrtCall.h`](../../../src/platform/X87SqrtCall.h)
+  - gives: the same 24 bits in every build. Without it each of 2,000,000 inputs gave another result
+  - does not: under 53 bits there was no difference
+
+### optimize
+
+**TAKEN** · the compiler optimizes for speed
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/O2` |
+| LINUX | `-O3` |
+| MACOS | `-O3` |
+| ANDROID | `-O3` |
+
+- **For:** everything, with OPTIMIZED
+- **Why:** the highest level that keeps the arithmetic of the standard
+- **Manual:** [cmdoption-clang-O](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-O), [clang-cl](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#clang-cl)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Shown** for WINDOWS X64 (llvm 23.1.8, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#the-level-behind-o2-of-clang-cl)
+  - gives: clang-cl hands -O3 to the compiler, as the other systems have it
+  - does not: nobody has compared it with the level below
+- **Not shown** for WINDOWS X86, WINDOWS ARM64, LINUX, MACOS, ANDROID: nobody has compared it with the level below
+
+### inline
+
+**TAKEN** · any function may be inlined, not only those that ask for it
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/Ob2` |
+| LINUX | none: part of -O3 ([page](https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)) |
+| MACOS | none: part of -O3 ([page](https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)) |
+| ANDROID | none: part of -O3 ([page](https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)) |
+
+- **For:** everything, with OPTIMIZED
+- **Why:** clang-cl takes over Microsoft's switch, and /Ob1 would inline only what asks for it
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/ob-inline-function-expansion#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: nobody has compared it with /Ob1 or with none
+
+### no-assert
+
+**TAKEN** · no assert of the C library is in the program
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/DNDEBUG` |
+| LINUX | `-DNDEBUG` |
+| MACOS | `-DNDEBUG` |
+| ANDROID | `-DNDEBUG` |
+
+- **For:** everything, with OPTIMIZED
+- **Why:** an assert costs a branch wherever it stands
+- **Manual:** [cmdoption-clang-D-macro](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-D-macro), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/d-preprocessor-definitions#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has timed a game with them
+
+### function-sections
+
+**TAKEN** · each function apart, so that the linker drops what nobody calls
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/Gy` |
+| LINUX | `-ffunction-sections` |
+| MACOS | `-ffunction-sections` |
+| ANDROID | `-ffunction-sections` |
+
+- **For:** engine
+- **Why:** the linker drops and folds whole sections only
+- **Manual:** [cmdoption-clang-ffunction-sections](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ffunction-sections), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/gy-enable-function-level-linking#remarks)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has compared the size of the programs
+
+### data-sections
+
+**TAKEN** · each variable apart, so that the linker drops what nobody reads
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/Gw` |
+| LINUX | `-fdata-sections` |
+| MACOS | `-fdata-sections` |
+| ANDROID | `-fdata-sections` |
+
+- **For:** engine
+- **Why:** the linker drops whole sections only
+- **Manual:** [cmdoption-clang-fdata-sections](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fdata-sections), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/gw-optimize-global-data#remarks)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has compared the size of the programs
+
+### thinlto
+
+**TAKEN** · optimized across files
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-flto=thin` |
+| LINUX | `-flto=thin` |
+| MACOS | `-flto=thin` |
+| ANDROID | `-flto=thin` |
+
+- **For:** everything, with THINLTO
+- **Why:** a function can be inlined into a caller of another file. Full LTO would compile the program in one piece, for each change anew
+- **Manual:** [introduction](https://releases.llvm.org/23.1.0/tools/clang/docs/ThinLTO.html#introduction)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Shown** for LINUX X64 (llvm 18.1.8, 2026-12-11, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: with the profile, one simulation thread: 5.3 % and 4.7 % less time in two games
+  - does not: nobody has measured it without the profile, or beside full LTO
+- **Shown** for WINDOWS X64 (llvm 22.1.7, 2026-12-11, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: with the profile, one simulation thread, three rounds in turns: 6.2 % less time
+  - does not: nobody has measured it without the profile, or beside full LTO
+- **Not shown** for MACOS, ANDROID, LINUX ARM64, WINDOWS X86, WINDOWS ARM64: nobody has timed a game there with and without it
+
+### direct-calls
+
+**TAKEN** · a virtual call with one target in the program is a direct one, and can be inlined
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fwhole-program-vtables` |
+| LINUX | `-fwhole-program-vtables` |
+| MACOS | `-fwhole-program-vtables` |
+| ANDROID | `-fwhole-program-vtables` |
+
+- **For:** everything, with THINLTO, VTABLES
+- **Why:** a call through the table of a class cannot be inlined
+- **Manual:** [cmdoption-clang-fwhole-program-vtables](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fwhole-program-vtables), [lto-visibility](https://releases.llvm.org/23.1.0/tools/clang/docs/LTOVisibility.html#lto-visibility)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Shown** for LINUX X64 (llvm 18.1.8, 2026-12-11, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: four runs each with one simulation thread: 1.05 % and 0.9 % less time in two games
+  - does not: each object was split into two then, which the row split-units has switched off since
+- **Not shown** for WINDOWS, MACOS, ANDROID, LINUX ARM64: the trial of the configure sees the direct call. Nobody has timed a game
+
+### split-units
+
+**TAKEN** · static initializers run in the order of the link
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fno-split-lto-unit` |
+| LINUX | `-fno-split-lto-unit` |
+| MACOS | `-fno-split-lto-unit` |
+| ANDROID | `-fno-split-lto-unit` |
+
+- **For:** everything, with THINLTO, VTABLES
+- **Why:** the linker puts the halves of all split files in front, so their registrations run before the others. The client can then ask for a type that is not there yet
+- **Manual:** [cmdoption-clang-fsplit-lto-unit](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-lto-unit)
+- **Its effect is looked at by:** [`cmake/engine/start-order.cmake`](../../../cmake/engine/start-order.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the configure stops without it when it looks at the order. No page of ours says what was measured
+
+### hidden
+
+**TAKEN** · no library adds a class to the program, unless it is exported
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: a class is hidden there unless it is exported ([page](https://clang.llvm.org/docs/LTOVisibility.html)) |
+| LINUX | `-fvisibility=hidden` |
+| MACOS | `-fvisibility=hidden` |
+| ANDROID | `-fvisibility=hidden` |
+
+- **For:** everything, with THINLTO, VTABLES
+- **Why:** a class that another library could extend has no last implementation, so its calls stay virtual
+- **Manual:** [cmdoption-clang-fvisibility](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fvisibility), [lto-visibility](https://releases.llvm.org/23.1.0/tools/clang/docs/LTOVisibility.html#lto-visibility)
+- **Its effect is looked at by:** [`cmake/options/try-settings.cmake`](../../../cmake/options/try-settings.cmake)
+- **Not shown** for LINUX, MACOS, ANDROID: the trial of the configure sees the direct call. Nobody has timed a game with and without it
+
+### profile
+
+**TAKEN** · optimized for what recorded games ran
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fprofile-use=<profile>` |
+| LINUX | `-fprofile-use=<profile>` |
+| MACOS | `-fprofile-use=<profile>` |
+| ANDROID | `-fprofile-use=<profile>` |
+
+- **For:** everything, with PROFILE
+- **Why:** the compiler lays out, inlines and unrolls by what the recorded games ran, not by a guess
+- **Manual:** [cmdoption-fprofile-use](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-fprofile-use)
+- **Its effect is looked at by:** [`cmake/options/pgo-share.cmake`](../../../cmake/options/pgo-share.cmake)
+- **Shown** for LINUX X64 (llvm 18.1.8, 2026-11-04, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: with ThinLTO, one simulation thread: 8.7 % less time in a game that was recorded, 16.4 % less in one that was not
+  - does not: it was not measured without ThinLTO. Code that no recorded game ran gains nothing
+- **Shown** for WINDOWS X64 (llvm 22.1.7, 2026-11-05, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: 18.8 % less time in the 8 games that were recorded, 6.8 % less in 3 that were not
+  - does not: it was measured on a machine that others used too
+- **Shown** for MACOS (apple-clang 21.0.0, 2026-12-24, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: a step of the simulation takes 9 % less time with one worker, 12 % with four, in a game that was not recorded
+  - does not: one program differed from round to round by up to 7 %
+- **Not shown** for ANDROID, LINUX ARM64, WINDOWS ARM64: nobody has timed a game there
+- **Not shown** for WINDOWS X86: no profile fits it, as the first row of this file says, so it is built without
+
+### profile-names
+
+**TAKEN** · a profile fits every checkout
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-mllvm -static-func-full-module-prefix=false` |
+| LINUX | `-mllvm -static-func-full-module-prefix=false` |
+| MACOS | `-mllvm -static-func-full-module-prefix=false` |
+| ANDROID | `-mllvm -static-func-full-module-prefix=false` |
+
+- **For:** everything, with PROFILE_NAMES
+- **Why:** the name of a function that only its own file sees holds the path of that file. Recorded in one folder and used in another it is compiled as if nobody had measured it, without a warning
+- **Manual:** [`static-func-full-module-prefix`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/llvm/lib/ProfileData/InstrProf.cpp)
+- **Its effect is looked at by:** [`cmake/options/pgo-names.cmake`](../../../cmake/options/pgo-names.cmake)
+- **Shown** for LINUX X64 (llvm 18.1.8, 2026-12-23, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: 2,168 of 10,938 functions with 15.3 % of all counts are found in another folder too
+  - does not: nobody has timed a game with and without them
+- **Shown** for WINDOWS X64 (llvm 22.1.7, 2026-12-23, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: 2,100 of 10,649 functions with 14.3 % of all counts are found in another folder too
+  - does not: the names of an anonymous namespace need more: cmake/options/pgo-names.cmake puts the digest of the path in
+- **Not shown** for MACOS, ANDROID, LINUX ARM64, WINDOWS X86, WINDOWS ARM64: counted for x64 only
+
+### profile-of-another-library
+
+**TAKEN** · names of Apple's C++ library are found as the NDK writes them
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it has a profile of its own ([`cmake/options/pgo/headless-windows-x64.profdata`](../../../cmake/options/pgo/headless-windows-x64.profdata)) |
+| LINUX | none: it has a profile of its own ([`cmake/options/pgo/headless-linux-x64.profdata`](../../../cmake/options/pgo/headless-linux-x64.profdata)) |
+| MACOS | none: the profile is its own ([`cmake/options/pgo`](../../../cmake/options/pgo)) |
+| ANDROID | `-fprofile-remapping-file=<profile-names>` |
+
+- **For:** everything, with PROFILE, PROFILE_OF_APPLE
+- **Why:** the profile comes from macOS, whose C++ library names std::__1 and long long what the NDK names std::__ndk1 and long
+- **Manual:** [cmdoption-clang-fprofile-remapping-file](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fprofile-remapping-file)
+- **Its effect is looked at by:** [`cmake/options/pgo-share.cmake`](../../../cmake/options/pgo-share.cmake)
+- **Shown** for ANDROID ARM64 (ndk 29.0.14206865, 2026-12-23, **an older release**), [`docs/reference/SWITCHES.md`](../../../docs/reference/SWITCHES.md#what-a-released-game-is-built-with)
+  - gives: in a sample of eight functions it found seven, and three without it
+  - does not: nobody has timed a game with it
+- **Not shown** for ANDROID X64: only emulators run it, and it takes no profile
+
+### profile-quiet
+
+**TAKEN** · code that changed since the recording is no fault
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-profile-instr-unprofiled` `-Wno-profile-instr-out-of-date` `-Wno-backend-plugin` |
+| LINUX | `-Wno-profile-instr-unprofiled` `-Wno-profile-instr-out-of-date` `-Wno-backend-plugin` |
+| MACOS | `-Wno-profile-instr-unprofiled` `-Wno-profile-instr-out-of-date` `-Wno-backend-plugin` |
+| ANDROID | `-Wno-profile-instr-unprofiled` `-Wno-profile-instr-out-of-date` `-Wno-backend-plugin` |
+
+- **For:** everything, with PROFILE
+- **Why:** code changes each day, and a profile is recorded now and then. pgo-share.cmake looks how much of it still fits
+- **Manual:** [wprofile-instr-unprofiled](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wprofile-instr-unprofiled), [wprofile-instr-out-of-date](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wprofile-instr-out-of-date), [wbackend-plugin](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wbackend-plugin)
+- **Its effect is looked at by:** [`cmake/options/pgo-share.cmake`](../../../cmake/options/pgo-share.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted the warnings without it
+
+### cold-code
+
+**TAKEN** · code that no recorded game ran stands apart from the hot code
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: the compiler does it for ELF programs only ([page](https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)) |
+| LINUX | `-fsplit-machine-functions` |
+| MACOS | none: the compiler does it for ELF programs only ([page](https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)) |
+| ANDROID | `-fsplit-machine-functions` |
+
+- **For:** everything, with PROFILE
+- **Why:** the hot code of a function lies on fewer lines of the instruction cache when what never ran is not between it
+- **Manual:** [cmdoption-clang-fsplit-machine-functions](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, ANDROID: nobody has compared a game with and without it
+
+### record
+
+**TAKEN** · counts what the code does, for a new profile
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fprofile-generate` `-fcoverage-compilation-dir=.` |
+| LINUX | `-fprofile-generate` `-fcoverage-compilation-dir=.` |
+| MACOS | `-fprofile-generate` `-fcoverage-compilation-dir=.` |
+| ANDROID | `-fprofile-generate` `-fcoverage-compilation-dir=.` |
+
+- **For:** everything, with PROFILE_COUNTS
+- **Why:** the second option changes no byte of an object. Without it ccache counts the build folder as a part of the object, and no other checkout finds it
+- **Manual:** [cmdoption-fprofile-generate](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-fprofile-generate), [cmdoption-clang-fcoverage-compilation-dir](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fcoverage-compilation-dir)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: ccache's source shows what it takes into its digest. No page of ours compares two objects
+
+### x87-optimize
+
+**TAKEN** · the software x87 is optimized for speed in every build but Debug
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-O3` |
+| MACOS | `-O3` |
+| ANDROID | `-O3` |
+
+- **For:** x87, not with AS_WRITTEN
+- **Why:** these are the most called routines of the simulation, so they are fast also where other files are built for looking for faults
+- **Manual:** [cmdoption-clang-O](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-O)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: the fast paths and the exact model: the time differs by less than the noise of 2 %, or the code is the same
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-errno
+
+**TAKEN** · no routine of the software x87 reads errno
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-fno-math-errno` |
+| MACOS | `-fno-math-errno` |
+| ANDROID | `-fno-math-errno` |
+
+- **For:** x87
+- **Why:** a square root needs no call beside its instruction. Other files keep errno
+- **Manual:** [cmdoption-clang-fno-math-errno](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-math-errno)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: the kernels use builtins without errno, so the code is the same
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-align-functions
+
+**TAKEN** · each routine of the software x87 starts on a fetch boundary
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-falign-functions=64` |
+| MACOS | `-falign-functions=64` |
+| ANDROID | `-falign-functions=64` |
+
+- **For:** x87
+- **Why:** a routine then starts on a boundary that the processor fetches whole
+- **Manual:** [cmdoption-clang-falign-functions](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-falign-functions)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: the fast paths and the exact model: the time differs by less than the noise of 2 %, or the code is the same
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-align-loops
+
+**TAKEN** · each loop of the software x87 starts on a fetch boundary
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-falign-loops=32` |
+| MACOS | `-falign-loops=32` |
+| ANDROID | `-falign-loops=32` |
+
+- **For:** x87
+- **Why:** a loop then starts on a boundary that the processor fetches whole
+- **Manual:** [cmdoption-clang-falign-loops](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-falign-loops)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: the fast paths have no loops, and the exact model took the same time
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-unroll
+
+**TAKEN** · the loops of the exact model are unrolled
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-funroll-loops` |
+| MACOS | `-funroll-loops` |
+| ANDROID | `-funroll-loops` |
+
+- **For:** x87
+- **Why:** for the loops of the exact model, on compilers that unroll less by themselves
+- **Manual:** [cmdoption-clang-funroll-loops](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-funroll-loops)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: the fast paths have no loops, and the exact model took the same time
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-visibility
+
+**TAKEN** · calls between the routines of the software x87 stay direct
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-fvisibility=hidden` |
+| MACOS | `-fvisibility=hidden` |
+| ANDROID | `-fvisibility=hidden` |
+
+- **For:** x87
+- **Why:** in a library each call between the files would go through a table
+- **Manual:** [cmdoption-clang-fvisibility](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fvisibility)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: in an executable the code is the same
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-no-stack-guard
+
+**TAKEN** · the software x87 has no check of buffers that it does not have
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-fno-stack-protector` |
+| MACOS | `-fno-stack-protector` |
+| ANDROID | `-fno-stack-protector` |
+
+- **For:** x87
+- **Why:** a distribution or the NDK turns it on, for a store and a compare in each call. The files handle numbers only, and have no buffer that input could overrun
+- **Manual:** [cmdoption-clang-fno-stack-protector](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-stack-protector)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: the fast paths and the exact model: the time differs by less than the noise of 2 %, or the code is the same
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-no-fill
+
+**TAKEN** · the software x87 does not fill a variable that it sets anyway
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-ftrivial-auto-var-init=uninitialized` |
+| MACOS | `-ftrivial-auto-var-init=uninitialized` |
+| ANDROID | `-ftrivial-auto-var-init=uninitialized` |
+
+- **For:** x87
+- **Why:** a distribution or the NDK may fill each local before its first use. The files handle numbers only
+- **Manual:** [cmdoption-clang-ftrivial-auto-var-init](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ftrivial-auto-var-init)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: nothing that could be measured on an Apple M4
+  - does not: the fast paths and the exact model: the time differs by less than the noise of 2 %, or the code is the same
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-inline
+
+**TAKEN** · the exact model of the software x87 is in few functions
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-mllvm -inline-threshold=5000` |
+| MACOS | `-mllvm -inline-threshold=5000` |
+| ANDROID | `-mllvm -inline-threshold=5000` |
+
+- **For:** x87
+- **Why:** with the limit of the compiler the exact model is many functions that call each other
+- **Manual:** [`inline-threshold`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/llvm/lib/Analysis/InlineCost.cpp)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: the exact routines with a transcendental instruction take 4 to 11 % fewer cycles
+  - does not: the fast paths: nothing. A limit of 2500 gains less, one of 10000 no more
+- **Not shown** for LINUX, ANDROID: measured on an Apple M4 only
+
+### x87-outline
+
+**TAKEN** · no piece of a fast path becomes a call
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | none: it is for ARM64 only ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| ARM64, LINUX | `-mno-outline` |
+| MACOS | `-mno-outline` |
+| ANDROID | `-mno-outline` |
+| ANDROID, X64 | none: it is for ARM64 only ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+
+- **For:** x87
+- **Why:** the compiler may move equal pieces of several routines into one function, and call it from inside the fast path
+- **Manual:** [cmdoption-clang-moutline](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-moutline)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-shape.cmake`](../../../cmake/engine/gates/check-x87-shape.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: parts of five rare cases stay where they are, which Apple's clang moved into ten shared functions
+  - does not: the fast paths: nothing that could be measured
+- **Not shown** for LINUX ARM64, ANDROID ARM64: measured on an Apple M4 only
+
+### x87-interposition
+
+**TAKEN** · a routine of the software x87 may be inlined into another
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-fno-semantic-interposition` |
+| MACOS | none: the compiler does it for ELF programs only ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| ANDROID | `-fno-semantic-interposition` |
+
+- **For:** x87
+- **Why:** in a library for ELF another one could replace the function, so the compiler does not inline it
+- **Manual:** [cmdoption-clang-fsemantic-interposition](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsemantic-interposition)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Not shown** for LINUX, ANDROID: the page of the software x87 calls the effect none, and does not say on which system
+
+### x87-plt
+
+**TAKEN** · the software x87 calls the compiler runtime directly
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-fno-plt` |
+| ARM64, LINUX | none: a call there would load an address first ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| MACOS | none: the compiler does it for ELF programs only ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| ANDROID | none: a call there would load an address first ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| ANDROID, X64 | `-fno-plt` |
+
+- **For:** x87
+- **Why:** a call of the compiler runtime through the table of a library costs a jump more
+- **Manual:** [cmdoption-clang-fplt](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fplt)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Not shown** for LINUX X64, ANDROID X64: the page of the software x87 calls it not measured
+
+### warnings
+
+**TAKEN** · the compiler looks for mistakes
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/W3` `-Wextra` |
+| LINUX | `-Wall` `-Wextra` |
+| MACOS | `-Wall` `-Wextra` |
+| ANDROID | `-Wall` `-Wextra` |
+
+- **For:** ours
+- **Why:** /Wall is every warning for clang-cl, so Windows has the level that is -Wall elsewhere
+- **Manual:** [wall](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wall), [wextra](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wextra), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/compiler-option-warning-level#remarks)
+- **Its effect is looked at by:** [`cmake/options/try-warnings.cmake`](../../../cmake/options/try-warnings.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted what they found
+
+### layout-offsets
+
+**TAKEN** · the asserts on the layout of a class may ask any type
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-invalid-offsetof` |
+| LINUX | `-Wno-invalid-offsetof` |
+| MACOS | `-Wno-invalid-offsetof` |
+| ANDROID | `-Wno-invalid-offsetof` |
+
+- **For:** ours
+- **Why:** the asserts on the layout of the engine's classes use offsetof on types that are not of the standard layout
+- **Manual:** [winvalid-offsetof](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#winvalid-offsetof)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted the warnings without it
+
+### friends-of-boost
+
+**TAKEN** · boost may name a friend as Microsoft reads it
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-microsoft-unqualified-friend` |
+| LINUX | `-Wno-microsoft-unqualified-friend` |
+| MACOS | `-Wno-microsoft-unqualified-friend` |
+| ANDROID | `-Wno-microsoft-unqualified-friend` |
+
+- **For:** ours
+- **Why:** boost 1.34 gives it on every include, and is taken as it was shipped
+- **Manual:** [wmicrosoft-unqualified-friend](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wmicrosoft-unqualified-friend)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted the warnings without it
+
+### enums-of-the-window-library
+
+**TAKEN** · a library may join values of two enums
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-deprecated-enum-enum-conversion` |
+| LINUX | `-Wno-deprecated-enum-enum-conversion` |
+| MACOS | `-Wno-deprecated-enum-enum-conversion` |
+| ANDROID | `-Wno-deprecated-enum-enum-conversion` |
+
+- **For:** ours
+- **Why:** the headers of the window library give it on every include
+- **Manual:** [wdeprecated-enum-enum-conversion](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wdeprecated-enum-enum-conversion)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted the warnings without it
+
+### order-of-members
+
+**TAKEN** · a constructor may name the members in another order
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-reorder-ctor` |
+| LINUX | `-Wno-reorder-ctor` |
+| MACOS | `-Wno-reorder-ctor` |
+| ANDROID | `-Wno-reorder-ctor` |
+
+- **For:** ours
+- **Why:** the members that every step reads are declared first, while many constructors follow the older order. They are initialized in the order of declaration either way
+- **Manual:** [wreorder-ctor](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wreorder-ctor)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted the constructors
+
+### unknown-warnings
+
+**TAKEN** · an option above that an older clang does not know is no fault
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: its compiler knows them all |
+| LINUX | `-Wno-unknown-warning-option` |
+| MACOS | `-Wno-unknown-warning-option` |
+| ANDROID | `-Wno-unknown-warning-option` |
+
+- **For:** ours
+- **Why:** a compiler that is older than the pinned one stops at the first name that it does not know
+- **Manual:** [wunknown-warning-option](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wunknown-warning-option)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: each build has at least the pinned release now, so it may be needed for the NDK only
+
+### contraction-again
+
+**TAKEN** · that -ffp-contract follows the floating-point model is meant
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-overriding-option` |
+| LINUX | `-Wno-overriding-option` |
+| MACOS | `-Wno-overriding-option` |
+| ANDROID | `-Wno-overriding-option` |
+
+- **For:** engine
+- **Why:** the model sets the contraction, and the next option sets it again on purpose
+- **Manual:** [woverriding-option](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#woverriding-option)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: no page of ours has the text of the warning
+
+### warnings-stop
+
+**TAKEN** · a warning stops the build
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-WX` |
+| LINUX | `-Werror` |
+| MACOS | `-Werror` |
+| ANDROID | `-Werror` |
+
+- **For:** ours, with WARNINGS
+- **Why:** a warning that only shows is passed by
+- **Manual:** [cmdoption-Werror](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-Werror), [prop_tgt:COMPILE_WARNING_AS_ERROR](https://cmake.org/cmake/help/v4.5/prop_tgt/COMPILE_WARNING_AS_ERROR.html#prop_tgt:COMPILE_WARNING_AS_ERROR)
+- **Its effect is looked at by:** [`cmake/options/try-warnings.cmake`](../../../cmake/options/try-warnings.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: a planted warning stops each configure. No page of ours says more
+
+### platform-names
+
+**TAKEN** · a name of a platform that src/platform/PlatformDefines.h does not have is an error
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-Wundef-prefix=SCFA_PLATFORM_` `/clang:-Werror=undef-prefix` |
+| LINUX | `-Wundef-prefix=SCFA_PLATFORM_` `-Werror=undef-prefix` |
+| MACOS | `-Wundef-prefix=SCFA_PLATFORM_` `-Werror=undef-prefix` |
+| ANDROID | `-Wundef-prefix=SCFA_PLATFORM_` `-Werror=undef-prefix` |
+
+- **For:** ours
+- **Why:** a misspelled name is 0 for the preprocessor, and the code behind it is left out without a word
+- **Manual:** [wundef-prefix](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wundef-prefix)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has written down what it found
+
+### event-tables
+
+**TAKEN** · the casts in the tables of window events are meant
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-cast-function-type-mismatch` |
+| LINUX | `-Wno-cast-function-type-mismatch` |
+| MACOS | `-Wno-cast-function-type-mismatch` |
+| ANDROID | `-Wno-cast-function-type-mismatch` |
+
+- **For:** event-tables
+- **Why:** the tables hold one type of member function, as those of the window library 2.4 did. Everything else keeps the warning
+- **Manual:** [wcast-function-type-mismatch](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wcast-function-type-mismatch)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted the warnings without it
+
+### ffmpeg
+
+**TAKEN** · what FFmpeg's own sources do is not ours to change
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-unused-function` `-Wno-implicit-const-int-float-conversion` `-Wno-deprecated-declarations` `-Wno-declaration-after-statement` `-Wno-microsoft-enum-forward-reference` |
+| LINUX | `-w` |
+| MACOS | `-w` |
+| ANDROID | `-w` |
+
+- **For:** ffmpeg
+- **Why:** it is compiled as released: demuxers that nobody uses, INT64_MAX as a double, its own deprecated fields, a late declaration, an enum that is named before it is declared
+- **Manual:** [cmdoption-w](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-w), [wunused-function](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wunused-function), [wimplicit-const-int-float-conversion](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wimplicit-const-int-float-conversion), [wdeprecated-declarations](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wdeprecated-declarations), [wdeclaration-after-statement](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wdeclaration-after-statement), [wmicrosoft-enum-forward-reference](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wmicrosoft-enum-forward-reference)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has counted the warnings without it
+
+### line-tables
+
+**TAKEN** · names files and lines, enough for a report, and no variables
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-gline-tables-only` |
+| LINUX | `-gline-tables-only` |
+| MACOS | `-gline-tables-only` |
+| ANDROID | `-gline-tables-only` |
+
+- **For:** everything, with LINE_TABLES
+- **Why:** a report needs files and lines, and the variables would only make each object larger
+- **Manual:** [cmdoption-clang-gline-tables-only](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-gline-tables-only)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has written down the sizes
+
+### x87-lines
+
+**TAKEN** · a profiler tells apart the kernels that are inlined into a routine of the software x87
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it computes on the x87 unit ([page](https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)) |
+| LINUX | `-gline-tables-only` |
+| MACOS | `-gline-tables-only` |
+| ANDROID | `-gline-tables-only` |
+
+- **For:** x87, with OPTIMIZED
+- **Why:** the kernels are inlined into one routine, and a profiler shows only its name otherwise
+- **Manual:** [cmdoption-clang-gline-tables-only](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-gline-tables-only)
+- **Its effect is looked at by:** [`cmake/engine/gates/check-x87-commands.cmake`](../../../cmake/engine/gates/check-x87-commands.cmake)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#compiler-settings)
+  - gives: a profiler tells the kernels inside a routine apart
+  - does not: no other code: it is the same byte for byte, also with ThinLTO
+- **Not shown** for LINUX, ANDROID: compared on macOS only
+
+### address
+
+**TAKEN** · stops at memory that is not the program's
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fsanitize=address` `/clang:-fno-omit-frame-pointer` `/clang:-fno-optimize-sibling-calls` |
+| LINUX | `-fsanitize=address` `-fno-omit-frame-pointer` `-fno-optimize-sibling-calls` |
+| MACOS | `-fsanitize=address` `-fno-omit-frame-pointer` `-fno-optimize-sibling-calls` |
+| ANDROID | `-fsanitize=address` `-fno-omit-frame-pointer` `-fno-optimize-sibling-calls` |
+
+- **For:** everything, with ASAN
+- **Why:** the frame pointer and the calls at the end of a function stay, so that the report names every caller
+- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#usage)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: no test plants a fault and reads the callers in the report
+
+### engine-blocks
+
+**TAKEN** · the engine takes its blocks from malloc, which AddressSanitizer watches
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/DSCFA_BLOCKS_FROM_MALLOC` |
+| LINUX | none: HeapAlloc is malloc there ([`src/platform/posix/Win32Shim.cpp`](../../../src/platform/posix/Win32Shim.cpp)) |
+| MACOS | none: as on Linux |
+| ANDROID | none: as on Linux |
+
+- **For:** engine, with ASAN
+- **Why:** on Windows AddressSanitizer leaves the heap functions of the system alone, and the engine takes its blocks there. No fault in one of them would be seen, and the tests would pass
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/d-preprocessor-definitions#remarks)
+- **Its effect is looked at by:** [`tests/memory`](../../../tests/memory)
+- **Not shown** for WINDOWS: no page of ours shows the fault that was missed
+
+### address-returned
+
+**TAKEN** · leaves exceptions whole under AddressSanitizer
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fsanitize-address-use-after-return=never` |
+| LINUX | none: exceptions work with the check, and its preset switches it on |
+| MACOS | none: as on Linux |
+| ANDROID | none: as on Linux, and no preset runs the tests there |
+
+- **For:** everything, with ASAN
+- **Why:** a caught exception is reported though nothing is wrong with it, and one that leaves a catch block ends the program. ASAN_OPTIONS alone do not cure it
+- **Manual:** [cmdoption-clang-fsanitize-address-use-after-return](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsanitize-address-use-after-return), [stack-use-after-return-uar](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#stack-use-after-return-uar)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Shown** for WINDOWS X64 (llvm 22.1.8, 2026-08-10, **an older release**), [page](https://github.com/llvm/llvm-project/issues/215376)
+  - gives: an exception that leaves a catch block no longer ends the program
+  - does not: a local that is used after its function has returned is not found, which Linux and macOS see
+- **Not shown** for WINDOWS X86, WINDOWS ARM64: the report is about x64 only
+
+### address-known
+
+**TAKEN** · passes over the known faults that memory-ignored.txt names
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only |
+| LINUX | `-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt` |
+| MACOS | none: the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only |
+| ANDROID | none: as on macOS |
+
+- **For:** everything, with ASAN
+- **Why:** a fault that is known and not ours would hide each new one behind it
+- **Manual:** [cmdoption-clang-fsanitize-ignorelist](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsanitize-ignorelist), [issue-suppression](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#issue-suppression)
+- **Its effect is looked at by:** [`cmake/settings/memory-ignored.txt`](../../../cmake/settings/memory-ignored.txt)
+- **Not shown** for LINUX: the list names the fault. No page of ours has its report
+
+### races
+
+**TAKEN** · reports two threads that touch the same memory without order
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: clang-cl has no ThreadSanitizer |
+| LINUX | `-fsanitize=thread` `-fno-omit-frame-pointer` |
+| MACOS | `-fsanitize=thread` `-fno-omit-frame-pointer` |
+| ANDROID | `-fsanitize=thread` `-fno-omit-frame-pointer` |
+
+- **For:** everything, with TSAN
+- **Why:** the frame pointer stays, so that the report names every caller of both threads
+- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/ThreadSanitizer.html#usage)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: no test plants a race and reads the report
+
+### coverage
+
+**TAKEN** · counts which lines the tests reach
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fprofile-instr-generate` `-fcoverage-mapping` |
+| LINUX | `-fprofile-instr-generate` `-fcoverage-mapping` |
+| MACOS | `-fprofile-instr-generate` `-fcoverage-mapping` |
+| ANDROID | `-fprofile-instr-generate` `-fcoverage-mapping` |
+
+- **For:** everything, with LINE_COUNTS
+- **Why:** the report shows lines and branches of the source, not of the machine code
+- **Manual:** [compiling-with-coverage-enabled](https://releases.llvm.org/23.1.0/tools/clang/docs/SourceBasedCodeCoverage.html#compiling-with-coverage-enabled)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has compared it with another way to count
+
+### call-hash
+
+**TAKEN** · each function has its own entry and reports its call
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/Ob0` `/clang:-fpatchable-function-entry=8` `/clang:-finstrument-functions` |
+| LINUX | none: compared with the shipped game, which is a Windows program |
+| MACOS | none: as Linux |
+| ANDROID | none: as Linux |
+
+- **For:** everything, with CALL_HASH
+- **Why:** the recorder puts its hook into the 8 bytes at the entry of a function, so each function needs an entry of its own that nothing is folded or inlined into
+- **Manual:** [cmdoption-clang-fpatchable-function-entry](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fpatchable-function-entry), [cmdoption-clang-finstrument-functions](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-finstrument-functions), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/ob-inline-function-expansion#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: tools/retail-recorder/README.md says how it is used, not what happens without it
+
+### optimize-looked-at
+
+**TAKEN** · a build with a sanitizer is optimized, but keeps most calls
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/O2` `/Ob1` |
+| LINUX | `-O2` |
+| MACOS | `-O2` |
+| ANDROID | `-O2` |
+
+- **For:** everything, not with OPTIMIZED, AS_WRITTEN
+- **Why:** it is the level that CMake has for this configuration, and nobody has written down another reason
+- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/AddressSanitizer.html#usage), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/ob-inline-function-expansion#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has compared the time of the tests, or what a report names, at another level
+
+### no-assert-looked-at
+
+**TAKEN** · no assert of the C library is in a build with a sanitizer
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/DNDEBUG` |
+| LINUX | `-DNDEBUG` |
+| MACOS | `-DNDEBUG` |
+| ANDROID | `-DNDEBUG` |
+
+- **For:** everything, not with OPTIMIZED, AS_WRITTEN
+- **Why:** the released game has none either (the row no-assert)
+- **Manual:** [cmdoption-clang-D-macro](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-D-macro), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/d-preprocessor-definitions#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it is what CMake gives to RelWithDebInfo. No page of ours says more
+
+### as-written
+
+**TAKEN** · nothing is optimized or inlined
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/Od` `/Ob0` |
+| LINUX | none: clang optimizes nothing by itself ([page](https://clang.llvm.org/docs/CommandGuide/clang.html#cmdoption-O0)) |
+| MACOS | none: clang optimizes nothing by itself ([page](https://clang.llvm.org/docs/CommandGuide/clang.html#cmdoption-O0)) |
+| ANDROID | none: clang optimizes nothing by itself ([page](https://clang.llvm.org/docs/CommandGuide/clang.html#cmdoption-O0)) |
+
+- **For:** everything, with AS_WRITTEN
+- **Why:** a debugger then follows the source line by line
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/od-disable-debug#remarks), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/ob-inline-function-expansion#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: it is what CMake gives to Debug, and no page of ours says more
+
+### names-for-a-debugger
+
+**TAKEN** · a debugger knows each variable and type
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: CMakeLists.txt asks CMake for it, in every configuration ([`CMakeLists.txt`](../../../CMakeLists.txt)) |
+| LINUX | `-g` |
+| MACOS | `-g` |
+| ANDROID | `-g` `-fno-limit-debug-info` |
+
+- **For:** everything, with AS_WRITTEN
+- **Why:** that is what the build is for. The NDK asks for the types of the C++ library as well
+- **Manual:** [cmdoption-g](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-g), [cmdoption-fstandalone-debug](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-fstandalone-debug)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: it is what CMake and the NDK give to Debug, and no page of ours says more
+
+### object-folders
+
+**TAKEN** · an object names its sources from the checkout on, and no folder of the computer
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/clang:-ffile-prefix-map=<checkout>=` `-ffile-compilation-dir=.` |
+| LINUX | `-ffile-prefix-map=<source>/=` `-ffile-prefix-map=<checkout>/=` `-ffile-prefix-map=<build>/=` `-ffile-compilation-dir=.` |
+| MACOS | `-ffile-prefix-map=<source>/=` `-ffile-prefix-map=<checkout>/=` `-ffile-prefix-map=<build>/=` `-ffile-compilation-dir=.` |
+| ANDROID | `-ffile-prefix-map=<source>/=` `-ffile-prefix-map=<checkout>/=` `-ffile-prefix-map=<build>/=` `-ffile-compilation-dir=.` |
+
+- **For:** named
+- **Why:** it is then the same in every checkout, and one takes it from the cache that another has compiled. The second map is of real paths: behind a link .. leads elsewhere, and the later map wins
+- **Manual:** [cmdoption-clang-ffile-prefix-map](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ffile-prefix-map), [cmdoption-clang-ffile-compilation-dir](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-ffile-compilation-dir)
+- **Its effect is looked at by:** [`tests/launch/CompilerCacheRules.cpp`](../../../tests/launch/CompilerCacheRules.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the test compiler_cache compares the objects of two checkouts. No page of ours shows this one option alone
+
+### object-time
+
+**TAKEN** · an object holds no time
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/Brepro` |
+| LINUX | `-U__DATE__` `-U__TIME__` `-U__TIMESTAMP__` `-Wno-builtin-macro-redefined` |
+| MACOS | `-U__DATE__` `-U__TIME__` `-U__TIMESTAMP__` `-Wno-builtin-macro-redefined` |
+| ANDROID | `-U__DATE__` `-U__TIME__` `-U__TIMESTAMP__` `-Wno-builtin-macro-redefined` |
+
+- **For:** named
+- **Why:** a source that used one would be another object in each build. Without the names such a source does not compile
+- **Manual:** [cmdoption-clang-U-macro](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-U-macro), [`Brepro`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/include/clang/Options/Options.td)
+- **Its effect is looked at by:** [`tests/launch/CompilerCacheRules.cpp`](../../../tests/launch/CompilerCacheRules.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the test compiler_cache compares the objects of two checkouts. No page of ours shows this one option alone
+
+### object-command
+
+**TAKEN** · an object does not hold the command that made it
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-gno-codeview-command-line` |
+| LINUX | `-gno-record-command-line` |
+| MACOS | `-gno-record-command-line` |
+| ANDROID | `-gno-record-command-line` |
+
+- **For:** named
+- **Why:** the command names folders of the computer
+- **Manual:** [cmdoption-clang-grecord-command-line](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-grecord-command-line), [cmdoption-clang-gcodeview-command-line](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-gcodeview-command-line)
+- **Its effect is looked at by:** [`tests/launch/CompilerCacheRules.cpp`](../../../tests/launch/CompilerCacheRules.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the test compiler_cache compares the objects of two checkouts. No page of ours shows this one option alone
+
+### cache-text
+
+**TAKEN** · the compiler prints the text of a source as it was written, for the cache to compare
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: cmake/options/compile/compile.h gives it to the call that prints the text ([`cmake/options/compile/compile.h`](../../../cmake/options/compile/compile.h)) |
+| LINUX | `-frewrite-includes` `-fpch-preprocess` |
+| MACOS | `-frewrite-includes` `-fpch-preprocess` |
+| ANDROID | `-frewrite-includes` `-fpch-preprocess` |
+
+- **For:** named
+- **Why:** with the first option every space and comment counts, with the second every definition of the command
+- **Manual:** [cmdoption-clang-frewrite-includes](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-frewrite-includes), [cmdoption-clang-fpch-preprocess](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fpch-preprocess)
+- **Its effect is looked at by:** [`tests/launch/CompilerCacheRules.cpp`](../../../tests/launch/CompilerCacheRules.cpp)
+- **Not shown** for LINUX, MACOS, ANDROID: the test compiler_cache compares the objects of two checkouts. No page of ours shows this one option alone
+
+### cache-debug-format
+
+**TAKEN** · the debug information has the fourth version of its format
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: its debug information has the format of Microsoft ([page](https://clang.llvm.org/docs/UsersManual.html#clang-cl)) |
+| LINUX | `-fdebug-default-version=4` |
+| MACOS | `-fdebug-default-version=4` |
+| ANDROID | `-fdebug-default-version=4` |
+
+- **For:** named
+- **Why:** the fifth has a digest of each header, which the text of a source cannot give
+- **Manual:** [cmdoption-clang-fdebug-default-version](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fdebug-default-version)
+- **Its effect is looked at by:** [`tests/launch/CompilerCacheRules.cpp`](../../../tests/launch/CompilerCacheRules.cpp)
+- **Not shown** for LINUX, MACOS, ANDROID: the test compiler_cache compares the objects of two checkouts. No page of ours shows this one option alone
+
+### decoder-warnings
+
+**TAKEN** · the headers of FFmpeg give no warnings in the one source that takes them
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wno-everything` |
+| LINUX | none: nobody has asked for it there |
+| MACOS | none: nobody has asked for it there |
+| ANDROID | none: nobody has asked for it there |
+
+- **For:** named
+- **Why:** they are compiled as released, and are not ours to change
+- **Manual:** [wall](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wall)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: nobody has counted the warnings without it
+
+### throws
+
+**TAKEN** · C++ exceptions, for a program without the engine
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/EHsc` |
+| LINUX | none: it is on there |
+| MACOS | none: it is on there |
+| ANDROID | none: it is on there |
+
+- **For:** named
+- **Why:** clang-cl has them off, and the library or the tests throw
+- **Manual:** [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/eh-exception-handling-model#remarks)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: it follows from the manual
+
+### include-case
+
+**TAKEN** · windows.h may be spelled as DirectX-Headers does, on a disk that ignores the case
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: it has the real windows.h |
+| LINUX | `-Wno-nonportable-include-path` |
+| MACOS | `-Wno-nonportable-include-path` |
+| ANDROID | `-Wno-nonportable-include-path` |
+
+- **For:** named
+- **Why:** a build on another disk still stops at a wrong spelling, as each one of Linux on GitHub
+- **Manual:** [wnonportable-include-path](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wnonportable-include-path)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for LINUX, MACOS, ANDROID: nobody has counted the warnings without it
+
+## Tried and refused
+
+### no-detours
+
+**REFUSED** · a function of the engine is never replaced by one of another library
+
+| Where | Option |
+|---|---|
+| LINUX, X64 | `-fno-semantic-interposition` |
+
+- **For:** engine, with OPTIMIZED
+- **Why:** the engine is compiled for programs, where the compiler takes that for granted
+- **Manual:** [cmdoption-clang-fno-semantic-interposition](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fno-semantic-interposition)
+- **Shown** for LINUX X64 (llvm 23.1.8, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#detours-of-a-library-in-a-program-for-linux)
+  - gives: nothing: the machine code is the same
+  - does not: the client for Android, a library, was not looked at
+- **Again:** when the engine becomes a library on Linux
+
+### x87-fused-constants
+
+**REFUSED** · a constant is loaded, not built from up to five instructions
+
+| Where | Option |
+|---|---|
+| MACOS | `-Xclang -target-feature -Xclang -fuse-literals` |
+
+- **For:** x87
+- **Why:** it is a name inside the compiler, and the aligned tables of the sources cure the same
+- **Manual:** [cmdoption-clang-Xclang](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-Xclang)
+- **Shown** for MACOS (apple-clang, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#left-out)
+  - gives: nothing with the tables
+  - does not: without the tables it cures the constants as well
+- **Again:** when the tables go
+
+### x87-own-processor
+
+**REFUSED** · the files of the software x87 are compiled for a processor of their own
+
+| Where | Option |
+|---|---|
+| MACOS | `-mcpu=apple-m1` |
+
+- **For:** x87
+- **Why:** ThinLTO inlines a function only into one with the same options for the processor, so the routines stay calls
+- **Manual:** [cmdoption-clang-mcpu](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-mcpu)
+- **Shown** for MACOS (llvm, release not written down, 2026-12-24, **an older release**), [`docs/development/X87_MATH.md`](../../../docs/development/X87_MATH.md#left-out)
+  - gives: nothing that was seen
+  - does not: six routines stay calls, with 13 to 18 instructions more for each call
+- **Again:** when all files of the simulation have the same processor
+
+### x87-align-jumps
+
+**REFUSED** · the target of a jump starts on a fetch boundary
+
+| Where | Option |
+|---|---|
+| MACOS | `-falign-jumps=32` |
+
+- **For:** x87
+- **Why:** clang knows the option and does nothing with it
+- **Manual:** [`falign_jumps_EQ`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/include/clang/Options/Options.td)
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-25), [page](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/include/clang/Options/Options.td#L7493)
+  - gives: nothing: it stands in the group of options of GCC that clang ignores
+  - does not: clang warns of it (-Wignored-optimization-argument), which would stop the build
+- **Again:** when it leaves that group
+
+## Undecided
+
+### undefined-behaviour
+
+**UNDECIDED** · what C++ leaves undefined is named where it happens
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-fsanitize=undefined` |
+| LINUX | `-fsanitize=undefined` |
+| MACOS | `-fsanitize=undefined` |
+| ANDROID | `-fsanitize=undefined` |
+
+- **For:** everything
+- **Why:** a compiler may compute anything there, another one on each system
+- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#usage)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
+- **Again:** when a mode of its own ran the tests of the simulation with it
+
+### wrong-types
+
+**UNDECIDED** · memory that is read as another type is named where it happens
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: clang-cl does not offer it ([page](https://clang.llvm.org/docs/TypeSanitizer.html)) |
+| LINUX | `-fsanitize=type` |
+| MACOS | `-fsanitize=type` |
+| ANDROID | none: no preset runs the tests under a sanitizer there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** everything
+- **Why:** the engine is compiled without the rule about types, and nobody knows how many places need that
+- **Manual:** [usage](https://releases.llvm.org/23.1.0/tools/clang/docs/TypeSanitizer.html#usage)
+- **Not shown** for LINUX, MACOS: nobody has tried it in this project
+- **Again:** when the tests of the simulation ran with it
+
+### warn-shadow
+
+**UNDECIDED** · a name that hides another one is a warning
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wshadow` |
+| LINUX | `-Wshadow` |
+| MACOS | `-Wshadow` |
+| ANDROID | `-Wshadow` |
+
+- **For:** everything
+- **Why:** the reader sees the wrong one
+- **Manual:** [wshadow](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wshadow)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
+- **Again:** when somebody has counted how many places it names
+
+### warn-conversion
+
+**UNDECIDED** · a conversion that loses a part of the value is a warning
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wconversion` |
+| LINUX | `-Wconversion` |
+| MACOS | `-Wconversion` |
+| ANDROID | `-Wconversion` |
+
+- **For:** everything
+- **Why:** where systems convert otherwise, the simulation differs
+- **Manual:** [wconversion](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wconversion)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
+- **Again:** when somebody has counted how many places it names
+
+### warn-double
+
+**UNDECIDED** · a float that becomes a double is a warning
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Wdouble-promotion` |
+| LINUX | `-Wdouble-promotion` |
+| MACOS | `-Wdouble-promotion` |
+| ANDROID | `-Wdouble-promotion` |
+
+- **For:** everything
+- **Why:** an operation is then rounded twice
+- **Manual:** [wdouble-promotion](https://releases.llvm.org/23.1.0/tools/clang/docs/DiagnosticsReference.html#wdouble-promotion)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
+- **Again:** when somebody has counted how many places it names
+
+### cold-code-split
+
+**UNDECIDED** · the parts of a function that seldom run become functions of their own
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-mllvm -hot-cold-split=true` |
+| LINUX | `-mllvm -hot-cold-split=true` |
+| MACOS | `-mllvm -hot-cold-split=true` |
+| ANDROID | `-mllvm -hot-cold-split=true` |
+
+- **For:** everything
+- **Why:** what runs often then lies closer together
+- **Manual:** [`hot-cold-split`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/llvm/lib/Passes/PassBuilderPipelines.cpp)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
+- **Again:** when recorded games were timed with and without it
+
+## Forbidden, or given by others (compiler and linker)
+
+### fast-math
+
+**FORBIDDEN** · the compiler may compute other bits
+
+- Each argument like this, as a regular expression: `` -(ffast-math|Ofast)|/fp:(fast|strict|contract)|-ffp-model=(fast|aggressive|strict) ``
+- **Manual:** [cmdoption-ffast-math](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-ffast-math), [cmdoption-ffp-model](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-ffp-model), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/fp-specify-floating-point-behavior#remarks)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the manual says it, and nobody has played a recorded game with it
+
+### fused-operations
+
+**FORBIDDEN** · a product and a sum become one operation, which rounds once
+
+- Each argument like this, as a regular expression: `` -ffp-contract=(on|fast|fast-honor-pragmas) ``
+- **Manual:** [cmdoption-ffp-contract](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-ffp-contract)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the manual says it, and nobody has played a recorded game with it
+
+### unsafe-math
+
+**FORBIDDEN** · the compiler may compute other bits
+
+- Each argument like this, as a regular expression: `` -f(un|no-un)?safe-math-optimizations|-f(associative|reciprocal|finite)-math(-only)? ``
+- **Manual:** [cmdoption-f-no-unsafe-math-optimizations](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-f-no-unsafe-math-optimizations), [cmdoption-f-no-associative-math](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-f-no-associative-math)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the manual says it, and nobody has played a recorded game with it
+
+### zeros-and-nans
+
+**FORBIDDEN** · the compiler may compute other bits
+
+- Each argument like this, as a regular expression: `` -fno-(signed-zeros|honor-nans|honor-infinities)|-fdenormal-fp-math.*|-ffp-exception-behavior=.* ``
+- **Manual:** [cmdoption-f-no-signed-zeros](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-f-no-signed-zeros), [cmdoption-f-no-honor-nans](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-f-no-honor-nans), [cmdoption-ffp-exception-behavior](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-ffp-exception-behavior), [cmdoption-fdenormal-fp-math](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#cmdoption-fdenormal-fp-math)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the manual says it, and nobody has played a recorded game with it
+
+### unsigned-char
+
+**FORBIDDEN** · a char loses its sign, and the simulation reads its data wrong
+
+- Each argument like this, as a regular expression: `` -funsigned-char ``
+- **Manual:** [cmdoption-clang-funsigned-char](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-funsigned-char)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it follows from the types of the data, and nobody has tried it
+
+### other-processor
+
+**FORBIDDEN** · a game for a processor that nobody chose does not start on an older one
+
+- Each argument like this, as a regular expression: `` -m(arch|cpu|tune)=.*|-m(fma|avx.*|f16c|bmi2?)|/arch:.* ``
+- **Manual:** [cmdoption-clang-march](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-march), [cmdoption-clang-mcpu](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-mcpu), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/arch-x64#remarks)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it follows from the instructions of the processors, and nobody has written down a case
+
+### other-target
+
+**FORBIDDEN** · the name of a target chooses a processor by the back door
+
+- Each argument like this, as a regular expression: `` --?target[= ][^ "]+|-arch (x86_64h|arm64e) ``
+- **Manual:** [target-triple](https://releases.llvm.org/23.1.0/tools/clang/docs/CrossCompilation.html#target-triple)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it follows from the names of the targets, and nobody has written down a case
+
+### strict-vtable-pointers
+
+**FORBIDDEN** · the compiler may go on with the class that an object's memory had before
+
+- Each argument like this, as a regular expression: `` -fstrict-vtable-pointers ``
+- **Manual:** [cmdoption-clang-fstrict-vtable-pointers](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fstrict-vtable-pointers)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it follows from the manual. Nobody has counted where the engine makes one object in the place of another
+
+### inner-switches
+
+**FORBIDDEN** · an inner switch of the compiler is for its authors: one that no row of cmake/settings names was never measured
+
+- Each argument like this, as a regular expression: `` -mllvm(=[^ ";]*)? ``
+- **Manual:** [cmdoption-clang-mllvm](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-mllvm)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it is about switches that nobody has looked at
+
+### options-in-a-file
+
+**FORBIDDEN** · the options in that file are not in the command, where the check of the commands reads them
+
+- Each argument like this, as a regular expression: `` @[^ ";]+|--config(-[a-z]+-dir)?([ =][^ ";]+)? ``
+- **Manual:** [configuration-files](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#configuration-files)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it follows from how the check reads. No case was seen
+
+### builtin-functions
+
+**FORBIDDEN** · the compiler may answer a call of the C library itself, with other bits
+
+- Each argument like this, as a regular expression: `` -fbuiltin ``
+- **Manual:** [cmdoption-clang-fbuiltin](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fbuiltin)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has played a recorded game with it
+
+### split-lto-unit
+
+**FORBIDDEN** · files that only register something start before all others, in another order than on other systems
+
+- Each argument like this, as a regular expression: `` -fsplit-lto-unit ``
+- **Manual:** [cmdoption-clang-fsplit-lto-unit](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-lto-unit)
+- **Its effect is looked at by:** [`cmake/engine/start-order.cmake`](../../../cmake/engine/start-order.cmake)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the configure for Android stopped with split objects. No page of ours has its message
+
+### no-outline-atomics
+
+**FORBIDDEN** · each atomic operation is slow on all newer phones
+
+- Each argument like this, as a regular expression: `` -mno-outline-atomics ``
+- **Manual:** [cmdoption-clang-mno-outline-atomics](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-mno-outline-atomics)
+- **Not shown** for ANDROID, LINUX ARM64: it follows from the instructions of newer processors, and nobody has timed it
+
+### small-pages
+
+**FORBIDDEN** · phones with memory pages of 16 KB do not start the game
+
+- Each argument like this, as a regular expression: `` -Wl,-z,max-page-size=(4096|0x1000) ``
+- **Manual:** [`max-page-size`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/lld/ELF/Driver.cpp)
+- **Not shown** for ANDROID: no phone with such pages has tried it here
+
+### less-optimized
+
+**FORBIDDEN** · the compiler does less than it can for the speed of the game
+
+- Each argument like this, as a regular expression: `` -O[01sz]|-O2|/O[d1] ``
+- **For:** , with OPTIMIZED
+- **Manual:** [cmdoption-clang-O](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-O), [remarks](https://learn.microsoft.com/en-us/cpp/build/reference/o1-o2-minimize-size-maximize-speed#remarks)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has compared a game with each of these levels
+
+### files
+
+**GIVEN** · CMake names the files: source, object, headers and libraries of a target, and the list of headers for Ninja
+
+- Each argument like this, as a regular expression: `` -(c|o|x|TP|TC|MD|MT|MF|include|isystem|iframework|framework|L.+|l.+|I.+|F.+|imsvc.*)|/(F[odpRI].+|I.*|TP|TC|out:.+|implib:.+|pdb:.+) ``
+- **Manual:** [command:target_include_directories](https://cmake.org/cmake/help/v4.5/command/target_include_directories.html#command:target_include_directories)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it chooses files, and no option of ours
+
+### definitions
+
+**GIVEN** · a definition belongs to the source that reads it, and stands at its target. What the libraries of the compiler read has a row
+
+- Each argument like this, as a regular expression: `` [-/]D.+ ``
+- **Manual:** [command:target_compile_definitions](https://cmake.org/cmake/help/v4.5/command/target_compile_definitions.html#command:target_compile_definitions)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: each is a choice of the program, and no option of the compiler
+
+### language
+
+**GIVEN** · CMake writes the standard of C and C++ that CMakeLists.txt asks for with CMAKE_CXX_STANDARD
+
+- Each argument like this, as a regular expression: `` ([-/]clang:)?[-/]std[:=](c|gnu)[+0-9a-z]+|-std:c[+0-9a-z]+ ``
+- **Manual:** [variable:CMAKE_CXX_STANDARD](https://cmake.org/cmake/help/v4.5/variable/CMAKE_CXX_STANDARD.html#variable:CMAKE_CXX_STANDARD)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the sources do not compile with an older one, which no page of ours shows
+
+### computer
+
+**GIVEN** · the toolchain file names the computer that the game is for, the oldest system and its SDK, which CMake needs before the first row
+
+- Each argument like this, as a regular expression: `` -arch|-isysroot|--sysroot=.+|--target=.+|-target|-mmacosx-version-min=.+ ``
+- **Manual:** [cmake-toolchains-7](https://cmake.org/cmake/help/v4.5/manual/cmake-toolchains.7.html#cmake-toolchains-7)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: what it may be is held by cmake/settings/never.cmake
+
+### link-of-cmake
+
+**GIVEN** · CMake writes how a program or library of this system is put together, and where it finds its libraries
+
+- Each argument like this, as a regular expression: `` -Wl,-(search_paths_first|headerpad_max_install_names|rpath,.*|rpath-link,.*|soname,.*|install_name,.*|-dependency-file=.*)|-(shared|dynamiclib|bundle|pie|rdynamic|install_name)|-fPI[CE] ``
+- **Manual:** [prop_tgt:POSITION_INDEPENDENT_CODE](https://cmake.org/cmake/help/v4.5/prop_tgt/POSITION_INDEPENDENT_CODE.html#prop_tgt:POSITION_INDEPENDENT_CODE)
+- **Not shown** for LINUX, MACOS, ANDROID: it follows from the kind of the target, and is no choice of ours
+
+### libraries
+
+**GIVEN** · the libraries of a target, with the words that say how one is taken
+
+- Each argument like this, as a regular expression: `` -Wl,(-weak_framework|--start-group|--end-group|--push-state.*|--pop-state|--as-needed|--no-as-needed|--whole-archive|--no-whole-archive|-Bstatic|-Bdynamic|[A-Za-z][A-Za-z0-9]*) ``
+- **Manual:** [command:target_link_libraries](https://cmake.org/cmake/help/v4.5/command/target_link_libraries.html#command:target_link_libraries)
+- **Not shown** for LINUX, MACOS, ANDROID: each stands with its reason where the target names the library
+
+### no-compiler-configuration
+
+**GIVEN** · the toolchain file of macOS keeps the configuration file of the compiler out, which each computer has another of
+
+- Each argument like this, as a regular expression: `` --no-default-config ``
+- **Manual:** [configuration-files](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#configuration-files)
+- **Not shown** for MACOS: it follows from the manual, and no page of ours shows a computer with such a file
+
+### threads-of-the-link
+
+**GIVEN** · the toolchain file gives it to the linker, since the trial of the compiler by CMake needs it
+
+- Each argument like this, as a regular expression: `` -pthread ``
+- **Manual:** [cmdoption-clang-pthread](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-pthread)
+- **Not shown** for LINUX, MACOS, ANDROID: nobody has tried whether the C libraries of today still need it
+
+### library-of-cxx
+
+**GIVEN** · the toolchain file of Linux takes the C++ library of LLVM, into the program, so that it starts where none is installed
+
+- Each argument like this, as a regular expression: `` -stdlib=libc\+\+|-static-libstdc\+\+|-static-libgcc ``
+- **Manual:** [cmdoption-clang-stdlib](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-stdlib)
+- **Not shown** for LINUX, ANDROID: no page of ours compares it with the library of GCC
+
+### linker
+
+**GIVEN** · the toolchain file of Linux takes the linker of LLVM, the one that reads the bitcode of this compiler
+
+- Each argument like this, as a regular expression: `` -fuse-ld=lld ``
+- **Manual:** [cmdoption-clang-fuse-ld](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fuse-ld)
+- **Not shown** for LINUX, ANDROID: no page of ours compares it with another linker
+
+### precompiled-headers
+
+**GIVEN** · CMake makes the precompiled header of a target and gives it to each of its sources
+
+- Each argument like this, as a regular expression: `` -Xclang|-(emit|include)-pch|-fpch-instantiate-templates|-Winvalid-pch|/Y[cu].+ ``
+- **Manual:** [command:target_precompile_headers](https://cmake.org/cmake/help/v4.5/command/target_precompile_headers.html#command:target_precompile_headers)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: the words are those of CMake, and whether a target has such a header is said where it is made
+
+### warnings-of-the-link-driver
+
+**GIVEN** · CMake gives it to clang, which starts the linker, where a warning of the linker stops the build: the row warnings-stop-link
+
+- Each argument like this, as a regular expression: `` -Werror ``
+- **Manual:** [prop_tgt:LINK_WARNING_AS_ERROR](https://cmake.org/cmake/help/v4.5/prop_tgt/LINK_WARNING_AS_ERROR.html#prop_tgt:LINK_WARNING_AS_ERROR)
+- **Not shown** for LINUX, MACOS, ANDROID: it follows from the property
+
+### kit-of-windows
+
+**GIVEN** · the toolchain file names the folders of Microsoft's headers and libraries, which cmake/settings/tools.cmake pins
+
+- Each argument like this, as a regular expression: `` /(vctoolsdir|winsdkdir|winsdkversion)(:.*)? ``
+- **Manual:** [clang-cl](https://releases.llvm.org/23.1.0/tools/clang/docs/UsersManual.html#clang-cl)
+- **Not shown** for WINDOWS: it chooses files, and no option of ours
+
+### headers-behind-all
+
+**GIVEN** · src/CMakeLists.txt puts the old DirectX SDK behind the Windows SDK, whose d3d9.h and dxgi.h have to win
+
+- Each argument like this, as a regular expression: `` /clang:-idirafter.+ ``
+- **Manual:** [cmdoption-clang-idirafter-arg](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-idirafter-arg)
+- **Not shown** for WINDOWS: it chooses files, and no page of ours says what the other order gives
+
+### words-of-cmake-on-windows
+
+**GIVEN** · CMake writes the kind of the program, the C library that CMakeLists.txt chooses, and in Debug the checks of the runtime
+
+- Each argument like this, as a regular expression: `` [-/]nologo|/subsystem:(console|windows)|/debug|/INCREMENTAL(:NO|:YES)?|[-/]M[TD]d?|[-/]RTC[1su]+ ``
+- **Manual:** [prop_tgt:MSVC_RUNTIME_LIBRARY](https://cmake.org/cmake/help/v4.5/prop_tgt/MSVC_RUNTIME_LIBRARY.html#prop_tgt:MSVC_RUNTIME_LIBRARY), [prop_tgt:MSVC_RUNTIME_CHECKS](https://cmake.org/cmake/help/v4.5/prop_tgt/MSVC_RUNTIME_CHECKS.html#prop_tgt:MSVC_RUNTIME_CHECKS), [prop_tgt:WIN32_EXECUTABLE](https://cmake.org/cmake/help/v4.5/prop_tgt/WIN32_EXECUTABLE.html#prop_tgt:WIN32_EXECUTABLE)
+- **Not shown** for WINDOWS: it follows from the kind of the target and from the configuration
+
+### names-in-the-object
+
+**GIVEN** · CMake writes it as CMakeLists.txt asks: each object has its own names for a debugger, and no compiler waits for a file of all
+
+- Each argument like this, as a regular expression: `` [-/]Z7 ``
+- **Manual:** [variable:CMAKE_MSVC_DEBUG_INFORMATION_FORMAT](https://cmake.org/cmake/help/v4.5/variable/CMAKE_MSVC_DEBUG_INFORMATION_FORMAT.html#variable:CMAKE_MSVC_DEBUG_INFORMATION_FORMAT)
+- **Not shown** for WINDOWS: nobody has timed a build with one file for all
+
+### android-kit
+
+**GIVEN** · the toolchain file of the NDK gives them to the compiler: names for a debugger, and a guard of the stack in functions with a buffer
+
+- Each argument like this, as a regular expression: `` -g|-f(data-sections|unwind-tables|stack-protector-strong)|-no-canonical-prefixes|-Wformat|-Werror=(format-security|unguarded-availability)|-Qunused-arguments ``
+- **Manual:** [cmdoption-clang-fstack-protector-strong](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-fstack-protector-strong), [cmdoption-clang-funwind-tables](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-funwind-tables)
+- **Not shown** for ANDROID: nobody has timed a game with and without the guard of the stack, which no other system of ours has
+
+### android-kit-link
+
+**GIVEN** · the toolchain file of the NDK gives them to the linker: one digest for each build, and a name that nothing has is an error
+
+- Each argument like this, as a regular expression: `` -Wl,--(build-id=sha1|fatal-warnings|no-rosegment|no-undefined|no-undefined-version|gc-sections) ``
+- **Manual:** [`rosegment`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/lld/ELF/Options.td), [`build_id`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/lld/ELF/Options.td)
+- **Not shown** for ANDROID: it follows from the manual, and nobody has compared a program without them
+
+### start-of-sdl
+
+**GIVEN** · SDL gives it to each program with the library: the linker keeps the function that Android looks up at the start
+
+- Each argument like this, as a regular expression: `` -Wl,-u,JNI_OnLoad ``
+- **Manual:** [`undefined`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/lld/ELF/Options.td)
+- **Not shown** for ANDROID: cmake/launch/check-apk.cmake looks into the finished app. No page of ours says more

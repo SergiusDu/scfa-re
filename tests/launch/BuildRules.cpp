@@ -671,6 +671,16 @@ namespace
     );
   }
 
+  /** What the checks of the options say about the case `name` of option-rows.cmake. */
+  std::string SaidOfOptions(
+    const std::string& name
+  )
+  {
+    return rules::Prints(
+      "\"-DCASE=" + name + "\" -P \"" + (rules::kSource / "tests/launch/option-rows.cmake").generic_string() + "\""
+    );
+  }
+
   /** What a script said that keeps the rule `rule`. */
   void KeepsRule(
     const std::string& rule,
@@ -972,6 +982,60 @@ namespace
       EXPECT_TRUE(said.contains(std::string("Engine: ") + name + "\n")) << name << "\n" << said;
     }
     RefusedBy("engine-known", Said("programs with no engine"));
+  }
+
+  // The faults of each field are planted by cmake/options/check-rows.cmake, which every build runs.
+  TEST(
+    BuildRules,
+    AnOptionSaysWhyAndHowThatWasShown
+  )
+  {
+    const std::string read = SaidOfOptions("row that is right");
+    KeepsRule("option-row", read);
+    EXPECT_TRUE(read.contains("the row was read")) << read;
+    RefusedBy("option-row", SaidOfOptions("row without a reason"));
+    RefusedBy("option-row", SaidOfOptions("row without a reason, and faults may pass"));
+
+    const std::string files = SaidOfOptions("file as its rows");
+    KeepsRule("option-row", files);
+    EXPECT_TRUE(files.contains("the files passed")) << files;
+    for (const char* const file :
+         {"of clang-tidy with one check more",
+          "of clang-tidy with one check less",
+          "of a preset with one word more",
+          "of a preset without its words",
+          "with a call of CTest that no row knows",
+          "with another variable of CMake",
+          "of the linker's cache with another size"}) {
+      SCOPED_TRACE(file);
+      RefusedBy("option-row", SaidOfOptions(std::string("file ") + file));
+    }
+
+    KeepsRule("option-page", SaidOfOptions("page that is new"));
+    RefusedBy("option-page", SaidOfOptions("page that is old"));
+
+    const std::string list = SaidOfOptions("list of a help");
+    EXPECT_TRUE(list.contains("the names are --other;-fsome-thing=")) << list;
+    EXPECT_TRUE(list.contains("1 came: -new")) << list;
+    EXPECT_TRUE(list.contains("1 changed: --other")) << list;
+    RefusedBy("option-page", SaidOfOptions("list of an older release"));
+
+    for (const char* const change : {"of nothing", "with a new proof"}) {
+      const std::string said = SaidOfOptions(std::string("change ") + change);
+      KeepsRule("option-change", said);
+      EXPECT_TRUE(said.contains("the change passed")) << said;
+    }
+    for (const char* const change :
+         {"with the old proof",
+          "without a proof",
+          "of a proved one that lost its proof",
+          "of the verdict alone",
+          "that deletes a row",
+          "that forbids less",
+          "with a reason without a source"}) {
+      SCOPED_TRACE(change);
+      RefusedBy("option-change", SaidOfOptions(std::string("change ") + change));
+    }
   }
 
   TEST(

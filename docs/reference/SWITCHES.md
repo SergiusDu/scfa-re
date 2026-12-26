@@ -967,7 +967,7 @@ Because every build links it, a simulation change that calls into UI, graphics o
 
 It prints one `TERRAINCHECK same` or `TERRAINCHECK DIFF <what>` line per map and `TERRAINCHECK maps= differences=`; exit 0 when nothing differs. It is a GoogleTest program: without `--maps` its test is skipped and it exits 0.
 
-**What a released game is built with.** [`cmake/settings`](../../cmake/settings) has every option of the compiler and the linker, with an answer for each system and processor: [Settings](../development/BUILDING.md#settings). This prints them, each with its row:
+<a id="what-a-released-game-is-built-with"></a>**What a released game is built with.** [`cmake/settings`](../../cmake/settings) has every option of the compiler and the linker, with an answer for each system and processor: [Settings](../development/BUILDING.md#settings). This prints them, each with its row:
 
 ```
 cmake -DSYSTEM=windows -DARCH=x64 -DMODE=release -P cmake/options/settings.cmake

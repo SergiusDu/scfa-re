@@ -1,0 +1,123 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# Finds in finished commands of our targets each argument that no row of cmake/settings knows, and each that a row has
+# REFUSED. So an option that came by a preset, a toolchain file, the environment or a line of CMake stops, whoever gave it.
+# For cmake/options/check-settings.cmake.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/OPTION_ROWS.md#how-it-works
+include_guard(GLOBAL)
+
+# Sets <out> to the options of <kind> that a row FOR one of the words behind it REFUSED for <place>, each as "<row>=<option>".
+# Such a row need not answer for every place, so each of its conditions that holds there counts.
+function(scfa_refused_options out kind place)
+  get_property(all GLOBAL PROPERTY SCFA_ROWS)
+  set(some "")
+  foreach(name IN LISTS all)
+    get_property(verdict GLOBAL PROPERTY "SCFA_SETTING_${name}_VERDICT")
+    get_property(is GLOBAL PROPERTY "SCFA_SETTING_${name}_KIND")
+    get_property(for GLOBAL PROPERTY "SCFA_SETTING_${name}_FOR")
+    if(NOT "${verdict}" STREQUAL "REFUSED" OR NOT "${is}" STREQUAL kind OR NOT "${for}" IN_LIST ARGN)
+      continue()
+    endif()
+    get_property(conditions GLOBAL PROPERTY "SCFA_ANSWERS_${name}")
+    foreach(condition IN LISTS conditions)
+      string(REPLACE "+" ";" values "${condition}")
+      list(REMOVE_ITEM values ${place})
+      get_property(answer GLOBAL PROPERTY "SCFA_ANSWER_${name}_${condition}")
+      if("${values}" STREQUAL "" AND NOT "${answer}" MATCHES "^-- ")
+        foreach(option IN LISTS answer)
+          list(APPEND some "${name}=${option}")
+        endforeach()
+      endif()
+    endforeach()
+  endforeach()
+  set(${out} "${some}" PARENT_SCOPE)
+endfunction()
+
+# Sets <words> to each word of an option of <kind> that a row gives with the switches <on> in <place>, and <beginnings> to a
+# regular expression for those whose end is a path, as -ffile-prefix-map=<source>/=.
+function(_scfa_words_of_rows words beginnings kind on place)
+  set(known "")
+  set(begins "")
+  scfa_settings_with(rows "${kind}" "${on}" ${SCFA_${kind}_FOR})
+  foreach(row IN LISTS rows)
+    scfa_setting_options(its "${row}" "${place}")
+    foreach(option IN LISTS its)
+      string(REPLACE " " ";" parts "${option}")
+      foreach(part IN LISTS parts)
+        if(part MATCHES "^([^<]+)<")
+          scfa_literal(literal "${CMAKE_MATCH_1}")
+          list(APPEND begins "${literal}")
+        else()
+          list(APPEND known "${part}")
+        endif()
+      endforeach()
+    endforeach()
+  endforeach()
+  list(REMOVE_DUPLICATES begins)
+  list(JOIN begins "|" begins)
+  if(begins STREQUAL "")
+    set(begins " ") # nothing begins with a space
+  endif()
+  set(${words} "${known}" PARENT_SCOPE)
+  set(${beginnings} "^(${begins})" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to the systems that the row <name> of scfa_written_by_others is about: those of its PROOF and UNPROVED.
+function(_scfa_given_places out name)
+  set(systems "")
+  foreach(which IN ITEMS PROOF UNPROVED)
+    get_property(count GLOBAL PROPERTY "SCFA_${which}S_${name}")
+    if(count)
+      foreach(number RANGE 1 ${count})
+        get_property(places GLOBAL PROPERTY "SCFA_${which}_${name}_${number}_PLACES")
+        list(TRANSFORM places REPLACE "\\+.*$" "")
+        list(APPEND systems ${places})
+      endforeach()
+    endif()
+  endforeach()
+  set(${out} "${systems}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to what is wrong with the arguments of <lines>, commands of one <kind> without the names of files: a text for
+# people, "" when a row knows each of them. <system> is that of the build, <own> are options that somebody chose for it.
+function(scfa_unknown_arguments out kind lines on place own)
+  list(GET place 0 system)
+  string(REPLACE "\\" "/" lines "${lines}") # one at the end of an argument would join it with the next in the list
+  string(REGEX MATCHALL "[ \"][-/@][^ \";]*" arguments "${lines}")
+  list(TRANSFORM arguments REPLACE "^." "")
+  list(REMOVE_DUPLICATES arguments)
+  if(NOT system STREQUAL "WINDOWS") # there a slash begins a path
+    list(FILTER arguments EXCLUDE REGEX "^/")
+  endif()
+  _scfa_words_of_rows(words beginnings "${kind}" "${on}" "${place}")
+  string(REPLACE " " ";" own "${own}")
+  set(wrong "")
+  scfa_refused_options(refused "${kind}" "${place}" everything engine programs)
+  foreach(one IN LISTS refused)
+    string(REGEX MATCH "^([^=]+)=(.*)$" one "${one}")
+    set(row "${CMAKE_MATCH_1}")
+    set(option "${CMAKE_MATCH_2}")
+    if(option IN_LIST arguments)
+      get_property(why GLOBAL PROPERTY "SCFA_SETTING_${row}_WHY")
+      string(APPEND wrong "\n  ${option} was tried and REFUSED (the row ${row}: ${why})")
+    endif()
+  endforeach()
+  list(REMOVE_ITEM arguments ${words} ${own} - --)
+  list(FILTER arguments EXCLUDE REGEX "${beginnings}")
+  get_property(given GLOBAL PROPERTY SCFA_GIVENS)
+  foreach(name IN LISTS given)
+    _scfa_given_places(places "${name}")
+    if(NOT system IN_LIST places)
+      continue()
+    endif()
+    get_property(expression GLOBAL PROPERTY "SCFA_ANSWER_${name}_any")
+    list(FILTER arguments EXCLUDE REGEX "^(${expression})$")
+  endforeach()
+  foreach(argument IN LISTS arguments)
+    string(APPEND wrong "\n  ${argument} is in no row of cmake/settings for this build. An option of ours is a row of its own; \
+one that CMake or a toolchain file writes is known to a row of cmake/settings/given.cmake")
+  endforeach()
+  set(${out} "${wrong}" PARENT_SCOPE)
+endfunction()

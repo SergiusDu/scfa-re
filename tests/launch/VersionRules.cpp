@@ -183,6 +183,10 @@ namespace
        ""},
       {R"(android/README\.md|android/app/.*\.java)", {kDigest}, "the certificate that the app is signed with", ""},
       {R"(dependencies/patches/.*\.md)", {kText}, "measured with that release, which is a fact about it", ""},
+      {R"(docs/reference/build-options/.*\.md)",
+       {kText},
+       "made from the rows, whose proofs name the release that they were made with, and the lists of known options",
+       ""},
       {R"(cmake/base/tools/tool-of\.cmake)", {"an image"}, "words that its own check of a version has to refuse", ""},
       {R"(docs/rules/.*\.md)", {kAddress}, "the example of what is wrong", ""},
     };
@@ -553,7 +557,9 @@ namespace
       if (line.size() > 20000) { // a picture in letters, or a table that a program wrote
         continue;
       }
-      if (!tells) {
+      // A row of an option names the release that its proof was made with, which no raise changes.
+      const bool proof = file.starts_with("cmake/settings/") && line.starts_with("  PROOF ");
+      if (!tells && !proof) {
         std::set<std::string> said;
         for (const auto& [version, name] : SystemsIn(line, names)) {
           // A comment may tell a fact about LLVM 18, but the whole release is the one of the row.
