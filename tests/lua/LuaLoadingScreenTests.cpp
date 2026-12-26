@@ -234,7 +234,7 @@ namespace
     FittedHoloFrameKeepsScaleForGpuShapesAndSvgFallback
   )
   {
-    Give("frameSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/../remaster/frame.lua")));
+    Give("frameSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/frame.lua")));
     Run(R"(
       local function Var(value)
         local v = { value = value }
