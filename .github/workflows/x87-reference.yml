@@ -139,7 +139,7 @@ concurrency:
 cache-mode: read
 jobs:
   build:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     env:
       X64: build/check-x87-reference-build
@@ -201,7 +201,7 @@ jobs:
           echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
 
   compare:
-    if: github.repository == 'Draiget/scfa-re' && needs.build.outputs.parts != '[]'
+    if: (github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch') && needs.build.outputs.parts != '[]'
     needs: build
     runs-on: ubuntu-24.04-arm
     strategy:

@@ -48,7 +48,7 @@ concurrency:
 cache-mode: read
 jobs:
   test:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +67,7 @@ jobs:
   # and Replay check workflows). They don't link the engine, so a runner without the game's DLLs runs them.
   setup-windows:
     cache-mode: write
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2022
     timeout-minutes: 90
     defaults:

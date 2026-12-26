@@ -37,7 +37,7 @@ cache-mode: read
 jobs:
   links:
     cache-mode: write
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository_owner == 'Draiget' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2022
     timeout-minutes: 120
     defaults:

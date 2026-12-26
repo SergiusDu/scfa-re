@@ -18,6 +18,7 @@ namespace
   using namespace rules;
 
   constexpr const char* kPart = "cmake/launch/checks/check-files.cmake";
+  constexpr const char* kConditions = "cmake/launch/workflows.cmake";
   constexpr const char* kFiles = "./scfa check check-files --job files";
   constexpr const char* kRules = "./scfa check check-files --job rules";
 
@@ -43,6 +44,26 @@ namespace
   )
   {
     return std::regex_replace(yaml, std::regex(R"((\n *| +)#[^\n]*)"), "");
+  }
+
+  /**
+   * The condition of each job that checks a pull request, from its one place, cmake/launch/workflows.cmake. "" when it
+   * is gone or no longer lets each run in this repository through.
+   */
+  std::string CheckCondition(
+    const Texts& texts
+  )
+  {
+    static const std::regex row(
+      R"re(function\(scfa_check_condition out\)\n  set\(\$\{out\} "([^"]+)" PARENT_SCOPE\))re"
+    );
+    const auto file = texts.find(kConditions);
+    std::smatch found;
+    if (file == texts.end() || !std::regex_search(file->second, found, row)) {
+      return "";
+    }
+    const std::string condition = found[1];
+    return condition.starts_with("github.repository_owner == 'Draiget' || ") ? condition : "";
   }
 
   /** The workflow that runs `command` as a step, "" without one. */
@@ -96,7 +117,7 @@ namespace
       }
       static const std::regex off(R"(\n *(?:- )?(if: [^\n]*|continue-on-error: [^\n]*|(?:paths|branches)-ignore:))");
       for (std::sregex_iterator it(text.begin(), text.end(), off), end; it != end; ++it) {
-        if ((*it)[1].str() != "if: github.repository == 'Draiget/scfa-re'") {
+        if ((*it)[1].str() != "if: " + CheckCondition(texts)) {
           breaches.push_back({file, 1, "`" + (*it)[1].str() + "` can switch it off", why, kOnPurpose});
         }
       }
@@ -171,6 +192,118 @@ namespace
       }
     }
     return breaches;
+  }
+
+  /**
+   * The jobs of the workflows of a pull request whose condition names the repository. One that only checks has the
+   * condition of cmake/launch/workflows.cmake, so that a contributor can start it by hand in a fork, and a trial there
+   * needs no other commit than the one that is tried. One with a secret or a writing right runs in this repository
+   * alone.
+   */
+  Breaches JobsWithAnotherCondition(
+    const Texts& checkout
+  )
+  {
+    const std::string why =
+      "a check that cannot be tried in a fork is tried in a pull request, where all others wait for it";
+    const std::string condition = CheckCondition(checkout);
+    if (condition.empty()) {
+      return {
+        {kConditions,
+         0,
+         "scfa_check_condition no longer lets each run in this repository through",
+         "no pull request is checked",
+         kOnPurpose}
+      };
+    }
+    static const std::regex kJob(R"(\n  [\w-]+:\n)");
+    static const std::regex kIf(R"(\n    if: ([^\n]*))");
+    static const std::regex kWrites(R"(\n +(?!cache-mode)[\w-]+: write\b)");
+    Breaches breaches;
+    int seen = 0;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/") || !text.contains("\n  pull_request:")) {
+        continue;
+      }
+      const std::string plain = WithoutComments(text);
+      const std::size_t jobs = plain.find("\njobs:\n");
+      if (jobs == std::string::npos) {
+        continue;
+      }
+      const std::string head = plain.substr(0, jobs); // its rights are those of each job that names none
+      const std::string all = plain.substr(jobs + 6);
+      for (std::sregex_iterator it(all.begin(), all.end(), kJob), end; it != end; ++it) {
+        const auto next = std::next(it);
+        const auto from = static_cast<std::size_t>(it->position());
+        const std::string job =
+          all.substr(from, next == end ? std::string::npos : static_cast<std::size_t>(next->position()) - from);
+        std::smatch found;
+        if (!std::regex_search(job, found, kIf) || !found[1].str().contains("github.repository")) {
+          continue;
+        }
+        const std::string is = found[1];
+        const bool guarded =
+          job.contains("secrets.") || std::regex_search(job, kWrites) || std::regex_search(head, kWrites);
+        const bool byHand = is == condition || is.contains("(" + condition + ")");
+        seen += byHand ? 1 : 0;
+        if (guarded && is.contains("workflow_dispatch")) {
+          breaches.push_back(
+            {file,
+             0,
+             "a job with a secret or a writing right can start in a fork",
+             "it writes there, or fails without the secret",
+             "Say github.repository == 'Draiget/scfa-re' in its condition"}
+          );
+        } else if (!guarded && !byHand) {
+          breaches.push_back(
+            {file, 0, "a job that checks has the condition `" + is + "`", why, "Take the words of scfa_check_condition"}
+          );
+        }
+      }
+    }
+    if (seen < 20) {
+      breaches.push_back({kConditions, 0, "the jobs that check are no longer found", why, "Read them anew here"});
+    }
+    return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    ACheckStartsByHandInAFork
+  )
+  {
+    ExpectKept(JobsWithAnotherCondition);
+  }
+
+  TEST(
+    CheckRules,
+    ACheckStartsByHandInAFork_FindsEachOther
+  )
+  {
+    const std::string condition = CheckCondition(Checkout());
+    ASSERT_FALSE(condition.empty());
+    const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+      SCOPED_TRACE(file + (": " + to));
+      ExpectFound(JobsWithAnotherCondition, Planted(Checkout(), file, from, to), file, part);
+    };
+    const char* const small = ".github/workflows/netmodel.yml";
+    const char* const parts = ".github/workflows/x87-reference.yml";
+    const char* const secret = ".github/workflows/docs.yml";
+    const char* const writes = ".github/workflows/net-compat.yml";
+    expect(
+      small, "if: " + condition, "if: github.repository == 'Draiget/scfa-re'", "a job that checks has the condition"
+    );
+    // Without the brackets the second half is asked of a start by hand alone.
+    expect(parts, "(" + condition + ") &&", condition + " &&", "a job that checks has the condition");
+    expect(secret, "if: github.repository == 'Draiget/scfa-re'\n", "if: " + condition + "\n", "a job with a secret");
+    expect(
+      writes,
+      "!cancelled() && github.repository == 'Draiget/scfa-re'",
+      "!cancelled() && (" + condition + ")",
+      "a writing right"
+    );
+    expect(kConditions, condition, "github.event_name == 'workflow_dispatch'", "no longer lets each run");
+    expect(kConditions, condition, "false", "no longer lets each run");
   }
 
   /**
@@ -300,7 +433,12 @@ namespace
       ExpectFound(WaysPastTheCheck, Planted(Checkout(), file, all, all + "    " + filter + "\n"), file, "not each");
     }
     ExpectFound(WaysPastTheCheck, Planted(Checkout(), file, "  pull_request:", "  schedule:"), file, "not each");
-    for (const char* const word : {"if: false", "continue-on-error: true", "paths-ignore:"}) {
+    for (const char* const word :
+         {"if: false",
+          "if: github.actor == 'somebody'",
+          "if: github.event_name == 'workflow_dispatch'",
+          "continue-on-error: true",
+          "paths-ignore:"}) {
       ExpectFound(WaysPastTheCheck, Planted(Checkout(), file, "", std::string("\n    ") + word + "\n"), file, word);
     }
   }
