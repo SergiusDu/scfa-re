@@ -1266,6 +1266,23 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** nothing, only that the option is there
 - **Not shown** for LINUX, MACOS, ANDROID: no test plants a race and reads the report
 
+### order-check
+
+**TAKEN** · the sim's parallel phases can run their pieces in another order
+
+| Where | Option |
+|---|---|
+| WINDOWS | `/DSCFA_WORKER_ORDER_CHECK` |
+| LINUX | `-DSCFA_WORKER_ORDER_CHECK` |
+| MACOS | `-DSCFA_WORKER_ORDER_CHECK` |
+| ANDROID | `-DSCFA_WORKER_ORDER_CHECK` |
+
+- **For:** engine, with ORDER_CHECK
+- **Why:** a phase whose result hangs on the order of its pieces gives another checksum then, on one thread and each time
+- **Manual:** [cmdoption-clang-D](https://releases.llvm.org/23.1.0/tools/clang/docs/ClangCommandLineReference.html#cmdoption-clang-D)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: it is a definition: tests/sim/WorkerOrderTests.cpp runs the code behind it
+
 ### coverage
 
 **TAKEN** · counts which lines the tests reach

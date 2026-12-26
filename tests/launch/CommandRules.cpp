@@ -942,7 +942,7 @@ namespace
       {"memory", "ASAN", "`test memory` would pass whatever the code reads and writes"},
       {"memory", "LINE_TABLES", "a report would name no line of the source"},
       {"coverage", "LINE_COUNTS", "`coverage` would show no line as reached"},
-      {"test", "ORDER_CHECK", "the tests of sim_WorkerOrderCheck would be left out, and nothing would say so"},
+      {"dev", "ORDER_CHECK", "the tests of sim_WorkerOrderCheck would be left out, and nothing would say so"},
       {"races", "ORDER_CHECK", "the tests of sim_WorkerOrderCheck would be left out, and nothing would say so"},
       {"memory", "ORDER_CHECK", "the tests of sim_WorkerOrderCheck would be left out, and nothing would say so"},
     };
@@ -990,7 +990,7 @@ namespace
       const char* preset;
       std::size_t presets; ///< with this mode
     };
-    for (const Mode& mode : {Mode{"TEST", "-test", 3u}, Mode{"RACES", "-races", 2u}, Mode{"MEMORY", "-memory", 3u}}) {
+    for (const Mode& mode : {Mode{"DEV", "-dev", 6u}, Mode{"RACES", "-races", 2u}, Mode{"MEMORY", "-memory", 3u}}) {
       Texts planted = Checkout();
       std::string& text = planted[kModes];
       const std::string row = std::string(R"((\nscfa_mode\()") + mode.name + R"( [^\n]*) ORDER_CHECK\b)";

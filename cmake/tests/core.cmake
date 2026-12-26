@@ -141,11 +141,12 @@ scfa_test(lua LABEL Lua ENGINE simulation
     tests/lua/LuaRestrictionsTests.cpp tests/lua/LuaGcThreadsTests.cpp tests/lua/LuaLauncherBugReportTests.cpp
     tests/lua/LuaLobbyHandicapTests.cpp tests/lua/LuaLobbySpectatorDelayTests.cpp
     tests/lua/LuaKeyBindingsTests.cpp tests/lua/LuaKeysPageTests.cpp tests/lua/LuaLauncherFriendsTests.cpp
-    tests/lua/LuaLobbyLanFilesTests.cpp tests/lua/LuaLanModTests.cpp tests/lua/LanPackTests.cpp
+    tests/lua/LuaLobbyLanFilesTests.cpp tests/lua/LuaLanModTests.cpp
   ARGUMENTS --gtest_filter=-LuaGcThreads.*
   ON windows SOURCES tests/lua/ScrDebugHooksTests.cpp tests/lua/ScrMauiItemListTests.cpp
     tests/lua/ScrMauiBitmapTests.cpp tests/lua/ScrImportTests.cpp tests/lua/ScrMauiMovieTests.cpp
-    tests/lua/ScrFromLuaTests.cpp tests/lua/ScrTextureDimensionsTests.cpp tests/lua/ScrSelectUnitsTests.cpp BECAUSE
+    tests/lua/ScrFromLuaTests.cpp tests/lua/ScrTextureDimensionsTests.cpp tests/lua/ScrSelectUnitsTests.cpp
+    tests/lua/LanPackTests.cpp BECAUSE
     "they call functions of the client"
   ON others SOURCES tests/lua/LuaLobbyPatchNotesTests.cpp src/moho/app/ProfileFile.cpp src/online/Json.cpp
     src/moho/app/LanModInfo.cpp src/online/ModInfo.cpp
