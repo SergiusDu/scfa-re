@@ -126,6 +126,10 @@ scfa_test(wld_session_loader LABEL Sim ENGINE simulation
     tests/sim/SimDriverStateTests.cpp
   ON windows SOURCES tests/sim/WldSessionEndTests.cpp BECAUSE "the end of a session is a part of the client")
 
+scfa_test(build_reach LABEL Sim ENGINE simulation
+  BREAKS "with Build From Range an engineer walks to a place where it cannot build, or walks although it could build"
+  SOURCES tests/sim/BuildReachTests.cpp)
+
 scfa_test(planned_factory_preorders LABEL Sim ENGINE client
   BREAKS "orders given to a factory that is only planned are lost or go to another"
   SOURCES tests/sim/PlannedFactoryPreOrdersTests.cpp

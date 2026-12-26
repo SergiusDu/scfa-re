@@ -16,6 +16,10 @@ scfa_test(post_process_shaders PROGRAM scfa_postprocess_tests LABEL Render ENGIN
   LIBRARIES d3d11 d3dcompiler
   ONLY windows BECAUSE "its shaders run on the software device of Direct3D")
 
+scfa_test(render_share LABEL Render ENGINE none
+  BREAKS "a new profile draws the 3D picture at the wrong share of the window, or smaller than Full HD"
+  SOURCES tests/renderscale/RenderShareTests.cpp)
+
 scfa_test(render_scale PROGRAM scfa_renderscale_tests LABEL Render ENGINE none
   BREAKS "a picture drawn smaller and scaled up is shifted, blurred or outside its limits"
   SOURCES tests/renderscale/RenderScaleTests.cpp
