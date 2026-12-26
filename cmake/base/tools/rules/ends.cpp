@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <set>
+#include <span>
 
 namespace rules
 {
@@ -25,8 +27,8 @@ namespace rules
       return word == "RESULT_VARIABLE" || word == "RESULTS_VARIABLE";
     }
 
-    /** Whether `command` does something with the variable `name`, more than to set it. */
-    bool LooksAt(
+    /** Whether `command` names the variable `name`, more than to set it. */
+    bool Mentions(
       const Command& command,
       const std::string& name
     )
@@ -49,6 +51,50 @@ namespace rules
         }
       }
       return false;
+    }
+
+    /** Whether `word` is the name of a variable and no keyword, value or reference. */
+    bool IsVariable(
+      const std::string& word
+    )
+    {
+      static const std::regex name("[A-Za-z_][A-Za-z0-9_]*");
+      return std::regex_match(word, name) && std::ranges::any_of(word, [](const unsigned char c) {
+        return std::islower(c) != 0;
+      });
+    }
+
+    /**
+     * Whether what happens next can depend on the variable `name`: a condition has it, or a function or the caller gets
+     * it. To print or write it changes nothing, and what is made of it has to be looked at in its place. `seen` has the
+     * names that were asked for already.
+     */
+    bool IsJudged(
+      const std::vector<const Command*>& commands,
+      const std::string& name,
+      std::set<std::string>& seen
+    )
+    {
+      seen.insert(name);
+      return std::ranges::any_of(commands, [&](const Command* const command) {
+        if (!Mentions(*command, name) || command->name == "message" || command->name == "file") {
+          return false;
+        }
+        const bool sets = command->name == "set";
+        if (!sets && command->name != "string" && command->name != "list" && command->name != "math") {
+          return true;
+        }
+        const auto isCallers = [](const Word& word) {
+          return word.text == "PARENT_SCOPE";
+        };
+        if (sets && (std::ranges::any_of(command->words, isCallers) || command->At(0).contains("${"))) {
+          return true;
+        }
+        const auto words = sets ? std::span(command->words).first(1) : std::span(command->words);
+        return std::ranges::any_of(words, [&](const Word& word) {
+          return (sets || IsVariable(word.text)) && !seen.contains(word.text) && IsJudged(commands, word.text, seen);
+        });
+      });
     }
   } // namespace
 
@@ -100,9 +146,14 @@ namespace rules
         }
         const std::string end = std::next(takes)->text;
         // A computed name is the caller's variable. One at file level is seen by each function that is called there.
-        if (!end.contains("${") && std::ranges::none_of(commands, [&](const Command& other) {
-              return (command.function.empty() || other.function == command.function) && LooksAt(other, end);
-            })) {
+        std::vector<const Command*> reach;
+        for (const Command& other : commands) {
+          if (command.function.empty() || other.function == command.function) {
+            reach.push_back(&other);
+          }
+        }
+        std::set<std::string> seen;
+        if (!end.contains("${") && !IsJudged(reach, end, seen)) {
           wrong(command.line, shown + " takes the end into `" + end + "`, and nothing looks at it");
         }
       }

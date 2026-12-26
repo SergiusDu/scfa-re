@@ -579,6 +579,15 @@ namespace
       {"execute_process(COMMAND a RESULT_VARIABLE end) execute_process(COMMAND b RESULT_VARIABLE end)",
        "`end`, and nothing looks at it"},
       {"execute_process(COMMAND a RESULT_VARIABLE end) if(ending)\nendif()", "`end`, and nothing looks at it"},
+      {"execute_process(COMMAND a RESULT_VARIABLE end) message(STATUS \"a ended with ${end}\")",
+       "`end`, and nothing looks at it"},
+      {"execute_process(COMMAND a RESULT_VARIABLE end) file(GENERATE OUTPUT a.log CONTENT \"${end}\")",
+       "`end`, and nothing looks at it"},
+      {"execute_process(COMMAND a RESULT_VARIABLE end) set(said \"a: ${end}\") string(APPEND all \"${said}\") "
+       "message(\"${all}\")",
+       "`end`, and nothing looks at it"},
+      {"execute_process(COMMAND a OUTPUT_VARIABLE said RESULT_VARIABLE end) if(NOT said)\nmessage(\"${end}\")\nendif()",
+       "`end`, and nothing looks at it"},
       {"cmake_language(EVAL CODE \"execute_process(COMMAND a OUTPUT_VARIABLE b)\")", "names no end"},
       {"cmake_language(EVAL CODE \"execute_process(COMMAND a RESULT_VARIABLE b) execute_process(COMMAND a)\")",
        "names no end"}
@@ -594,6 +603,9 @@ namespace
           "execute_process(COMMAND a RESULT_VARIABLE end) if(NOT end EQUAL 0)\nendif()",
           "while(end)\nexecute_process(COMMAND a RESULT_VARIABLE end)\nendwhile()",
           "execute_process(COMMAND a RESULTS_VARIABLE ends) set(said \"${ends}\" PARENT_SCOPE)",
+          "execute_process(COMMAND a RESULT_VARIABLE end) set(bad \"${end}\") list(REMOVE_ITEM bad 0) if(bad)\nendif()",
+          "execute_process(COMMAND a RESULT_VARIABLE end) set(BAD \"${end}\") if(BAD)\nendif()",
+          "execute_process(COMMAND a RESULT_VARIABLE end) scfa_judge(\"${end}\")",
           "execute_process(COMMAND a RESULT_VARIABLE ${out})",
           "cmake_language(EVAL CODE \"execute_process(COMMAND a RESULT_VARIABLE b)\")"}) {
       SCOPED_TRACE(call);
