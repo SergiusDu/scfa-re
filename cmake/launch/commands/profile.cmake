@@ -201,6 +201,7 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
     return()
   endif()
   scfa_profile_compiler(compiler "${folder}")
+  _scfa_profile_same_code("${code}" "${commit}") # what the compiler found in the profile is of the code that is there now
   scfa_keep_profile("${SCFA_ROOT}/${work}/made" "${compiler}")
   scfa_remove("${work}/all.profdata")
   scfa_show_answer("Recorded. The next build of the game takes the profile by itself; it wrote ${written} bytes of counts.
