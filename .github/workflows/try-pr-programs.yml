@@ -1,0 +1,45 @@
+name: The released headless of the pull request, as the replay check builds it
+on:
+  push:
+    branches: [try/pr-programs]
+permissions:
+  contents: read
+cache-mode: none
+jobs:
+  linux:
+    if: github.repository == 'SergiusDu/scfa-re'
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: bash tools/linux/toolchain.sh
+      - run: cmake --preset linux-clang-x64-release
+      - run: cmake --build --preset linux-clang-x64-release --target headless
+      - run: mkdir -p out && cp build/linux-clang-x64-release/headless out/headless
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: headless-linux-x64, path: out, retention-days: 5 }
+  windows:
+    if: github.repository == 'SergiusDu/scfa-re'
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: windows-x64, name: headless_x64.exe, preset: clang-x64-release}
+          - {platform: windows-x86, name: headless.exe, preset: clang-x86-release}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/windows-build
+      - shell: bash
+        run: |
+          cmake --preset ${{ matrix.preset }}
+          cmake --build --preset ${{ matrix.preset }} --target headless
+          mkdir -p out && cp build/${{ matrix.preset }}/src/${{ matrix.name }} out/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "headless-${{ matrix.platform }}", path: out, retention-days: 5 }
