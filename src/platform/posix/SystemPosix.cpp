@@ -234,7 +234,7 @@ namespace platform::posix
     /**
      * The ids of the process's threads.
      */
-    [[nodiscard]] std::vector<pid_t> ThreadIds()
+    [[nodiscard]] platform::posix::ThreadList<pid_t> ThreadIds()
     {
       const auto lives = [process = ::getpid()](const pid_t thread) {
         return ::syscall(SYS_tgkill, process, thread, 0) == 0;
@@ -330,9 +330,12 @@ namespace platform::posix
     // Only a thread that a shared library started does not, so the list is read until it has no thread that was not
     // given the set. Each is given it once: the kernel may keep less of it for one.
     std::vector<pid_t> done;
+    bool whole = false;
     for (bool found = true; found;) {
       found = false;
-      for (const pid_t thread : ThreadIds()) {
+      const platform::posix::ThreadList<pid_t> threads = ThreadIds();
+      whole = threads.whole;
+      for (const pid_t thread : threads.ids) {
         const cpu_set_t has = SetOfThread(thread);
         if (CPU_EQUAL(&has, &process.recorded) || std::ranges::find(done, thread) != done.end()) {
           continue;
@@ -343,7 +346,10 @@ namespace platform::posix
       }
     }
     process.given.fetch_add(1, std::memory_order_release);
-    return true;
+    if (!whole) {
+      errno = EAGAIN;
+    }
+    return whole;
   }
 
   std::uint32_t CpusForNewThread() noexcept
@@ -392,7 +398,7 @@ namespace platform::posix
   )
   {
     std::vector<std::pair<pid_t, cpu_set_t>> sets; // asked for before the lock, which no caller's code runs under
-    for (const pid_t thread : ThreadIds()) {
+    for (const pid_t thread : ThreadIds().ids) {   // one that is missing gets its set at the next call, a second later
       sets.emplace_back(thread, SetOf(maskOf(static_cast<std::uint32_t>(thread))));
     }
     ProcessSet& process = Process();

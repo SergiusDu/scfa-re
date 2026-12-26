@@ -67,6 +67,8 @@ namespace platform::posix
   /**
    * Restricts the process to `mask` as Windows' SetProcessAffinityMask does: every thread gets it, one with a set of
    * its own too, and so does each thread started later. False when the system refused; the process then keeps its set.
+   * False with EAGAIN too when the system's list of the threads stayed incomplete: the process has the new set, and a
+   * thread that was missing there may have kept its own. The same call again is right then.
    */
   [[nodiscard]] bool SetProcessCpuMask(std::uint64_t mask) noexcept;
 

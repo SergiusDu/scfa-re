@@ -31,6 +31,7 @@
 #include <optional>
 #include <sched.h>
 #include <string>
+#include <sys/resource.h>
 #include <unistd.h>
 #include <vector>
 
@@ -375,13 +376,18 @@ TEST(
   const auto lives = [](const int thread) {
     return thread < 9;
   };
+  const auto expect =
+    [&](const platform::posix::ThreadList<int>& list, const std::vector<int>& ids, const bool isWhole) {
+    EXPECT_EQ(list.ids, ids);
+    EXPECT_EQ(list.whole, isWhole);
+  };
   lists = {whole};
-  EXPECT_EQ(platform::posix::WholeThreadList<int>(count, read, lives), whole);
+  expect(platform::posix::WholeThreadList<int>(count, read, lives), whole, true);
   EXPECT_EQ(next, 1U);
 
   lists = {{1}, {1}, {1, 2}, {1}, {1}, whole}; // the thread that ends is half taken down: the same short list twice
   next = 0;
-  EXPECT_EQ(platform::posix::WholeThreadList<int>(count, read, lives), whole);
+  expect(platform::posix::WholeThreadList<int>(count, read, lives), whole, true);
   EXPECT_EQ(next, 6U);
 
   lists = {{1, 9}, whole}; // 9 ended: it had left the count of 2 already, and the list ends at it
@@ -389,20 +395,42 @@ TEST(
   const auto fewer = [] {
     return std::size_t{2};
   };
-  EXPECT_EQ(platform::posix::WholeThreadList<int>(fewer, read, lives), whole);
+  expect(platform::posix::WholeThreadList<int>(fewer, read, lives), whole, true);
   EXPECT_EQ(next, 2U);
 
-  lists = {{1, 2}}; // a system that counts in another way
+  lists = {{1, 2}}; // a system that counts in another way, or a thread that ends for long: the caller hears of it
   next = 0;
-  EXPECT_EQ(platform::posix::WholeThreadList<int>(count, read, lives, 5), lists[0]);
+  expect(platform::posix::WholeThreadList<int>(count, read, lives, 5), lists[0], false);
   EXPECT_EQ(next, 6U);
 
   next = 0; // one that does not say how many there are
   const auto unknown = [] {
     return std::size_t{0};
   };
-  EXPECT_EQ(platform::posix::WholeThreadList<int>(unknown, read, lives), lists[0]);
+  expect(platform::posix::WholeThreadList<int>(unknown, read, lives), lists[0], true);
   EXPECT_EQ(next, 1U);
+
+  lists = {{}}; // no list at all
+  next = 0;
+  expect(platform::posix::WholeThreadList<int>(unknown, read, lives, 5), {}, false);
+}
+
+// Windows says TRUE when each thread has the set. Who gets TRUE for a list that nobody could read does not ask again.
+TEST(
+  ThreadAffinity,
+  AProcessSetWithoutAListOfTheThreadsIsNoSuccess
+)
+{
+  const std::uint64_t all = platform::posix::ThreadCpuMask();
+  rlimit before{};
+  ASSERT_EQ(::getrlimit(RLIMIT_NOFILE, &before), 0);
+  const rlimit none{0, before.rlim_max}; // no file can be opened, /proc/self/task neither
+  ASSERT_EQ(::setrlimit(RLIMIT_NOFILE, &none), 0);
+  const BOOL set = SetProcessAffinityMask(GetCurrentProcess(), all);
+  ASSERT_EQ(::setrlimit(RLIMIT_NOFILE, &before), 0);
+
+  EXPECT_FALSE(set);
+  EXPECT_TRUE(SetProcessAffinityMask(GetCurrentProcess(), all));
 }
 
 // The kernel's list of threads ends early when the one at which it stands ends in that moment. A thread behind it must

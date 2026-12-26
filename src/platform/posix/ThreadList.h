@@ -9,6 +9,13 @@
 
 namespace platform::posix
 {
+  template <class Id>
+  struct ThreadList
+  {
+    std::vector<Id> ids;
+    bool whole = false; ///< whether no thread is missing, as far as the system tells
+  };
+
   /**
    * The ids of all threads of a process, from a list of the kernel that can end too early.
    *
@@ -21,11 +28,12 @@ namespace platform::posix
    *
    * `count` gives the number of threads, or 0 where the system doesn't say it; `read` gives the list; `lives` says
    * whether a thread is still there. The thread that ends can stand half taken down for a moment, and several lists in
-   * a row end at it. A list that stays the same for `patience` readings is taken: a system that counts in another way
-   * would keep the caller here for ever.
+   * a row end at it. A list that stays the same for `patience` readings is returned and not called whole: a system
+   * that counts in another way would keep the caller here for ever, and one that takes the processor away from the
+   * thread that ends can do it for that long. An empty list is never whole, as the caller is a thread itself.
    */
   template <class Id, class Count, class Read, class Lives>
-  [[nodiscard]] std::vector<Id> WholeThreadList(
+  [[nodiscard]] ThreadList<Id> WholeThreadList(
     const Count& count,
     const Read& read,
     const Lives& lives,
@@ -36,12 +44,12 @@ namespace platform::posix
     for (std::size_t same = 0;;) {
       const std::size_t threads = count();
       std::vector<Id> ids = read();
-      if (ids.size() >= threads && std::ranges::all_of(ids, lives)) {
-        return ids;
+      if (!ids.empty() && ids.size() >= threads && std::ranges::all_of(ids, lives)) {
+        return {std::move(ids), true};
       }
       same = ids == before ? same + 1 : 0;
       if (same >= patience) {
-        return ids;
+        return {std::move(ids), false};
       }
       before = std::move(ids);
     }
