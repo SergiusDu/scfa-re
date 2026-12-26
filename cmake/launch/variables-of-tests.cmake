@@ -25,7 +25,9 @@ function(scfa_keep_variables_of_tests out unknown)
     "|NUMBER_OF_PROCESSORS|PROCESSOR_[A-Z0-9]+|PSMODULEPATH|INCLUDE|LIB|LIBPATH|(VS|VC|WINDOWSSDK|UCRT|UNIVERSALCRT)[A-Z0-9_]+"
     ")$")
   # What scfa tells its own children, or a person tells scfa: no test may differ by it.
-  set(lack "^SCFA_(PARTS_FOLLOW|TEST_QUICK|OUTPUT|WITH|DOUBLE_CLICK|MOVED_TO|FA_PATH|VAULT_PATH)$")
+  # Nor by the files through which one step of a workflow on GitHub answers: they have a new name in each step.
+  string(CONCAT lack "^SCFA_(PARTS_FOLLOW|TEST_QUICK|OUTPUT|WITH|DOUBLE_CLICK|MOVED_TO|FA_PATH|VAULT_PATH)$"
+    "|^GITHUB_(ACTION|ENV|OUTPUT|PATH|STATE|STEP_SUMMARY)$")
   # What ctest gives each test here: row tests-without-a-case in cmake/settings/build-and-test.cmake. All others of GoogleTest choose what runs.
   set(of_each_test "^GTEST_FAIL_IF_NO_TEST_(LINKED|SELECTED)$")
   # Folders of ours, whose content tools.cmake decides.

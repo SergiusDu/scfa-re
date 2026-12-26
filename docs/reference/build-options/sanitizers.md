@@ -29,6 +29,25 @@ The form of a row, and what stops a build that goes round it: [a row for each op
   - does not: a fault that no test reaches
 - **Not shown** for WINDOWS: a test plants the fault there too, and no page shows its run
 
+### address-bounded-copy
+
+**TAKEN** · strndup is not watched where a library of the system calls it
+
+| Where | Option |
+|---|---|
+| WINDOWS | none: its C library has no strndup ([page](https://learn.microsoft.com/en-us/cpp/c-runtime-library/string-manipulation-crt)) |
+| LINUX | none: no test meets a library there that calls it ([`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md)) |
+| MACOS | `intercept_strndup=0` |
+| ANDROID | none: no preset runs the tests under a sanitizer there ([`CMakePresets.json`](../../../CMakePresets.json)) |
+
+- **For:** address
+- **Why:** address-strings takes the text for one without a bound, and calls the PDF reader of macOS faulty, by which SDL loads a cursor. No source of ours calls strndup
+- **Manual:** [user-content-run-time-flags](https://github.com/google/sanitizers/wiki/AddressSanitizerFlags#user-content-run-time-flags)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Shown** for MACOS (llvm 23.1.7, 2026-12-26), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#planted-faults)
+  - gives: a program that copies four bytes with the bound four ends well. Without this option it is called faulty, and so is a window of ours
+  - does not: another function of the C library with a bound that is treated so
+
 ### address-initializers
 
 **TAKEN** · a global that reads another one before that was made is a fault

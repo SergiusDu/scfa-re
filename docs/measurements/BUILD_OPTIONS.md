@@ -257,6 +257,10 @@ fault on purpose, and ask the report for its kind and for the functions in it. W
 `-`: the runtime cannot do it there, and its row says why. Without the list, 88 of 218 tests stop on Linux at the one global of
 [#900](https://github.com/Draiget/scfa-re/issues/900), so the look at the order of globals finds true faults too.
 
+**A correct program can be called faulty** by `strict_string_checks`: `strndup(text, 4)` on four bytes without an end is right, as the bound
+says how much is read, and the runtime reads on. On macOS the PDF reader of the system does so when SDL loads a cursor, so there
+`intercept_strndup=0` stands beside it. Shown with a program of five lines and with the test `shell_tool_window_owner`.
+
 ## Tests that passed
 
 [`passed-tests.cmake`](../../cmake/launch/passed-tests.cmake) keeps a record of what each test had read when it passed, by content

@@ -14,6 +14,7 @@
 #if SCFA_PLATFORM_MACOS
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 
 #include <dlfcn.h>
@@ -41,6 +42,27 @@ int platform::posix::AddStoppedFrame(
     return kept + 1;
   }
   return count;
+}
+
+void platform::posix::BacktraceSymbolsFd(
+  void* const* const frames,
+  const int count,
+  const int fd
+) noexcept
+{
+  if (frames == nullptr) {
+    return;
+  }
+  std::array<void*, 128> named{}; // one call for all, as it numbers its lines
+  const int lines = std::min(count, static_cast<int>(named.size()));
+  for (int index = 0; index < lines; ++index) {
+    void* const frame = frames[index];
+    Dl_info info{};
+    // No call returns to the first byte of a function: the one before it is the end of the function that called.
+    const bool startsAnother = frame != StoppedAt() && ::dladdr(frame, &info) != 0 && info.dli_saddr == frame;
+    named[index] = startsAnother ? static_cast<char*>(frame) - 1 : frame;
+  }
+  ::backtrace_symbols_fd(named.data(), lines, fd);
 }
 
 #else

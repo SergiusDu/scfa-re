@@ -25,6 +25,18 @@ scfa_setting(address-strings TAKEN sanitizer "a text that a function of the C li
   MACOS strict_string_checks=1
   ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
 
+scfa_setting(address-bounded-copy TAKEN sanitizer "strndup is not watched where a library of the system calls it" FOR address
+  WHY "address-strings takes the text for one without a bound, and calls the PDF reader of macOS faulty, by which SDL loads a cursor. No source of ours calls strndup"
+  MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"
+  PROOF MACOS OF cb1628c25bcb WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a program that copies four bytes with the bound four ends well. Without this option it is called faulty, and so is a window of ours"
+    NOT "another function of the C library with a bound that is treated so"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  WINDOWS "-- its C library has no strndup (https://learn.microsoft.com/en-us/cpp/c-runtime-library/string-manipulation-crt)"
+  LINUX "-- no test meets a library there that calls it (docs/measurements/BUILD_OPTIONS.md)"
+  MACOS intercept_strndup=0
+  ANDROID "-- no preset runs the tests under a sanitizer there (CMakePresets.json)")
+
 scfa_setting(address-initializers TAKEN sanitizer "a global that reads another one before that was made is a fault" FOR address
   WHY "the order of initializers between files is that of the link, and the registrations of the engine rely on it"
   MANUAL "sanitizers/AddressSanitizerFlags#user-content-run-time-flags"

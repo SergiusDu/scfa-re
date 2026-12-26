@@ -13,7 +13,7 @@ What each option of each tool does, why it is taken, refused or forbidden, and h
 | [Settings of CMake](cmake.md) | 9 | 7 | 9 | 0 |
 | [Options of Ninja](ninja.md) | 2 | 0 | 1 | 0 |
 | [Options of CTest](ctest.md) | 8 | 1 | 4 | 0 |
-| [Options of the sanitizers](sanitizers.md) | 8 | 0 | 0 | 0 |
+| [Options of the sanitizers](sanitizers.md) | 9 | 0 | 0 | 0 |
 | [Options of the linters](linters.md) | 15 | 0 | 16 | 0 |
 
 ## Shown with an older release

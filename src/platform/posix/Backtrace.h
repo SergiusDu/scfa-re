@@ -52,23 +52,13 @@ namespace platform::posix
   }
 #endif
 
-#if SCFA_PLATFORM_MACOS
-  [[gnu::always_inline]] inline void BacktraceSymbolsFd(
-    void* const* const frames,
-    const int count,
-    const int fd
-  ) noexcept
-  {
-    ::backtrace_symbols_fd(frames, count, fd);
-  }
-#else
   /**
    * One line per frame on `fd`, as backtrace_symbols_fd(3): the module, the function and its
    * offset, and the address. Allocates nothing. It has the names of a program's own functions
-   * (FunctionName.h), which the C libraries of Linux and Android do not find.
+   * (FunctionName.h), which the C libraries of Linux and Android do not find. A call that never
+   * returns can be the last instruction of its function: the line names that one, not the next.
    */
   void BacktraceSymbolsFd(void* const* frames, int count, int fd) noexcept;
-#endif
 } // namespace platform::posix
 
 #endif // SCFA_PLATFORM_POSIX

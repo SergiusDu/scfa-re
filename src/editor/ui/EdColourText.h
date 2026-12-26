@@ -29,9 +29,9 @@ namespace scfa::editor
   )
   {
     const float scale = ColourBrightness(rgb);
-    int c[3];
+    unsigned int c[3];
     for (int i = 0; i < 3; ++i) {
-      c[i] = static_cast<int>(std::lround(std::clamp(rgb[i] / scale, 0.0f, 1.0f) * 255.0f));
+      c[i] = static_cast<unsigned int>(std::lround(std::clamp(rgb[i] / scale, 0.0f, 1.0f) * 255.0f));
     }
     char text[8];
     std::snprintf(text, sizeof(text), "#%02X%02X%02X", c[0], c[1], c[2]);
