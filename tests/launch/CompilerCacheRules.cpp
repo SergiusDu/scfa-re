@@ -88,13 +88,8 @@ namespace
      "a clang from a package of LLVM keeps its code in these libraries, so an update of them alone changes objects"},
     {kCache,
      "",
-     "string",
-     {"REGEX", "MATCHALL", "Configuration file: *"},
-     "clang takes options from a configuration file, which is in no command"},
-    {kCache,
-     "",
      "list",
-     {"APPEND", "_scfa_compiler_files", "${CMAKE_OSX_SYSROOT}/SDKSettings.json"},
+     {"APPEND", "${files}", "${CMAKE_OSX_SYSROOT}/SDKSettings.json"},
      "another SDK has other headers, and every object holds its version"},
     {kCache,
      "",
@@ -154,8 +149,9 @@ namespace
     {kCompile,
      "",
      "sh",
-     {"SCFA_COMPILE_CCACHE=$3"},
-     "cmake/options/compile/preprocess.sh would have no program for the digest"},
+     {"SCFA_COMPILE_LLVM=$3", "SCFA_COMPILE_SDK=$4", "SCFA_COMPILE_CCACHE=$5"},
+     "an object would name the folders of LLVM and the SDK on this computer, so no other one could take it from the "
+     "cache, and cmake/options/compile/preprocess.sh would have no program for the digest"},
     {kCompile,
      "",
      "sh",
@@ -254,9 +250,15 @@ namespace
     {kCache,
      "",
      "scfa_every_target_takes",
-     {"compile", "object-folders", "object-time", "object-command", "<checkout>", "${_scfa_prefix}"},
+     {"compile", "object-folders", "object-time", "object-command", "<checkout>", "${prefix}"},
      "each object would hold its folder, its command or its time, so none could be compared with one that was made "
      "without the cache"},
+    {kCache,
+     "",
+     "scfa_every_target_takes",
+     {"compile", "object-toolchain", "<folder>", "${way}", "<name>", "${name}"},
+     "each object would name the folders of LLVM, of Microsoft's library and of the SDK on this computer, so no other "
+     "one could take it from the cache"},
     {kCache,
      "",
      "scfa_every_target_takes",
@@ -1213,7 +1215,9 @@ namespace
         (one.options.empty() ? "" : "-fno-sanitize=all " + one.options);
       command.replace(command.find("%options%"), 9, options);
       const std::string script = (kSource / "tests/launch/same-object.sh").generic_string();
-      const std::string run = "cd \"" SCFA_TEST_BUILD "\" && SCFA_COMPILE_FILES=\"" SCFA_TEST_COMPILE_FILES "\" sh \"" +
+      const std::string run = "cd \"" SCFA_TEST_BUILD "\" && SCFA_COMPILE_FILES=\"" SCFA_TEST_COMPILE_FILES
+                              "\" SCFA_COMPILE_LLVM=\"" SCFA_TEST_LLVM "\" SCFA_COMPILE_SDK=\"" SCFA_TEST_SDK
+                              "\" sh \"" +
         script + "\" " + command;
       one.got = std::async(std::launch::async, Output, run);
     }

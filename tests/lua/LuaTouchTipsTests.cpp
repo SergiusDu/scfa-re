@@ -14,6 +14,7 @@
 #include "moho/ui/CUIManager.h"
 #include "moho/ui/TouchMouse.h"
 #include "platform/PlatformDefines.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ namespace
           said = (shown and 'a tip' or 'none') .. (rightClicks and ', right clicks' or '')
         end)");
       state.GetGlobals().Register("Touch_ReadsRightButton", ReadsRightButton, 0);
-      Run(Text(std::string(SCFA_HOOK_LUA_DIR) + "/../modules/lua/ui/core/touchtips.lua"));
+      Run(Text(scfa::tests::InCheckout("data/scfa/modules/lua/ui/core/touchtips.lua")));
       // FAF's tooltip.lua, as far as its hover tooltips go through the functions the hook takes.
       Run(
         R"(
@@ -81,7 +82,7 @@ namespace
           return display.drawn[1] == alpha and display.drawn[2] == true
         end
         )" +
-        Text(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/tooltip.lua")
+        Text(scfa::tests::InCheckout("data/scfa/lua/ui/game/tooltip.lua"))
       );
     }
 

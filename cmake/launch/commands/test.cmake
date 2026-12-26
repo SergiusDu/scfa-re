@@ -1,4 +1,4 @@
-# test dev|release|debug [<part>...] [ctest options]: builds the tests and runs them
+# test dev|debug [<part>...] [ctest options]: builds the tests and runs them
 #
 # Group:     Change the engine
 # For:       Every change, before its commit.
@@ -11,10 +11,12 @@
 #            `cmake --preset` configures its folder; only `dev` and `debug` leave
 #            it out when nothing that it reads has changed.
 # Arguments: dev      optimized, in the build folder of the game that `play dev`
-#                     starts: while you work
-#            release  optimized: what a change has to pass
+#                     starts: while you work, and what a change has to pass. The
+#                     checks of a pull request have the same build
 #            debug    not optimized, so slow: to look for a fault, or for one
 #                     that only one of the two builds has
+#            release  only with the parts `replays` and `scripts`, which have a
+#                     help of their own: scfa help test release replays
 #            memory, races and coverage have a help of their own:
 #                     scfa help test memory
 #            Behind it the parts, or `changed` alone: the C++ tests, of the rest
@@ -33,7 +35,7 @@
 # Example:   scfa test dev server
 # Time:      Long in a new folder, where everything is built first; later only
 #            what changed is built, and the tests take minutes.
-# Results:   In Testing/Temporary of build/<os>-<arch>-test, -dev or -debug:
+# Results:   In Testing/Temporary of build/<os>-<arch>-dev or -debug:
 #            LastTest.log with the output of every test,
 #            LastTestsFailed.log with the names of the tests that failed. The
 #            parts have their own places.

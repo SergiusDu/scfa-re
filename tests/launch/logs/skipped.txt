@@ -1,0 +1,49 @@
+Start testing: Dec 25 12:00 PST
+----------------------------------------------------------
+1/3 Testing: net
+1/3 Test: net
+Command: "/checkout/build/linux-x64-dev/scfa_net_tests"
+Output:
+----------------------------------------------------------
+[ RUN      ] Net.Loopback
+/checkout/tests/net/Net.cpp:12: Skipped
+no IPv6 on this machine
+[  SKIPPED ] Net.Loopback (0 ms)
+[ RUN      ] Net.Sends
+[       OK ] Net.Sends (1 ms)
+[ RUN      ] Net.ClosesAlone
+/checkout/tests/net/Net.cpp:20: Skipped
+run it alone
+[  SKIPPED ] Net.ClosesAlone (0 ms)
+[  PASSED  ] 1 test.
+[  SKIPPED ] 2 tests, listed below:
+[  SKIPPED ] Net.Loopback
+[  SKIPPED ] Net.ClosesAlone
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+
+2/3 Testing: with_pull_requests
+2/3 Test: with_pull_requests
+Output:
+----------------------------------------------------------
+skipped: git is 2.34
+<end of output>
+Test Failed.
+
+2/3 Testing: net_ClosesAlone
+2/3 Test: net_ClosesAlone
+Output:
+----------------------------------------------------------
+[       OK ] Net.ClosesAlone (3 ms)
+<end of output>
+Test Passed.
+
+3/3 Testing: core
+3/3 Test: core
+Output:
+----------------------------------------------------------
+[       OK ] Core.Reads (0 ms)
+<end of output>
+Test Passed.

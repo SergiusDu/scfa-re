@@ -17,6 +17,9 @@ function(_scfa_ffmpeg_flags sdk)
   set(_scfa_ffmpeg_cc "")
   scfa_options_for(_scfa_options compile ffmpeg FOR_ANOTHER_BUILD)
   list(JOIN _scfa_options " " _scfa_ffmpeg_cflags)
+  # The rows for everything are not for it, but no file of this computer may decide what is in the library.
+  scfa_setting_options(_scfa_no_file no-configuration-file "${SCFA_SETTINGS_PLACE}")
+  string(APPEND _scfa_ffmpeg_cflags " ${_scfa_no_file}")
   if(SCFA_PLATFORM_MACOS)
     # The compiler's driver finds the SDK only through -isysroot (CMake passes CMAKE_OSX_SYSROOT to
     # its own targets, not to FFmpeg's configure); the same architecture and oldest macOS as the engine.
@@ -31,17 +34,17 @@ function(_scfa_ffmpeg_flags sdk)
     # A cross build for the NDK's target, ABI and API level (cmake/base/toolchains/android-common.cmake); configure's own
     # helper programs take the build host's compiler.
     string(APPEND _scfa_ffmpeg_cflags " --target=${CMAKE_C_COMPILER_TARGET}")
-    set(_scfa_ffmpeg_ldflags "--target=${CMAKE_C_COMPILER_TARGET}")
+    set(_scfa_ffmpeg_ldflags "--target=${CMAKE_C_COMPILER_TARGET} ${_scfa_no_file}")
     set(_scfa_ffmpeg_cross --enable-cross-compile --target-os=android "--arch=${CMAKE_SYSTEM_PROCESSOR}")
     if(SCFA_ARCH_X64) # x86-64's inline assembly addresses FFmpeg's tables directly, which a shared library can't link
       list(APPEND _scfa_ffmpeg_cross --disable-inline-asm)
     endif()
   else()
-    set(_scfa_ffmpeg_ldflags "")
+    set(_scfa_ffmpeg_ldflags "${_scfa_no_file}")
     set(_scfa_ffmpeg_cross "")
     # With the compiler cache FFmpeg's files come from it like the engine's, and name no folder of this checkout, else no other
     # one would find them. Only make gets that: configure asks the compiler itself, and writes its own words into the library.
-    scfa_launcher_for_make(_scfa_ffmpeg_launcher "<BINARY_DIR>")
+    scfa_launcher_for_make(_scfa_ffmpeg_launcher "${PROJECT_BINARY_DIR}/deps/ffmpeg/build") # its BINARY_DIR
     if(_scfa_ffmpeg_launcher)
       cmake_path(RELATIVE_PATH PROJECT_SOURCE_DIR BASE_DIRECTORY "${PROJECT_BINARY_DIR}/deps/ffmpeg/build"
         OUTPUT_VARIABLE _scfa_from_ffmpeg)

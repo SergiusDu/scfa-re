@@ -6,14 +6,19 @@
 # It builds the program and says how clang-cl gets a path, or sets SCFA_NO_CCACHE to the reason why there is no cache.
 # It comes before the settings of the compiler, because the stored profile names a source as clang-cl gets it.
 
-# The program is one more source to compile at the configure, once: its name says what it was made from, and a changed
-# one makes every object anew.
-file(MD5 "${CMAKE_CURRENT_LIST_DIR}/compile.cpp" _scfa_program)
-file(MD5 "${CMAKE_CURRENT_LIST_DIR}/compile.h" _scfa_rules)
-string(MD5 _scfa_program "${_scfa_program} ${_scfa_rules} ${CMAKE_CXX_COMPILER} ${CMAKE_CXX_COMPILER_VERSION}")
-set(_scfa_program "${PROJECT_BINARY_DIR}/CMakeFiles/scfa-compile-${_scfa_program}.exe")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/compile.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/compile.h")
+# Sets <out> to the program: one more source to compile at the configure, once. Its name says what it was made from, and
+# a changed one makes every object anew.
+function(_scfa_compile_program out)
+  set(made "")
+  foreach(file IN ITEMS compile.cpp compile.h toolchain-names.h)
+    file(MD5 "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${file}" digest)
+    string(APPEND made "${digest} ")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${file}")
+  endforeach()
+  string(MD5 made "${made}${CMAKE_CXX_COMPILER} ${CMAKE_CXX_COMPILER_VERSION}")
+  set(${out} "${PROJECT_BINARY_DIR}/CMakeFiles/scfa-compile-${made}.exe" PARENT_SCOPE)
+endfunction()
+_scfa_compile_program(_scfa_program)
 
 file(REAL_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
 file(REAL_PATH "${PROJECT_BINARY_DIR}" _scfa_build)

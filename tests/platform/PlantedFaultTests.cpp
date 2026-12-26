@@ -18,7 +18,7 @@
 #include <gtest/gtest.h>
 
 #include "platform/PlatformDefines.h"
-#if defined(SCFA_PLANTED_ORDER)
+#if SCFA_PLATFORM_LINUX && defined(SCFA_PLANTED_ORDER)
 #include <dlfcn.h>
 #endif
 
@@ -158,7 +158,7 @@ namespace
   }
 #endif
 
-#if defined(SCFA_PLANTED_ORDER)
+#if SCFA_PLATFORM_LINUX && defined(SCFA_PLANTED_ORDER)
   // Row address-initializers: the module has two files, and the first one reads what the second one makes.
   TEST_F(
     PlantedFaultDeathTest,

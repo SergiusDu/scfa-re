@@ -44,6 +44,9 @@ function(_scfa_job_used)
   foreach(name IN LISTS USED)
     set(system ALL)
     unset(program_${name}) # a value, an empty one too, stops the search
+    if(name STREQUAL "git")
+      set(system LINUX) # elsewhere the computer's own does
+    endif()
     if(name STREQUAL "llvm")
       set(system MACOS)
       find_program(program_${name} clang PATHS "$ENV{LLVM_ROOT}/bin" NO_DEFAULT_PATH NO_CACHE)

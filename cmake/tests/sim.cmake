@@ -12,12 +12,13 @@ scfa_test(replay_scan LABEL Existing ENGINE simulation
 
 scfa_test(replay_playback LABEL Replay ENGINE none
   BREAKS "a recorded game no longer plays to the same checksums"
+  READS tests/replay/zoo
   EACH_RUN "it starts another program"
   SOURCES tests/replay/ReplayPlaybackTests.cpp
-  DEFINES "SCFA_HEADLESS_EXE=\"$<TARGET_FILE:headless>\""
-    "SCFA_REPLAY_ZOO_DIR=\"${PROJECT_SOURCE_DIR}/tests/replay/zoo\""
   NEEDS headless
   ON server-mode DEFINES SCFA_HEADLESS_SERVER_MODE=1)
+scfa_test_file(replay_playback FILE tests/replay/ReplayPlaybackTests.cpp
+  DEFINES "SCFA_HEADLESS_EXE=\"$<TARGET_FILE:headless>\"")
 
 scfa_test(tread_rotation_guard PROGRAM scfa_tread_rotation_tests LABEL Existing ENGINE simulation
   BREAKS "the tracks of a tank stand still or run backwards while it turns in place"
@@ -126,6 +127,10 @@ scfa_test(wld_session_loader LABEL Sim ENGINE simulation
   SOURCES tests/sim/WldSessionLoaderTests.cpp tests/sim/MapFileLimitsTests.cpp
     tests/sim/SimDriverStateTests.cpp
   ON windows SOURCES tests/sim/WldSessionEndTests.cpp BECAUSE "the end of a session is a part of the client")
+
+scfa_test(build_reach LABEL Sim ENGINE simulation
+  BREAKS "with Build From Range an engineer walks to a place where it cannot build, or walks although it could build"
+  SOURCES tests/sim/BuildReachTests.cpp)
 
 scfa_test(planned_factory_preorders LABEL Sim ENGINE client
   BREAKS "orders given to a factory that is only planned are lost or go to another"

@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -18,7 +19,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/widgets.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/widgets.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -788,7 +789,7 @@ namespace
   )
   {
     for (const char* name : {"/../game/gamemenu.lua", "/../griff/opened.lua"}) {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + name;
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + name;
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -802,7 +803,7 @@ namespace
     SmoothScrollAccumulatesFractionalWheelEasesOverFramesAndRespectsReduceMotion
   )
   {
-    const std::string animPath = std::string(SCFA_LAUNCHER_LUA_DIR) + "/anim.lua";
+    const std::string animPath = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/anim.lua");
     std::ifstream animIn(animPath, std::ios::binary);
     ASSERT_TRUE(animIn.good()) << animPath;
     const std::string animSource{std::istreambuf_iterator<char>(animIn), std::istreambuf_iterator<char>()};
@@ -968,12 +969,12 @@ namespace
     ScrollMarkDestroyDuringDragReleasesBoostAndDestroysDragger
   )
   {
-    const std::string animPath = std::string(SCFA_LAUNCHER_LUA_DIR) + "/anim.lua";
+    const std::string animPath = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/anim.lua");
     std::ifstream animIn(animPath, std::ios::binary);
     ASSERT_TRUE(animIn.good()) << animPath;
     const std::string animSource{std::istreambuf_iterator<char>(animIn), std::istreambuf_iterator<char>()};
 
-    const std::string widgetsPath = std::string(SCFA_LAUNCHER_LUA_DIR) + "/widgets.lua";
+    const std::string widgetsPath = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/widgets.lua");
     std::ifstream widgetsIn(widgetsPath, std::ios::binary);
     ASSERT_TRUE(widgetsIn.good()) << widgetsPath;
     const std::string widgetsSource{std::istreambuf_iterator<char>(widgetsIn), std::istreambuf_iterator<char>()};
@@ -1142,7 +1143,7 @@ namespace
         return module
       end
     )");
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/widgets.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/widgets.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
@@ -1182,7 +1183,7 @@ namespace
   )
   {
     auto readAndEscape = [](const std::string& fileName) {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/" + fileName;
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/") + fileName;
       std::ifstream in(path, std::ios::binary);
       EXPECT_TRUE(in.good()) << path;
       const std::string src{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -1293,7 +1294,7 @@ namespace
   )
   {
     auto readAndEscape = [](const std::string& fileName) {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/" + fileName;
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/") + fileName;
       std::ifstream in(path, std::ios::binary);
       EXPECT_TRUE(in.good()) << path;
       const std::string src{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -1386,7 +1387,7 @@ namespace
     PagesAreBuiltOncePerLauncherAndFailedPagesFallBack
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -1426,7 +1427,7 @@ namespace
     PreloadingPrioritisesHoverAndSkipsPagesOpenedBetweenSteps
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -1489,7 +1490,7 @@ namespace
     OpenGamesReusesOnlyTheCurrentSnapshotAndAdvancesItsClock
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/gamecards.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
@@ -1588,7 +1589,7 @@ namespace
     TheLauncherLookFollowsThePlatformThenThePlayersChoiceThenTheFlag
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/look.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/look.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -1686,7 +1687,7 @@ namespace
     GameOptionsAreOursUnlessTheMenusAreTheGamesOwn
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../game/gamemenu.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/gamemenu.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -1727,7 +1728,7 @@ namespace
     PlayerPicturesAreAskedForOnceRetriedAfterAFailureAndStopAskingWhenThereIsNone
   )
   {
-    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/avatars.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/avatars.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};

@@ -13,12 +13,13 @@
 
 #include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterSimulation.h"
+#include "Checkout.h"
 
 namespace
 {
   [[nodiscard]] std::string ReadWaterHd()
   {
-    std::ifstream file(SCFA_WATER_HD_FX, std::ios::binary);
+    std::ifstream file(scfa::tests::InCheckout("data/scfa/effects/water_hd.fx"), std::ios::binary);
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
   }
 
@@ -44,7 +45,7 @@ TEST(
 )
 {
   std::string text = ReadWaterHd();
-  ASSERT_EQ(Count(text, kRelief), 1U) << "water_hd.fx: " << SCFA_WATER_HD_FX;
+  ASSERT_EQ(Count(text, kRelief), 1U) << "water_hd.fx: " << scfa::tests::InCheckout("data/scfa/effects/water_hd.fx");
 
   const moho::water::SimPatchResult result = moho::water::PatchWaterDetail(text);
   ASSERT_TRUE(result.patched) << result.error;

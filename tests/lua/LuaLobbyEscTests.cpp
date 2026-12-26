@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaLobbyHookSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -30,7 +31,7 @@ namespace
           return popup
         end
       )");
-      const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/ui/controls/popups/popup.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/controls/popups/popup.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});

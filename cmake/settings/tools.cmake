@@ -156,6 +156,15 @@ scfa_tool(ALL ccache RELEASE 4.14.4
   SHA256 linux-arm64 d8b20d0a43eba8c22b83c6a22ab5f752493f9daf510fc5c1439231ec622b36fb
   SHA256 macos-arm64 de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
   SHA256 windows-x64 e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e)
+# `scfa ... with <pull requests>` merges with it. Ubuntu 22.04 has 2.34, which cannot do that, so the job that tests it
+# builds this one (tools/linux/toolchain.sh --git). Xcode and the images of Windows bring one that is new enough.
+scfa_tool(LINUX git RELEASE 2.98.0
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST tags:git/git:v
+  NOTES https://github.com/git/git/tree/master/Documentation/RelNotes
+  TAG git/git v<release>
+  URL linux-x64 https://www.kernel.org/pub/software/scm/git/git-<release>.tar.xz
+  SHA256 linux-x64 e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725)
 scfa_tool(ALL python RELEASE 3.15.3
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST python-standalone

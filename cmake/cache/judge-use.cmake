@@ -15,6 +15,17 @@ function(scfa_uncached reason)
 endfunction()
 include("${CMAKE_CURRENT_LIST_DIR}/../settings/uncached.cmake")
 
+# Stops when none of the <misses> objects of the build <name> came from the entry that master kept, though both were made <with>
+# the same: `cmake/`, compiler and computer. The libraries in such a build have not changed, so theirs at least have to be found.
+# <before> is what the entry says of itself, "" for one that says nothing. With another one of them no object has to fit.
+function(scfa_judge_cache_reuse name hits misses with before)
+  if(hits EQUAL 0 AND with STREQUAL before)
+    scfa_fault(cache-used FOUND "${name} compiled all ${misses} objects anew, and master has kept them with the same compiler and rows"
+      NEEDED "the objects of all that has not changed taken from the cache"
+      NEXT "Look with CCACHE_DEBUG=1 what differs between the two compiles of one file: a folder, a time, a variable")
+  endif()
+endfunction()
+
 # Sets <hits> to how many objects came from the cache and <misses> to how many were compiled for it. <statistics> is what
 # `ccache --print-stats` says after the build <name>, and <record>... the folders that its build folders keep their record in.
 # It stops at a build that compiled nothing through the cache, at an object that was not kept, and at each compile that went

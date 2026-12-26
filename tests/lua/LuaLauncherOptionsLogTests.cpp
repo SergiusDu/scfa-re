@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ namespace
       function LOG(text) table.insert(logged, text) end
       function WARN(text) warned = text end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionspage.lua")) + R"LUA(
       local window = { data = {}, Paint = noop }
       Model(window)
       window:Load()

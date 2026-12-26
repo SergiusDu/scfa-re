@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -26,7 +27,7 @@ namespace
   protected:
     void SetUp() override
     {
-      Run(Text(std::string(SCFA_HOOK_LUA_DIR) + "/../modules/lua/ui/game/chatplace.lua"));
+      Run(Text(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/chatplace.lua")));
       // FAF's Window as far as a drag of its title goes (window.lua), and the hook's OnMoveSet.
       Run(R"(
         local function Edge(value)

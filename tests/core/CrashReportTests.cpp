@@ -28,6 +28,7 @@
 #include <gtest/gtest.h>
 
 #include "lua/LuaObject.h"
+#include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
@@ -43,7 +44,6 @@
 
 #include "platform/posix/KeptSignalHandlers.h"
 #include "platform/posix/SystemPosix.h"
-#include "scfa/core/diagnostics/CrashHooks.h"
 #endif
 
 // Counts what a thread takes from glibc's heap: the program's own malloc is the one the C library calls too. The
@@ -470,12 +470,23 @@ namespace
 
   /// The fault has to come from this line. A volatile write is an atomic one here (-fms-volatile), which goes through
   /// ThreadSanitizer's runtime even with no_sanitize("thread"): the fault came while the runtime held a lock that the
-  /// report's snprintf needs, and macOS ended the program for it.
-  [[clang::disable_sanitizer_instrumentation, gnu::noinline]] void WriteTo(
-    void* const place
+  /// report's snprintf needs, and macOS ended the program for it. It is the first instruction of the function: the byte
+  /// before it is in none, or in another one, whose name the report must not take.
+  [[gnu::naked, gnu::noinline]] void WriteTo(
+    void*
   )
   {
-    *static_cast<volatile int*>(place) = 1;
+#if SCFA_ARCH_ARM64
+    asm("str wzr, [x0]\n ret");
+#else
+    asm("movl $1, (%rdi)\n ret");
+#endif
+  }
+
+  /// abort() is its last instruction, so the address in the stack is that of what follows it in the program.
+  [[noreturn, gnu::noinline]] void GiveUp()
+  {
+    std::abort();
   }
 
   void* gFaultsAt = nullptr;
@@ -574,15 +585,18 @@ TEST_F(
     "FAF crashed; report: "
   );
   EXPECT_NE(Report().find("reason: SIGSEGV"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("WriteTo"), std::string::npos) << "the stack does not name the function that crashed\n"
+                                                         << Report();
   EXPECT_EXIT(
     {
       InstallOverASystemHandler();
-      std::abort();
+      GiveUp();
     },
     ::testing::ExitedWithCode(4),
     "FAF crashed; report: "
   );
   EXPECT_NE(Report().find("reason: SIGABRT"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("GiveUp"), std::string::npos) << "a call that never returns ends its function\n" << Report();
 }
 
 // A crash that broke the heap ends in the report's writer too.
@@ -732,6 +746,27 @@ TEST(
   (void)std::signal(SIGPIPE, pipe);
 }
 #endif
+
+// A program offers none of its own functions to others, so dladdr(3) does not know them on Linux. A stack without names
+// says nothing to whoever gets the report. Its first
+// instruction and one behind it.
+TEST(
+  CrashReport,
+  NamesAFunctionThatOnlyTheProgramKnows
+)
+{
+  const auto described = [](const void* const address) {
+    char line[1024]{};
+    (void)scfa::diag::DiagSymbolsReady();
+    scfa::diag::DiagDescribeAddress(address, line, sizeof(line));
+    return std::string(line);
+  };
+  const auto start = reinterpret_cast<std::uintptr_t>(&ReadAll);
+  for (const std::uintptr_t address : {start, start + 4}) {
+    const std::string line = described(reinterpret_cast<const void*>(address));
+    EXPECT_NE(line.find("ReadAll"), std::string::npos) << line;
+  }
+}
 
 // A file more in a signed Mac app breaks its signature.
 TEST(

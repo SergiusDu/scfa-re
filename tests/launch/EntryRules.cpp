@@ -288,7 +288,7 @@ namespace
              number,
              "it builds or tests by itself",
              "it is a second way beside `scfa`, whose settings nobody keeps the same",
-             "Call `./scfa build release` or `./scfa test release`, or make it a command: " + std::string(kRule)}
+             "Call `./scfa build release` or `./scfa test dev`, or make it a command: " + std::string(kRule)}
           );
           break;
         }
@@ -740,8 +740,8 @@ namespace
     }
     Texts texts = there;
     texts["tools/x.sh"] =
-      "sh \"$repo/scfa\" package game --target macos-arm64\n./scfa --quiet test release -R lua\n./scfa test memory\n"
-      "./scfa test release -N\n./scfa test debug replays 28013263\n./scfa play $KIND\n./scfa <command>\n";
+      "sh \"$repo/scfa\" package game --target macos-arm64\n./scfa --quiet test dev -R lua\n./scfa test memory\n"
+      "./scfa test dev -N\n./scfa test debug replays 28013263\n./scfa play $KIND\n./scfa <command>\n";
     EXPECT_TRUE(CallsOfNoCommand(texts).empty());
   }
 

@@ -7,6 +7,7 @@
 #include "cmake/base/tools/rules/read.h"
 #include "online/Json.h"
 #include "platform/PlatformDefines.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -57,7 +58,7 @@ namespace rules
 
   using Rule = std::function<Breaches(const Texts&)>;
 
-  inline const std::filesystem::path kSource = SCFA_SOURCE_DIR;
+  inline const std::filesystem::path kSource = scfa::tests::InCheckout("");
 
   /**
    * A folder for the files of a program that a test starts, outside the checkout. It belongs to this process alone, as
@@ -1035,7 +1036,7 @@ namespace rules
 
   /** The names of the commands' build and test presets. Another preset is none of these rules' business. */
   inline constexpr const char* kOurPresets =
-    "(macos|linux|windows)-(arm64|x64)-(play|test|dev|debug|coverage|races|memory)";
+    "(macos|linux|windows|android)-(arm64|x64|x86)-(play|dev|debug|coverage|races|memory)(-tests)?";
 
   /** The configure presets of CMakePresets.json. */
   struct Presets

@@ -53,7 +53,9 @@ function(scfa_plan_tool out)
     _scfa_plan_ask(status said "${CMAKE_COMMAND}" -S "${SCFA_ROOT}/tools/plan" -B "${SCFA_ROOT}/${folder}" -G Ninja
       -DCMAKE_BUILD_TYPE=Release "-DCMAKE_TOOLCHAIN_FILE=${SCFA_ROOT}/${toolchain}")
     if(NOT status EQUAL 0)
-      # A computer that only plans has no compiler for the engine: the planner asks less, any one for C++23 will do.
+      # A computer that only plans has no compiler for the engine: the planner asks less, any one for C++23 will do. Its
+      # answer does not depend on which; that it is another one is said all the same.
+      message("The planner is built with the compiler that CMake finds here: that of the builds does not configure.")
       scfa_delete_made(kept "${SCFA_ROOT}" "${SCFA_ROOT}/${folder}") # without a line: --json prints the plan alone
       _scfa_plan_ask(status said "${CMAKE_COMMAND}" -S "${SCFA_ROOT}/tools/plan" -B "${SCFA_ROOT}/${folder}" -G Ninja
         -DCMAKE_BUILD_TYPE=Release)
@@ -91,7 +93,7 @@ endfunction()
 function(scfa_plan_build_folder out configuration)
   set(${out} "" PARENT_SCOPE)
   file(READ "${SCFA_ROOT}/CMakePresets.json" json)
-  foreach(how IN ITEMS dev test debug play)
+  foreach(how IN ITEMS dev debug play)
     if(json MATCHES "\"name\": *\"${configuration}-${how}\"")
       scfa_preset_folder("${configuration}-${how}" folder)
       if(EXISTS "${SCFA_ROOT}/${folder}/build.ninja" AND EXISTS "${SCFA_ROOT}/${folder}/.ninja_deps"

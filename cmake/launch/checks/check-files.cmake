@@ -18,6 +18,6 @@ scfa_check_job(rules)
 # limit of time, see testPresets in CMakePresets.json.
 scfa_check_setup("apt-get install" "toolchain.sh --client")
 scfa_check_needs(SYSTEM linux TOOLCHAIN)
-scfa_check_configure(linux-clang-x64-release-plain -DSCFA_POSIX_CLIENT=ON)
-scfa_check_build(linux-clang-x64-release-plain --target scfa_quick_tests)
+scfa_check_configure(linux-x64-dev)
+scfa_check_build(linux-x64-dev --target scfa_quick_tests)
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error --parallel "${SCFA_CHECK_JOBS}" --timeout 1000000000 -LE "^Engine$")

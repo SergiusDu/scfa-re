@@ -229,7 +229,7 @@ namespace
   )
   {
     for (const char* const line :
-         {"cmake --preset linux-clang-x64-release-plain",
+         {"cmake --preset linux-x64-dev",
           "cmake --build --preset clang-x64-release --target scfa_main",
           "cmake --fresh --preset release-linux-x64",
           "cmake -B build/other -G Ninja",
@@ -273,6 +273,9 @@ namespace
         return parent.ends_with("-release");
       })) {
         tell(name, "is not made from a -release preset", "Let it inherit the preset whose settings are tested");
+      }
+      if (const std::string mode = presets.Value(name, "SCFA_MODE"); mode != "RELEASE") {
+        tell(name, "is of the mode " + mode, "Let it inherit the preset -release itself, not one that is made from it");
       }
       if (!std::ranges::contains(parents, "release-base")) {
         tell(name, "is not made from release-base", "Let it inherit release-base, which lets no warning of CMake pass");
@@ -331,7 +334,8 @@ namespace
     expect(
       R"("SCFA_WARNINGS_AS_ERRORS": "ON")", R"("SCFA_WARNINGS_AS_ERRORS": "OFF")", "lets a warning of the compiler pass"
     );
-    expect(linux, R"("inherits": ["release-base", "linux-clang-x64-release-plain"])", "is not made from a -release");
+    expect(linux, R"("inherits": ["release-base", "linux-x64-dev"])", "is of the mode DEV");
+    expect(linux, R"("inherits": ["release-base", "clang-base"])", "is not made from a -release");
     expect(linux, R"("inherits": "linux-clang-x64-release")", "is not made from release-base");
     expect(
       linux + ",\n      \"cacheVariables\": { ",

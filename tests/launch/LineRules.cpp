@@ -354,7 +354,7 @@ TEST(
   const std::vector<std::string> lines{
     "build dev all",
     "test dev all",
-    "test release changed",
+    "test dev changed",
     "test memory",
     "test races",
     "test coverage",

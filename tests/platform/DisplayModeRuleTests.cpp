@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include "platform/Window.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -28,7 +29,7 @@ namespace
   {
     static const std::vector<Source> sources = [] {
       std::vector<Source> read;
-      const std::filesystem::path root = SCFA_TEST_SRC_DIR;
+      const std::filesystem::path root = scfa::tests::InCheckout("src");
       for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
         const std::string extension = entry.path().extension().string();
         if (

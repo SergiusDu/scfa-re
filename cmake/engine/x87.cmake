@@ -124,7 +124,7 @@ endif()
 # tests/x87_soft/X87WorkflowTests.cpp holds the workflow's path filter equal to these files, what they include and the
 # toolchain files of its builds, and its jobs to every part of every set.
 add_executable(scfa_x87_workflow_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/x87_soft/X87WorkflowTests.cpp")
-target_link_libraries(scfa_x87_workflow_tests PRIVATE scfa_x87_cases gtest_main)
+target_link_libraries(scfa_x87_workflow_tests PRIVATE scfa_x87_cases scfa_checkout_for_tests gtest_main)
 # The three programs the workflow runs, and their libraries. Not scfa_x87_oracle and scfa_x87_hard_cases: what they make
 # is stored in tests/x87_reference, and only a change there changes a check.
 set(_scfa_x87_inputs "")
@@ -146,6 +146,7 @@ string(REGEX REPLACE "(-[a-z]+-[0-9]+)?[.]profdata$" "" _scfa_x87_name "${_scfa_
 file(GLOB _scfa_x87_profiles CONFIGURE_DEPENDS "${_scfa_x87_root}/cmake/options/pgo/${_scfa_x87_name}*.profdata")
 list(APPEND _scfa_x87_inputs
   ${_scfa_x87_profiles}
+  "${PROJECT_SOURCE_DIR}/tests/checkout/Checkout.cpp" # of scfa_checkout_for_tests, which is made later
   "${PROJECT_SOURCE_DIR}/cmake/options/pgo/apple-to-ndk.txt"
   "${PROJECT_SOURCE_DIR}/cmake/options/pgo-names.cmake"
   # Intel's results: the program holds the hard cases, scfa_x87_soft_digest reads the digests.
@@ -183,8 +184,7 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/docs/reference/SWITCHES.md")
 list(JOIN _scfa_x87_inputs "\n" _scfa_x87_inputs)
 file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)
-target_compile_definitions(scfa_x87_workflow_tests PRIVATE
-  SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}" SCFA_BUILD_DIR="${PROJECT_BINARY_DIR}")
+target_compile_definitions(scfa_x87_workflow_tests PRIVATE SCFA_BUILD_DIR="${PROJECT_BINARY_DIR}")
 # It counts the commands of each file, and a multi-configuration generator writes one for each configuration.
 get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(NOT _multi_config)

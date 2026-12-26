@@ -138,6 +138,6 @@ TEST(
   EXPECT_EQ(Failures("not-run.txt", "-DSCFA_FAILURES_BRIEF=10 -DSCFA_FAILURES_OF_BUILD=x "), prints + others);
   EXPECT_EQ(
     Failures("not-run.txt", "-DSCFA_FAILURES_BRIEF=10 "),
-    prints + "gone (Not Run: Unable to find executable: /checkout/build/linux-x64-test/tests/gone_tests)\n" + others
+    prints + "gone (Not Run: Unable to find executable: /checkout/build/linux-x64-dev/tests/gone_tests)\n" + others
   );
 }

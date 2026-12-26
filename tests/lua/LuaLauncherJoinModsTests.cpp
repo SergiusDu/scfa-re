@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -18,7 +19,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string dir = SCFA_LAUNCHER_LUA_DIR;
+      const std::string dir = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher");
       LoadLauncherLang();
       Run(R"LUA(
         function LOG() end

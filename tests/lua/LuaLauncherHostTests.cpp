@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -91,7 +92,7 @@ namespace
           end } end
           if path == '/lua/maui/layouthelpers.lua' then return { AtLeftTopIn = noop, AtRightTopIn = noop,
             AtTopIn = noop, AtRightIn = noop, AtBottomIn = noop } end
-          if path == '/lua/user/prefs.lua' then return { GetFromCurrentProfile = noop, SetToCurrentProfile = noop } end
+          if path == '/lua/user/prefs.lua' then return { GetFromCurrentProfile = function() return nil end, SetToCurrentProfile = noop } end
           if path == '/lua/ui/uimain.lua' then return { SetEscapeHandler = noop } end
           if path == '/lua/ui/maputil.lua' then return { LoadScenario = function()
             return { Configurations = { standard = { teams = { { armies = { 1, 2, 3, 4 } } } } } }
@@ -99,9 +100,13 @@ namespace
           return {}
         end
       )");
-      std::ifstream battle(SCFA_LAUNCHER_LUA_DIR "/battle.lua", std::ios::binary);
-      std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
-      std::ifstream switchMod(SCFA_LAUNCHER_LUA_DIR "/switchmod.lua", std::ios::binary);
+      std::ifstream battle(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/battle.lua"), std::ios::binary);
+      std::ifstream launcher(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua"), std::ios::binary
+      );
+      std::ifstream switchMod(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/switchmod.lua"), std::ios::binary
+      );
       ASSERT_TRUE(battle.good() && launcher.good() && switchMod.good());
       Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
@@ -360,7 +365,9 @@ namespace
     ASearchForAMatchGoesToTheUsualFilesFirst
   )
   {
-    std::ifstream matchPage(SCFA_LAUNCHER_LUA_DIR "/matchpage.lua", std::ios::binary);
+    std::ifstream matchPage(
+      scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/matchpage.lua"), std::ios::binary
+    );
     ASSERT_TRUE(matchPage.good());
     Run(R"(
       -- A screen that takes everything: only what a press on Search does counts here.
@@ -632,5 +639,54 @@ namespace
     EXPECT_EQ(Num("return exits"), 0);
     EXPECT_EQ(Str("return inlineError"), "Could not start the server: a game is already running");
     EXPECT_TRUE(Bool("return hosted == nil and battle.TakePending() == nil"));
+  }
+
+  TEST_F(
+    LuaLauncherHost,
+    PlayCoopAloneDropsPlayerAndCoopPartnerSlots
+  )
+  {
+    Run(R"(
+      WARN = noop
+      function FafOnline_Status() return { loadedMod = 'coop' } end
+      function LaunchSinglePlayerSession(s) launched = s end
+      import('/scfa/modules/lua/ui/launcher/widgets.lua').LocalScenario = function()
+        return { file = '/maps/coop/coop_scenario.lua' }
+      end
+      local real = import
+      function import(path)
+        if path == '/lua/singleplayerlaunch.lua' then
+          return {
+            SetupCampaignSession = function()
+              return {
+                scenarioInfo = { Options = {} },
+                teamInfo = {
+                  { ArmyName = 'Player1', Human = true },
+                  { ArmyName = 'Seraphim', Human = false },
+                  { ArmyName = 'Player2', Human = false },
+                  { ArmyName = 'Player3', Human = false },
+                  { ArmyName = 'Player4', Human = false },
+                  { ArmyName = 'Coop1', Human = false },
+                },
+              }
+            end,
+          }
+        elseif path == '/lua/ui/lobby/lobbyOptions.lua' then
+          return { globalOpts = {}, teamOptions = {} }
+        elseif path == '/lua/mods.lua' then
+          return { GetCampaignMods = function() return {} end }
+        end
+        return real(path)
+      end
+      ok, why = NewLauncher({ page = 'coop' }):PlayCoopAlone('coop_map')
+      names = {}
+      if launched and launched.teamInfo then
+        for _, player in launched.teamInfo do
+          table.insert(names, tostring(player.ArmyName))
+        end
+      end
+    )");
+    EXPECT_TRUE(Bool("return ok == true and launched ~= nil")) << Str("return tostring(why)");
+    EXPECT_EQ(Str("return table.concat(names, ',')"), "Player1,Seraphim");
   }
 } // namespace

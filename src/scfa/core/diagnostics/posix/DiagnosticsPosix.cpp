@@ -24,6 +24,8 @@
 #include "scfa/core/utils/Global.h"
 #include "platform/CommandLineQuote.h"
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
+#include "platform/posix/FunctionName.h"
 #include "platform/posix/SystemPosix.h"
 
 #include <algorithm>
@@ -40,7 +42,6 @@
 #include <string_view>
 
 #include <csignal>
-#include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -297,6 +298,26 @@ namespace
     char mBuffer[1024];
   };
 
+  void Describe(
+    const platform::posix::CodePlace& place,
+    const void* const address,
+    char* const out,
+    const std::size_t outBytes
+  )
+  {
+    if (place.file == nullptr) {
+      std::snprintf(out, outBytes, "%p", address);
+      return;
+    }
+    const char* const slash = std::strrchr(place.file, '/');
+    const char* const module = slash != nullptr ? slash + 1 : place.file;
+    if (place.function[0] != '\0') {
+      std::snprintf(out, outBytes, "%s+0x%zx [%s+0x%zx]", module, place.offset, place.function, place.functionOffset);
+    } else {
+      std::snprintf(out, outBytes, "%s+0x%zx", module, place.offset);
+    }
+  }
+
   void WriteStack(
     std::FILE* const sink,
     const int skipFrames
@@ -306,60 +327,9 @@ namespace
     const int count = platform::posix::Backtrace(frames, kMaxFrames);
     for (int index = skipFrames; index < count; ++index) {
       char line[1024]{};
-      scfa::diag::DiagDescribeAddress(frames[index], line, sizeof(line));
+      Describe(platform::posix::FindCode(frames[index], true), frames[index], line, sizeof(line));
       const auto address = reinterpret_cast<std::uintptr_t>(frames[index]);
       std::fprintf(sink, "  #%02d 0x%" PRIxPTR " %s\n", index - skipFrames, address, line);
-    }
-  }
-
-  constexpr std::array kFatalSignals{SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT};
-  using SignalHandler = void (*)(int, siginfo_t*, void*);
-
-  /// What took each of them before the engine: on Android the system's own handler, which writes its record of the
-  /// crash and lets Android know of one, elsewhere the default action or a memory checker.
-  std::array<struct sigaction, kFatalSignals.size()> gEarlierActions{};
-
-  void OnFatalSignal(int signalNumber, siginfo_t* info, void* context);
-  void OnEarlyFatalSignal(int signalNumber, siginfo_t* info, void* context);
-
-  /// SA_NODEFER: a fault in the handler itself comes to the handler too. The kernel would end the process at once for
-  /// one that is blocked.
-  void TakeFatalSignals(
-    const SignalHandler handler,
-    const int flags
-  )
-  {
-    struct sigaction action{};
-    action.sa_sigaction = handler;
-    action.sa_flags = SA_SIGINFO | SA_NODEFER | flags;
-    sigemptyset(&action.sa_mask);
-    for (std::size_t index = 0; index < kFatalSignals.size(); ++index) {
-      struct sigaction earlier{};
-      if (
-        ::sigaction(kFatalSignals[index], &action, &earlier) == 0 && earlier.sa_sigaction != &OnFatalSignal &&
-        earlier.sa_sigaction != &OnEarlyFatalSignal
-      ) {
-        gEarlierActions[index] = earlier;
-      }
-    }
-  }
-
-  /// Gives the signal to what took it before the engine, once the handler that calls this has returned: to the code it
-  /// interrupted, so that the stack is the crash's own. A fault happens again by itself there, with its address; what
-  /// was sent (abort's) is sent again.
-  void PassOn(
-    const int signalNumber,
-    const siginfo_t* const info
-  )
-  {
-    const auto found = std::find(kFatalSignals.begin(), kFatalSignals.end(), signalNumber);
-    (void)::sigaction(signalNumber, &gEarlierActions[static_cast<std::size_t>(found - kFatalSignals.begin())], nullptr);
-    if (info->si_code <= 0) {
-      sigset_t only{};
-      sigemptyset(&only);
-      sigaddset(&only, signalNumber);
-      (void)::pthread_sigmask(SIG_BLOCK, &only, nullptr); // until the handler returns
-      (void)::raise(signalNumber);
     }
   }
 
@@ -386,51 +356,20 @@ namespace
   void OnFatalSignal(
     const int signalNumber,
     siginfo_t* const info,
-    void*
+    void* const context
   )
   {
     if (!tInFatalSignal) { // else what follows failed itself, and what it has written is all there will be
       tInFatalSignal = true;
+      platform::posix::KeepStoppedAt(context);
       char reason[256]{};
       std::snprintf(reason, sizeof(reason), "%s at address %p", SignalName(signalNumber), info->si_addr);
-      scfa::diag::CrashReportContext context{};
-      context.reason = reason;
-      scfa::diag::HandleFatalPath(context);
+      scfa::diag::CrashReportContext report{};
+      report.reason = reason;
+      scfa::diag::HandleFatalPath(report);
     }
-    PassOn(signalNumber, info);
+    platform::posix::PassOnFatalSignal(signalNumber, info);
   }
-
-  /// Until InstallCrtDiagnosticHooks runs (static initialisation, early startup): the signal
-  /// and the raw stack on stderr, async-signal-safe.
-  void OnEarlyFatalSignal(
-    const int signalNumber,
-    siginfo_t* const info,
-    void*
-  )
-  {
-    char line[128];
-    const int length = std::snprintf(
-      line,
-      sizeof(line),
-      "fatal signal %d at address %p before the diagnostic hooks; stack:\n",
-      signalNumber,
-      info->si_addr
-    );
-    (void)::write(2, line, static_cast<std::size_t>(length));
-    void* frames[kMaxFrames];
-    const int count = platform::posix::Backtrace(frames, kMaxFrames);
-    platform::posix::BacktraceSymbolsFd(frames, count, 2);
-    PassOn(signalNumber, info);
-  }
-
-  // Priority 100: before the reflection pre-registration phase (101, StaticInitPhase.h).
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wprio-ctor-dtor"
-  __attribute__((constructor(100))) void InstallEarlyFatalSignalTrace()
-  {
-    TakeFatalSignals(&OnEarlyFatalSignal, SA_RESETHAND);
-  }
-#pragma clang diagnostic pop
 
   void OnTerminate()
   {
@@ -466,7 +405,7 @@ namespace scfa::diag
     PrepareReportStream();
     ::tzset(); // reads the time zone's file, which takes memory; localtime_r may leave that to its first call
 
-    TakeFatalSignals(&OnFatalSignal, SA_ONSTACK);
+    platform::posix::TakeFatalSignals(&OnFatalSignal, SA_ONSTACK);
     std::set_terminate(&OnTerminate);
     DiagLine("diagnostic hooks installed (POSIX: fatal signals, std::terminate)");
   }
@@ -508,7 +447,7 @@ namespace scfa::diag
     const int count = platform::posix::Backtrace(frames, kMaxFrames);
     for (int index = 1; index < count; ++index) {
       char line[1024]{};
-      DiagDescribeAddress(frames[index], line, sizeof(line));
+      Describe(platform::posix::FindCode(frames[index], true), frames[index], line, sizeof(line));
       DiagLine("  #%02d %s", index - 1, line);
     }
   }
@@ -522,29 +461,7 @@ namespace scfa::diag
     if (out == nullptr || outBytes == 0) {
       return;
     }
-    Dl_info info{};
-    if (::dladdr(address, &info) == 0 || info.dli_fname == nullptr) {
-      std::snprintf(out, outBytes, "%p", address);
-      return;
-    }
-    const char* const slash = std::strrchr(info.dli_fname, '/');
-    const char* const module = slash != nullptr ? slash + 1 : info.dli_fname;
-    const auto offset = reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(info.dli_fbase);
-    if (info.dli_sname != nullptr) {
-      const auto symbolOffset =
-        reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(info.dli_saddr);
-      std::snprintf(
-        out,
-        outBytes,
-        "%s+0x%zx [%s+0x%zx]",
-        module,
-        static_cast<std::size_t>(offset),
-        info.dli_sname,
-        static_cast<std::size_t>(symbolOffset)
-      );
-    } else {
-      std::snprintf(out, outBytes, "%s+0x%zx", module, static_cast<std::size_t>(offset));
-    }
+    Describe(platform::posix::FindCode(address), address, out, outBytes);
   }
 
   bool DiagSymbolsReady()
@@ -826,6 +743,8 @@ namespace scfa::diag
     (void)text;
     return false;
   }
+
+  void ClearWatches() {}
 
   void InstallProbeWatchHandler() {}
 

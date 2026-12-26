@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -43,7 +44,7 @@ namespace
         function Near(a, b) assert(math.abs(a - b) < 0.0001, tostring(a) .. ' is not ' .. tostring(b)) end
         Level = setmetatable({}, { __index = _G })
       )");
-      const std::string source = LuaFile(SCFA_GAME_UI_LUA_DIR "/../remaster/glasslevel.lua");
+      const std::string source = LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/glasslevel.lua"));
       lua_pushlstring(L(), source.data(), source.size());
       lua_setglobal(L(), "source");
       Run("local module = assert(loadstring(source)) setfenv(module, Level) module()");
@@ -123,7 +124,7 @@ namespace
     TheRowsStandUnderTheirOwnHeaderAndPreviewWhileMoved
   )
   {
-    const std::string hook = LuaFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::string hook = LuaFile(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"));
     const std::size_t from = hook.find("-- Glass (/scfa/modules/lua/ui/remaster/glasslevel.lua)");
     ASSERT_NE(from, std::string::npos);
     const std::size_t to = hook.find("\nend", from);

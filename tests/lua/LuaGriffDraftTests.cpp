@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -76,7 +77,7 @@ namespace
         function Griff_Wanted() return true end
         plans = -1
         function Griff_DraftPlans() return plans end)");
-      const std::string path = std::string(SCFA_GRIFF_LUA_DIR) + "/griff.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff/griff.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));

@@ -1,0 +1,40 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+// Stacks and the names in them on Windows, for the engine's crash report and for the tests. POSIX:
+// platform/posix/Backtrace.h.
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <Windows.h>
+
+namespace platform::windows
+{
+  /** @return whether dbghelp has the names of this process. It loads them once; the other threads do not wait for that.
+   */
+  [[nodiscard]] bool SymbolsReady();
+
+  /** Writes `address module+0xoffset function+0xoffset (file:line)` to `out`, as much of it as is known and fits. */
+  void DescribeCode(const void* address, char* out, std::size_t outBytes);
+
+  /**
+   * @brief The addresses of the code that `thread` is in, the innermost first.
+   *
+   * A return address is one less than it stands in the stack, and so in the call: that can be the last instruction of
+   * its function.
+   *
+   * @param thread this one, or one that is suspended.
+   * @param context its registers. The walk changes them.
+   * @return how many `frames` were written.
+   */
+  [[nodiscard]] std::uint32_t WalkStack(HANDLE thread, CONTEXT& context, std::span<std::uintptr_t> frames);
+} // namespace platform::windows

@@ -20,8 +20,8 @@ include_guard(GLOBAL)
 # program has a `main` of its own, else GoogleTest's. NEEDS is built before it, BESIDE is copied next to it. EACH_BUILD
 # is for the few that every build makes and runs. PARTS makes <name>_1 to <name>_<count> of it, side by side: test-parts.cmake.
 # FIRST starts a test before the others: one that lasts long and starts last keeps the whole run waiting. What passed is left
-# out until its program or a file that it reads changes. A path of the checkout in DEFINES, ARGUMENTS or ENVIRONMENT counts by
-# itself; READS names others that the test opens while it runs, as scfa_test_reads takes them. EACH_RUN is for one that hangs
+# out until its program or a file that it reads changes. A path of the checkout in ARGUMENTS or ENVIRONMENT counts by itself;
+# READS names what the test asks Checkout.h for, as scfa_test_reads takes them. EACH_RUN is for one that hangs
 # on something else: a driver, a font, an address of the computer, another program. One that skipped a case runs again; such
 # cases of a long test get one of their own: LEAVES them, scfa_test_cases takes them.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#only-what-changed
@@ -47,12 +47,14 @@ include_guard(GLOBAL)
 #
 # One that every test of these folders needs: when it fails, none of them runs, also when only one was asked for.
 #
-# A path of the build folder belongs into scfa_test_file, not into DEFINES of the row: it is part of the command of each
-# file that gets it, and no build in another folder can take such an object from the compiler cache.
+# No DEFINES of a row names the checkout or the build folder: it is part of the command of each file that gets it, and no
+# build in another folder can take such an object from the compiler cache. A test asks tests/checkout/Checkout.h for a path
+# of the checkout; one of the build folder belongs into scfa_test_file. The fault folder-in-test holds that.
 include("${CMAKE_CURRENT_LIST_DIR}/target.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/test-parts.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/test-beside.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/test-cases.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/test-folders.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/test-script.cmake")
 define_property(TEST PROPERTY SCFA_BREAKS BRIEF_DOCS "What breaks when the test fails")
 define_property(TEST PROPERTY SCFA_ALONE BRIEF_DOCS "Why the test has a program of its own")
@@ -212,6 +214,9 @@ function(scfa_test name)
     scfa_fault(mark-missing FOUND "scfa_test(${name} ... ENGINE ${it_ENGINE}) names an engine that this build has not"
       NEEDED "ENGINE none, or one that scfa_engine_for_tests names" NEXT "Say ONLY <the part that has it>")
   endif()
+  _scfa_no_folder_in("${name}" "${PROJECT_SOURCE_DIR}"
+    "Ask scfa::tests::InCheckout for it, and name it behind READS" ${all_DEFINES})
+  _scfa_no_folder_in("${name}" "${PROJECT_BINARY_DIR}" "Give it to the one file with scfa_test_file" ${all_DEFINES})
   # ---- The program ----
   set(program scfa_${name}_tests)
   if(DEFINED it_PROGRAM)
@@ -230,7 +235,7 @@ function(scfa_test name)
   scfa_target(${program} KIND EXECUTABLE FOR "tells when this breaks: ${it_BREAKS}" SOURCES ${sources} ${all})
   target_include_directories(${program} PRIVATE ${includes})
   target_compile_definitions(${program} PRIVATE ${all_DEFINES})
-  target_link_libraries(${program} PRIVATE ${engine} ${all_LIBRARIES} ${main})
+  target_link_libraries(${program} PRIVATE ${engine} ${all_LIBRARIES} scfa_checkout_for_tests ${main})
   target_link_options(${program} PRIVATE ${all_LINK_OPTIONS})
   set_target_properties(${program} PROPERTIES SCFA_TESTS "${name}")
   set_property(GLOBAL PROPERTY "SCFA_TESTS_ROW_${name}" "${program}")
@@ -282,7 +287,7 @@ function(scfa_test name)
   endif()
   # The path of the checkout can hold signs of a regular expression: a control character stands for it.
   string(ASCII 1 root)
-  string(REPLACE "${PROJECT_BINARY_DIR}" "" given "${all_DEFINES};${all_ARGUMENTS};${all_ENVIRONMENT}") # NEEDS says what is built
+  string(REPLACE "${PROJECT_BINARY_DIR}" "" given "${all_ARGUMENTS};${all_ENVIRONMENT}") # NEEDS says what is built
   string(REPLACE "${PROJECT_SOURCE_DIR}" "${root}" given "${given}")
   string(REGEX MATCHALL "${root}[^\";,=]*" given "${given}")
   foreach(path IN LISTS given)
@@ -350,18 +355,6 @@ function(scfa_test_again name)
   if(it_RUNS_ONLY_HERE)
     set_tests_properties("${name}" PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
   endif()
-endfunction()
-
-function(scfa_test_file name)
-  cmake_parse_arguments(PARSE_ARGV 1 it "" "FILE" "INCLUDES;DEFINES")
-  _scfa_program_of_test(program "${name}")
-  if(program STREQUAL "")
-    return()
-  endif()
-  _scfa_in_checkout(file "${it_FILE}")
-  _scfa_in_checkout(includes ${it_INCLUDES})
-  set_property(SOURCE "${file}" TARGET_DIRECTORY ${program} APPEND PROPERTY INCLUDE_DIRECTORIES ${includes})
-  set_property(SOURCE "${file}" TARGET_DIRECTORY ${program} APPEND PROPERTY COMPILE_DEFINITIONS ${it_DEFINES})
 endfunction()
 
 function(scfa_test_module name)

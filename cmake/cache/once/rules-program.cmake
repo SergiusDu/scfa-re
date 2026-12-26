@@ -62,6 +62,13 @@ function(scfa_rules_program out root folder toolchain)
     set(chosen "")
     if(toolchain)
       set(chosen "-DCMAKE_TOOLCHAIN_FILE=${toolchain}")
+      # Where this configure was told that its tools lie: the file above would look for them in their usual place.
+      foreach(place_of SCFA_LINUX_LLVM_ROOT SCFA_MACOS_LLVM_ROOT SCFA_LLVM_ROOT SCFA_MSVC_TOOLS_DIR SCFA_WINSDK_DIR
+          SCFA_WINSDK_VERSION)
+        if(DEFINED ${place_of})
+          list(APPEND chosen "-D${place_of}=${${place_of}}")
+        endif()
+      endforeach()
     endif()
     set(configure "${CMAKE_COMMAND}" -S "${sources}" -B "${folder}/build" -G Ninja --fresh -DCMAKE_BUILD_TYPE=Release)
     scfa_ask(said WHY "whether this compiler makes the program of the rules" ENDS 0 1

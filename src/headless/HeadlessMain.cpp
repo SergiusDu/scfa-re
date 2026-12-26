@@ -15,6 +15,7 @@
 #include <csignal>
 
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FunctionName.h"
 #include "platform/posix/SystemPosix.h"
 #endif
 
@@ -125,9 +126,10 @@ namespace
   void ReplayCrashSignal(
     const int signalNumber,
     siginfo_t* const info,
-    void*
+    void* const context
   )
   {
+    platform::posix::KeepStoppedAt(context);
     std::printf(
       "[%s] CRASH signal %d at %p\n", gLabel.c_str(), signalNumber, info != nullptr ? info->si_addr : nullptr
     );

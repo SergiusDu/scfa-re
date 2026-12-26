@@ -4838,7 +4838,7 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 
 ## ld.lld
 
-306 of 328, release 23.1.7.
+305 of 328, release 23.1.7.
 
 ```text
 -)
@@ -4873,7 +4873,6 @@ By the tools' own help: [`known`](known). Those that a row names, forbids or lea
 --cmse-implib
 --color-diagnostics
 --color-diagnostics=
---compress-debug-sections=
 --compress-sections=
 --cref
 --debug-names

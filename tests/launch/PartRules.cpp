@@ -242,6 +242,9 @@ TEST(
        {std::pair{"coverage", "test coverage"},
         std::pair{"test replays dev", "test dev replays"},
         std::pair{"build test", "test dev -N"},
+        std::pair{"test release", "test dev"},
+        std::pair{"test release changed", "test dev changed"},
+        std::pair{"test release server", "test dev server"},
         std::pair{"build headless", "build dev headless"},
         std::pair{"package linux-x64", "package game --target linux-x64"},
         std::pair{"debug", "debug debug game"},
@@ -453,7 +456,7 @@ namespace
   {
     static const rules::Texts texts = [] {
       rules::Texts all = rules::Checkout();
-      rules::Read(all, "tests", std::regex(R"(tests/(?!launch/).*\.(c|cpp|mm))"));
+      rules::Read(all, "tests", std::regex(R"(tests/(?!launch/).*\.(c|cpp|h|mm))"));
       return all;
     }();
     return texts;
@@ -515,5 +518,119 @@ TEST(
     ),
     "cmake/tests/render.cmake",
     "asks this computer"
+  );
+}
+
+namespace
+{
+  /**
+   * A test that asks tests/checkout/Checkout.h for a path that its row does not name behind READS. The path stands in
+   * no command, so `scfa test` would leave the test out although that file has changed.
+   */
+  rules::Breaches TestsThatReadUnsaid(
+    const rules::Texts& texts
+  )
+  {
+    static const std::regex asks(R"rx(InCheckout\(\s*("([^"]*)")?)rx");
+    static const std::regex brings(R"rx(#include "([^"]*/)?([^"/]+\.h)")rx");
+    // What each header of the tests asks for, by its name: whoever includes it asks for the same.
+    std::map<std::string, std::set<std::string>> ofHeader;
+    const auto askedIn = [](const std::string& text) {
+      std::set<std::string> paths;
+      for (std::sregex_iterator each(text.begin(), text.end(), asks), end; each != end; ++each) {
+        // The whole checkout is "", and so is a path that is no text here.
+        std::string path = (*each)[2].str();
+        while (path.ends_with('/')) {
+          path.pop_back();
+        }
+        paths.insert(path);
+      }
+      return paths;
+    };
+    for (const auto& [file, text] : texts) {
+      if (
+        file.starts_with("tests/") && file.ends_with(".h") && !file.starts_with("tests/checkout/") &&
+        text.contains("InCheckout(")
+      ) {
+        ofHeader[file.substr(file.rfind('/') + 1)] = askedIn(text);
+      }
+    }
+    rules::Breaches breaches;
+    for (const rules::Command& command : rules::CommandsOf(texts, R"(cmake/tests/[^/]*\.cmake)")) {
+      if (command.name != "scfa_test" || std::ranges::contains(command.words, "EACH_RUN", &rules::Word::text)) {
+        continue;
+      }
+      std::set<std::string> asked;
+      for (const rules::Word& word : command.words) {
+        const auto source = texts.find(word.text);
+        if (source == texts.end() || !word.text.starts_with("tests/")) {
+          continue;
+        }
+        asked.merge(askedIn(source->second));
+        for (std::sregex_iterator each(source->second.begin(), source->second.end(), brings), end; each != end;
+             ++each) {
+          if (const auto header = ofHeader.find((*each)[2].str()); header != ofHeader.end()) {
+            asked.insert(header->second.begin(), header->second.end());
+          }
+        }
+      }
+      std::set<std::string> named;
+      bool reads = false;
+      static const std::regex word(R"([A-Z][A-Z_]+)");
+      for (const rules::Word& each : command.words) {
+        if (std::regex_match(each.text, word) && !each.quoted) {
+          reads = each.text == "READS";
+        } else if (reads) {
+          named.insert(each.text);
+        }
+      }
+      for (const std::string& path : asked) {
+        const bool said = std::ranges::any_of(named, [&](const std::string& one) {
+          return one == "." || one == path || path.starts_with(one + "/");
+        });
+        if (!said) {
+          breaches.push_back(
+            {command.file,
+             command.line,
+             "the test " + command.At(0) + " reads " + (path.empty() ? "the checkout" : path) + " and does not say so",
+             "it is left out although that file has changed, and passes with a fault",
+             "Name it, or a folder above it, behind READS in the row. For the whole checkout: READS ."}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+} // namespace
+
+TEST(
+  PartRules,
+  ATestNamesWhatItReadsOfTheCheckout
+)
+{
+  const rules::Texts& texts = RowsAndSources();
+  const rules::Breaches breaches = TestsThatReadUnsaid(texts);
+  EXPECT_TRUE(breaches.empty()) << rules::Tell(breaches);
+  const std::string golden = "  READS tests/sim_math/golden.txt\n";
+  for (const std::string other : {"", "  READS tests/sim_math/other.txt\n", "  READS tests/sim\n"}) {
+    rules::ExpectFound(
+      TestsThatReadUnsaid,
+      rules::Planted(texts, "cmake/tests/core.cmake", golden, other),
+      "cmake/tests/core.cmake",
+      "the test sim_math reads tests/sim_math/golden.txt"
+    );
+  }
+  // By way of a header, and the whole checkout.
+  rules::ExpectFound(
+    TestsThatReadUnsaid,
+    rules::Planted(texts, "tests/lua/LuaLobbyHookSupport.h", "InCheckout(\"data", "InCheckout(\"src"),
+    "cmake/tests/core.cmake",
+    "the test lua reads src"
+  );
+  rules::ExpectFound(
+    TestsThatReadUnsaid,
+    rules::Planted(texts, "cmake/tests/core.cmake", "  READS .\n", "  READS src\n"),
+    "cmake/tests/core.cmake",
+    "the test nan_sign reads the checkout"
   );
 }

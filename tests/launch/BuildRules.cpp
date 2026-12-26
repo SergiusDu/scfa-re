@@ -476,6 +476,7 @@ namespace
     KeepsRule("way-option");
     KeepsRule("way-list");
     KeepsRule("way-silence");
+    KeepsRule("way-skip");
     RefusedBy("way-path", {{Module("get_filename_component(a \"${b}\" DIRECTORY)"), "get_filename_component"}});
     RefusedBy(
       "way-folder",
@@ -518,6 +519,12 @@ namespace
     );
     RefusedBy("way-list", {{Module("file(GLOB a \"${b}/*.cpp\")"), "lists sources"}});
     RefusedBy("way-silence", {{Module("cmake_diagnostic(SET CMD_DEPRECATED IGNORE)"), "is made weaker"}});
+    RefusedBy(
+      "way-skip",
+      {{Module("set_tests_properties(a PROPERTIES SKIP_RETURN_CODE 77)"), "SKIP_RETURN_CODE"},
+       {Module("set_property(TEST a PROPERTY DISABLED ON)"), "DISABLED"},
+       {Module("set_tests_properties(a PROPERTIES SKIP_REGULAR_EXPRESSION \"no server\")"), "no server"}}
+    );
     // The new way of each, and what only looks like an old one.
     Passes([](Tree& tree) {
       Put(
@@ -707,7 +714,9 @@ namespace
   )
   {
     EXPECT_TRUE(
-      said.contains("  " + rule + ": ") && said.contains("What to do: ") && said.contains("docs/development/build/")
+      // CMake begins a new line behind the name when a long path follows
+      (said.contains("  " + rule + ": ") || said.contains("  " + rule + ":\n")) && said.contains("What to do: ") &&
+      said.contains("docs/development/build/")
     ) << said;
     EXPECT_FALSE(said.contains("it went on")) << said;
   }
@@ -752,6 +761,7 @@ namespace
   {
     const std::string right = Said("right");
     KeepsRule("mark-missing", right);
+    KeepsRule("folder-in-test", right);
     for (const char* const line :
          {"add_executable: prog;EXCLUDE_FROM_ALL;a.cpp;b.cpp\n",
           "SCFA_FOR;stands for a program;SCFA_NUMBER;launch/target/prog\n",
@@ -797,6 +807,11 @@ namespace
     RefusedBy("mark-empty", Said("the name again"));
     RefusedBy("mark-empty", Said("one word"));
     RefusedBy("mark-private", Said("a home folder"));
+    RefusedBy("folder-in-test", Said("test with the checkout in a define"));
+    RefusedBy("folder-in-test", Said("test with the build folder in a define"));
+    KeepsRule("folder-in-test", SaidOfTests("a file with the build folder in a define"));
+    RefusedBy("folder-in-test", SaidOfTests("a file with the checkout in a define"));
+    RefusedBy("folder-in-test", Said("test with a program in a define"));
   }
 
   /// One row of the tests makes on each system what it says of that one, and nothing of another.
@@ -819,12 +834,29 @@ namespace
     const std::string none = "|wine|CELLAR";
     expect(
       "WINDOWS",
-      {"/src/a.cpp;/src/w.cpp\n", "PRIVATE;one;two;gtest\n", "ROOF=1", "WALLS=set:1", "LABELS;Sim", tested},
+      {"/src/a.cpp;/src/w.cpp\n",
+       "PRIVATE;one;two;scfa_checkout_for_tests;gtest\n",
+       "ROOF=1",
+       "WALLS=set:1",
+       "LABELS;Sim",
+       tested},
       "posix|doors" + none
     );
-    expect("LINUX", {"/src/a.cpp\n", "PRIVATE;options;posix;gtest_main\n", "ROOF=1", tested, doors}, "w\\.cpp" + none);
-    expect("MACOS", {"/src/a.cpp\n", "PRIVATE;options;posix;gtest_main\n", "ROOF=1", tested, doors}, "w\\.cpp" + none);
-    expect("ANDROID", {"/src/a.cpp\n", "PRIVATE;options;posix;gtest_main\n", tested}, "w\\.cpp|doors" + none);
+    expect(
+      "LINUX",
+      {"/src/a.cpp\n", "PRIVATE;options;posix;scfa_checkout_for_tests;gtest_main\n", "ROOF=1", tested, doors},
+      "w\\.cpp" + none
+    );
+    expect(
+      "MACOS",
+      {"/src/a.cpp\n", "PRIVATE;options;posix;scfa_checkout_for_tests;gtest_main\n", "ROOF=1", tested, doors},
+      "w\\.cpp" + none
+    );
+    expect(
+      "ANDROID",
+      {"/src/a.cpp\n", "PRIVATE;options;posix;scfa_checkout_for_tests;gtest_main\n", tested},
+      "w\\.cpp|doors" + none
+    );
   }
 
   TEST(
@@ -855,7 +887,7 @@ namespace
     RefusedBy("test-inputs", SaidOfTests("a test of another program that says nothing"));
     const std::string reads = Said("a row that reads cmake/base");
     KeepsRule("mark-missing", reads);
-    EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_READS;cmake/base;tests/launch;.")) << reads;
+    EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_READS;cmake/base;.;tests/launch")) << reads;
     EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_EACH_RUN;it asks the moon")) << reads;
     RefusedBy("mark-missing", Said("a row that reads no/such/file"));
   }
@@ -1012,6 +1044,12 @@ namespace
   {
     KeepsRule("plan-old", Said("plan 5"));
     RefusedBy("plan-old", Said("plan 6"));
+    KeepsRule("plan-warned", Said("plan 5"));
+    const std::string warned = Said("plan 5 that warned");
+    RefusedBy("plan-warned", warned);
+    EXPECT_TRUE(warned.contains("d/CMakeLists.txt: too old") && warned.contains("CMake: of no file")) << warned;
+    EXPECT_FALSE(warned.contains("stops by itself")) << warned; // an error: plan-old finds that one
+    RefusedBy("plan-warned", Said("plan 5 that has told nothing"));
     KeepsRule("engine-order", Said("archive a.o b.o c.o"));
     for (const char* const listed : {"c.o b.o a.o", "a.o c.o b.o", "a.o b.o", "a.o b.o c.o c.o", "nothing"}) {
       SCOPED_TRACE(listed);
@@ -1148,6 +1186,17 @@ namespace
     APlantedWarningStopsTheTrialAndOnlyWithItsRow
   )
   {
+    const std::string file = Said("file of this computer read");
+    KeepsRule("options-of-this-computer", file);
+    for (const char* const line :
+         {"writes /build/try/of-this-computer/clang.cfg: @a-file-that-is-not-there\n",
+          "writes /build/try/of-this-computer/clang++.cfg: @a-file-that-is-not-there\n",
+          "writes /build/try/of-this-computer/clang-cl.cfg: @a-file-that-is-not-there\n",
+          "tries Library.c;own.obj;no-configuration-file\n"}) {
+      EXPECT_TRUE(file.contains(line)) << line << file;
+    }
+    RefusedBy("options-of-this-computer", Said("file of this computer"));
+
     const std::string right = Said("warnings stops link_stops");
     KeepsRule("warning-stops", right);
     for (const char* const line :
@@ -1219,8 +1268,18 @@ namespace
     );
     EXPECT_TRUE(Said("compiles beside the calls OFF").contains("missed: 4 cache_off /b\n"));
     RefusedBy("cache-used", Said("cache with unhanded local_storage_write 3"));
+    // An entry of master that gives nothing, though all that can change each object is the same.
+    RefusedBy("cache-used", Said("0 taken of an entry made with rows-1"));
+    for (const char* const right :
+         {"1 taken of an entry made with rows-1",
+          "0 taken of an entry made with rows-2",
+          "0 taken of an entry made with nothing"}) {
+      SCOPED_TRACE(right);
+      KeepsRule("cache-used", Said(right));
+    }
     const std::string& script = Real().texts.at(".github/actions/compiled/compiled.cmake");
     EXPECT_TRUE(script.contains("\nscfa_judge_cache_use(")) << "the jobs with a cache do not ask it";
+    EXPECT_TRUE(script.contains("\nscfa_judge_cache_reuse(")) << "nor whether the entry of master was of use";
   }
 
   // GitHub sets a variable of `env:` that has no value to nothing. On Windows CMake calls it defined and stops when it

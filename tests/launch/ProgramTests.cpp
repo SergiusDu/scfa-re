@@ -312,7 +312,7 @@ TEST(
       "README.md stays: somebody changed it meanwhile\n" + logs + unknown + "REMOVE_RECURSE " + logs +
       "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " +
       logs + "/program-end.txt\nREMOVE_RECURSE " + logs + "/see-above.txt\nREMOVE_RECURSE " + logs +
-      "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
+      "/skipped.txt\nREMOVE_RECURSE " + logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
   );
 }
 
@@ -591,6 +591,9 @@ TEST(
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
   for (const std::string command : {"build", "play", "test"}) {
     for (const std::string kind : {"dev", "release", "debug", "release game"}) {
+      if (command == "test" && kind.starts_with("release")) {
+        continue; // refused, with the line to write
+      }
       const std::string words = command + " " + kind + " --dry-run";
       const std::string said = rules::Prints(script + words);
       EXPECT_TRUE(said.contains("cmake --build")) << words << ": " << said;
@@ -600,10 +603,10 @@ TEST(
   // Behind an option of the game it is still ours, and the game gets what stands behind a lone --.
   EXPECT_FALSE(rules::Prints(script + "play debug /windowed --dry-run").contains("--dry-run"));
   EXPECT_TRUE(rules::Prints(script + "play debug /windowed -- --dry-run").contains("/windowed --dry-run"));
-  // As this computer, whose `test release` runs this test: ctest works in the folder at that moment. That stops a
+  // As this computer, whose `test dev` runs this test: ctest works in the folder at that moment. That stops a
   // build, and no dry run. With -R nothing asks Git for the change.
   const std::string own = rules::Prints(
-    "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test release -R launch"
+    "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test dev -R launch"
   );
   EXPECT_TRUE(own.contains("cmake --build")) << own;
 }
@@ -628,7 +631,7 @@ TEST(
   // Each way of `test` looks at them in the same place.
   const std::string dry =
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run ";
-  for (const std::string command : {"test dev", "test release", "test races", "test memory", "test coverage"}) {
+  for (const std::string command : {"test dev", "test debug", "test races", "test memory", "test coverage"}) {
     EXPECT_TRUE(rules::Prints(dry + command + " -R").contains("-R needs <regex> behind it.")) << command;
     for (const std::string right : {"-R launch", "--rerun-failed", "-R \"a;b[c]d|e\" -E f"}) {
       const std::string said = rules::Prints(dry + command + " " + right);
@@ -1133,6 +1136,26 @@ TEST(
   );
 }
 
+// ctest counts a skipped test as passed, so a check asks each one for its reason. A row that names another test,
+// another system or no reason does not help.
+TEST(
+  Programs,
+  ASkippedTestNeedsAReason
+)
+{
+  EXPECT_EQ(
+    Case("skipped"),
+    "Net.Loopback;with_pull_requests\n"
+    "[Net.* | windows linux | no IPv6] with_pull_requests\n"
+    "[Net.Other | linux | no IPv6\nwith_pull_requests | linux | old git] Net.Loopback\n"
+    "[# Net.Loopback | linux | a comment] Net.Loopback;with_pull_requests\n"
+    "[Net.Loopback | linux |] Net.Loopback;with_pull_requests\n"
+    "[] Net.Loopback;with_pull_requests\n"
+    "by itself: \n"
+    "by itself: A.B;A.C/1\n"
+  );
+}
+
 // The system's sin and cos are not the same everywhere: a game that calls them leaves the others' game.
 TEST(
   Programs,
@@ -1152,7 +1175,7 @@ TEST(
   }
   all += "counts, RECORD\n  says: A build that records a profile: the simulation's math calls are not checked. It is "
          "not for playing\n";
-  for (const char* const mode : {"PLAY", "RELEASE", "TEST", ""}) {
+  for (const char* const mode : {"PLAY", "RELEASE", "DEV", ""}) {
     all += "counts, " + std::string(mode) + "\n" + needed;
   }
   EXPECT_EQ(Case("math"), all);
@@ -1293,7 +1316,7 @@ TEST(
     Case("options"),
     "macos-arm64-play-configure: cmake;--preset;macos-arm64-play;-USCFA_PROCESSOR;-USCFA_MISSPELT;"
     "-DSCFA_PROCESSOR=a;-DSCFA_MISSPELT=ON\n"
-    "macos-arm64-test-configure: cmake;--preset;macos-arm64-test;-DOF_PLAY=mine;-UOTHER;"
+    "macos-arm64-memory-configure: cmake;--preset;macos-arm64-memory;-DOF_PLAY=mine;-UOTHER;"
     "-DOTHER:BOOL=a=b;-DCMAKE_CXX_COMPILER=c\n"
     "release-linux-x64-configure: cmake;--fresh;--preset;release-linux-x64;-DSCFA_MISSPELT=ON;"
     "-DSCFA_PROCESSOR=v3\nrelease-linux-x64-build: \n"
@@ -1312,7 +1335,7 @@ TEST(
     Case("order"),
     "<Ninja RELEASE>\n  looks\n<Ninja PLAY>\n  looks\n<Ninja DEBUG>\n<Xcode RELEASE>\n  FATAL_ERROR: " + only +
       "Xcode. People would get this game unchecked.\n<Xcode PLAY>\n  NOTICE: NOTE: " + only +
-      "Xcode.\n<Ninja Multi-Config PLAIN>\n  NOTICE: NOTE: " + only + "Ninja Multi-Config.\n<Xcode DEBUG>\n"
+      "Xcode.\n<Ninja Multi-Config PERF>\n  NOTICE: NOTE: " + only + "Ninja Multi-Config.\n<Xcode DEBUG>\n"
   );
 }
 
@@ -1324,10 +1347,14 @@ TEST(
   EXPECT_EQ(
     rules::Prints("-P \"" + (rules::kSource / "tests/launch/mode.cmake").generic_string() + "\""),
     "RELEASE Release\nRELEASE Release\nRELEASE Release\nDEBUG Debug\nDEBUG Debug\n" // one folder, then another mode
-    "PLAIN Release\nPLAIN Release\n"                                                // nobody chose anything
+    "DEV Release\nDEV Release\n"                                                    // nobody chose anything
     "DEBUG Debug\nDEBUG Debug\n"                                                    // a person chose Debug
     "RELEASE Release\nRELEASE Release\n"                                            // a folder that has CMake's Debug
     "RELEASE Release\nDEBUG Release\nDEBUG Release\n"                               // the type is given again
+    "Xcode builds RelWithDebInfo\n" // and no configuration beside that of its mode
+    // The name of an older checkout stops, and is not taken for another one unseen.
+    "FATAL_ERROR: SCFA_MODE is PLAIN, which is DEV now: configure with -DSCFA_MODE=DEV, or with a preset of "
+    "CMakePresets.json (cmake/settings/modes.cmake).\n"
   ) << "a game would be built without optimization after the second configure on Windows";
 }
 
@@ -1462,10 +1489,11 @@ TEST(
     " a 200, failure:\n"
     " a 504, 1 s, a 200, failure:\n"
     " a 504, b 404, 1 s, a broken, 2 s, a 200, failure:\n"
-    " a 404, b 404, failure:  a: HTTP response code said error  b: HTTP response code said error\n"
-    " a other, b 404, failure:  a: SHA256 other, expected 200  b: HTTP response code said error\n"
+    " a 404, b 404, failure:  a: HTTP response code said error (HTTP 404)  b: HTTP response code said error (HTTP "
+    "404)\n"
+    " a other, b 404, failure:  a: SHA256 other, expected 200  b: HTTP response code said error (HTTP 404)\n"
     " a 504, b 404, 1 s, a 504, 2 s, a 504, 4 s, a 504, 8 s, a 504, 16 s, a 504, failure:"
-    "  b: HTTP response code said error  a: HTTP response code said error\n"
+    "  b: HTTP response code said error (HTTP 404)  a: HTTP response code said error (HTTP 504)\n"
     " 503 without a reason: ON\n"
     " 404 with 503 in a header: OFF\n"
     " a proxy's 403, which curl calls a broken connection: OFF\n"

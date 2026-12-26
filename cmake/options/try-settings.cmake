@@ -8,7 +8,8 @@
 #      one, across files, and what nobody calls is not in the program. An option can be accepted and do nothing, for
 #      example when another one that it needs is missing.
 #   3. A warning stops the build where it has to: try-warnings.cmake.
-#   4. In an optimized game the static initializers run in the order of the link, which the registrations of the engine
+#   4. A file of options that lies on this computer reaches no compile and no link: the trial has one that would stop both.
+#   5. In an optimized game the static initializers run in the order of the link, which the registrations of the engine
 #      rely on: https://github.com/Draiget/scfa-re/blob/master/cmake/programs/client.cmake
 # The small files of cmake/options/try become libraries, which are only looked at, so it works for a phone too. Then an option is
 # left out on purpose, and the effect has to be gone, and two files are linked the other way round, and the order has to
@@ -23,6 +24,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../engine/start-order.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/try-warnings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/try-file-of-this-computer.cmake")
 
 set(_scfa_try_folder "${PROJECT_BINARY_DIR}/settings/try")
 set(_scfa_try_for everything engine own programs)
@@ -77,7 +79,8 @@ function(_scfa_try_compile out source object)
   else()
     set(to -c -o "${_scfa_try_folder}/${object}")
   endif()
-  separate_arguments(flags NATIVE_COMMAND "${CMAKE_${language}_FLAGS}")
+  separate_arguments(flags NATIVE_COMMAND "${CMAKE_${language}_COMPILER_ARG1} ${CMAKE_${language}_FLAGS}")
+  list(APPEND flags "--config-user-dir=${_scfa_try_folder}/of-this-computer")
   _scfa_try_options(options compile ${language} ${ARGN})
   set(${out} "${CMAKE_${language}_COMPILER}" ${_scfa_try_target} ${flags} ${standard} ${options} ${own}
     "-I${PROJECT_SOURCE_DIR}/src" ${to} -- "${PROJECT_SOURCE_DIR}/cmake/options/try/${source}" PARENT_SCOPE)
@@ -109,7 +112,8 @@ function(_scfa_try_link out library without)
       ${ARGN} PARENT_SCOPE)
     return()
   endif()
-  separate_arguments(flags NATIVE_COMMAND "${CMAKE_CXX_FLAGS} ${CMAKE_SHARED_LINKER_FLAGS}")
+  separate_arguments(flags NATIVE_COMMAND "${CMAKE_CXX_COMPILER_ARG1} ${CMAKE_CXX_FLAGS} ${CMAKE_SHARED_LINKER_FLAGS}")
+  list(APPEND flags "--config-user-dir=${_scfa_try_folder}/of-this-computer")
   set(alone -nostdlib)
   if(APPLE) # its linker makes nothing without the library of the system
     set(alone "")
@@ -196,7 +200,8 @@ function(_scfa_try_settings)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${files})
   # An edit there asks for another trial, also in a folder that was configured before.
   foreach(file IN LISTS files ITEMS "${PROJECT_SOURCE_DIR}/cmake/engine/start-order.cmake"
-      "${PROJECT_SOURCE_DIR}/cmake/options/try-warnings.cmake")
+      "${PROJECT_SOURCE_DIR}/cmake/options/try-warnings.cmake"
+      "${PROJECT_SOURCE_DIR}/cmake/options/try-file-of-this-computer.cmake")
     file(SHA256 "${file}" digest)
     string(APPEND script ",${digest}")
   endforeach()
@@ -206,6 +211,7 @@ function(_scfa_try_settings)
   endif()
   file(REMOVE_RECURSE "${_scfa_try_folder}")
   file(MAKE_DIRECTORY "${_scfa_try_folder}")
+  scfa_try_file_of_this_computer()
 
   # Library.c also with every option of C, only to see whether they are accepted.
   _scfa_try_compile(c Library.c c.obj)

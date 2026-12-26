@@ -8,6 +8,7 @@
 #endif
 #include <Windows.h>
 #include "platform/EnvNames.h"
+#include "platform/windows/Stack.h"
 
 #include <dbghelp.h>
 #include <intrin.h>
@@ -524,58 +525,6 @@ namespace scfa::diag
     // Symbolised stacks for every thread
     // ------------------------------------------------------------------
 
-    std::uint32_t CaptureThreadFrames(
-      HANDLE thread,
-      CONTEXT& context,
-      std::uintptr_t* frames
-    )
-    {
-      std::uint32_t count = 0;
-      STACKFRAME64 frame{};
-#if SCFA_ARCH_X86
-      const DWORD machine = IMAGE_FILE_MACHINE_I386;
-      frame.AddrPC.Offset = context.Eip;
-      frame.AddrStack.Offset = context.Esp;
-      frame.AddrFrame.Offset = context.Ebp;
-#elif SCFA_ARCH_X64
-      const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
-      frame.AddrPC.Offset = context.Rip;
-      frame.AddrStack.Offset = context.Rsp;
-      frame.AddrFrame.Offset = context.Rbp;
-#else
-      const DWORD machine = 0;
-      (void)frame;
-      (void)context;
-#endif
-      frame.AddrPC.Mode = AddrModeFlat;
-      frame.AddrStack.Mode = AddrModeFlat;
-      frame.AddrFrame.Mode = AddrModeFlat;
-
-      while (count < kMaxFramesPerThread && machine != 0) {
-        if (
-          ::StackWalk64(
-            machine,
-            ::GetCurrentProcess(),
-            thread,
-            &frame,
-            &context,
-            nullptr,
-            ::SymFunctionTableAccess64,
-            ::SymGetModuleBase64,
-            nullptr
-          ) == FALSE
-        ) {
-          break;
-        }
-        if (frame.AddrPC.Offset == 0) {
-          break;
-        }
-        frames[count] = static_cast<std::uintptr_t>(frame.AddrPC.Offset) - ((count != 0u) ? 1u : 0u);
-        ++count;
-      }
-      return count;
-    }
-
     void WriteThreadStackLines(
       std::FILE* const sink,
       const char* const tag,
@@ -611,7 +560,7 @@ namespace scfa::diag
         // this IS the faulting thread.
         CONTEXT contextCopy = *context.exceptionInfo->ContextRecord;
         std::uintptr_t frames[kMaxFramesPerThread] = {};
-        const std::uint32_t frameCount = CaptureThreadFrames(::GetCurrentThread(), contextCopy, frames);
+        const std::uint32_t frameCount = platform::windows::WalkStack(::GetCurrentThread(), contextCopy, frames);
         WriteThreadStackLines(sink, "fault", ::GetCurrentThreadId(), frames, frameCount);
       } else {
         ReportLine(sink, "[fault] no SEH context; see scfa_diag.log [STACK] records");
@@ -665,7 +614,7 @@ namespace scfa::diag
         std::uintptr_t frames[kMaxFramesPerThread];
         std::uint32_t frameCount = 0;
         if (::GetThreadContext(thread, &context) != FALSE) {
-          frameCount = CaptureThreadFrames(thread, context, frames);
+          frameCount = platform::windows::WalkStack(thread, context, frames);
         }
         (void)::ResumeThread(thread);
         (void)::CloseHandle(thread);

@@ -199,6 +199,22 @@ namespace rules
         if (command.name == "cmake_diagnostic" && Says(command, {"IGNORE", "WARN"}) && !IsForALibrary(name)) {
           old("way-silence", command.At(1), command.At(1) + " is made weaker", "Cure what it tells");
         }
+        if (command.name == "set_tests_properties" || command.name == "set_property") {
+          for (std::size_t at = 0; at + 1 < command.words.size(); ++at) {
+            const std::string property = command.At(at);
+            const std::string value = command.At(at + 1);
+            const bool left_out = property == "SKIP_RETURN_CODE" || property == "DISABLED";
+            if (left_out || (property == "SKIP_REGULAR_EXPRESSION" && value != "skipped: ")) {
+              old(
+                "way-skip",
+                property,
+                "a test may be left out by " + property + " " + value,
+                "Let the test print \"skipped: <why>\", give it SKIP_REGULAR_EXPRESSION \"skipped: \" and a row in "
+                "tests/skipped.txt"
+              );
+            }
+          }
+        }
       }
     });
   }

@@ -217,7 +217,7 @@ function(scfa_build_info target arch)
   if(NOT TARGET scfa_build_info)
     set(config "${CMAKE_BUILD_TYPE}")
     set(development "")
-    if(SCFA_MODE STREQUAL "DEV")
+    if(SCFA_MODE_USED STREQUAL "DEV") # also where nobody named a mode
       set(config "Dev")
       set(development "-DSCFA_DEVELOPMENT=ON")
     endif()

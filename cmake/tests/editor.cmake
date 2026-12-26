@@ -8,6 +8,7 @@
 
 scfa_test(editor_field LABEL Editor ENGINE none
   BREAKS "the map editor makes another landscape from the same settings"
+  READS tests/editor/data
   SOURCES tests/editor/FieldTests.cpp tests/editor/FieldLandTests.cpp tests/editor/FieldInteropTests.cpp
     tests/editor/ErosionTests.cpp tests/editor/MapTexturesTests.cpp src/editor/tools/EdMapTextures.cpp
     tests/editor/FieldStackTests.cpp src/editor/tools/EdFieldStack.cpp tests/editor/GroundKindTests.cpp
@@ -34,13 +35,11 @@ scfa_test(editor_field LABEL Editor ENGINE none
     src/editor/terrain/EdErosion.cpp src/editor/terrain/EdFieldEro2.cpp src/editor/terrain/EdFieldCore.cpp
     src/editor/terrain/EdFieldFilt.cpp src/editor/terrain/EdFieldGen.cpp src/editor/terrain/EdFieldLand.cpp
     src/editor/terrain/EdFieldSc.cpp src/editor/terrain/EdFieldPath.cpp src/editor/terrain/EdFieldInterop.cpp
-  DEFINES "SCFA_FIELD_CASES=\"${PROJECT_SOURCE_DIR}/tests/editor/data/field_cases.lua\""
-    "SCFA_EROSION_CASES=\"${PROJECT_SOURCE_DIR}/tests/editor/data/erosion_cases.lua\""
-    "SCFA_TERRAIN_GRAPHS=\"${PROJECT_SOURCE_DIR}/tests/editor/data/graphs\""
   ONLY windows BECAUSE "the map editor is built on Windows alone")
 
 scfa_test(editor_height_brush PROGRAM scfa_editor_brush_tests LABEL Editor ENGINE none
   BREAKS "a brush of the map editor breaks the symmetry of a map, or undo does not bring it back"
+  READS src/editor/tools/data
   SOURCES tests/editor/HeightBrushTests.cpp tests/editor/HeightHistoryTests.cpp tests/editor/SymmetryCheckTests.cpp
     tests/editor/HeightFileTests.cpp tests/editor/NewMapTests.cpp src/editor/doc/EdNewMap.cpp
     tests/editor/PreviewTests.cpp src/editor/doc/EdPreview.cpp tests/editor/MaskBrushTests.cpp
@@ -103,8 +102,6 @@ scfa_test(editor_height_brush PROGRAM scfa_editor_brush_tests LABEL Editor ENGIN
     src/editor/tools/EdSymmetryCheck.cpp src/editor/terrain/EdErosion.cpp src/editor/terrain/EdFieldCore.cpp
     src/editor/tools/EdHeightFile.cpp src/editor/undo/EdHeightHistory.cpp
   LIBRARIES scfa_online ole32 windowscodecs scfa_zlib winhttp crypt32 shell32
-  DEFINES "SCFA_UNITWIZ_DATA=\"${PROJECT_SOURCE_DIR}/src/editor/tools/data/unitwizdata.lua\""
-    "SCFA_THEMES_DATA=\"${PROJECT_SOURCE_DIR}/src/editor/tools/data/envlib_themes.lua\""
   ONLY windows BECAUSE "the map editor is built on Windows alone")
 
 scfa_test(editor_texture_bake PROGRAM scfa_editor_bake_tests LABEL Editor ENGINE client

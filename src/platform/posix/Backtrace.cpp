@@ -2,21 +2,60 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (Android port): platform/posix/Backtrace.h on
 // the unwinder's _Unwind_Backtrace, for bionic, which declares backtrace(3) from API
-// level 33 only.
+// level 33 only; and the names of a stack's functions for it and for Linux.
 
-#if SCFA_PLATFORM_ANDROID // bionic declares backtrace(3) from API level 33 only
+#include "platform/PlatformDefines.h"
+
+#if SCFA_PLATFORM_POSIX
 
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FunctionName.h"
+
+#if SCFA_PLATFORM_MACOS
+
+#include <algorithm>
+#include <cstring>
+
+#include <dlfcn.h>
+
+int platform::posix::AddStoppedFrame(
+  void** const frames,
+  const int count,
+  const int maxFrames
+) noexcept
+{
+  void* const stopped = const_cast<void*>(StoppedAt());
+  if (stopped == nullptr || std::find(frames, frames + count, stopped) != frames + count) {
+    return count;
+  }
+  for (int index = 0; index + 1 < maxFrames && index < count; ++index) {
+    Dl_info info{};
+    if (
+      ::dladdr(frames[index], &info) == 0 || info.dli_sname == nullptr || std::strcmp(info.dli_sname, "_sigtramp") != 0
+    ) {
+      continue; // what calls the handler of a signal: behind it stands what the signal stopped
+    }
+    const int kept = std::min(count, maxFrames - 1);
+    std::move_backward(frames + index + 1, frames + kept, frames + kept + 1);
+    frames[index + 1] = stopped;
+    return kept + 1;
+  }
+  return count;
+}
+
+#else
 
 #include <cstdint>
 #include <cstdio>
 
-#include <dlfcn.h>
 #include <unistd.h>
+#if SCFA_PLATFORM_ANDROID
 #include <unwind.h>
+#endif
 
 namespace
 {
+#if SCFA_PLATFORM_ANDROID
   struct BacktraceState
   {
     void** frames;
@@ -45,6 +84,7 @@ namespace
     state->frames[state->count++] = reinterpret_cast<void*>(ip);
     return _URC_NO_REASON;
   }
+#endif
 
   void WriteAll(
     const int fd,
@@ -63,6 +103,7 @@ namespace
   }
 } // namespace
 
+#if SCFA_PLATFORM_ANDROID
 int platform::posix::Backtrace(
   void** const frames,
   const int maxFrames
@@ -77,6 +118,7 @@ int platform::posix::Backtrace(
   (void)_Unwind_Backtrace(&CollectFrame, &state);
   return state.count;
 }
+#endif
 
 void platform::posix::BacktraceSymbolsFd(
   void* const* const frames,
@@ -88,31 +130,17 @@ void platform::posix::BacktraceSymbolsFd(
     return;
   }
   for (int index = 0; index < count; ++index) {
-    char line[512];
+    char line[1024];
     int length = 0;
-    Dl_info info{};
-    if (::dladdr(frames[index], &info) != 0 && info.dli_fname != nullptr) {
-      if (info.dli_sname != nullptr) {
-        const auto offset =
-          reinterpret_cast<std::uintptr_t>(frames[index]) - reinterpret_cast<std::uintptr_t>(info.dli_saddr);
-        length = std::snprintf(
-          line,
-          sizeof(line),
-          "%s(%s+0x%zx)[%p]\n",
-          info.dli_fname,
-          info.dli_sname,
-          static_cast<std::size_t>(offset),
-          frames[index]
-        );
-      } else {
-        const auto offset =
-          reinterpret_cast<std::uintptr_t>(frames[index]) - reinterpret_cast<std::uintptr_t>(info.dli_fbase);
-        length = std::snprintf(
-          line, sizeof(line), "%s(+0x%zx)[%p]\n", info.dli_fname, static_cast<std::size_t>(offset), frames[index]
-        );
-      }
-    } else {
+    const CodePlace place = FindCode(frames[index], true);
+    if (place.file == nullptr) {
       length = std::snprintf(line, sizeof(line), "[%p]\n", frames[index]);
+    } else if (place.function[0] != '\0') {
+      length = std::snprintf(
+        line, sizeof(line), "%s(%s+0x%zx)[%p]\n", place.file, place.function, place.functionOffset, frames[index]
+      );
+    } else {
+      length = std::snprintf(line, sizeof(line), "%s(+0x%zx)[%p]\n", place.file, place.offset, frames[index]);
     }
     if (length > 0) {
       WriteAll(fd, line, length < static_cast<int>(sizeof(line)) ? length : static_cast<int>(sizeof(line)) - 1);
@@ -120,4 +148,5 @@ void platform::posix::BacktraceSymbolsFd(
   }
 }
 
-#endif // SCFA_PLATFORM_ANDROID
+#endif // SCFA_PLATFORM_MACOS
+#endif // SCFA_PLATFORM_POSIX

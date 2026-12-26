@@ -13,10 +13,12 @@
 # The first line is the status of the compiler, the second the digest. When the program that makes the digest fails, cat
 # takes the rest of the text: for clang a closed pipe is a crash, and it writes the source and a report about it.
 # shellcheck disable=SC2154,SC2312 # cmake/options/compile/compile.sh exports the program; both statuses are read, one on each side
+# shellcheck source=cmake/options/compile/toolchain-names.sh
+. "${0%/*}/toolchain-names.sh" || exit
 answer=$(
   exec 3>&1
   {
-    "$@" 3>&-
+    with_toolchain_names reader "$@" 3>&-
     echo $? >&3
   } | { "$SCFA_COMPILE_CCACHE" --hash-file - || {
     cat > /dev/null

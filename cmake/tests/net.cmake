@@ -125,6 +125,7 @@ scfa_test_cases(remote_gamelink_addresses OF remote_gamelink LABEL Existing
 
 scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
   BREAKS "a message between a game and its server is read as something else than was sent"
+  READS tools/sync-routing/policy
   SOURCES tests/remote/WireTests.cpp tests/remote/EffectHostingTests.cpp tests/remote/LaunchPathTests.cpp
     tests/remote/UnknownContactsTests.cpp
     tests/remote/SyncPolicyTests.cpp tests/remote/ViewAuditTests.cpp tests/remote/CommandLaneTests.cpp
@@ -132,7 +133,7 @@ scfa_test(remote_wire PROGRAM scfa_remote_tests LABEL Existing ENGINE simulation
     tests/remote/PoseTrackerTests.cpp tests/remote/ShotLeadTests.cpp tests/remote/StateDigestTests.cpp
     tests/remote/ContentNamesTests.cpp src/server/EffectOpEncoder.cpp src/server/EffectOpRecorder.cpp
     src/headless/StateDigest.cpp
-  DEFINES SCFA_SERVER_MODE=1 "SCFA_SYNC_POLICY_DIR=\"${PROJECT_SOURCE_DIR}/tools/sync-routing/policy\""
+  DEFINES SCFA_SERVER_MODE=1
   ONLY server-mode)
 
 scfa_test(netcore LABEL Net ENGINE simulation

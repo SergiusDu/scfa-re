@@ -27,6 +27,7 @@ foreach(checkout first second)
   file(WRITE "${WORK}/${checkout}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\nproject(CompilerCache C CXX)\n"
     "set(SCFA_PGO_PROFILE_USED \"\")\nset(SCFA_PGO_NAMES_USED names.txt)\n"
     "file(TOUCH \"\${PROJECT_BINARY_DIR}/names.txt\")\n"
+    "include(\"${SOURCE}/cmake/base/run/run.cmake\")\n" # else a toolchain file brings it
     "include(\"${SOURCE}/cmake/base/marks/every-target.cmake\")\n"
     "file(MAKE_DIRECTORY \"\${PROJECT_BINARY_DIR}/record\")\n" # as cmake/base/record/record.cmake: ccache makes none
     "include(\"${SOURCE}/cmake/options/compile/compiler-cache.cmake\")\nadd_library(one OBJECT src/one.cpp)\n"
@@ -50,7 +51,12 @@ endfunction()
 function(compile what checkout wanted)
   set(build "${WORK}/${checkout}/build/one")
   set(toolchain "")
-  if(THE_CMAKE_TOOLCHAIN_FILE)
+  if(ELSEWHERE)
+    set(toolchain "-DCMAKE_C_COMPILER=${ELSEWHERE}/llvm/bin/clang" "-DCMAKE_CXX_COMPILER=${ELSEWHERE}/llvm/bin/clang++")
+    if(EXISTS "${ELSEWHERE}/MacOSX.sdk")
+      list(APPEND toolchain "-DCMAKE_OSX_SYSROOT=${ELSEWHERE}/MacOSX.sdk")
+    endif()
+  elseif(THE_CMAKE_TOOLCHAIN_FILE)
     set(toolchain "-DCMAKE_TOOLCHAIN_FILE=${THE_CMAKE_TOOLCHAIN_FILE}")
   else()
     set(toolchain "-DCMAKE_CXX_COMPILER=${THE_CMAKE_CXX_COMPILER}")
@@ -154,6 +160,50 @@ file(READ "${WORK}/first/src/one.cpp" source)
 file(WRITE "${WORK}/first/src/one.cpp" "#if !__has_include(\"${long}/${long}/asked.h\")\n#error \"not found\"\n#endif\n${source}")
 compile("a file with a long path that a source asks for" first miss)
 compile("the long path once more" first hit)
+
+# On each computer LLVM and the SDK lie in another folder, often below the user's own. Neither the text of a source nor
+# the object with its lines for a debugger may name it, or no computer finds what another one has compiled.
+if(NOT CMAKE_HOST_WIN32)
+  file(READ "${WORK}/second/src/one.cpp" source)
+  # What a toolchain file chose is not in the cache.
+  file(STRINGS "${WORK}/first/build/one/CMakeFiles/rules.ninja" text REGEX "^  command = .*clang[+][+]")
+  if(NOT text MATCHES "([^ \"}]+)/bin/clang[+][+]")
+    message(FATAL_ERROR "no clang++ in the commands of ${WORK}/first/build/one")
+  endif()
+  set(llvm "${CMAKE_MATCH_1}")
+  file(STRINGS "${WORK}/first/build/one/build.ninja" text REGEX "^  FLAGS = ")
+  set(sdk "")
+  if(text MATCHES " -isysroot ([^ ]+)")
+    set(sdk "${CMAKE_MATCH_1}")
+  endif()
+  foreach(checkout first second)
+    file(WRITE "${WORK}/${checkout}/src/one.cpp" "#include <stddef.h>\n#include <stdio.h>\n${source}")
+    file(REMOVE_RECURSE "${WORK}/${checkout}/build")
+    file(MAKE_DIRECTORY "${WORK}/home of ${checkout}")
+    file(CREATE_LINK "${llvm}" "${WORK}/home of ${checkout}/llvm" SYMBOLIC)
+    if(sdk)
+      file(CREATE_LINK "${sdk}" "${WORK}/home of ${checkout}/MacOSX.sdk" SYMBOLIC)
+    endif()
+  endforeach()
+  set(ELSEWHERE "${WORK}/home of first")
+  compile("headers of LLVM and of the system, with lines" first miss -gline-tables-only)
+  set(compiled "${OBJECT}")
+  file(STRINGS "${WORK}/first/build/one/CMakeFiles/one.dir/src/one.cpp.o" named REGEX "home of")
+  expect("the object names no folder of this computer" NOT named MATCHES "home of")
+  set(ELSEWHERE "${WORK}/home of second")
+  compile("LLVM and the SDK in the folder of somebody else" second hit -gline-tables-only)
+  expect("its object is the one of the first" OBJECT STREQUAL compiled)
+  file(REMOVE "${WORK}/second/build/one/CMakeFiles/one.dir/src/one.cpp.o")
+  set(ENV{CCACHE_RECACHE} 1) # compiles, and does not look
+  run(text "${CMAKE_COMMAND}" --build "${WORK}/second/build/one")
+  unset(ENV{CCACHE_RECACHE})
+  file(SHA256 "${WORK}/second/build/one/CMakeFiles/one.dir/src/one.cpp.o" OBJECT)
+  expect("compiled there it is the same too" OBJECT STREQUAL compiled)
+  set(ELSEWHERE "")
+  file(REMOVE_RECURSE "${WORK}/first/build")
+  compile("the usual build once more" first miss)
+  compile("and from the cache" first hit)
+endif()
 
 # A job with the cache stops at each compile that ccache let go past it, and names it: cmake/cache/judge-use.cmake.
 function(judge out)

@@ -677,6 +677,7 @@ elseif(CASE MATCHES "^(swap|edited)$")
     function(file verb)
       if(verb STREQUAL "DOWNLOAD")
         set(${ARGV8} "0;ok" PARENT_SCOPE)
+        set(${ARGV10} "" PARENT_SCOPE)
         if(ARGV2 MATCHES "was.zip$" AND gone)
           set(${ARGV8} "22;HTTP response code said error" PARENT_SCOPE)
         endif()
@@ -1124,6 +1125,7 @@ elseif(CASE STREQUAL "old-python") # what a command and a part of `check` say of
   include("${SCFA_ROOT}/cmake/launch/steps.cmake")
   include("${SCFA_ROOT}/cmake/launch/commands/check.cmake")
   set(SCFA_CHECK_PART scripts)
+  set(SCFA_CHECK_BUILD "") # it has built nothing
   macro(scfa_tool_of out system name key) # so that no version of ours stands in the test
     set(${out} 5.2)
   endmacro()
@@ -1197,7 +1199,7 @@ elseif(CASE STREQUAL "order") # which builds look at the order of the static ini
     _message("  ${kind}: ${text}")
   endfunction()
   foreach(build "Ninja;RELEASE;THINLTO" "Ninja;PLAY;THINLTO" "Ninja;DEBUG;" "Xcode;RELEASE;THINLTO" "Xcode;PLAY;THINLTO"
-      "Ninja Multi-Config;PLAIN;THINLTO" "Xcode;DEBUG;")
+      "Ninja Multi-Config;PERF;THINLTO" "Xcode;DEBUG;")
     list(GET build 0 CMAKE_GENERATOR)
     list(GET build 1 SCFA_MODE_USED)
     list(GET build 2 SCFA_SWITCHES_ON)
@@ -1412,7 +1414,7 @@ elseif(CASE STREQUAL "options") # what configure gets for the game, for the test
     cmake_language(EVAL CODE "function(${empty} out)\nset(\${out} \"\" PARENT_SCOPE)\nendfunction()")
   endforeach()
   scfa_configure(play build -DSCFA_PROCESSOR=a -DSCFA_MISSPELT=ON)
-  scfa_configure(test build "-DOTHER:BOOL=a=b" -DCMAKE_CXX_COMPILER=c)
+  scfa_configure(memory build "-DOTHER:BOOL=a=b" -DCMAKE_CXX_COMPILER=c)
   include("${SCFA_ROOT}/cmake/launch/commands/package.cmake")
   foreach(nothing scfa_print scfa_profile_of_release scfa_remove scfa_run_shown scfa_release_made)
     cmake_language(EVAL CODE "function(${nothing})\nendfunction()")
@@ -1453,6 +1455,21 @@ elseif(CASE STREQUAL "recorder") # the compiler of a build folder, and llvm-prof
   _scfa_profile_tool(tool build)
   message("${tool}")
 
+elseif(CASE STREQUAL "skipped") # what a log of ctest says was skipped, and which of it has no reason
+  include("${SCFA_ROOT}/cmake/launch/skipped.cmake")
+  scfa_skipped_tests(names "${CMAKE_CURRENT_LIST_DIR}/logs/skipped.txt")
+  message("${names}")
+  foreach(list "Net.* | windows linux | no IPv6" "Net.Other | linux | no IPv6\nwith_pull_requests | linux | old git"
+      "# Net.Loopback | linux | a comment" "Net.Loopback | linux |" "")
+    scfa_skipped_without_reason(left "${list}" linux ${names})
+    message("[${list}] ${left}")
+  endforeach()
+  foreach(said "[ RUN      ] A.B\n[       OK ] A.B (0 ms)\n"
+      "a.cpp:1: Skipped\nno; [FMA]\n[  SKIPPED ] A.B (0 ms)\n[  SKIPPED ] A.C/1 (2 ms)\n[  SKIPPED ] 2 tests, listed below:\n[  SKIPPED ] A.B\n[  SKIPPED ] A.B (0 ms)\n")
+    scfa_skipped_in(names "${said}")
+    message("by itself: ${names}")
+  endforeach()
+
 elseif(CASE STREQUAL "math") # which builds wait for the check of the math functions
   set(SCFA_MODE "")
   set(SCFA_PGO_GENERATE OFF)
@@ -1473,7 +1490,7 @@ elseif(CASE STREQUAL "math") # which builds wait for the check of the math funct
   _message("none")
   scfa_need_math_check(check headless scfa_client)
   set(SCFA_PGO_GENERATE ON)
-  foreach(SCFA_MODE RECORD PLAY RELEASE TEST "")
+  foreach(SCFA_MODE RECORD PLAY RELEASE DEV "")
     _message("counts, ${SCFA_MODE}")
     scfa_need_math_check(check headless scfa_client)
   endforeach()

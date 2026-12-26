@@ -98,7 +98,7 @@ asks only what is new, and says how many it left out. `-R .`, or any other choic
 | A test runs again when this is another one | How it is known |
 |---|---|
 | its program, and each file behind `NEEDS`, `BESIDE` or `BUILD_DEPENDS` | the content of the built file |
-| a file of the checkout that it opens: a path in its `DEFINES`, `ARGUMENTS` or `ENVIRONMENT`, and what stands behind `READS` | git's name of the content, so another branch and back changes nothing. A folder is all that lies in it, ignored files too |
+| a file of the checkout that it opens: what stands behind `READS`, and a path in its `ARGUMENTS` or `ENVIRONMENT` | git's name of the content, so another branch and back changes nothing. A folder is all that lies in it, ignored files too |
 | its command and properties; ctest, the presets, the system | their text |
 | a variable that a test may read | only the ones named in [`variables-of-tests.cmake`](../../../cmake/launch/variables-of-tests.cmake) reach a test at all |
 | nothing, but it failed, skipped a case, or the run was broken off | it has no line in the record `tests-passed.txt` of the build folder |
@@ -111,8 +111,9 @@ the result that ctest wrote for this one run. A test gets its line back when it 
   names nothing that it reads, and a path that is not there. A test program that asks for a driver, a system font or another program has to
   say `EACH_RUN` ([`PartRules`](../../../tests/launch/PartRules.cpp), `ATestThatAsksTheComputerRunsEachTime`).
 - **A run of chosen cases proves nothing about the rest,** so it gives a line back only to a test that had one.
-- **Not seen by any check:** a test that opens a file of the checkout by a path of its own making. Who writes one names it behind
-  `READS`; all tests were looked at once with `strace` ([measurement](../../measurements/BUILD_OPTIONS.md#tests-that-passed)).
+- **A test asks [`Checkout.h`](../../../tests/checkout/Checkout.h) for each path of the checkout,** and its row names that path, or a folder
+  above it, behind `READS` (`ATestNamesWhatItReadsOfTheCheckout` in the same file). Not seen by any check is a path that a test gets in
+  another way; all tests were looked at once with `strace` ([measurement](../../measurements/BUILD_OPTIONS.md#tests-that-passed)).
 - **Refused:** `ctest --out-of-date`, whose stamps say when a test ran and not that it passed; the times of files, as git gives a
   file a new time with each change of the branch, and a copy can have an old one; a list of files beside the rows, as the next test would
   not be in it.
@@ -199,6 +200,10 @@ with its name, and so does a call that ccache counted and no build folder knows.
 counter there: CMake measures each compile, by its role and source, and each has to stand among ccache's calls too
 ([`judge-use.cmake`](../../../cmake/cache/judge-use.cmake)). A path that ccache could not start once made each compiler go
 past it, and every job stayed green.
+
+**Is it of use to the next one?** The entry of master says what it was made with: all of `cmake/`, the compiler and what the
+computer has installed. A job with the same, which finds not one object in it, stops: at least the libraries have not changed.
+With another compiler, rows or computer nothing has to fit, and the job only says its share.
 
 **How sure is a number?** Each one says it: *measured* in this build, *from an earlier build* with its number and
 computer, or *not known*. Sums say how much of them is of each kind. An unknown is never counted as saved.

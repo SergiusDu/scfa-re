@@ -893,7 +893,7 @@ namespace
      "list",
      {"APPEND", "again", "--body", "${SCFA_CHECK_TEXT}"},
      "the command that repeats what failed would not find the text of the pull request"},
-    {kCheck, "", "scfa_check_command", {"test", "release"}, "a pull request would go out without its tests"},
+    {kCheck, "", "scfa_check_command", {"test", "dev", "changed"}, "a pull request would go out without its tests"},
     {kCheckPart,
      "",
      "scfa_check_command",

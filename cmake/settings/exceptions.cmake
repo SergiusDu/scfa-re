@@ -211,8 +211,8 @@ scfa_exception(form-kind
     FILE cmake/options/address-sanitizer.cmake USES guard work=11
     FILE cmake/options/apply-settings.cmake USES guard work=153
     FILE cmake/options/compile/compile-files.cmake USES guard
-    FILE cmake/options/compile/compiler-cache-windows.cmake USES guard work=17
-    FILE cmake/options/compile/compiler-cache.cmake USES guard work=55
+    FILE cmake/options/compile/compiler-cache-windows.cmake USES guard work=16
+    FILE cmake/options/compile/compiler-cache.cmake USES guard work=51
     FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=23
     FILE cmake/options/try-settings.cmake USES guard work=5
     FILE cmake/programs/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=61
@@ -278,8 +278,8 @@ scfa_exception(form-constant
     FILE cmake/launch/systems/windows.cmake USES constant=33 FILE cmake/launch/with.cmake USES constant=2
     FILE cmake/launch/wsl.cmake USES constant=5 FILE cmake/options/address-sanitizer.cmake USES constant=7
     FILE cmake/options/apply-settings.cmake USES constant=48
-    FILE cmake/options/compile/compiler-cache-windows.cmake USES constant=10
-    FILE cmake/options/compile/compiler-cache.cmake USES constant=25
+    FILE cmake/options/compile/compiler-cache-windows.cmake USES constant=7
+    FILE cmake/options/compile/compiler-cache.cmake USES constant=21
     FILE cmake/options/linux-libcxx.cmake USES constant=2 FILE cmake/options/settings.cmake USES constant=4
     FILE cmake/options/try-settings.cmake USES constant=6 FILE cmake/programs/legacy-targets.cmake USES constant=9
     FILE cmake/programs/macos-app.cmake USES constant=18 FILE src/editor/sources.cmake USES constant=1

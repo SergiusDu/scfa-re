@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -81,11 +82,11 @@ namespace
           return text
         end
       )");
-      Give("windowSource", LuaFile(SCFA_GAME_UI_LUA_DIR "/missionglass.lua"));
-      Give("panelSource", LuaFile(SCFA_GAME_UI_LUA_DIR "/objectivepanel.lua"));
-      Give("objectivesHook", LuaFile(SCFA_HOOK_LUA_DIR "/ui/game/objectives2.lua"));
-      Give("detailHook", LuaFile(SCFA_HOOK_LUA_DIR "/ui/game/objectivedetail.lua"));
-      Give("logHook", LuaFile(SCFA_HOOK_LUA_DIR "/ui/game/transmissionlog.lua"));
+      Give("windowSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/missionglass.lua")));
+      Give("panelSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/objectivepanel.lua")));
+      Give("objectivesHook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/objectives2.lua")));
+      Give("detailHook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/objectivedetail.lua")));
+      Give("logHook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/transmissionlog.lua")));
     }
 
     void Give(

@@ -686,10 +686,10 @@ function(scfa_configure profile out)
   scfa_lock("${folder}")
   scfa_times_in("${SCFA_ROOT}/${folder}")
   # The lock ends with the command. When only that was killed, its Ninja goes on, and a second one beside it would write
-  # the same files. A dry run writes none, and `test release` asks for one in the folder where ctest runs it.
-  if(NOT SCFA_DRY_RUN AND NOT CMAKE_HOST_WIN32 AND EXISTS "${SCFA_ROOT}/${folder}")
+  # the same files. A dry run writes none, and `test dev` asks for one in the folder where ctest runs it.
+  if(NOT SCFA_DRY_RUN AND EXISTS "${SCFA_ROOT}/${folder}")
     scfa_program_in("${SCFA_ROOT}/${folder}" who BUILDS)
-    if(who MATCHES "^(ninja|make|ctest) ")
+    if(who MATCHES "^(ninja|make|ctest|cmake) ")
       scfa_print("${folder} is still in use by ${who}, whose command was ended. Wait for it, or stop it.")
       scfa_exit(1)
     endif()

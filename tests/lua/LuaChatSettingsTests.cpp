@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -61,8 +62,8 @@ namespace
           return text
         end
       )");
-      Give("windowSource", LuaFile(SCFA_GAME_UI_LUA_DIR "/chatsetglass.lua"));
-      Give("hookSource", LuaFile(SCFA_HOOK_LUA_DIR "/ui/game/chat/config/ChatConfigInterface.lua"));
+      Give("windowSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/chatsetglass.lua")));
+      Give("hookSource", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/chat/config/ChatConfigInterface.lua")));
       Run(R"(
         -- FAF's module with the hook appended, as the game loads it
         face = Load([[

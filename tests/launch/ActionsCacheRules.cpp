@@ -1022,7 +1022,7 @@ TEST(
   expect(kStores, "\ndeps- | 200 | 1\n", "\ndeps- | 9200 | 1\n", "its rows take ");
   expect(kStores, "\ndeps- | 200 | 1\n", "\ndeps- | 200\n", "not a row of its own");
   expect(kStores, "\ndeps- | 200 | 1\n", "\ndeps- | 200 | 1\nold- | 1 | 1\n", "no step saves old-");
-  expect(kLinux, "key: compiled-linux-x64-test-", "key: compiled-linux-x64-tests-", "linux-x64-tests- has no row");
+  expect(kLinux, "key: compiled-linux-x64-dev-", "key: compiled-linux-x64-tests-", "linux-x64-tests- has no row");
 }
 
 TEST(
@@ -1042,7 +1042,7 @@ TEST(
     SCOPED_TRACE(part);
     ExpectFound(CompiledCodeOutOfOrder, Planted(Checkout(), kLinux, from, to), kLinux, part);
   };
-  const std::string key = "          key: compiled-linux-x64-test-${{ steps.compiled.outputs.version }}\n";
+  const std::string key = "          key: compiled-linux-x64-dev-${{ steps.compiled.outputs.version }}\n";
   expect("          done: \"true\"\n", "", "does not end it");
   expect("      - run: ./scfa check linux-client --job build-and-test\n", "", "nothing builds with what it takes");
   for (const auto& [file, words] : {
@@ -1053,7 +1053,7 @@ TEST(
       CompiledCodeOutOfOrder, Planted(Checkout(), file, words, "\""), file, "a configure does not turn the cache on"
     );
   }
-  expect("key: compiled-linux-x64-test-", "key: compiled-linux-x64-release-", "another name than it reads");
+  expect("key: compiled-linux-x64-dev-", "key: compiled-linux-x64-release-", "another name than it reads");
   expect("path: ${{ steps.compiled.outputs.path }}", "path: tmp/compiled", "other files than it reads");
   expect("uses: $/.github/actions/tidy-compiled", "run: true", "nothing deletes the entries");
   expect(key, key + "      - run: ctest --test-dir a\n", "it saves before its last check");

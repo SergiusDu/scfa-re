@@ -19,6 +19,7 @@
 
 #include "editor/terrain/EdErosion.h"
 #include "editor/terrain/EdFieldCore.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -2289,7 +2290,8 @@ namespace
     GoldenChecksums
   )
   {
-    ASSERT_TRUE(LoadCases(SCFA_EROSION_CASES)) << "unreadable: " << SCFA_EROSION_CASES;
+    ASSERT_TRUE(LoadCases(scfa::tests::InCheckout("tests/editor/data/erosion_cases.lua")))
+      << "unreadable: " << scfa::tests::InCheckout("tests/editor/data/erosion_cases.lua");
     TestGoldens(false);
   }
 

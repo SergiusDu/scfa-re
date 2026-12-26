@@ -317,6 +317,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/WinApp.cpp
   moho/misc/WinPlatform.cpp
   scfa/core/diagnostics/CrashHooks.cpp
+  platform/windows/Stack.cpp
   scfa/core/diagnostics/CrashReport.cpp
   scfa/core/diagnostics/CrashReportDialog.cpp
   scfa/core/diagnostics/ProbeWatch.cpp

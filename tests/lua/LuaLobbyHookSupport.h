@@ -14,6 +14,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace scfa_lua_tests
 {
@@ -80,7 +81,7 @@ namespace scfa_lua_tests
     {
       Run(kLobbyHookPrelude);
       Run(BeforeHook());
-      const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/ui/lobby/lobby.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/lobby/lobby.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});

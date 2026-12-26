@@ -107,7 +107,7 @@ namespace
     return breaches;
   }
 
-  /** Each preset <system>-release builds what people get, has a twin -plain for comparing, and no preset decides alone.
+  /** Each preset <system>-release builds what people get, has a daily build made from it, and no preset decides alone.
    */
   Breaches PresetsThatDecideAlone(
     const Texts& texts
@@ -145,12 +145,16 @@ namespace
             "Set \"SCFA_MODE\": \"RELEASE\""
           );
         }
-        if (const std::string plain = name + "-plain"; presets.Value(plain, "SCFA_MODE") != "PLAIN") {
+        const bool daily = std::ranges::any_of(presets.byName, [&](const auto& other) {
+          return presets.Value(other.first, "SCFA_MODE") == "DEV" &&
+            std::ranges::contains(presets.MadeOf(other.first), name);
+        });
+        if (!daily) {
           wrong(
             name,
-            " has no twin " + plain,
-            "nobody could measure what the settings bring",
-            "Add " + plain + " with \"SCFA_MODE\": \"PLAIN\""
+            " has no daily build",
+            "a change for this system would be tried in the slow released form alone, or in none",
+            "Add a preset <system>-<architecture>-dev that inherits it, with \"SCFA_MODE\": \"DEV\""
           );
         }
       }
@@ -969,6 +973,105 @@ namespace
     );
   }
 
+  /** A form that only shows a warning: it is passed by, and found when the pull request fails. */
+  Breaches FormsThatPassWarnings(
+    const Texts& texts
+  )
+  {
+    static const std::regex form(R"re(scfa_mode\((\w+) \w+ "[^"]*"([^)]*)\))re");
+    const std::string file = "cmake/settings/modes.cmake";
+    const std::string& text = texts.at(file);
+    Breaches breaches;
+    int forms = 0;
+    for (std::sregex_iterator at(text.begin(), text.end(), form), end; at != end; ++at, ++forms) {
+      if (((*at)[2].str() + ' ').contains(" WARNINGS ")) {
+        continue;
+      }
+      breaches.push_back(
+        {file,
+         LineAt(text, static_cast<std::size_t>(at->position())),
+         "the form " + (*at)[1].str() + " lets a warning pass",
+         "what is only shown is passed by (docs/rules/every-stage-is-as-strict-as-it-can-be.md)",
+         "Add WARNINGS to its switches"}
+      );
+    }
+    if (forms == 0) {
+      breaches.push_back({file, 1, "no form was found", "this rule would find nothing", "Correct the pattern here"});
+    }
+    return breaches;
+  }
+
+  TEST(
+    OptimizeRules,
+    EachFormStopsAtAWarning
+  )
+  {
+    ExpectKept(FormsThatPassWarnings);
+    const char* const modes = "cmake/settings/modes.cmake";
+    ExpectFound(
+      FormsThatPassWarnings,
+      Planted(Checkout(), modes, "the default\" WARNINGS LINE_TABLES", "the default\" LINE_TABLES"),
+      modes,
+      "the form DEV"
+    );
+  }
+
+  /** Checks of pull requests that build another form than people work with or get: its objects serve nobody else. */
+  Breaches ChecksOfAnotherForm(
+    const Texts& texts
+  )
+  {
+    static const std::regex configures(R"re(\nscfa_check_configure\(([\w-]+))re");
+    const Presets presets(texts);
+    Breaches breaches;
+    int found = 0;
+    for (const auto& [file, text] : texts) {
+      if (!file.starts_with("cmake/launch/checks/")) {
+        continue;
+      }
+      for (std::sregex_iterator at(text.begin(), text.end(), configures), end; at != end; ++at, ++found) {
+        const std::string preset = (*at)[1].str();
+        const std::string mode = presets.Value(preset, "SCFA_MODE");
+        if (mode == "DEV" || mode == "RELEASE") {
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           LineAt(text, static_cast<std::size_t>(at->position()) + 1),
+           preset + (mode.empty() ? " is no preset with a mode" : " is of the mode " + mode),
+           "what is green in another form says little about the daily build and the game, and shares no object with "
+           "them",
+           "Take <system>-<architecture>-dev, or a preset -release when the check is about the game that people get"}
+        );
+      }
+    }
+    if (found == 0) {
+      breaches.push_back(
+        {"cmake/launch/checks", 1, "no configure was found", "this rule would find nothing", "Correct the pattern here"}
+      );
+    }
+    return breaches;
+  }
+
+  TEST(
+    OptimizeRules,
+    ChecksBuildTheDailyOrTheReleasedForm
+  )
+  {
+    ExpectKept(ChecksOfAnotherForm);
+    const char* const check = "cmake/launch/checks/linux-client.cmake";
+    const auto plant = [&](const char* preset, const char* part) {
+      ExpectFound(
+        ChecksOfAnotherForm,
+        Planted(Checkout(), check, "scfa_check_configure(linux-x64-dev", std::string("scfa_check_configure(") + preset),
+        check,
+        part
+      );
+    };
+    plant("linux-x64-play", "linux-x64-play is of the mode PLAY");
+    plant("linux-clang-x64-release-plain", "is no preset with a mode");
+  }
+
   TEST(
     OptimizeRules,
     ThePresetsNameAModeAndNoSwitch
@@ -978,14 +1081,18 @@ namespace
     const auto plant = [](const std::string& from, const std::string& to, const char* part) {
       ExpectFound(PresetsThatDecideAlone, Planted(Checkout(), kPresets, from, to), kPresets, part);
     };
-    plant("\"SCFA_MODE\": \"RELEASE\"", "\"SCFA_MODE\": \"TEST\"", "is not of the mode RELEASE");
+    plant("\"SCFA_MODE\": \"RELEASE\"", "\"SCFA_MODE\": \"DEV\"", "is not of the mode RELEASE");
     plant("\"SCFA_MODE\": \"RELEASE\"", "\"SCFA_MODE\": \"RELEASE\", \"SCFA_THINLTO\": \"OFF\"", "sets SCFA_THINLTO");
     plant(
       "\"SCFA_MODE\": \"RELEASE\"",
       "\"SCFA_MODE\": \"RELEASE\", \"CMAKE_BUILD_TYPE\": \"Debug\"",
       "sets CMAKE_BUILD_TYPE"
     );
-    plant("\"macos-clang-arm64-release-plain\"", "\"macos-plain\"", "macos-clang-arm64-release has no twin");
+    plant(
+      "\"inherits\": [\"launch-base\", \"clang-x86-release\"]",
+      "\"inherits\": [\"launch-base\", \"clang-x64-release\"]",
+      "clang-x86-release has no daily build"
+    );
   }
 
   TEST(

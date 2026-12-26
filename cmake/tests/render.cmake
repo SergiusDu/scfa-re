@@ -17,6 +17,10 @@ scfa_test(post_process_shaders PROGRAM scfa_postprocess_tests LABEL Render ENGIN
   LIBRARIES d3d11 d3dcompiler
   ONLY windows BECAUSE "its shaders run on the software device of Direct3D")
 
+scfa_test(render_share LABEL Render ENGINE none
+  BREAKS "a new profile draws the 3D picture at the wrong share of the window, or smaller than Full HD"
+  SOURCES tests/renderscale/RenderShareTests.cpp)
+
 scfa_test(render_scale PROGRAM scfa_renderscale_tests LABEL Render ENGINE none
   BREAKS "a picture drawn smaller and scaled up is shifted, blurred or outside its limits"
   EACH_RUN "the driver of the graphics card draws, and no file says which one is there"
@@ -178,25 +182,25 @@ scfa_test(msdf_font_safety PROGRAM scfa_msdf_safety_tests LABEL Existing ENGINE 
 
 scfa_test(water_effect_patch PROGRAM scfa_water_tests LABEL Render ENGINE none
   BREAKS "the patch of the water effect no longer fits, and the sea looks wrong or the effect does not compile"
+  READS data/scfa/effects/water_hd.fx
   SOURCES tests/water/WaterEffectPatchTests.cpp src/moho/terrain/water/WaterEffectPatch.cpp
-    src/moho/terrain/water/WaterReflectionPatch.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\"")
+    src/moho/terrain/water/WaterReflectionPatch.cpp)
 
 scfa_test(river_flow LABEL Render ENGINE none
   BREAKS "a river's waves run against its stream, or its effect does not compile"
-  SOURCES tests/water/RiverFlowTests.cpp src/moho/terrain/water/RiverFlowPatch.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\"")
+  READS data/scfa/effects/water_hd.fx
+  SOURCES tests/water/RiverFlowTests.cpp src/moho/terrain/water/RiverFlowPatch.cpp)
 
 scfa_test(water_banks PROGRAM scfa_water_bank_tests LABEL Render ENGINE none
   BREAKS "the bank of a river shows holes, or water stands on land"
+  READS data/scfa/effects/water_hd.fx
   SOURCES tests/water/WaterBankTests.cpp src/moho/terrain/water/WaterBankGrowth.cpp
-    src/moho/terrain/water/WaterBankPatch.cpp src/moho/terrain/water/RiverFlowPatch.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\"")
+    src/moho/terrain/water/WaterBankPatch.cpp src/moho/terrain/water/RiverFlowPatch.cpp)
 
 scfa_test(water_detail_patch LABEL Render ENGINE client
   BREAKS "the detailed water loses its relief, or its effect does not compile"
+  READS data/scfa/effects/water_hd.fx
   SOURCES tests/water/WaterDetailPatchTests.cpp
-  DEFINES "SCFA_WATER_HD_FX=\"${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx\""
   ONLY client)
 
 scfa_test(dynamic_lights PROGRAM scfa_light_tests LABEL Render ENGINE none MAIN own

@@ -80,11 +80,11 @@ function(scfa_add_simulation_services)
   endif()
   # platform::net (src/platform/Net.h) on BSD sockets, for moho/net's lockstep transport (issue #259).
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
-  # Android's stack walks for the diagnostics below: bionic declares backtrace(3) from API level 33
-  # only (platform/posix/Backtrace.h).
-  if(SCFA_PLATFORM_ANDROID)
-    target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp")
-  endif()
+  # Stacks for the diagnostics below: the walk of Android, whose bionic declares backtrace(3) from API level 33
+  # only (platform/posix/Backtrace.h), and the names of the functions.
+  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/FunctionName.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/FatalSignals.cpp")
   # The crash diagnostics' headers on POSIX (plan WPL.5).
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/core/diagnostics/posix/DiagnosticsPosix.cpp")
   # moho/misc/WinPlatform.cpp's platform services (call stacks, error text, message boxes) and
