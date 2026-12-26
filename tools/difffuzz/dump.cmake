@@ -38,3 +38,6 @@ add_custom_command(TARGET scfa_math_dump POST_BUILD
   COMMENT "Checking the engine's math against retail (tests/math_dump/golden.txt, retail_values.txt)"
   VERBATIM)
 scfa_add_test_in_parts(math_dump 8 scfa_math_dump --check "${_scfa_math_dump_golden}" --values "${_scfa_math_dump_values}")
+foreach(_part RANGE 1 8)
+  scfa_test_reads(math_dump_${_part} tests/math_dump)
+endforeach()

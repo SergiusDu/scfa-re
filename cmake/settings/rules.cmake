@@ -112,6 +112,12 @@ scfa_rule(command-silent BORDER launch HOME run PAGE "CHECKS.md#checks"
   REASON "who reads 0 and no word takes it for a check that has looked at something")
 scfa_rule(file-stays BORDER all HOME run PAGE "MARKS_AND_RECORD.md#failing-first-loud-seen"
   REASON "what should be gone or new is taken for a result of this configure")
+scfa_rule(test-inputs BORDER launch HOME run PAGE "MARKS_AND_RECORD.md#only-what-changed"
+  REASON "a test that is left out in silence passes for one that ran")
+scfa_rule(test-part BORDER all HOME run PAGE "MARKS_AND_RECORD.md#only-what-changed"
+  REASON "`scfa test <how> <part>` stops at a test of which it cannot tell whose it is, before any test ran")
+scfa_rule(made-files BORDER all HOME run PAGE "MARKS_AND_RECORD.md#only-what-changed"
+  REASON "a file is compiled against an old one, or before it is there, and only a clean build shows it")
 
 # ---- The rules themselves ----
 

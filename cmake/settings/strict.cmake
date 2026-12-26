@@ -12,6 +12,43 @@ scfa_setting(warnings TAKEN compile "the compiler looks for mistakes" FOR ours
   MACOS -Wall -Wextra
   ANDROID -Wall -Wextra)
 
+scfa_setting(warnings-of-mistakes TAKEN compile "the compiler also looks for mistakes that no usual level names: a pointer to an \
+object that is gone, a comparison that is always false, a wrong sign in a text, the time of the build in a program" FOR ours
+  WHY "none has a place in the engine, so each stops the first one. They stand by name, as -Weverything grows with each compiler and \
+would stop who has a newer one"
+  MANUAL "clang/DiagnosticsReference.html#wlifetime-safety"
+    "clang/DiagnosticsReference.html#wcast-qual"
+    "clang/DiagnosticsReference.html#wformat-signedness"
+  PROOF MACOS OF ba4653cea136 WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "eleven of the twelve name a planted mistake over which -Wall and -Wextra go on. A source with the time of the build does not compile there, so the twelfth has none"
+    NOT "the engine had no place, so nothing of it was cured. All 1972 sources had seven, in tests and tools"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on"
+  PROOF WINDOWS+X64 OF 2f33cb030abd WITH "llvm 23.1.7" ON 2026-12-25
+    GIVES "eleven of the twelve name a planted mistake. Two places were found and cured: reports with the time of the build in them"
+    NOT "an enum has a sign there, so one below zero is no mistake"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on"
+  PROOF LINUX OF dbc395a4613b WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "eleven of the twelve name a planted mistake, as on macOS"
+    NOT "a place in the engine: it had none"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#warnings-that-nobody-had-switched-on"
+  UNPROVED WINDOWS+X86 WINDOWS+ARM64 ANDROID BECAUSE "the engine compiles with them there, and nobody has planted a mistake"
+  WINDOWS -Warray-bounds-pointer-arithmetic -Wbitfield-enum-conversion -Wcast-qual -Wdate-time -Wformat-signedness
+    -Wlifetime-safety-return-stack-addr -Wlifetime-safety-use-after-free -Wlifetime-safety-use-after-scope
+    -Wrange-loop-bind-reference -Wtautological-unsigned-enum-zero-compare -Wtautological-unsigned-zero-compare
+    -Wunreachable-code-fallthrough
+  LINUX -Warray-bounds-pointer-arithmetic -Wbitfield-enum-conversion -Wcast-qual -Wdate-time -Wformat-signedness
+    -Wlifetime-safety-return-stack-addr -Wlifetime-safety-use-after-free -Wlifetime-safety-use-after-scope
+    -Wrange-loop-bind-reference -Wtautological-unsigned-enum-zero-compare -Wtautological-unsigned-zero-compare
+    -Wunreachable-code-fallthrough
+  MACOS -Warray-bounds-pointer-arithmetic -Wbitfield-enum-conversion -Wcast-qual -Wdate-time -Wformat-signedness
+    -Wlifetime-safety-return-stack-addr -Wlifetime-safety-use-after-free -Wlifetime-safety-use-after-scope
+    -Wrange-loop-bind-reference -Wtautological-unsigned-enum-zero-compare -Wtautological-unsigned-zero-compare
+    -Wunreachable-code-fallthrough
+  ANDROID -Warray-bounds-pointer-arithmetic -Wbitfield-enum-conversion -Wcast-qual -Wdate-time -Wformat-signedness
+    -Wlifetime-safety-return-stack-addr -Wlifetime-safety-use-after-free -Wlifetime-safety-use-after-scope
+    -Wrange-loop-bind-reference -Wtautological-unsigned-enum-zero-compare -Wtautological-unsigned-zero-compare
+    -Wunreachable-code-fallthrough)
+
 scfa_setting(layout-offsets TAKEN compile "the asserts on the layout of a class may ask any type" FOR ours
   WHY "the asserts on the layout of the engine's classes use offsetof on types that are not of the standard layout"
   MANUAL "clang/DiagnosticsReference.html#winvalid-offsetof"

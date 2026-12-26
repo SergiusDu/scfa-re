@@ -8,6 +8,7 @@
 
 scfa_test(editor_field LABEL Editor ENGINE none
   BREAKS "the map editor makes another landscape from the same settings"
+  READS tests/editor/data
   SOURCES tests/editor/FieldTests.cpp tests/editor/FieldLandTests.cpp tests/editor/FieldInteropTests.cpp
     tests/editor/ErosionTests.cpp tests/editor/MapTexturesTests.cpp src/editor/tools/EdMapTextures.cpp
     tests/editor/FieldStackTests.cpp src/editor/tools/EdFieldStack.cpp tests/editor/GroundKindTests.cpp
@@ -38,6 +39,7 @@ scfa_test(editor_field LABEL Editor ENGINE none
 
 scfa_test(editor_height_brush PROGRAM scfa_editor_brush_tests LABEL Editor ENGINE none
   BREAKS "a brush of the map editor breaks the symmetry of a map, or undo does not bring it back"
+  READS src/editor/tools/data
   SOURCES tests/editor/HeightBrushTests.cpp tests/editor/HeightHistoryTests.cpp tests/editor/SymmetryCheckTests.cpp
     tests/editor/HeightFileTests.cpp tests/editor/NewMapTests.cpp src/editor/doc/EdNewMap.cpp
     tests/editor/PreviewTests.cpp src/editor/doc/EdPreview.cpp tests/editor/MaskBrushTests.cpp

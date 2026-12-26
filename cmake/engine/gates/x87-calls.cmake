@@ -21,6 +21,10 @@ function(scfa_add_x87_calls_gate)
   # for its larger frames.
   string(APPEND _scfa_x87_soft_calls
     "$<$<CONFIG:Debug>:|_Unwind_Resume|_ZSt9terminatev|__cxa_begin_catch|__gxx_personality_v0|__chkstk_darwin>")
+  # AddressSanitizer gives back each object's globals at the end, for which a program of macOS asks the C library.
+  if(APPLE AND SCFA_SWITCHES_ON MATCHES "ASAN")
+    string(APPEND _scfa_x87_soft_calls "|__cxa_atexit|__dso_handle")
+  endif()
   scfa_gate(scfa_x87_soft_calls_gate
     COMMENT "Checking that the software x87 calls no math library"
     COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<PLATFORM_ID:Darwin>"

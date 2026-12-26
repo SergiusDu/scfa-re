@@ -343,7 +343,7 @@ TEST(
   std::string stops;
   for (int i = 0; i < 8; ++i) {
     char colour[8];
-    std::snprintf(colour, sizeof(colour), "#%02x0000", i * 32);
+    std::snprintf(colour, sizeof(colour), "#%02x0000", static_cast<unsigned>(i) * 32u);
     stops += "<stop offset=\"" + std::to_string(i / 7.0) + "\" stop-color=\"" + colour + "\"/>";
   }
   const moho::UiVecPack pack = PackOf(Compile(Svg(

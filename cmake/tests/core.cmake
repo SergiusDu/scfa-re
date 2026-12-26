@@ -15,10 +15,12 @@ scfa_test(command_line_quote LABEL Platform ENGINE none
 
 scfa_test(nan_sign LABEL Platform ENGINE none
   BREAKS "two machines disagree about the sign of a NaN, and their game ends in a desync"
+  READS .
   SOURCES tests/platform/NanSignTests.cpp)
 
 scfa_test(sim_math LABEL Existing ENGINE simulation MAIN own
   BREAKS "one result of the simulation's arithmetic differs from the recorded one, and players desync"
+  READS tests/sim_math/golden.txt
   SOURCES tests/sim_math/SimMathTests.cpp tests/sim_math/SimKernelTests.cpp tests/sim_math/CrtMathPathTests.cpp
   ARGUMENTS "${PROJECT_SOURCE_DIR}/tests/sim_math/golden.txt"
   EACH_BUILD "Checking the simulation's arithmetic against tests/sim_math/golden.txt")
@@ -36,8 +38,9 @@ scfa_test(zip_offset LABEL Existing ENGINE client
 
 scfa_test(fa_lua_overrides PROGRAM scfa_fa_lua_tests LABEL Zip ENGINE simulation
   BREAKS "the interface scripts that the engine ships replace files of another FAF release than they were made from"
+  READS data/fa-lua
   SOURCES tests/zip/ScfaLuaOverridesTests.cpp
-  NEEDS scfa_fa_lua_archive)
+  NEEDS scfa_fa_lua_archive "${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2")
 scfa_test_file(fa_lua_overrides FILE tests/zip/ScfaLuaOverridesTests.cpp
   DEFINES "SCFA_FA_LUA_ARCHIVE=\"${PROJECT_BINARY_DIR}/fa-lua/scfa-lua.nx2\"")
 
@@ -105,6 +108,7 @@ scfa_test(containers PROGRAM scfa_container_tests LABEL Containers ENGINE simula
 
 scfa_test(lua LABEL Lua ENGINE simulation
   BREAKS "a script of the game or its interface behaves in another way than in the original's Lua"
+  READS data
   SOURCES tests/lua/LuaTestSupport.cpp tests/lua/LuaLanguageTests.cpp tests/lua/LuaMetatableTests.cpp
     tests/lua/LuaOrdersHookTests.cpp tests/lua/LuaConstructionHookTests.cpp tests/lua/LuaSpecialGridTests.cpp
     tests/lua/LuaParserTests.cpp tests/lua/LuaBaseLibTests.cpp tests/lua/LuaStringLibTests.cpp
@@ -207,6 +211,7 @@ scfa_test(library_memory LABEL Core ENGINE simulation
 
 scfa_test(launcher_files LABEL Core ENGINE simulation
   BREAKS "the launcher looks for the game or its maps in a wrong folder, or an update of FAF's files goes astray"
+  EACH_RUN "it starts another program"
   SOURCES tests/online/LauncherPathTextTests.cpp tests/online/GameFilesUpdateTests.cpp src/update/Utf8Path.cpp
   ON others SOURCES src/moho/app/LauncherPaths.cpp BECAUSE "on Windows the engine that is linked has the launcher's paths")
 
@@ -218,6 +223,22 @@ scfa_test(glibc_hypot LABEL Platform ENGINE none
 scfa_test(lock_order LABEL Platform ENGINE simulation
   BREAKS "two threads that take two locks in another order each hang the game, and no build for races tells it"
   SOURCES tests/platform/LockOrderTests.cpp
+  ONLY races)
+
+scfa_test_module(scfa_planted_order FOR "has two globals that are made in the wrong order, for the test memory_faults"
+  SOURCES tests/platform/PlantedOrderFirst.cpp tests/platform/PlantedOrderSecond.cpp)
+
+scfa_test(memory_faults LABEL Platform ENGINE none
+  BREAKS "`scfa test memory` passes over a fault that it promises to find, and nobody hears of it"
+  SOURCES tests/platform/PlantedFaultTests.cpp
+  ONLY memory
+  ON linux NEEDS scfa_planted_order BECAUSE "AddressSanitizer looks at the order of globals on Linux alone")
+scfa_test_file(memory_faults FILE tests/platform/PlantedFaultTests.cpp
+  DEFINES "SCFA_PLANTED_ORDER=\"$<TARGET_FILE:scfa_planted_order>\"")
+
+scfa_test(race_faults LABEL Platform ENGINE none
+  BREAKS "`scfa test races` passes over a race, and nobody hears of it"
+  SOURCES tests/platform/PlantedFaultTests.cpp
   ONLY races)
 
 scfa_test(x87_block LABEL Existing ENGINE none

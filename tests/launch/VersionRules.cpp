@@ -605,7 +605,7 @@ namespace
           all.push_back({number, kDigest, version.value, ""});
           continue;
         }
-        if (tells || std::ranges::any_of(sources, [&](const auto& source) {
+        if (tells || proof || std::ranges::any_of(sources, [&](const auto& source) {
           return version.begin >= source.first && version.begin < source.second;
         })) {
           continue;
@@ -1334,6 +1334,9 @@ namespace
            {"src/new/New.cpp", "  const float zlib = 1.2f; // SDL 2.0.1 had a fault here", ""},
            {"cmake/New.cmake", "target_link_libraries(x dependencies/zlib)", ""},
            {"scripts/new.sh", "# curl -o x https://a.org/b", ""},
+           {"cmake/settings/new.cmake",
+            "  PROOF MACOS OF 0123456789ab WITH \"cmake " + VersionIn(ValueOf(tools, "ALL cmake")) + "\" ON 2026-12-25",
+            ""},
          }) {
       const Breaches said = Of(plant.file, plant.line + "\n");
       EXPECT_TRUE(said.empty()) << plant.line << "\n" << Tell(said);

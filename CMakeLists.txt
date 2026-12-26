@@ -15,6 +15,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/least.cmake" NO_POLICY_SCOPE NO_DI
 cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 # Options given under their names before 2026-12-08 (FAF_<name>) count for SCFA_<name>.
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/strict.cmake")
+set_property(GLOBAL PROPERTY GLOBAL_DEPENDS_NO_CYCLES ON) # row no-circles in cmake/settings/build-and-test.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/plan/plan.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/base/marks/every-target.cmake")
 scfa_open_plan()
@@ -281,6 +282,7 @@ include(src/editor/graph/presets/EmbedGraphs.cmake)
 scfa_embed_terrain_graphs(_scfa_graphs) # a source of the test editor_field
 scfa_build_has(x86 "${SCFA_ARCH_X86}")
 scfa_build_has(races "${SCFA_TSAN}")
+scfa_build_has(memory "${SCFA_ASAN}")
 include(cmake/tests/core.cmake)
 include(cmake/tests/net.cmake)
 include(cmake/tests/sim.cmake)

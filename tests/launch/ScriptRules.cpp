@@ -1010,11 +1010,14 @@ namespace
     R"(|cmake/cache/bring-tools\.cmake _scfa_load_from_beside options)"   // the few libraries that one program loads
     R"(|cmake/launch/check-presets\.cmake  programs)"                     // one for each processor, with four words
     R"(|cmake/launch/scfa\.cmake  typed)"                                 // what somebody typed
+    R"(|cmake/launch/passed-tests\.cmake scfa_choose_tests ARGN)"         // ctest, and what somebody typed
+    R"(|cmake/launch/read-by-tests\.cmake _scfa_know_contents commands)"  // one for each processor, with five words
     R"(|cmake/cache/rights\.cmake _scfa_cache_who_writes folders)"        // five of the cache, or those above it
     R"(|cmake/deps/dependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/cache/find-ccache\.cmake _scfa_ask_ccache ARGN)"
     R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names
-    R"(|cmake/launch/disk\.cmake scfa_ask_git_there ARGN)"                           // one command of git
+    R"(|cmake/launch/configured\.cmake scfa_checkout_files ARGN)" // a pattern for each folder of tests and kind of file
+    R"(|cmake/launch/disk\.cmake scfa_ask_git_there ARGN)"        // one command of git
     R"(|cmake/launch/with\.cmake (_scfa_with_merge who|scfa_start_with line))" // six variables; what somebody typed
     R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)" // the lines of one file, and its last one
     R"(|cmake/launch/plan\.cmake _scfa_plan_ask ARGN)" // the planner and its files: a snapshot for each configuration

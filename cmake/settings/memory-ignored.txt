@@ -1,10 +1,94 @@
-# What AddressSanitizer passes over in the builds of `scfa test memory`. Each entry is one fault of the engine
-# that is known and does no harm, with the open issue that cures it, and goes with the cure. Never a pattern, a file
-# or a function: the look stays on for all else. OptimizeRules.TheMemoryTestsPassOverNothingUnsaid reads this file.
-# Its form: https://clang.llvm.org/docs/SanitizerSpecialCaseList.html
+#!special-case-list-v4
+# What the builds of `scfa test memory` pass over. Each entry is known, with the open issue that cures it, and goes with
+# the cure. For AddressSanitizer it is one object. For what C++ leaves undefined it is one function, in the section of the one
+# kind that was found there: every other kind is looked for in it, and that kind in every other function. In braces stand the name for
+# macOS and Linux, and the one for Windows. A file, `src:`, would do nothing: the cache hands the compiler a text without one
+# (cmake/options/compile/compile.sh).
+# OptimizeRules.TheMemoryTestsPassOverNothingUnsaid reads this file.
+# Its form, of which the fourth takes / for both separators of Windows: https://clang.llvm.org/docs/SanitizerSpecialCaseList.html
 
 # moho::CScrLuaMetatableFactory<moho::CDecalHandle>::sInstance. EffectLuaStartupRegistrations.cpp writes a number into it
 # before its constructor has run, which then replaces the number. `init` takes only this object out of the look at the
 # order of the initializers; reads and writes past its end are still found.
 # https://github.com/Draiget/scfa-re/issues/900
 global:_ZN4moho23CScrLuaMetatableFactoryINS_12CDecalHandleEE9sInstanceE=init
+
+# Recovered classes are packed to 4 bytes, `#pragma pack(push, 4)`, so a pointer or a mutex in them can stand at an address
+# that 8 does not divide.
+# https://github.com/Draiget/scfa-re/issues/1076
+[alignment]
+fun:{*16rb_alloc_carrier*5allocE*,*alloc@?$rb_alloc_carrier@*}
+fun:{*9LuaObject5ResetE*,*Reset@LuaObject@*}
+fun:{*9LuaObjectaSE*,*??4LuaObject@*}
+fun:{*9LuaObjectD[12]Ev*,*??1LuaObject@*}
+fun:{*8CMessage4ReadE*,*Read@CMessage@*}
+fun:{*17CNetUDPConnection18CreateFilterStreamE*,*CreateFilterStream@CNetUDPConnection@*}
+fun:{*17CNetUDPConnection14ProcessConnectE*,*ProcessConnect@CNetUDPConnection@*}
+fun:{*17CNetUDPConnection17DispatchFromInputE*,*DispatchFromInput@CNetUDPConnection@*}
+fun:{*17CNetUDPConnection17ConsumeEndOfInputE*,*ConsumeEndOfInput@CNetUDPConnection@*}
+fun:{*10PipeStreamC[12]E*,*??0PipeStream@*}
+fun:{*10PipeStream9VirtAtEndE*,*VirtAtEnd@PipeStream@*}
+fun:{*10PipeStream9VirtWriteE*,*VirtWrite@PipeStream@*}
+fun:{*10PipeStream9VirtFlushE*,*VirtFlush@PipeStream@*}
+fun:{*10PipeStream9VirtCloseE*,*VirtClose@PipeStream@*}
+fun:{*10PipeStream13GetHeldLengthE*,*GetHeldLength@PipeStream@*}
+fun:{*10PipeStream6DoReadE*,*DoRead@PipeStream@*}
+fun:{*22ZLibOutputFilterStream7DoWriteE*,*DoWrite@ZLibOutputFilterStream@*}
+fun:{*11unique_lockIN2fa5mutexE*,*?$unique_lock@Vmutex@fa@*}
+fun:*LuaKeyframe_PlatoonKeepsItsOutdatedUnitTable_Test*
+
+# An array is used past its declared length: the values behind a closure of Lua, and the length of a text behind the last
+# block of its digest.
+# https://github.com/Draiget/scfa-re/issues/1076
+[array-bounds]
+fun:*negindex*
+fun:{*10MD5Context6UpdateE*,*Update@MD5Context@*}
+fun:{*10MD5Context6DigestE*,*Digest@MD5Context@*}
+fun:{*12OursLuaStackC[12]E*,*??0OursLuaStack@*}
+
+# libjuice calls its digests through a pointer to a function with other parameters.
+# https://github.com/Draiget/scfa-re/issues/1076
+[function]
+fun:picohash_update
+fun:picohash_final
+fun:_picohash_hmac_final
+
+# At the end of a list the collector of Lua takes the address of a field of no object, and then sees that it is none.
+# https://github.com/Draiget/scfa-re/issues/1076
+[null]
+fun:cleartablekeys
+fun:cleartablevalues
+
+# A test gives a number that the enum does not have, and wants to see it refused.
+# https://github.com/Draiget/scfa-re/issues/1076
+[enum]
+fun:{*15MemBufferStream8VirtSeekE*,*VirtSeek@MemBufferStream@*}
+fun:{*N4scfa6Stream4SeekE*,*Seek@Stream@scfa@*}
+fun:{*22ZLibOutputFilterStreamC[12]E*,*??0ZLibOutputFilterStream@*}
+
+# A byte of a saved game becomes a bool as it is, also when it is neither 0 nor 1.
+# https://github.com/Draiget/scfa-re/issues/1076
+[bool]
+fun:{*10CFlowField9LoadExactE*,*LoadExact@CFlowField@*}
+
+# An empty vector gives memmove no address to read from.
+# https://github.com/Draiget/scfa-re/issues/1076
+[nonnull-attribute]
+fun:*copy_or_move_assign*
+
+# The C++ libraries of LLVM and Microsoft shift by the whole width when they copy bits.
+# https://github.com/Draiget/scfa-re/issues/1076
+[shift-exponent]
+fun:{*15__trailing_mask*,*_Copy_vbool*}
+
+# A number that no int can hold becomes one: the emitter rounds one that is infinite, and the check of the compiler asks what
+# comes out of it.
+# https://github.com/Draiget/scfa-re/issues/1076
+[float-cast-overflow]
+fun:*CeilByRint*
+fun:*ToInt*
+
+# Planted: PlantedFaultDeathTest.WhatTheListNamesIsPassedOver sees by it that this list reaches the compiler.
+# https://github.com/Draiget/scfa-re/issues/1076
+[shift-exponent]
+fun:*PlantedAndPassedOver*

@@ -8,7 +8,8 @@
 #   cmake -DTOOL=<name> -DPROGRAM=<the program> -P cmake/options/known-options.cmake     then: cmake -P cmake/options/pages.cmake
 #
 # <name> is one of clang, clang-cl, llvm (the inner switches behind -mllvm; the program is clang), ld.lld, lld-link, ld64.lld,
-# llvm-ar, clang-tidy, ccache, cmake, ctest and ninja. The file is docs/reference/build-options/known/<name>.txt: the release,
+# llvm-ar, clang-tidy, ccache, cmake (its variables), cmake-properties, cmake-options, ctest, ninja and ninja-tools (what stands
+# behind -t). The file is docs/reference/build-options/known/<name>.txt: the release,
 # then each option with a digest of what the help says about it.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/OPTION_ROWS.md#what-nobody-has-looked-at
 include("${CMAKE_CURRENT_LIST_DIR}/../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
@@ -27,8 +28,11 @@ function(_scfa_help_of words tool)
   set(clang-tidy --list-checks "--checks=*")
   set(ccache --show-config)
   set(cmake --help-variable-list)
+  set(cmake-properties --help-property-list)
+  set(cmake-options --help)
   set(ctest --help)
   set(ninja --help)
+  set(ninja-tools -t list)
   set(found "")
   if(DEFINED ${tool})
     set(found "${${tool}}")
@@ -53,8 +57,12 @@ function(scfa_options_in out tool text)
         string(APPEND new "${CMAKE_MATCH_1}")
         set(line "")
       endif()
-    elseif(tool STREQUAL "cmake")
-      if(line MATCHES "^([A-Z][A-Za-z0-9_<>-]+)$")
+    elseif(tool MATCHES "^cmake(-properties)?$")
+      if(line MATCHES "^([A-Z<][A-Za-z0-9_<>-]+)$")
+        string(APPEND new "${CMAKE_MATCH_1}")
+      endif()
+    elseif(tool STREQUAL "ninja-tools")
+      if(line MATCHES "^ *([a-z][a-z-]+)  ")
         string(APPEND new "${CMAKE_MATCH_1}")
       endif()
     elseif(tool STREQUAL "clang-tidy")

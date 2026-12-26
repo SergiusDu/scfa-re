@@ -85,6 +85,7 @@ scfa_test(mouse_button_state LABEL Shell ENGINE none
 
 scfa_test(display LABEL Shell ENGINE none
   BREAKS "the game picks a size or a mode of the screen that nobody chose"
+  READS src
   SOURCES tests/shell/DefaultSizeTests.cpp tests/platform/DisplayModeRuleTests.cpp
     tests/platform/DisplayModesTests.cpp)
 

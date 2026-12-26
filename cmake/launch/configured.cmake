@@ -31,28 +31,29 @@ function(_scfa_not_read out)
   set(${out} "${paths}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to a digest of the checkout, "" when git cannot tell: the names of the files that are there, and the content
-# of those that configure may read. It depends on the files on the disk alone, so `git add` and a commit leave it as it is.
-function(scfa_checkout_digest out)
-  set(${out} "" PARENT_SCOPE)
+# Sets <all> to the files of the checkout that are there, and <contents> to "<name><tab><git's digest>" of those that the
+# pathspecs <...> choose; both to "" when git cannot tell. They depend on the files on the disk alone, so `git add` and a commit
+# leave them as they are. <list> is a file that no other command writes meanwhile.
+function(scfa_checkout_files all contents list)
+  set(${all} "" PARENT_SCOPE)
+  set(${contents} "" PARENT_SCOPE)
   set(SCFA_GIT_STDOUT_ONLY ON) # git prints some of its warnings only at times
   # A folder inside another repository has a prefix: git would answer for that one.
   scfa_ask_git(status prefix rev-parse --show-prefix)
   if(NOT status STREQUAL "0" OR NOT prefix STREQUAL "")
     return()
   endif()
-  _scfa_not_read(not_read)
   # A name as it is, not quoted.
   set(files -c core.quotePath=off ls-files)
   set(untracked ${files} --others --exclude-standard --exclude=.DS_Store --exclude=/scfa_crash_*)
   scfa_ask_git(status1 tracked ${files})
   scfa_ask_git(status2 new ${untracked})
   scfa_ask_git(status3 deleted ${files} -d)
-  scfa_ask_git(status4 staged ${files} -s -- ${not_read})
-  scfa_ask_git(status5 modified ${files} -m -- ${not_read})
-  scfa_ask_git(status6 added ${untracked} -- ${not_read})
+  scfa_ask_git(status4 staged ${files} -s -- ${ARGN})
+  scfa_ask_git(status5 modified ${files} -m -- ${ARGN})
+  scfa_ask_git(status6 added ${untracked} -- ${ARGN})
   # A file marked assume-unchanged (a lower-case tag) or skip-worktree (S): `ls-files -m` does not show its edits.
-  scfa_ask_git(status7 tags ${files} -v -- ${not_read})
+  scfa_ask_git(status7 tags ${files} -v -- ${ARGN})
   if(NOT "${status1}${status2}${status3}${status4}${status5}${status6}${status7}" STREQUAL "0000000"
       OR tags MATCHES "(^|\n)[a-zS] ")
     return()
@@ -96,8 +97,7 @@ function(scfa_checkout_digest out)
     endif()
   endforeach()
   if(there)
-    # A command line does not hold them all. The caller's lock of dependencies/ keeps the file to one command.
-    set(list "${SCFA_ROOT}/tmp/locks/configure-paths")
+    # A command line does not hold them all.
     scfa_write("${list}" CONTENT "${paths}" WHY "git reads the names of the files from it")
     scfa_ask(said WHY "the digests of the files that differ from git's index" ENDS 0 1 128
       COMMAND git hash-object --stdin-paths WORKING_DIRECTORY "${SCFA_ROOT}" INPUT_FILE "${list}" ERROR_QUIET)
@@ -111,8 +111,20 @@ function(scfa_checkout_digest out)
   endif()
   list(REMOVE_ITEM blobs "")
   list(SORT blobs)
-  string(SHA256 digest "${names}\n${blobs}")
-  set(${out} "${digest}" PARENT_SCOPE)
+  set(${all} "${names}" PARENT_SCOPE)
+  set(${contents} "${blobs}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to a digest of the checkout, "" when git cannot tell: the names of the files that are there, and the content
+# of those that configure may read. The caller has the lock of dependencies/.
+function(scfa_checkout_digest out)
+  _scfa_not_read(not_read)
+  scfa_checkout_files(names blobs "${SCFA_ROOT}/tmp/locks/configure-paths" ${not_read})
+  set(${out} "" PARENT_SCOPE)
+  if(NOT names STREQUAL "")
+    string(SHA256 digest "${names}\n${blobs}")
+    set(${out} "${digest}" PARENT_SCOPE)
+  endif()
 endfunction()
 
 # Sets <out> to one line for each environment variable that is set and that configure may read: those behind ENV, those

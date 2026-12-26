@@ -16,9 +16,11 @@ scfa_marks(scfa_target GIVEN FOR PLAIN KIND SOURCES
   STANDS_FOR add_executable add_library LIES_IN cmake/base/marks/)
 scfa_marks(scfa_step GIVEN DOES BECAUSE ONE_OF IN AFTER PLAIN IN OUT AFTER COMMAND
   STANDS_FOR add_custom_command add_custom_target LIES_IN cmake/base/marks/)
-scfa_marks(scfa_test GIVEN SOURCES ENGINE BREAKS PLAIN SOURCES ENGINE NEEDS
+scfa_marks(scfa_test GIVEN SOURCES ENGINE BREAKS PLAIN SOURCES ENGINE NEEDS READS
   STANDS_FOR add_test gtest_discover_tests LIES_IN cmake/base/marks/)
 scfa_marks(scfa_test_again GIVEN OF BREAKS ARGUMENTS PLAIN OF ARGUMENTS
+  LIES_IN cmake/base/marks/)
+scfa_marks(scfa_test_cases GIVEN OF BREAKS CASES PLAIN OF CASES
   LIES_IN cmake/base/marks/)
 scfa_marks(scfa_test_script GIVEN PYTHON BREAKS PLAIN PYTHON
   LIES_IN cmake/base/marks/)

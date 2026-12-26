@@ -63,7 +63,11 @@ namespace
   }
 
   [[maybe_unused]] const bool kInstalled = [] {
-    (void)::AddVectoredExceptionHandler(1, &OnFault);
+    // Last in the row, 0, which is still before GoogleTest: it catches in frames, and all handlers of this row come
+    // first. AddressSanitizer maps its shadow memory by a fault that its own handler in this row answers. As the first
+    // one, this handler would run for each of them, touch memory without a shadow itself, and come again until the
+    // stack is used up: https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/asan/asan_win.cpp
+    (void)::AddVectoredExceptionHandler(0, &OnFault);
     (void)std::signal(SIGABRT, &OnAbort);
     return true;
   }();

@@ -53,13 +53,24 @@ function(scfa_x87_codegen_guards)
   set(_commands "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}" "-DBUILD=${PROJECT_BINARY_DIR}"
     "-DPLATFORM=${_platform}" "-DARCH=${_arch}" "-DCONFIG=$<CONFIG>" "-DMULTI_CONFIG=${_multi_config}"
     -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-commands.cmake")
-  add_test(NAME x87_compile_commands COMMAND ${_commands} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  file(STRINGS "${PROJECT_BINARY_DIR}/x87-inputs.txt" _settings REGEX "\\.cmake$")
+  set(_commands_from "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-commands.cmake" "${SCFA_COMPILE_COMMANDS}"
+    "${PROJECT_BINARY_DIR}/codegen-CXX.txt" "${PROJECT_BINARY_DIR}/codegen-x87.txt" "${PROJECT_BINARY_DIR}/x87-inputs.txt"
+    ${_settings})
+  add_test(NAME x87_compile_commands COMMAND ${_commands} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    BUILD_DEPENDS ${_commands_from})
+  scfa_test_reads(x87_compile_commands cmake)
   # The marks in the sources.
   set(_layers "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
     -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-layers.cmake")
-  add_test(NAME x87_layers COMMAND ${_layers} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  # Which files may include which: every source counts.
   scfa_glob_pattern(_root "${PROJECT_SOURCE_DIR}")
+  file(GLOB_RECURSE _x87 CONFIGURE_DEPENDS "${_root}/src/legacy/math/x87/*.h" "${_root}/src/legacy/math/x87/*.cpp")
+  set(_layers_from "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-layers.cmake"
+    "${PROJECT_SOURCE_DIR}/cmake/base/files/glob.cmake" ${_x87} "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.h"
+    "${PROJECT_SOURCE_DIR}/src/legacy/math/X87MathSoft.h" "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.h")
+  add_test(NAME x87_layers COMMAND ${_layers} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" BUILD_DEPENDS ${_layers_from})
+  scfa_test_reads(x87_layers cmake)
+  # Which files may include which: every source counts.
   # One pattern for each folder: a build walks through the folder once more for each.
   file(GLOB_RECURSE _sources CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}"
     "${_root}/src/*.[hicm]*" "${_root}/tests/*.[hicm]*" "${_root}/tools/*.[hicm]*")
@@ -69,22 +80,17 @@ function(scfa_x87_codegen_guards)
   file(CONFIGURE OUTPUT "${_list}" CONTENT "${_lines}\nend\n" @ONLY)
   set(_includes "${SCFA_GATES_PROGRAM}" x87-includes "root=${PROJECT_SOURCE_DIR}" "files=${_list}")
   add_test(NAME x87_includes COMMAND ${_includes} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  scfa_test_reads(x87_includes src tests tools)
 
   # Before the simulation and the software compile, so every program that contains one is checked, whichever is built.
-  file(GLOB_RECURSE _x87 CONFIGURE_DEPENDS "${_root}/src/legacy/math/x87/*.h" "${_root}/src/legacy/math/x87/*.cpp")
-  file(STRINGS "${PROJECT_BINARY_DIR}/x87-inputs.txt" _settings REGEX "\\.cmake$")
   scfa_gate(scfa_x87_commands_gate
     COMMENT "Checking the settings of the software x87"
     COMMAND ${_commands}
-    DEPENDS "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-commands.cmake" "${SCFA_COMPILE_COMMANDS}"
-      "${PROJECT_BINARY_DIR}/codegen-CXX.txt" "${PROJECT_BINARY_DIR}/codegen-x87.txt" "${PROJECT_BINARY_DIR}/x87-inputs.txt"
-      ${_settings})
+    DEPENDS ${_commands_from})
   scfa_gate(scfa_x87_layers_gate
     COMMENT "Checking the marks in the software x87"
     COMMAND ${_layers}
-    DEPENDS "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-layers.cmake" "${PROJECT_SOURCE_DIR}/cmake/base/files/glob.cmake" ${_x87}
-      "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.h" "${PROJECT_SOURCE_DIR}/src/legacy/math/X87MathSoft.h"
-      "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.h")
+    DEPENDS ${_layers_from})
   list(TRANSFORM _sources PREPEND "${PROJECT_SOURCE_DIR}/")
   scfa_gate(scfa_x87_includes_gate
     COMMENT "Checking who includes the software x87"
@@ -120,15 +126,17 @@ function(scfa_x87_codegen_guards)
       "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DTARGET=${_shape_target}"
       "-DPROFILE=$<BOOL:${SCFA_PGO_PROFILE_USED}>")
     set(_shape_script -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-shape.cmake")
+    set(_shape_from "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-shape.cmake" "${CMAKE_OBJDUMP}" "${CMAKE_NM}"
+      "${CMAKE_CXX_COMPILER}")
     set(_shape_arguments
       "-DOBJECTS=$<JOIN:$<TARGET_OBJECTS:scfa_x87_soft>,|>" ${_shape_script})
     add_test(NAME x87_codegen_shape COMMAND ${_shape} ${_shape_arguments}
-      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" BUILD_DEPENDS ${_shape_from})
+    set_tests_properties(x87_codegen_shape PROPERTIES SCFA_EACH_RUN "it reads objects, which add_test cannot name as its files")
     scfa_gate(scfa_x87_codegen_gate
       COMMENT "Checking the machine code of the software x87"
       COMMAND ${_shape} ${_shape_arguments}
-      DEPENDS "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-x87-shape.cmake" "${CMAKE_OBJDUMP}" "${CMAKE_NM}"
-        "${CMAKE_CXX_COMPILER}" "$<TARGET_OBJECTS:scfa_x87_soft>")
+      DEPENDS ${_shape_from} "$<TARGET_OBJECTS:scfa_x87_soft>")
     add_dependencies(headless scfa_x87_codegen_gate)
     if(TARGET scfa_client)
       add_dependencies(scfa_client scfa_x87_codegen_gate)
@@ -156,7 +164,9 @@ function(scfa_x87_codegen_guards)
       # The bitcode of the routines keeps the shape in the machine code the linker makes of it.
       add_test(NAME x87_codegen_shape_thinlto COMMAND ${_shape}
         "-DOBJECTS=$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_x87_thinlto_tests>,INCLUDE,legacy/math/x87/>,|>"
-        ${_shape_script} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+        ${_shape_script} WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        BUILD_DEPENDS ${_shape_from} scfa_x87_thinlto_tests)
+      set_tests_properties(x87_codegen_shape_thinlto PROPERTIES SCFA_EACH_RUN "it reads objects, which add_test cannot name as its files")
       list(APPEND _names x87_codegen_shape_thinlto)
     endif()
   endif()

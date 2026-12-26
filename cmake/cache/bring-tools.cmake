@@ -45,6 +45,9 @@ function(_scfa_tool_place out entry inside system name computer)
   scfa_tool_of(release ${system} ${name} RELEASE)
   get_property(digests GLOBAL PROPERTY "SCFA_TOOL_${system}_${name}_SHA256")
   list(FILTER digests INCLUDE REGEX "^${computer}[ -]") # a tool can be made of several archives
+  if("${addresses}" MATCHES "homebrew")
+    string(APPEND digests " 2") # how often _scfa_load_from_beside has written other places since: the cache has the old ones
+  endif()
   string(SHA256 digest "${digests}")
   string(SUBSTRING "${digest}" 0 16 digest)
   set(made "built/tool-${name}-${release}-${digest}")
@@ -179,13 +182,18 @@ function(_scfa_drop_archive archive download)
 endfunction()
 
 # Makes the programs in <folder>, <...>/bin of an archive of Homebrew, load each library from beside themselves: Homebrew
-# writes the places of its other packages into them when it installs. macOS starts no program for its processors whose
-# signature is broken, so each one that is changed is signed again, for this computer alone.
+# writes the places of its other packages into them when it installs. A library names itself by the path that clang writes into
+# a program, as LLVM does it: else no program with a sanitizer starts. macOS starts no program for its processors whose
+# signature is broken, so each one that is changed is signed again, for this computer alone. A change here is a new number in
+# _scfa_tool_place.
+# Guard: PlantedFaultDeathTest in tests/platform/PlantedFaultTests.cpp, which does not start without
 function(_scfa_load_from_beside failed folder)
   set(${failed} "" PARENT_SCOPE)
   cmake_path(GET folder PARENT_PATH root)
   scfa_glob_pattern(pattern "${root}")
-  file(GLOB binaries "${pattern}/bin/*" "${pattern}/lib/*.dylib")
+  file(GLOB binaries "${pattern}/bin/*")
+  file(GLOB_RECURSE libraries "${pattern}/lib/*.dylib") # the runtimes of the sanitizers lie deeper
+  list(APPEND binaries ${libraries})
   foreach(binary IN LISTS binaries)
     if(IS_SYMLINK "${binary}")
       continue()
@@ -194,13 +202,24 @@ function(_scfa_load_from_beside failed folder)
     string(REGEX MATCHALL "@@HOMEBREW[^ \n]*" loads "${loads}")
     list(REMOVE_DUPLICATES loads)
     set(options "")
+    cmake_path(GET binary FILENAME own)
+    cmake_path(GET binary PARENT_PATH here)
     foreach(library IN LISTS loads)
       cmake_path(GET library FILENAME file)
-      if(NOT EXISTS "${root}/lib/${file}")
+      if(file STREQUAL own)
+        list(APPEND options -id "@rpath/${file}")
+        continue()
+      endif()
+      string(REGEX REPLACE "^@@HOMEBREW_[A-Z]+@@/(opt/[^/]+|[^/]+/[^/]+)/" "${root}/" there "${library}") # one of this package
+      if(NOT EXISTS "${there}")
+        set(there "${root}/lib/${file}") # one of another package, whose libraries were put there
+      endif()
+      if(NOT EXISTS "${there}")
         set(${failed} "no archive of the row has ${file}, which ${binary} loads" PARENT_SCOPE)
         return()
       endif()
-      list(APPEND options -change "${library}" "@loader_path/../lib/${file}")
+      cmake_path(RELATIVE_PATH there BASE_DIRECTORY "${here}" OUTPUT_VARIABLE near)
+      list(APPEND options -change "${library}" "@loader_path/${near}")
     endforeach()
     if(options)
       file(CHMOD "${binary}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)

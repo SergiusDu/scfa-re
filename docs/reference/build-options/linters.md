@@ -472,6 +472,22 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: no page of ours shows the checksum that a fix of it changed
 - **Again:** when somebody has played recorded games with its fixes
 
+### tidy-other-families
+
+**UNDECIDED** · clang-tidy looks for slow, unsafe and unclear code by its checks performance-, misc-, concurrency-, portability- and clang-analyzer-
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*` |
+| LINUX | `-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*` |
+| MACOS | `-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*` |
+| ANDROID | `-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*` |
+
+- **Why:** 130 of the 185 name nothing in the engine, so each would stop the first place
+- **Manual:** [clang-tidy-checks](https://releases.llvm.org/23.1.0/tools/clang/tools/extra/docs/clang-tidy/checks/list.html#clang-tidy-checks)
+- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: counted on Linux over five sixths of the engine, as one source of the last part did not end in two hours. No command of ours starts clang-tidy: only editors read its file
+- **Again:** when a command of `scfa` starts clang-tidy for the changed files
+
 ### tidy-analyzer
 
 **UNDECIDED** · the static analyzer looks for null pointers, leaks and values that nobody set
@@ -485,5 +501,8 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 - **Why:** it follows the ways through a function, which no warning does
 - **Manual:** [clang-tidy-checks](https://releases.llvm.org/23.1.0/tools/clang/tools/extra/docs/clang-tidy/checks/list.html#clang-tidy-checks)
-- **Not shown** for WINDOWS, LINUX, MACOS, ANDROID: nobody has tried it in this project
+- **Shown** for LINUX (llvm 23.1.7, 2026-12-25), [`docs/measurements/BUILD_OPTIONS.md`](../../../docs/measurements/BUILD_OPTIONS.md#the-static-analyzer)
+  - gives: 324 places in 139 files, by 21 of its checks, in five of six parts of the engine
+  - does not: the sixth part was not looked at, and nobody has read the places
+- **Not shown** for WINDOWS, MACOS, ANDROID: the engine was counted for Linux alone
 - **Again:** when somebody has looked through what it names

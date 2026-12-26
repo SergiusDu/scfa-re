@@ -678,6 +678,16 @@ namespace
     );
   }
 
+  /** What is said about the case `name` of marks-of-tests.cmake. */
+  std::string SaidOfTests(
+    const std::string& name
+  )
+  {
+    return rules::Prints(
+      "\"-DCASE=" + name + "\" -P \"" + (rules::kSource / "tests/launch/marks-of-tests.cmake").generic_string() + "\""
+    );
+  }
+
   /** What the checks of the options say about the case `name` of option-rows.cmake. */
   std::string SaidOfOptions(
     const std::string& name
@@ -723,6 +733,25 @@ namespace
     };
     KeepsRule("script-place", from(rules::kSource));
     RefusedBy("script-place", from(rules::kSource / "cmake"));
+  }
+
+  // A script says it goes on, as CMake ends it only behind its last line: what counts is the error and the end.
+  TEST(
+    BuildRules,
+    WhatCMakeWarnsOfEndsTheRun
+  )
+  {
+    for (const auto& [name, says] : std::initializer_list<std::pair<const char*, const char*>>{
+           {"an author warning", "CMake Error (author)"},
+           {"an old way", "CMake Error (deprecated)"},
+           {"an old command", "CMake Error (deprecated)"},
+           {"an unset variable", "CMake Error (uninitialized)"}
+         }) {
+      SCOPED_TRACE(name);
+      const std::string said = Said(name);
+      EXPECT_TRUE(said.contains(says)) << said;
+      EXPECT_FALSE(said.contains("CMake Warning")) << said;
+    }
   }
 
   TEST(
@@ -780,6 +809,8 @@ namespace
     RefusedBy("mark-private", Said("a home folder"));
     RefusedBy("folder-in-test", Said("test with the checkout in a define"));
     RefusedBy("folder-in-test", Said("test with the build folder in a define"));
+    KeepsRule("folder-in-test", SaidOfTests("a file with the build folder in a define"));
+    RefusedBy("folder-in-test", SaidOfTests("a file with the checkout in a define"));
     RefusedBy("folder-in-test", Said("test with a program in a define"));
   }
 
@@ -849,6 +880,34 @@ namespace
     }
     KeepsRule("file-stays", Said("right"));
     RefusedBy("file-stays", Said("a file that stays"));
+    // With a real ctest: passed-tests.cmake beside this file.
+    KeepsRule("test-inputs", SaidOfTests("a test with files"));
+    RefusedBy("test-inputs", SaidOfTests("a test without files"));
+    KeepsRule("test-inputs", SaidOfTests("a test of another program"));
+    RefusedBy("test-inputs", SaidOfTests("a test of another program that says nothing"));
+    const std::string reads = Said("a row that reads cmake/base");
+    KeepsRule("mark-missing", reads);
+    EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_READS;cmake/base;.;tests/launch")) << reads;
+    EXPECT_TRUE(reads.contains("walls;PROPERTIES;SCFA_EACH_RUN;it asks the moon")) << reads;
+    RefusedBy("mark-missing", Said("a row that reads no/such/file"));
+  }
+
+  TEST(
+    BuildRules,
+    AMadeFileHasItsReaderAndAScriptItsPart
+  )
+  {
+    KeepsRule("test-part", SaidOfTests("a script with a part"));
+    RefusedBy("test-part", SaidOfTests("a script without a part"));
+    KeepsRule("made-files", SaidOfTests("made files, all named"));
+    for (const char* const name :
+         {"made files, one not named",
+          "made files, one not compiled",
+          "made files, no target",
+          "made files, nothing seen"}) {
+      SCOPED_TRACE(name);
+      RefusedBy("made-files", SaidOfTests(name));
+    }
   }
 
   // ---- The rules themselves ----

@@ -262,7 +262,7 @@ Example, a test of the pathfinder, from the first line to green:
 | Hole | What could happen | Meanwhile |
 |---|---|---|
 | Ninja, started by hand, takes no lock: one that has passed the gate goes on while a configure begins | objects by the commands of the plan before | Ninja keeps each command with its object, so the next build makes them again |
-| a plain `cmake`, started without `scfa`, that fails early | its cause is only on the screen and in SARIF | `scfa` keeps it |
+| a plain `cmake`, started without `scfa`, that fails early | its cause is only on the screen | `scfa` keeps it |
 | the 143.7 s of [#1066](https://github.com/Draiget/scfa-re/issues/1066) are explained in part | a second cause | the record of that computer |
 | a C++ test runs in `dev` alone | a fault that only the optimizations of a release bring is not seen in it | the checks that build the released game (`released-client`, `released`, the x87 gate on Windows) and the recorded games, which play `release` |
 | disk and network are not measured | a slow disk looks like a slow step | length beside processor time |

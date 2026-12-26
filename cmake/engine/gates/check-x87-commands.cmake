@@ -101,7 +101,7 @@ function(numeric_options _result)
     "-(c|o|arch|isysroot)$" "-g" "-W([^ap]|[ap][^,])" "-std(lib)?=" "--(target|sysroot)=" "--no-default-config$"
     "-mmacosx-version-min" "-no-canonical-prefixes" "-pthread" "-f(function|data)-sections" "-f(PI|pi)"
     "-f(color|diagnostics|(cs-)?profile|coverage)-" "-fno-pch-timestamp" "-flto" "-fsplit-lto-unit"
-    "-fwhole-program-vtables" "-fvisibility" "-fsanitize" "-fno-omit-frame-pointer"
+    "-fwhole-program-vtables" "-fvisibility" "-f(no-)?sanitize" "-fno-omit-frame-pointer"
     "-fno-optimize-sibling-calls" "-fstack-protector" "-funwind-tables"
     "-ffile-(prefix-map|compilation-dir)=" "-U__(DATE|TIME|TIMESTAMP)__$" # names of files and times, no numbers
     "-(frewrite-includes|fpch-preprocess)$" # for ccache, which preprocesses with them

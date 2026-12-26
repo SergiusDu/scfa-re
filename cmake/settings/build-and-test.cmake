@@ -122,3 +122,235 @@ scfa_setting(links-one-by-one TAKEN configure "a release links one program at a 
   LINUX CMAKE_JOB_POOLS=link=1 CMAKE_JOB_POOL_LINK=link
   MACOS CMAKE_JOB_POOLS=link=1 CMAKE_JOB_POOL_LINK=link
   ANDROID CMAKE_JOB_POOLS=link=1 CMAKE_JOB_POOL_LINK=link)
+
+scfa_setting(warnings-of-cmake-stop TAKEN configure "what CMake warns of ends the run: an old way, a warning for the author, an option for a whole folder, a variable that nobody has set"
+  WHY "in a script such a warning went by, and the script ended well. A CMake that is newer than ours only warns, as it calls more things old"
+  MANUAL "cmake/command/cmake_diagnostic.html#command:cmake_diagnostic"
+    "cmake/manual/cmake-diagnostics.7.html#diagnostic:CMD_AUTHOR"
+  GUARD tests/launch/BuildRules.cpp
+  PROOF MACOS OF a797d274a85e WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a script that warns ends with 1, and ended with 0"
+    NOT "a script still goes on to its last line before it ends"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#what-cmake-warns-of"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  WINDOWS CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR
+  LINUX CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR
+  MACOS CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR
+  ANDROID CMD_AUTHOR=SEND_ERROR CMD_UNINITIALIZED=SEND_ERROR)
+
+scfa_setting(unread-options-stop TAKEN configure "an option -D that no file reads stops the configure"
+  WHY "a misspelt one would change nothing, and give another build than somebody asked for"
+  MANUAL "cmake/manual/cmake-presets.7.html#cmakepresets-configurepresets-errors-unusedcli"
+  GUARD tests/launch/OptimizeRules.cpp
+  PROOF MACOS OF ec423d1a070c WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "the configure ends with 1 and names the option"
+    NOT "the same words a second time pass, as the folder has kept the value: `scfa` lets CMake forget it first"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#an-option-that-no-file-reads"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  WINDOWS unusedCli=true
+  LINUX unusedCli=true
+  MACOS unusedCli=true
+  ANDROID unusedCli=true)
+
+scfa_setting(no-circles TAKEN configure "static libraries that need each other in a circle stop the configure"
+  WHY "CMake lets them pass. A layer of the engine could then use one above it, and nobody would see it"
+  MANUAL "cmake/prop_gbl/GLOBAL_DEPENDS_NO_CYCLES.html#prop_gbl:GLOBAL_DEPENDS_NO_CYCLES"
+  PROOF MACOS OF 980c055dbf79 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "two planted libraries in a circle end the configure, which names both"
+    NOT "the project has none, so nothing had to be cured"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#libraries-in-a-circle"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  WINDOWS GLOBAL_DEPENDS_NO_CYCLES=ON
+  LINUX GLOBAL_DEPENDS_NO_CYCLES=ON
+  MACOS GLOBAL_DEPENDS_NO_CYCLES=ON
+  ANDROID GLOBAL_DEPENDS_NO_CYCLES=ON)
+
+scfa_setting(made-files-are-inputs TAKEN build "a source that reads a made file, and does not name it as an input, fails a test"
+  WHY "it is not compiled again when that file changes, or is compiled before it is there"
+  MANUAL "ninja/doc/manual.asciidoc#missingdeps"
+  GUARD cmake/programs/test-programs.cmake
+  PROOF MACOS OF d4d0efa08d36 WITH "ninja 1.13.2" ON 2026-12-25
+    GIVES "a planted reader is named, and Ninja ends with 3"
+    NOT "it knows only what this folder has compiled. In the 2526 steps of the tests for macOS there was none"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#made-files-that-nobody-names"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "the test made_files looks there too, and nobody has planted one"
+  WINDOWS "-t missingdeps"
+  LINUX "-t missingdeps"
+  MACOS "-t missingdeps"
+  ANDROID "-t missingdeps")
+
+scfa_setting(tests-without-a-case TAKEN test "a program of GoogleTest that has no case, or whose filter names none, fails"
+  WHY "a case with another name, or whose file is no longer linked, would pass without having run"
+  MANUAL "googletest/docs/advanced.md#GTEST_FAIL_IF_NO_TEST_LINKED"
+    "googletest/docs/advanced.md#GTEST_FAIL_IF_NO_TEST_SELECTED"
+  GUARD tests/launch/PartRules.cpp
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "the guard plants it in the text of our file. No page of ours shows a program that failed by it"
+  WINDOWS GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1
+  LINUX GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1
+  MACOS GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1
+  ANDROID GTEST_FAIL_IF_NO_TEST_LINKED=1 GTEST_FAIL_IF_NO_TEST_SELECTED=1)
+
+scfa_setting(names-in-a-report TAKEN test "a report of a sanitizer names the function and the line of each address"
+  WHY "bare addresses tell nobody where the fault is, and are others in each build"
+  MANUAL "clang/AddressSanitizer.html#symbolizing-the-reports"
+  GUARD tests/launch/PartRules.cpp
+  PROOF LINUX OF 72a502c15982 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "each line of a report has its function, file and line. Without it 22 reports had bare addresses only"
+    NOT "what it costs: a report ends the test"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#names-in-a-report"
+  WINDOWS "-- the runtime asks the system there (https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_win.cpp)"
+  LINUX ASAN_SYMBOLIZER_PATH=<llvm-symbolizer> TSAN_SYMBOLIZER_PATH=<llvm-symbolizer>
+  MACOS "-- the runtime finds atos of the system by itself (https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/sanitizer_common/sanitizer_symbolizer_posix_libcdep.cpp)"
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
+scfa_setting(tests-not-again TAKEN test "ctest gets the names of the tests that have not passed with what they would read now, and writes down how each \
+one ends, with all that it printed"
+  WHY "a test that passed would say again what it has said. What it read is known by its content, in a record of our own: tests-passed.txt"
+  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-tests-from-file"
+    "cmake/manual/ctest.1.html#cmdoption-ctest-output-junit"
+    "cmake/manual/ctest.1.html#cmdoption-ctest-test-output-size-passed"
+  GUARD tests/launch/passed-tests.cmake
+  PROOF MACOS OF 491a454a1711 WITH "cmake 4.5.2" ON 2026-12-26
+    GIVES "with nothing changed 31 of 225 tests run, in 6 s. All of them take 256 s"
+    NOT "a change of the engine: all programs that have it link again, so their tests run"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
+  UNPROVED WINDOWS LINUX BECAUSE "the test passed_tests shows there that it leaves the right ones out, and no second run was timed"
+  UNPROVED ANDROID BECAUSE "no preset runs the tests there"
+  WINDOWS "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"
+  LINUX "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"
+  MACOS "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0"
+  ANDROID "--tests-from-file <file>" "--output-junit <file>" "--test-output-size-passed 0")
+
+scfa_setting(tests-by-their-stamps REFUSED test "ctest itself leaves out each test whose stamp is newer than the files of its row"
+  WHY "a test that failed last time can be left out, as its stamp is there too. Row tests-not-again does it by the content"
+  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-out-of-date"
+  PROOF MACOS OF 8006617f8865 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a test passes, fails in the next run, and is left out of the third one, which says that no test was found"
+    NOT "stamps read no file, and ours reads all of them, which takes less than a second"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-that-passed"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "ctest is the same there, and nobody has run it"
+  AGAIN "ctest writes a stamp only for a test that passed, and compares contents"
+  WINDOWS --out-of-date
+  LINUX --out-of-date
+  MACOS --out-of-date
+  ANDROID --out-of-date)
+
+scfa_setting(searches-must-find REFUSED configure "each find_program and find_library stops when it finds nothing"
+  WHY "our rule way-find says it for our own files"
+  MANUAL "cmake/variable/CMAKE_FIND_REQUIRED.html#variable:CMAKE_FIND_REQUIRED"
+  PROOF MACOS OF db8ce2ecec39 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a configure stops in a file of CMake, which looks for a program that macOS does not have"
+    NOT "whether other modules stop too was not looked at"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#searches-that-must-find-something"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when the modules of CMake say OPTIONAL where they may find nothing"
+  WINDOWS CMAKE_FIND_REQUIRED=ON
+  LINUX CMAKE_FIND_REQUIRED=ON
+  MACOS CMAKE_FIND_REQUIRED=ON
+  ANDROID CMAKE_FIND_REQUIRED=ON)
+
+scfa_setting(libraries-are-targets REFUSED configure "a library that is no target stops the configure"
+  WHY "a misspelt target is found by CMake and not by the linker"
+  MANUAL "cmake/variable/CMAKE_LINK_LIBRARIES_ONLY_TARGETS.html#variable:CMAKE_LINK_LIBRARIES_ONLY_TARGETS"
+  PROOF MACOS OF ca3f6efb3d41 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "five calls stop, all of them for libraries of macOS that are there"
+    NOT "no fault of ours was among them, and the linker names a misspelt one too"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#libraries-that-are-no-targets"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when each library of the systems has a target of ours"
+  WINDOWS CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON
+  LINUX CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON
+  MACOS CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON
+  ANDROID CMAKE_LINK_LIBRARIES_ONLY_TARGETS=ON)
+
+scfa_setting(environment-by-digest REFUSED configure "a folder that was configured with another compiler, SDK or variable is started anew by CMake"
+  WHY "our own look at the compiler (scfa_other_compiler) could go"
+  MANUAL "cmake/variable/CMAKE_SYSTEM_ENVIRONMENT_ID.html#variable:CMAKE_SYSTEM_ENVIRONMENT_ID"
+  PROOF MACOS OF 02ae33a9bca6 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "the new start loses each option -D, and a configure that Ninja starts warns"
+    NOT "what it gives a folder without options was not looked at"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#a-digest-of-the-environment"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when a new start keeps the options -D of the folder"
+  WINDOWS CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON
+  LINUX CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON
+  MACOS CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON
+  ANDROID CMAKE_SYSTEM_ENVIRONMENT_ID=<digest> CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH=ON)
+
+scfa_setting(wrappers-of-the-compiler REFUSED configure "the program before the compiler or the linker is a wrapper and no launcher"
+  WHY "the plan of Ninja could become smaller"
+  MANUAL "cmake/prop_tgt/COMPILE_WRAPPERS.html#prop_tgt:COMPILE_WRAPPERS"
+    "cmake/prop_tgt/INTERFACE_COMPILE_WRAPPERS.html#prop_tgt:INTERFACE_COMPILE_WRAPPERS"
+  PROOF MACOS OF 1f2832d5ff41 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "it stands in the plan once for each source, as a launcher does"
+    NOT "the time of a build was not measured, as the plan is the same"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#wrappers-of-the-compiler"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when two programs have to stand before one compiler"
+  WINDOWS "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>"
+  LINUX "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>"
+  MACOS "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>"
+  ANDROID "CMAKE_COMPILE_WRAPPER_<NAME>=<program>" "CMAKE_LINK_WRAPPER_<NAME>=<program>" "COMPILE_WRAPPERS=<name>" "LINK_WRAPPERS=<name>"
+    "INTERFACE_COMPILE_WRAPPERS=<name>" "INTERFACE_LINK_WRAPPERS=<name>")
+
+scfa_setting(short-names-of-objects REFUSED configure "an object is called by a digest and not by the path of its source"
+  WHY "the plan is smaller, and no name reaches the longest that Windows allows"
+  MANUAL "cmake/variable/CMAKE_INTERMEDIATE_DIR_STRATEGY.html#variable:CMAKE_INTERMEDIATE_DIR_STRATEGY"
+  PROOF WINDOWS OF d7bf98cd4a43 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "a configure writes the plan in 7.8 s, and in 9.9 s with the long names. Ninja reads both in 0.12 s"
+    NOT "a fault of the compiler, the gates of the arithmetic and the profile would name a digest, and nobody could tell the source"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#short-names-of-objects"
+  UNPROVED LINUX MACOS ANDROID BECAUSE "only the system with the longest names and the slowest plan was measured"
+  AGAIN "when a name comes near 250 signs: today the longest has 193"
+  WINDOWS CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT
+  LINUX CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT
+  MACOS CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT
+  ANDROID CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT)
+
+scfa_setting(linker-by-a-word-of-cmake REFUSED configure "CMake chooses the linker of LLVM by its own word, and not by an option in the flags"
+  WHY "the flags would name one thing less"
+  MANUAL "cmake/variable/CMAKE_LINKER_TYPE.html#variable:CMAKE_LINKER_TYPE"
+  PROOF LINUX OF ff004e933214 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "nothing that was seen. By its source CMake writes the word that the flags have, -fuse-ld=lld"
+    NOT "the trials of the rows read only the flags, take the linker of the system, and the configure stops"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#the-linker-by-a-word-of-cmake"
+  AGAIN "when no link of ours is put together outside the targets of CMake"
+  WINDOWS "-- its toolchain file names lld-link as CMAKE_LINKER (cmake/base/toolchains/clang-cl-common.cmake)"
+  LINUX CMAKE_LINKER_TYPE=LLD
+  MACOS "-- Xcode gives the linker (cmake/settings/tools.cmake)"
+  ANDROID "-- the NDK asks for it by itself (cmake/base/toolchains/ndk.cmake)")
+
+scfa_setting(faults-as-sarif REFUSED configure "what CMake finds wrong is also written in a form that GitHub reads"
+  WHY "a fault of a configure would stand beside its line in a pull request"
+  MANUAL "cmake/variable/CMAKE_EXPORT_SARIF.html#variable:CMAKE_EXPORT_SARIF"
+  PROOF MACOS OF fd9ab060f63d WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "the file has each fault with all its words"
+    NOT "each of ours has the same place in it, the line of cmake/base/marks/fault.cmake that ends the run"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#a-file-of-faults-for-github"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has tried it there, and it is CMake itself that does it"
+  AGAIN "when a message of CMake can name the place that it is about"
+  WINDOWS CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
+  LINUX CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
+  MACOS CMAKE_EXPORT_SARIF=ON --sarif-output=<file>
+  ANDROID CMAKE_EXPORT_SARIF=ON --sarif-output=<file>)
+
+scfa_setting(tests-in-another-order UNDECIDED test "the tests, and the cases in each program, run in another order each time"
+  WHY "a case that passes only behind another one hides a fault, in itself or in the engine"
+  MANUAL "cmake/manual/ctest.1.html#cmdoption-ctest-schedule-random"
+  PROOF LINUX OF 5f020647e623 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "in three orders two of 209 tests fail, render_math and netlink, which pass in the order of their files"
+    NOT "an order shows only a part: 11 and 3333 show one of the two, 222 shows both"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-in-another-order"
+  PROOF MACOS OF 90c45a5a3288 WITH "cmake 4.5.2" ON 2026-12-25
+    GIVES "in two of four orders netlink fails"
+    NOT "render_math passes here in all four"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#tests-in-another-order"
+  UNPROVED WINDOWS ANDROID BECAUSE "nobody has tried it there"
+  AGAIN "when the two programs that it names pass in any order"
+  WINDOWS --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1
+  LINUX --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1
+  MACOS --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1
+  ANDROID --schedule-random "--schedule-random-seed <number>" GTEST_SHUFFLE=1)

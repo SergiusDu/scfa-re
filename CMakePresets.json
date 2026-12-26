@@ -1,11 +1,10 @@
 {
-  "version": 6,
+  "version": 13,
   "cmakeMinimumRequired": { "major": 4, "minor": 5, "patch": 2 },
   "configurePresets": [
     {
       "name": "clang-base",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -83,8 +82,7 @@
     },
     {
       "name": "linux-clang-x64-release",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 Release (headless simulation, profile-guided)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -94,8 +92,7 @@
     },
     {
       "name": "linux-clang-x64-release-coverage",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 with llvm-cov coverage counters (tools/coverage/report.sh)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -105,8 +102,7 @@
     },
     {
       "name": "linux-clang-x64-asan",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 with AddressSanitizer (optimised, debug info; the asan workflow)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -116,8 +112,7 @@
     },
     {
       "name": "linux-clang-x64-tsan",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 with ThreadSanitizer (optimised, debug info; packed-field race checks)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -127,8 +122,7 @@
     },
     {
       "name": "linux-clang-x64-release-pgogen",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 Release (records a profile, scfa profile)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -138,8 +132,7 @@
     },
     {
       "name": "macos-clang-arm64-release",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "macOS clang arm64 Release (Apple silicon, native)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -149,8 +142,7 @@
     },
     {
       "name": "macos-clang-arm64-debug",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "macOS clang arm64 Debug (Apple silicon, native)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
@@ -161,8 +153,7 @@
     {
       "name": "launch-base",
       "hidden": true,
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "cacheVariables": { "SCFA_COMPILER_CACHE": "ON" }
     },
     {
@@ -293,8 +284,7 @@
     },
     {
       "name": "android-base",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}"
@@ -334,8 +324,7 @@
         "CMAKE_JOB_POOL_LINK": "link",
         "SCFA_WARNINGS_AS_ERRORS": "ON"
       },
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true }
+      "errors": { "unusedCli": true }
     },
     {
       "name": "release-windows-x64",
@@ -478,7 +467,7 @@
       "configurePreset": "macos-arm64-memory",
       "environment": {
         "MallocNanoZone": "0",
-        "ASAN_OPTIONS": "abort_on_error=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1"
+        "ASAN_OPTIONS": "abort_on_error=0:strict_string_checks=1:intercept_strndup=0:detect_stack_use_after_return=1:handle_sigill=1:handle_sigtrap=1"
       }
     },
     {
@@ -508,7 +497,7 @@
       "name": "linux-x64-memory",
       "inherits": "linux-x64-dev-tests",
       "configurePreset": "linux-x64-memory",
-      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1" }
+      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1:handle_sigill=1:handle_sigtrap=1" }
     }
   ]
 }

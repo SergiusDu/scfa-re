@@ -200,7 +200,8 @@ namespace scfa::diag
 #else
       ReportLine(sink, "Config    : Debug");
 #endif
-      ReportLine(sink, "Built     : %s %s", __DATE__, __TIME__);
+      // Not the time of the build: an object from the compiler cache has the time of another one, and two builds of one
+      // commit would differ.
       ReportLine(sink, "Commit    : %s", BuildIdentity()); // Added in our engine implementation (issue #215)
 #ifdef _MSC_VER
       ReportLine(sink, "Compiler  : MSVC %d", _MSC_VER);

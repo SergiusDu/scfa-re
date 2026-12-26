@@ -19,8 +19,16 @@ file(READ "${CMAKE_CURRENT_LIST_DIR}/../settings/tools.cmake" _scfa_least)
 string(REGEX MATCH "\nscfa_tool\\(ALL cmake RELEASE ([0-9.]+)" _scfa_least "${_scfa_least}")
 cmake_minimum_required(VERSION ${CMAKE_MATCH_1})
 unset(_scfa_least)
+# What CMake warns of ends the run, in a script as in a configure. A newer CMake calls more things old and has policies that
+# nobody has set yet: there it only warns, as a newer one stops nothing.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#old-ways
+# Guard: BuildRules.WhatCMakeWarnsOfEndsTheRun in tests/launch/BuildRules.cpp
+set(_scfa_least SEND_ERROR)
+if(CMAKE_VERSION VERSION_GREATER CMAKE_MINIMUM_REQUIRED_VERSION)
+  set(_scfa_least WARN)
+endif()
+cmake_diagnostic(SET CMD_AUTHOR ${_scfa_least} RECURSE) # with it what is deprecated, experimental, or for a whole folder
 cmake_diagnostic(SET CMD_UNINITIALIZED SEND_ERROR)
-cmake_diagnostic(SET CMD_NON_TARGET_DIRECTIVE SEND_ERROR) # an option for a whole folder: scfa_every_target
 if(DEFINED CMAKE_SCRIPT_MODE_FILE AND NOT DEFINED SCFA_STARTS_ELSEWHERE)
   cmake_path(SET _scfa_least NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
   cmake_path(IS_PREFIX CMAKE_CURRENT_BINARY_DIR "${_scfa_least}" _scfa_least) # in a script: where it started

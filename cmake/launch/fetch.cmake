@@ -88,13 +88,14 @@ function(scfa_fetch_tools command)
   if(SCFA_DRY_RUN OR command STREQUAL "health")
     set(look ON)
   endif()
-  # What a look found holds for a day while the rows, PATH and the folders are the same: starting each tool to ask for its
+  # What a look found holds for a day while the rows, the way they are fetched, PATH and the folders are the same: starting each tool to ask for its
   # version takes longer than everything else before the work.
   set(note "${SCFA_ROOT}/build/tools/found")
   scfa_environment(env_path PATH)
   scfa_environment(env_llvm_root LLVM_ROOT)
   scfa_environment(env_scfa_cache_dir SCFA_CACHE_DIR)
-  string(SHA256 asked "${rows};${tools};${env_path};${env_llvm_root};${env_scfa_cache_dir}")
+  file(SHA256 "${SCFA_ROOT}/cmake/cache/bring-tools.cmake" makes) # it says how a tool is made of its archives, and where it lies
+  string(SHA256 asked "${rows};${makes};${tools};${env_path};${env_llvm_root};${env_scfa_cache_dir}")
   string(TIMESTAMP day "%Y%j")
   set(folders "")
   set(wrong "")

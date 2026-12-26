@@ -178,12 +178,12 @@ namespace scfa::setup::test
     for (const Entry& e : entries) {
       char header[512] = {};
       std::snprintf(header, 100, "%s", e.name.c_str());
-      std::snprintf(header + 100, 8, "%07o", e.dir ? 0755 : e.exec ? 0755 : 0644);
-      std::snprintf(header + 108, 8, "%07o", 0);
-      std::snprintf(header + 116, 8, "%07o", 0);
+      std::snprintf(header + 100, 8, "%07o", e.dir ? 0755u : e.exec ? 0755u : 0644u);
+      std::snprintf(header + 108, 8, "%07o", 0u);
+      std::snprintf(header + 116, 8, "%07o", 0u);
       const std::size_t size = e.dir || e.link ? 0 : e.body.size();
       std::snprintf(header + 124, 12, "%011zo", size);
-      std::snprintf(header + 136, 12, "%011o", 0);
+      std::snprintf(header + 136, 12, "%011o", 0u);
       header[156] = e.dir ? '5' : e.link ? '2' : '0';
       if (e.link) {
         std::snprintf(header + 157, 100, "%s", "/etc/passwd");

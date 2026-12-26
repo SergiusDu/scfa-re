@@ -283,3 +283,15 @@ scfa_setting(tidy-virtual-destructor UNDECIDED lint "the check cppcoreguidelines
   LINUX cppcoreguidelines-virtual-class-destructor
   MACOS cppcoreguidelines-virtual-class-destructor
   ANDROID cppcoreguidelines-virtual-class-destructor)
+
+scfa_setting(tidy-other-families UNDECIDED lint "clang-tidy looks for slow, unsafe and unclear code by its checks performance-, misc-, concurrency-, \
+portability- and clang-analyzer-"
+  WHY "130 of the 185 name nothing in the engine, so each would stop the first place"
+  MANUAL "clang-tools/clang-tidy/checks/list.html#clang-tidy-checks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "counted on Linux over five sixths of the engine, as one source of the last part did not end in two hours. No \
+command of ours starts clang-tidy: only editors read its file"
+  AGAIN "when a command of `scfa` starts clang-tidy for the changed files"
+  WINDOWS "-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*"
+  LINUX "-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*"
+  MACOS "-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*"
+  ANDROID "-Checks=performance-*,misc-*,concurrency-*,portability-*,clang-analyzer-*")

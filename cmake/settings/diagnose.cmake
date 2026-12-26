@@ -90,7 +90,16 @@ scfa_setting(x87-lines TAKEN compile "a profiler tells apart the kernels that ar
 scfa_setting(address TAKEN compile "stops at memory that is not the program's" FOR everything WHEN ASAN
   WHY "the frame pointer and the calls at the end of a function stay, so that the report names every caller"
   MANUAL "clang/AddressSanitizer.html#usage"
-  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "no test plants a fault and reads the callers in the report"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  PROOF LINUX OF c0bb537a66bf WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a read outside its memory is named with the functions that led to it"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF 647fde72ab4a WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a read outside its memory is named with the functions that led to it"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  UNPROVED WINDOWS ANDROID BECAUSE "a test plants the fault there too, and no page shows its run"
   WINDOWS -fsanitize=address /clang:-fno-omit-frame-pointer /clang:-fno-optimize-sibling-calls
   LINUX -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
   MACOS -fsanitize=address -fno-omit-frame-pointer -fno-optimize-sibling-calls
@@ -119,6 +128,111 @@ scfa_setting(engine-blocks TAKEN compile "the engine takes its blocks from mallo
   ANDROID "-- as on Linux")
 
 # This row goes when the release of LLVM in tools.cmake has https://github.com/llvm/llvm-project/issues/215376 solved.
+# The four parts that are left out name 31 places that the tests reach. Each part comes when its places are cured:
+# https://github.com/Draiget/scfa-re/blob/master/docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined
+scfa_setting(undefined-behaviour TAKEN compile "stops where a program does what C++ leaves undefined: a number that is too large for \
+its type, a shift past the end, a wrong enum, a call by a pointer to another kind of function" FOR everything WHEN ASAN
+  WHY "a compiler may compute anything there, another one on each system. It is no form of its own, as the memory tests run the same code"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#usage"
+    "clang/UndefinedBehaviorSanitizer.html#available-checks"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  PROOF LINUX OF c7518e70f9ee WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "nine planted faults are named, and 50 places in 20 files were. 217 of 218 tests pass with those known"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined"
+  PROOF MACOS OF 613a0b941c91 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "nine planted faults are named"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  UNPROVED WINDOWS ANDROID BECAUSE "a test plants the fault there too, and no page shows its run"
+  WINDOWS -fsanitize=undefined -fsanitize-trap=undefined
+  LINUX -fsanitize=undefined -fno-sanitize-recover=undefined
+  MACOS -fsanitize=undefined -fno-sanitize-recover=undefined
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+scfa_setting(undefined-behaviour-link TAKEN link "the linker adds the runtime of the look at undefined behaviour" FOR everything WHEN ASAN
+  WHY "the runtime has to be in the program, and says what was undefined and where"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#usage"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  PROOF LINUX OF 962b74133152 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "the report says what was undefined, with its function and line"
+    NOT "what it costs"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF e497c4b7b809 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "the report says what was undefined, with its function and line"
+    NOT "what it costs"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  WINDOWS "-- nobody has linked its runtime beside that of AddressSanitizer there. The program stops by an instruction and says no reason (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -fsanitize=undefined
+  MACOS -fsanitize=undefined
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
+scfa_setting(undefined-float-division REFUSED compile "stops where a number with a fraction is divided by zero" FOR everything WHEN ASAN
+  WHY "clang defines the result, infinity, and the arithmetic of the simulation needs it"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#available-checks"
+  PROOF LINUX OF 90dbf7d9a98d WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "ten places divide so on purpose"
+    NOT "a place where it was a mistake"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined"
+  UNPROVED WINDOWS MACOS ANDROID BECAUSE "nobody has tried it there. The places are in sources that every system compiles"
+  AGAIN "when no source divides by zero on purpose any more"
+  WINDOWS -fsanitize=float-divide-by-zero
+  LINUX -fsanitize=float-divide-by-zero
+  MACOS -fsanitize=float-divide-by-zero
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
+scfa_setting(undefined-classes UNDECIDED compile "stops where an object is used as a class that it is not" FOR everything WHEN ASAN
+  WHY "it names true faults, and 56 programs do not link with it"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#available-checks"
+  PROOF LINUX OF 4f073f1d3b93 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "it names the global of issue 900 in 19 tests"
+    NOT "what 70 of 218 tests do, as their programs did not link"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined"
+  UNPROVED WINDOWS MACOS ANDROID BECAUSE "nobody has tried it there"
+  AGAIN "when issues 900 and 1016 are cured and a source makes the type information of moho::UserEntity"
+  WINDOWS -fsanitize=vptr
+  LINUX -fsanitize=vptr
+  MACOS -fsanitize=vptr
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
+scfa_setting(undefined-local-arrays UNDECIDED compile "stops at an index past the end of an array whose size the compiler sees only while it optimizes" FOR everything WHEN ASAN
+  WHY "it was tried beside undefined-classes, whose faults ended most tests first"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#available-checks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "on Linux no test stopped for it, and 89 of 218 did not come to their cases. No test plants one"
+  AGAIN "when it runs without undefined-classes, with a planted fault"
+  WINDOWS -fsanitize=local-bounds
+  LINUX -fsanitize=local-bounds
+  MACOS -fsanitize=local-bounds
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
+scfa_setting(undefined-null-words UNDECIDED compile "stops where a pointer that is declared never to be null is null" FOR everything WHEN ASAN
+  WHY "it reads words as _Nonnull, and no source of ours has one"
+  MANUAL "clang/UndefinedBehaviorSanitizer.html#available-checks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "it can find nothing without these words"
+  AGAIN "when a header of ours declares pointers with _Nonnull"
+  WINDOWS -fsanitize=nullability
+  LINUX -fsanitize=nullability
+  MACOS -fsanitize=nullability
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
+scfa_setting(library-checks TAKEN compile "the C++ library stops at a use that it forbids: an empty optional that is read, an index past the end" FOR everything
+  WHEN ASAN
+  WHY "AddressSanitizer sees only memory: what is read there belongs to the program, and is no value all the same"
+  MANUAL "libcxx/Hardening.html#using-hardening-modes"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  PROOF LINUX OF b869e099095f WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "217 of 218 tests pass with it, and none stops for it. An empty optional that a test reads on purpose is named with its function"
+    NOT "whether it costs time, as each way ran once"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#what-c-leaves-undefined"
+  PROOF MACOS OF 2a3b6013170e WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "an empty optional that a test reads on purpose is named with its function"
+    NOT "a run of all tests"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  UNPROVED WINDOWS ANDROID BECAUSE "the library is another one there, or no test runs"
+  WINDOWS "-- the library is Microsoft's, whose own checks nobody has tried (docs/measurements/BUILD_OPTIONS.md)"
+  LINUX -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
+  MACOS -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
+
 scfa_setting(address-returned TAKEN compile "leaves exceptions whole under AddressSanitizer" FOR everything WHEN ASAN
   WHY "a caught exception is reported though nothing is wrong with it, and one that leaves a catch block ends the program. ASAN_OPTIONS alone do not cure it"
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-address-use-after-return"
@@ -137,17 +251,34 @@ scfa_setting(address-known TAKEN compile "passes over the known faults that memo
   WHY "a fault that is known and not ours would hide each new one behind it"
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsanitize-ignorelist"
     "clang/AddressSanitizer.html#issue-suppression"
-  GUARD cmake/settings/memory-ignored.txt
-  UNPROVED LINUX BECAUSE "the list names the fault. No page of ours has its report"
-  WINDOWS "-- the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  PROOF LINUX OF 8d6122950fff WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "without the list 88 of 218 tests stop at the global of issue 900, with it none"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF 4f4e8286ae1e WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "a planted fault in a function that the list names is passed over, and the same one beside it is not"
+    NOT "a fault that no test reaches"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  UNPROVED WINDOWS BECAUSE "a test plants the fault there too, and no page shows its run"
+  WINDOWS -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
   LINUX -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
-  MACOS "-- the known one is in the order of the initializers, at which AddressSanitizer looks on Linux only"
-  ANDROID "-- as on macOS")
+  MACOS -fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt
+  ANDROID "-- no preset runs the tests there (CMakePresets.json)")
 
 scfa_setting(races TAKEN compile "reports two threads that touch the same memory without order" FOR everything WHEN TSAN
   WHY "the frame pointer stays, so that the report names every caller of both threads"
   MANUAL "clang/ThreadSanitizer.html#usage"
-  UNPROVED LINUX MACOS ANDROID BECAUSE "no test plants a race and reads the report"
+  GUARD tests/platform/PlantedFaultTests.cpp
+  PROOF LINUX OF 4ab4646424a0 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "two threads that write one number are named, with the number and the function"
+    NOT "a race in the game: no page of ours shows one"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  PROOF MACOS OF c25ddc4c39e9 WITH "llvm 23.1.7" ON 2026-12-26
+    GIVES "two threads that write one number are named, with the number and the function"
+    NOT "a race in the game: no page of ours shows one"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#planted-faults"
+  UNPROVED ANDROID BECAUSE "no preset runs the tests there"
   WINDOWS "-- clang-cl has no ThreadSanitizer"
   LINUX -fsanitize=thread -fno-omit-frame-pointer
   MACOS -fsanitize=thread -fno-omit-frame-pointer

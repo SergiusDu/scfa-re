@@ -78,7 +78,7 @@ function(_scfa_keep_answers key)
   set(condition "")
   set(conditions "")
   foreach(word IN LISTS ARGN)
-    if(word MATCHES "^[-/]|^[A-Za-z_]+=|^[a-z]+-[a-z*-]+$" OR word STREQUAL "yes" OR word MATCHES "\\.profdata$")
+    if(word MATCHES "^[-/]|^[A-Za-z_<>]+=|^[a-z]+-[a-z*-]+$" OR word STREQUAL "yes" OR word MATCHES "\\.profdata$")
       if(condition STREQUAL "")
         _scfa_settings_wrong("${key}" "\"${word}\" stands behind no condition, as WINDOWS or LINUX+ARM64")
       endif()
@@ -770,7 +770,7 @@ endfunction()
 # The order is that of the options in a command: what stands later can take back what stands earlier, so the rows for equal
 # results come behind the processor's.
 foreach(_file IN ITEMS manuals dimensions support modes processors language exact fast profile x87 compatible strict diagnose named compiler-cache sanitizers
-    build-and-test linters untried released never given)
+    build-and-test linters untried released never given no-use)
   include("${CMAKE_CURRENT_LIST_DIR}/../settings/${_file}.cmake")
 endforeach()
 get_property(_scfa_modes GLOBAL PROPERTY SCFA_DIMENSION_MODE)

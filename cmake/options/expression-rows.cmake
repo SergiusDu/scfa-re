@@ -3,7 +3,8 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1076
 #
 # Reads the rows of cmake/settings that are about arguments, by a regular expression, and not about one option of ours: what no
-# build may have (scfa_never), what needs a row (scfa_only_by_a_row), and what others write (scfa_written_by_others).
+# build may have (scfa_never), what needs a row (scfa_only_by_a_row), what others write (scfa_written_by_others), and what a
+# tool has and this build has no use for (scfa_no_use_for).
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/OPTION_ROWS.md#a-row
 include_guard(GLOBAL)
 
@@ -96,4 +97,34 @@ function(scfa_only_by_a_row expression what)
   set_property(GLOBAL PROPERTY SCFA_ONLY_BY_ROW_${number}_WHAT "${what}")
   set_property(GLOBAL PROPERTY SCFA_ONLY_BY_ROW_${number}_UNLESS "${s_UNLESS}")
   set_property(GLOBAL PROPERTY SCFA_ONLY_BY_ROW_${number}_LIKE "${s_LIKE}")
+endfunction()
+
+# scfa_no_use_for(<name> <tool> <expression> "<why this build has no use for them>" MANUAL "<page>" LIKE <names>)
+# Names in the list of a tool (docs/reference/build-options/known/<tool>.txt) that somebody has looked at: they are about what
+# this build does not do, or only tell something. An option that could do something here has a row with a verdict instead.
+function(scfa_no_use_for name tool expression why)
+  set(row "the row ${name}")
+  cmake_parse_arguments(PARSE_ARGV 4 s "" "" "MANUAL;LIKE")
+  get_property(rows GLOBAL PROPERTY SCFA_ROWS)
+  get_property(others GLOBAL PROPERTY SCFA_NO_USES)
+  if(name IN_LIST rows OR name IN_LIST others)
+    _scfa_settings_wrong("${row}" "it is there twice")
+  endif()
+  _scfa_look_at_name("${name}")
+  _scfa_look_at_words("${row}" "why there is no use for them" "${why}")
+  if("${s_MANUAL}" STREQUAL "" OR "${s_LIKE}" STREQUAL "" OR DEFINED s_UNPARSED_ARGUMENTS)
+    _scfa_settings_wrong("${row}" "it has no MANUAL, no example behind LIKE, or a word that nobody reads")
+    return()
+  endif()
+  _scfa_look_at_manuals("${row}" "${s_MANUAL}")
+  foreach(like IN LISTS s_LIKE)
+    if(NOT like MATCHES "^(${expression})$")
+      _scfa_settings_wrong("${row}" "its expression does not fit ${like}, which it is LIKE")
+    endif()
+  endforeach()
+  set_property(GLOBAL APPEND PROPERTY SCFA_NO_USES "${name}")
+  set_property(GLOBAL PROPERTY "SCFA_NO_USE_${name}_TOOL" "${tool}")
+  set_property(GLOBAL PROPERTY "SCFA_NO_USE_${name}_EXPRESSION" "${expression}")
+  set_property(GLOBAL PROPERTY "SCFA_NO_USE_${name}_WHY" "${why}")
+  set_property(GLOBAL PROPERTY "SCFA_SETTING_${name}_MANUAL" "${s_MANUAL}")
 endfunction()

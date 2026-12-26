@@ -50,6 +50,347 @@ calls it through a table and does not inline it.
 | With | LLVM 23.1.8, clang on macOS |
 | Seen | `-O3`, as the other systems have it |
 
+## What CMake warns of
+
+`cmake_diagnostic(SET CMD_AUTHOR SEND_ERROR RECURSE)`, in the first file that each script and configure of ours reads.
+
+| | |
+|---|---|
+| Tried | a script that calls `message(AUTHOR_WARNING)`, `message(DEPRECATION)`, an old command and a variable that nobody has set, each by itself |
+| With | CMake 4.5.2 |
+| Seen | without the line the first three print a warning and the script ends with 0; with it they print an error and it ends with 1 |
+| Tried too | a small project with `add_compile_options`: the configure ends with 1. The categories `strict` and `non-target-directive`, new in CMake 4.5, are below `author`, so the line switches them on |
+| Not shown | a script goes on to its last line before it ends, so what stands behind the warning still runs |
+
+## An option that no file reads
+
+`"errors": { "unusedCli": true }` in the presets, instead of `-Werror=unused-cli` in our own command.
+
+| | |
+|---|---|
+| Tried | a small project with a preset of version 13, configured with a misspelt `-D`, then once more with the same words |
+| With | CMake 4.5.2 |
+| Seen | the first configure ends with 1 and names the option. The second ends with 0, as the folder has kept its value |
+| So | `scfa` lets CMake forget each option before it reads it again |
+
+## Libraries in a circle
+
+The global property `GLOBAL_DEPENDS_NO_CYCLES`.
+
+| | |
+|---|---|
+| Tried | two static libraries that link each other; and the whole project for macOS |
+| With | CMake 4.5.2 |
+| Seen | without it the two pass; with it the configure ends with 1 and names both. The project has no circle: it configures as before |
+
+## Made files that nobody names
+
+`ninja -t missingdeps`, after a build.
+
+| | |
+|---|---|
+| Tried | two programs that read a made header, one of which names it as a source; and the finished build of all tests for macOS |
+| With | Ninja 1.13.2 |
+| Seen | for the one without the name: "Missing dep: [...] wrong.c.o uses [...] made.h", and it ends with 3. In the project it looked at 2526 steps and found none, in 0.05 s |
+
+## Searches that must find something
+
+`CMAKE_FIND_REQUIRED`, for every `find_program` and `find_library` at once.
+
+| | |
+|---|---|
+| Tried | the configure of the small program that judges the build's files, on macOS |
+| With | CMake 4.5.2 |
+| Seen | it stops in CMake's own `CMakeFindBinUtils.cmake`: "Could not find CMAKE_OBJCOPY using the following names: objcopy" |
+| So | CMake's modules search for what may be missing and do not say `OPTIONAL`. Our rule `way-find` looks only at our own files, and stays |
+
+## Libraries that are no targets
+
+`CMAKE_LINK_LIBRARIES_ONLY_TARGETS`.
+
+| | |
+|---|---|
+| Tried | the whole project for macOS |
+| With | CMake 4.5.2 |
+| Seen | five calls stop, each for a library of the system: `m`, `Foundation`, `CoreFoundation`, `AppKit`. No misspelt target of ours was among them |
+
+## Properties that nobody has declared
+
+The global property `REPORT_UNDEFINED_PROPERTIES`.
+
+| | |
+|---|---|
+| Tried | the whole project for macOS, with the property set to a file |
+| With | CMake 4.5.2 |
+| Seen | no file is written. Only the manual still names the property: no source or module of that release has the word |
+
+## A file of faults for GitHub
+
+`CMAKE_EXPORT_SARIF`, with which CMake writes what it finds wrong into a file that GitHub can show beside the code.
+
+| | |
+|---|---|
+| Tried | a small project that ends with a fault of ours (`scfa_fault`) |
+| With | CMake 4.5.2 |
+| Seen | the fault is in the file with all its words. Its place is the `message` inside [`fault.cmake`](../../cmake/base/marks/fault.cmake), and who called it stands only in the list of calls. GitHub shows a fault at its place, so all of ours would stand at one line |
+
+## A digest of the environment
+
+`CMAKE_SYSTEM_ENVIRONMENT_ID` with `CMAKE_SYSTEM_ENVIRONMENT_ID_REFRESH`, which starts a new folder when the computer has changed.
+
+| | |
+|---|---|
+| Tried | a small project configured with `-D` options, then with another value |
+| With | CMake 4.5.2 |
+| Seen | the new start loses each `-D` option, and each configure that Ninja starts by itself warns, as it does not have the variable |
+
+## Wrappers of the compiler
+
+The property `COMPILE_WRAPPERS` in place of `CXX_COMPILER_LAUNCHER`.
+
+| | |
+|---|---|
+| Tried | a small project with one wrapper, and its `build.ninja` |
+| With | CMake 4.5.2, Ninja 1.13.2 |
+| Seen | the wrapper stands in the plan once for each source, as a launcher does: 2 of 2. The plan gets no smaller |
+
+## Short names of objects
+
+`CMAKE_INTERMEDIATE_DIR_STRATEGY=SHORT`: an object gets a digest for its name and not the path of its source.
+
+| | |
+|---|---|
+| Measured | the configure of the whole project for Windows x64 with all tests, 3683 objects, on a runner of GitHub: twice in a new folder and three times each with the objects there, in turns with the long names |
+| With | CMake 4.5.2, Ninja 1.13.2 |
+| Seen | CMake writes the plan in 7.7 to 7.8 s, and in 9.9 to 10.0 s with the long names; the rest of the configure is the same. The plan has 18.1 MB in place of 19.2. Ninja reads both in 0.12 s |
+| Longest name | 193 signs, and 69 with the short ones. Windows allows 260 |
+| So | 2 s of a configure that runs only when a file of the build has changed, for faults, gates and profiles that no longer say which source they mean |
+
+## The linker by a word of CMake
+
+`CMAKE_LINKER_TYPE=LLD` in the toolchain file of Linux, in place of `-fuse-ld=lld` in the flags of each link.
+
+| | |
+|---|---|
+| Tried | the configure for Linux x64 on a runner of GitHub |
+| With | CMake 4.5.2, LLVM 23.1.7 |
+| Seen | the configure stops: "/usr/bin/ld: unrecognized option '--icf=safe'". The trials of the rows ([`try-settings.cmake`](../../cmake/options/try-settings.cmake)) are links of their own, outside the targets of CMake. They read the flags, so they took the linker of the system |
+| Read | CMake would write the same word ([`Linux-GNU.cmake`](https://github.com/Kitware/CMake/blob/v4.5.2/Modules/Platform/Linux-GNU.cmake#L20)), for its own targets alone. The flags reach every link |
+
+## What C++ leaves undefined
+
+`-fsanitize=undefined` beside AddressSanitizer, in `scfa test memory`.
+
+| | |
+|---|---|
+| Tried | all 209 tests for Linux x64, on a runner of GitHub, with every place told and none a stop |
+| With | LLVM 23.1.7 |
+| Seen | 50 places in 20 files: of the engine, its tests, libjuice and the C++ library |
+
+| Kind | Places | Where |
+|---|---|---|
+| `alignment`: an object that does not begin where its type has to | 26 | `PipeStream.cpp` 11, `CNetUDPConnection.cpp` 4, `LuaObjectVm.inl` 2, `CMessage.cpp` 2, `ZLibOutputFilterStream.cpp` 2, `RbTree.h`, `LuaObjectClasses.inl`, `LuaKeyframeTests.cpp`; two in the C++ library, for a mutex |
+| `enum`: a number that the enum does not have | 7 | `MemBufferStream.cpp` 3, `ZLibOutputFilterStream.cpp` 3, `Stream.cpp`; tests give it on purpose |
+| `array-bounds`: past the end of an array | 5 | `MD5.cpp` 3, `LuaObjectApi.inl`, `targets_sim.cpp` |
+| `function`: a call by a pointer of another type | 5 | libjuice, `picohash.h` |
+| `null`: a field of an object that is not there | 2 | `LuaObjectLoadGc.inl` |
+| `float-cast-overflow`: a number that an int cannot hold | 2 | `CEfxEmitter.cpp`, `ToolchainCheck.cpp` |
+| `bool`: a byte that is neither 0 nor 1 | 1 | `FlowField.cpp`, by a saved game with a broken byte |
+| `nonnull-attribute`: no address where one has to be | 1 | `Vector.h` |
+| `shift-exponent`: a shift by the whole width | 1 | the C++ library, `__bit_reference` |
+| all others: a division by zero, an index of another kind, functions without a result | 0 | - |
+| not looked at: a sum that is too large, as `-fwrapv` says what it is. For what the group does not have, see below | - | - |
+
+On Windows x64 the checks run without their runtime, which nobody has linked beside that of AddressSanitizer: the program stops by an
+instruction and says no reason. All 220 tests on a runner of GitHub: three stop, `core`, `containers` and `remote_wire`, at the kinds `enum`,
+`bool` and `float-cast-overflow` of the table, and at a shift by the whole width in Microsoft's `vector`, by its
+[source](https://github.com/microsoft/STL/blob/main/stl/inc/vector).
+
+That each kind is found is asked by [`PlantedFaultTests.cpp`](../../tests/platform/PlantedFaultTests.cpp), which makes each fault on purpose.
+It found at once that no test with a sanitizer started on macOS: the runtime in Homebrew's archive names itself by a path that only
+Homebrew fills in. [`bring-tools.cmake`](../../cmake/cache/bring-tools.cmake) writes the right one now.
+
+| Time of the 211 tests of a later run | |
+|---|---|
+| with it, beside AddressSanitizer | 433 s |
+| AddressSanitizer alone | 420 s |
+| Not shown | which one is faster: one run each, on two machines |
+
+**With the checks of LLVM's C++ library** (`_LIBCPP_HARDENING_MODE_EXTENSIVE`) beside both, 217 of 218 tests pass on Linux. The last one
+failed by a fault of its own that is cured, not by the library. The mode `DEBUG` does not come to an end: it compares each element with itself, and `PATH_ReverseComponentLess` never ends for two
+equal paths that begin with `\` or `:`.
+
+**What the group `undefined` does not have** was tried on Linux too, for 218 tests:
+
+| Kind | Seen | So |
+|---|---|---|
+| `float-divide-by-zero` | ten places divide by zero to get infinity: the exact arithmetic, `STIMap.cpp`, `Scalar.h` and a test. Clang [defines that result](https://releases.llvm.org/23.1.0/tools/clang/docs/UndefinedBehaviorSanitizer.html#available-checks) | refused |
+| `vptr`: an object of another class | 56 programs do not link, as no source makes the type information of `moho::UserEntity`, so 70 tests had none. 19 of the others stop where a global gets a number before its constructor has run ([#900](https://github.com/Draiget/scfa-re/issues/900)). 12 places of `SteamLink.cpp` call an interface of Steam, which a test stands in for | not known; wrong classes are [#1016](https://github.com/Draiget/scfa-re/issues/1016) |
+| `local-bounds`: past the end of a local array | in the same run, no test stopped for it | not known: no test plants one, and 89 tests did not come to their cases |
+| `nullability` | nothing: no source of ours has its words, as `_Nonnull` | not known |
+
+**A file cannot be passed over.** The cache hands the compiler the preprocessed text
+([`compile.sh`](../../cmake/options/compile/compile.sh)), and clang holds a line `src:` against the file that it reads, which is then none. In a run on
+Linux with 20 such lines 51 of 211 tests failed, each at a place that a line named, and the job was green all the same, as it showed the
+result and did not ask for it. A line `fun:` works for both ways of compiling.
+
+**So** every kind is on, and stops. What is known is passed over by its kind and its function alone, in
+[`memory-ignored.txt`](../../cmake/settings/memory-ignored.txt), and goes from there with its cure.
+
+## Planted faults
+
+[`PlantedFaultTests.cpp`](../../tests/platform/PlantedFaultTests.cpp) and [`LockOrderTests.cpp`](../../tests/platform/LockOrderTests.cpp) make each
+fault on purpose, and ask the report for its kind and for the functions in it. With LLVM 23.1.7, by `scfa test memory` and `scfa test races`.
+
+| Planted | Linux x64 | macOS ARM64 | Windows x64 |
+|---|---|---|---|
+| a read outside its memory | named, with its callers | named, with its callers | not shown yet |
+| a text without an end | named | named | not shown yet |
+| a pointer to a local of a function that has ended | named | named | - |
+| a global that is read before it is made | named | - | - |
+| nine kinds of what C++ leaves undefined | named | named | not shown yet |
+| one of them in a function that [`memory-ignored.txt`](../../cmake/settings/memory-ignored.txt) names | passed over | passed over | not shown yet |
+| an empty optional that is read | named | named | - |
+| two threads that write one number | named | named | - |
+| two locks in both orders | named | named | - |
+
+`-`: the runtime cannot do it there, and its row says why. Without the list, 88 of 218 tests stop on Linux at the one global of
+[#900](https://github.com/Draiget/scfa-re/issues/900), so the look at the order of globals finds true faults too.
+
+**A correct program can be called faulty** by `strict_string_checks`: `strndup(text, 4)` on four bytes without an end is right, as the bound
+says how much is read, and the runtime reads on. On macOS the PDF reader of the system does so when SDL loads a cursor, so there
+`intercept_strndup=0` stands beside it. Shown with a program of five lines and with the test `shell_tool_window_owner`.
+
+## Tests that passed
+
+[`passed-tests.cmake`](../../cmake/launch/passed-tests.cmake) keeps a record of what each test had read when it passed, by content
+([how](../development/build/MARKS_AND_RECORD.md#only-what-changed)).
+
+| | |
+|---|---|
+| Measured | the C++ tests of `scfa test dev` for macOS on ARM64, built before, ten at a time, each once, while other work ran on the computer |
+| With | CMake 4.5.2 |
+
+| What changed since the last run | Tests that ran | Time of the tests | Time of the whole command |
+|---|---|---|---|
+| nobody had run them | 225 of 225 | 256 s | 407 s, with 469 steps of the build |
+| nothing | 31 of 225 | 6 s | 15 s |
+
+What still runs with nothing changed: tests that skip a case on this computer, and those whose row says `EACH_RUN`.
+
+**`ctest --out-of-date` was tried first** and refused: after a run with one failed test the next one said that no tests were found.
+It compares [times](https://cmake.org/cmake/help/v4.5/manual/ctest.1.html#cmdoption-ctest-out-of-date), so other bytes with an old time are not seen.
+
+**What the tests open** was read with `strace` on Linux, for each of the 209 tests: 45 of them open files of the checkout, which
+ctest does not know. Their rows name them, by the paths that they hand over or behind `READS`.
+
+**Not known:** a change of the engine. It links every program that has it again, so all of their tests run.
+
+## Names in a report
+
+What the runtime of a sanitizer writes for each address of a report.
+
+| | |
+|---|---|
+| Tried | `scfa test memory` on Linux x64, in the container of our workflows, with the look for memory that is not given back switched on |
+| With | LLVM 23.1.7 |
+| Seen | 22 of 211 tests fail, and each line of their reports is as `#1 0x5631ae1e07f7  (.../scfa_core_tests+0x85b7f7)`: no function, no file |
+| Cause | the runtime looks for `llvm-symbolizer` in the `PATH`. Ours stands beside the compiler, which no `PATH` names. On macOS it asks `atos`, on Windows the system |
+
+## Tests in another order
+
+`ctest --schedule-random` with `GTEST_SHUFFLE=1`, so that the tests and the cases in each program run in an order by a number.
+
+| | |
+|---|---|
+| Tried | on Linux x64 all 209 tests with the numbers 11, 222 and 3333; on macOS 198, without those of the launcher, with 7, 77, 777 and 7777 |
+| With | CMake 4.5.2 and the GoogleTest of [`tools.cmake`](../../cmake/settings/tools.cmake) |
+
+| Fails | With | Cause |
+|---|---|---|
+| `render_math`, `TesselatorFixture.IndexAtSamplesClampsAndCaches` | Linux: 11, 222 | [`CTesselator::GetData`](../../src/moho/render/tess/CTesselator.cpp) reads a table that nobody has set, and looks at a rectangle behind those that are there. When the object gets the memory of an earlier one, it finds that one's rectangle |
+| `netlink`, `NetlinkThreadPlacer.TheJuiceThreadAndTheDelayedSenderArePlaced` | Linux: 222, 3333. macOS: 777, 7777 | the thread that it looks at is placed once in a process, and an earlier case has done so. Two cases beside it have a process of their own for that |
+
+**So** another order finds faults. It is switched on when both are cured, else a pull request fails by the number that it gets.
+
+## A program that ends before its cases do
+
+A test that calls `exit(0)` ends its program with "right", and nobody misses the other cases. GoogleTest leaves a file behind then, when
+`TEST_PREMATURE_EXIT_FILE` names one.
+
+| | |
+|---|---|
+| Tried | the 183 test programs with GoogleTest, on Linux x64 |
+| Seen | none leaves the file. ctest does not look for it, so a program of ours would have to |
+
+## Every warning of the compiler
+
+`-Weverything` over each source of the engine, to know what each group of warnings would name.
+
+| | |
+|---|---|
+| Tried | the 1448 sources below `src` that the build for Linux x64 compiles, on a runner of GitHub |
+| With | LLVM 23.1.7 |
+| Seen | 148184 places in 91 groups. All other groups name nothing |
+| Checked | by a search for casts in the old form: it finds 62, the compiler 39. The rest is text for shaders, and code for Windows |
+
+| Group | Places | Files |
+|---|---|---|
+| `-Wshadow` | 44 | 30 |
+| `-Wsign-conversion` | 553 | 156 |
+| `-Wimplicit-int-float-conversion`, `-Wimplicit-float-conversion`, `-Wimplicit-int-conversion`, `-Wshorten-64-to-32` | 48, 45, 6, 45 | 13, 11, 3, 16 |
+| `-Wdouble-promotion` | 851 | 132 |
+| `-Wfloat-equal` | 275 | 114 |
+| `-Wunreachable-code` | 57 | 26 |
+| `-Wcomma` | 42 | 21 |
+| `-Wsuggest-override` | 37 | 6 |
+| `-Wcast-function-type-strict` | 142 | 8 |
+| `-Wconditional-uninitialized`, on macOS | 3 | 2: `LogExpAttempt.h`, `TrigAttempt.h` |
+
+`-Weverything` itself is no choice: it grows with each release of the compiler, and a warning stops the build, so whoever has a newer
+compiler could not build.
+
+## Warnings that nobody had switched on
+
+Of the groups that name nothing in the engine, 112 are off by themselves and are about C++. These were tried for the row
+`warnings-of-mistakes`.
+
+| | |
+|---|---|
+| Planted | one small mistake for each of 24 groups, compiled for macOS with `-Wall -Wextra`, and with the group too |
+| With | LLVM 23.1.7 |
+| Seen | 12 groups name their mistake, over which the usual level goes on. For the other 12 the usual level had named it, or the mistake was not one for that group: they are not taken |
+| Places | all 1972 sources of ours for macOS, tests and tools too: seven, which are cured. On Windows two more: a report of a crash and one of the editor had the time of the build in them, which an object from the compiler's cache has from another build. They name the commit now |
+| Planted on Windows x64 | eleven of the twelve name their mistake there, in the options of our build. The twelfth, an enum that is compared to be below zero, is none there: an enum has a sign on Windows |
+| Time | 33 sources, three times each way in turns: 28.9, 26.1 and 24.2 s of the processor without, 28.1, 25.0 and 24.4 s with. No difference to be seen |
+
+## The static analyzer
+
+`clang-analyzer-*` of clang-tidy, over five of six parts of the same sources; the machine of the sixth part failed before it began.
+
+| Seen | Places |
+|---|---|
+| all | 324 places in 139 files, by 21 checks |
+| `core.NullDereference` | 44, of them 18 in `src/moho/net` |
+| `cplusplus.NewDelete` | 31 |
+| `core.CallAndMessage` | 27 |
+| `security.ArrayBound` | 24, of them 7 in `src/moho/math` |
+| `optin.core.EnumCastOutOfRange` | 109 |
+
+Nobody has read them yet, so nobody knows how many are mistakes.
+
+## Memory that is read as another type
+
+`-fsanitize=type` in place of AddressSanitizer, in `scfa test memory`.
+
+| | |
+|---|---|
+| Tried | the build for Linux x64 on a runner of GitHub, stopped after 83 minutes |
+| With | LLVM 23.1.7 |
+| Seen | the program of the gates ran, a small one that each build starts, and wrote 718 MB of reports: "READ of size 4 [...] with type int accesses part of an existing object of type std::__1::array<unsigned int, 64ul>". A gate then failed, and no test ran |
+| Read | the [manual](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/docs/TypeSanitizer.md#limitations) names variables that are set as a whole among what it gets wrong |
+| Not known | whether these reports are of that kind: a small program with such an array gave none on macOS |
+
 ## Files and lines in each test
 
 `-gline-tables-only` at the compile, `-Wl,--compress-debug-sections=` at the link. All tests and the client, without the compiler

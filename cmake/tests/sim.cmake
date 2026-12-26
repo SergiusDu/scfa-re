@@ -12,6 +12,8 @@ scfa_test(replay_scan LABEL Existing ENGINE simulation
 
 scfa_test(replay_playback LABEL Replay ENGINE none
   BREAKS "a recorded game no longer plays to the same checksums"
+  READS tests/replay/zoo
+  EACH_RUN "it starts another program"
   SOURCES tests/replay/ReplayPlaybackTests.cpp
   NEEDS headless
   ON server-mode DEFINES SCFA_HEADLESS_SERVER_MODE=1)

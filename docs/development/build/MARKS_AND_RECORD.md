@@ -30,7 +30,7 @@ it is told as missing. What happens before phase 5 writes its mark before it sta
 | program started by a configure | what is asked, of whom, by whom | `scfa_ask`, the configure's log |
 | file written or deleted by a configure | why, of what, by whom | `scfa_write`, `scfa_delete`, the configure's log |
 | message | phase and place | `CMAKE_MESSAGE_CONTEXT`, `CHECK_START` with its end |
-| fault | name of the rule, what, where, found, needed, next step, link | `scfa_fault`: the record; its line also in SARIF |
+| fault | name of the rule, what, where, found, needed, next step, link | `scfa_fault`: the screen and the record |
 | other way | what was wanted, what was taken, why it is right too | `scfa_instead` |
 | download | address, digest, size, from where it came | its row, the configure's log |
 | build, run | number of the attempt, commit, changed or not, preset (`${configurePresetName}`), system, processors, tools | the head of the record |
@@ -45,7 +45,7 @@ The functions, and where each mark goes. A word in capitals must be given; what 
 | `scfa_run(...)`, `scfa_ask(<out> ...)` | `WHY`, the program; `scfa_ask`: `ENDS` that are answers, or `EACH_END_BECAUSE` | (who asks: file and line) | log of the configure, record |
 | `scfa_write(<file> ...)`, `scfa_delete(<file> ...)` | `WHY` | (who, digest) | log, record |
 | `scfa_instead(...)` | `WANTED`, `TAKEN`, `RIGHT_BECAUSE` | (who) | screen, record |
-| `scfa_fault(<rule> ...)` | `FOUND`, `NEEDED`, `NEXT` | (reason and page from the rule's row; file and line) | screen, record, SARIF |
+| `scfa_fault(<rule> ...)` | `FOUND`, `NEEDED`, `NEXT` | (reason and page from the rule's row; file and line) | screen, record |
 
 - **No mark, no step.** A target, step or test without one of its marks stops in phase 5; a file in the gate, phase 7.
 - **No empty mark.** "test", "misc" or the name said again is refused. What a step does and what breaks with a test is
@@ -77,6 +77,7 @@ flowchart LR
 | It cannot run somewhere | `ONLY <system or part>`, and `BECAUSE` for a system: whoever adds a system sees whether the reason holds there too |
 | It differs somewhere | `ON <system or part>` adds sources, libraries or another engine to the row |
 | One program, several tests | `scfa_test_again` with the words for that run; a run that chooses no case fails |
+| Some cases need a process or a rule of their own | the row `LEAVES` them, and `scfa_test_cases` takes them; one that nobody takes stops the configure |
 | It lasts long | `FIRST "<what it waits for>"` starts it before the others, else all wait for it at the end |
 | Which job runs it? | It follows from what its program links or waits for, at any distance. With the engine it gets the label `Engine`. An `add_test` beside the rows says its program with `scfa_test_starts` |
 
@@ -88,6 +89,40 @@ library is known as the engine's (`ATestGetsItsJobByWhatItsProgramTakes`).
 a job of their own, `rules` in [`check-files.yml`](../../../.github/workflows/check-files.yml), which ends while the engine
 still compiles. The Linux client runs the others. A test has the label or has it not, so a new one is in one of the two jobs
 without a list; one that wrongly has no label fails in `rules`, where its program is not built.
+
+## Only what changed
+
+`scfa test <mode>` leaves out each test that passed and of which nothing has changed since. So a run that follows another one
+asks only what is new, and says how many it left out. `-R .`, or any other choice of tests, runs what is chosen.
+
+| A test runs again when this is another one | How it is known |
+|---|---|
+| its program, and each file behind `NEEDS`, `BESIDE` or `BUILD_DEPENDS` | the content of the built file |
+| a file of the checkout that it opens: what stands behind `READS`, and a path in its `ARGUMENTS` or `ENVIRONMENT` | git's name of the content, so another branch and back changes nothing. A folder is all that lies in it, ignored files too |
+| its command and properties; ctest, the presets, the system | their text |
+| a variable that a test may read | only the ones named in [`variables-of-tests.cmake`](../../../cmake/launch/variables-of-tests.cmake) reach a test at all |
+| nothing, but it failed, skipped a case, or the run was broken off | it has no line in the record `tests-passed.txt` of the build folder |
+| something that no file shows: a driver, a font, the network, another program | its row: `EACH_RUN "<what>"`. A test whose inputs cannot all be named runs every time |
+
+[`passed-tests.cmake`](../../../cmake/launch/passed-tests.cmake) takes the lines of all tests that start out of the record, runs them, and reads
+the result that ctest wrote for this one run. A test gets its line back when it passed whole, and what it reads is still the same.
+
+- **A test that says too little is a fault** (`test-inputs`): one without files, one that starts a program this build does not make and
+  names nothing that it reads, and a path that is not there. A test program that asks for a driver, a system font or another program has to
+  say `EACH_RUN` ([`PartRules`](../../../tests/launch/PartRules.cpp), `ATestThatAsksTheComputerRunsEachTime`).
+- **A run of chosen cases proves nothing about the rest,** so it gives a line back only to a test that had one.
+- **A test asks [`Checkout.h`](../../../tests/checkout/Checkout.h) for each path of the checkout,** and its row names that path, or a folder
+  above it, behind `READS` (`ATestNamesWhatItReadsOfTheCheckout` in the same file). Not seen by any check is a path that a test gets in
+  another way; all tests were looked at once with `strace` ([measurement](../../measurements/BUILD_OPTIONS.md#tests-that-passed)).
+- **Refused:** `ctest --out-of-date`, whose stamps say when a test ran and not that it passed; the times of files, as git gives a
+  file a new time with each change of the branch, and a copy can have an old one; a list of files beside the rows, as the next test would
+  not be in it.
+
+**What the compiler read** is held against what the build makes, by the test `made_files` and in Android's jobs
+([`check-made-files.cmake`](../../../cmake/engine/gates/check-made-files.cmake)): a made file that its reader does not name is compiled
+against an old one. Ninja looks at the targets that it is told, so the tests have to be named, and at files that are compiled.
+
+Guard: the test `passed_tests` ([`passed-tests.cmake`](../../../tests/launch/passed-tests.cmake)), with the real ctest and git.
 
 ## Failing: first, loud, seen
 
@@ -132,7 +167,8 @@ CMake's own instrumentation joined with the marks, so a failed build is explaine
   ctest that still runs. Which tests are of the run that is over, ctest's log of it says, also when two run at once. What
   another run had only half written or took is lost, and the page says how much. Tests of another run or of one that was
   broken off are not counted. Guard: the test `record` (`tests/launch/record.cmake`).
-- On GitHub the page of a run has it always, also after a failure, and faults of a configure stand at their line.
+- On GitHub the page of a run has it always, also after a failure. CMake's own file of its faults [names one line for all of
+  ours](../../measurements/BUILD_OPTIONS.md#a-file-of-faults-for-github), so it is not written.
 
 ## Caches
 

@@ -94,7 +94,8 @@ function(_scfa_client_files out)
   # Lowercase spellings of POSIX stand-in headers the client includes (the file system is
   # case-sensitive here, and a Windows checkout can't hold both spellings), as cmake/engine/objects/simulation.cmake writes
   # <windows.h>.
-  file(WRITE "${PROJECT_BINARY_DIR}/win32-alias/shlobj.h" "#pragma once\n#include <ShlObj.h>\n")
+  scfa_write("${PROJECT_BINARY_DIR}/win32-alias/shlobj.h" CONTENT "#pragma once\n#include <ShlObj.h>\n"
+    WHY "sources write the name in small letters, and the file system tells them apart")
 
   # The Win32 window, cursor and key-state calls the UI code makes (platform/posix/win32/Windows.h).
   list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")

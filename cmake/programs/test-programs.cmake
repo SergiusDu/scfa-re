@@ -49,8 +49,54 @@ function(_scfa_add_test_watch)
   target_link_libraries(scfa_test_watch_tests PRIVATE gtest_main)
   set_target_properties(scfa_test_watch_tests PROPERTIES FOLDER "Tests/Platform")
   add_dependencies(scfa_test_watch_tests ${programs})
-  add_test(NAME test_watch COMMAND scfa_test_watch_tests)
+  add_test(NAME test_watch COMMAND scfa_test_watch_tests BUILD_DEPENDS ${programs})
   set_tests_properties(test_watch PROPERTIES LABELS "Platform")
+endfunction()
+
+# What the compiler read of the files that this build makes: cmake/engine/gates/check-made-files.cmake.
+function(_scfa_add_made_files_test)
+  if(NOT CMAKE_GENERATOR MATCHES "Ninja")
+    return()
+  endif()
+  add_test(NAME made_files COMMAND "${CMAKE_COMMAND}" "-DFOLDER=${PROJECT_BINARY_DIR}" -DTARGETS=scfa_tests
+    -P "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-made-files.cmake" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    BUILD_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/engine/gates/check-made-files.cmake")
+  set_tests_properties(made_files PROPERTIES LABELS "Platform;Engine" # with the engine there is most to look at
+    SCFA_BREAKS "a file is compiled against an old text, or a clean build fails now and then"
+    SCFA_EACH_RUN "it looks at what the last build has compiled")
+endfunction()
+
+# Sets <out> to the names of all tests of this build.
+function(_scfa_names_of_tests out)
+  set(folders "${PROJECT_SOURCE_DIR}")
+  set(names "")
+  while(folders)
+    list(POP_FRONT folders folder)
+    get_property(below DIRECTORY "${folder}" PROPERTY SUBDIRECTORIES)
+    list(APPEND folders ${below})
+    get_property(tests DIRECTORY "${folder}" PROPERTY TESTS)
+    list(APPEND names ${tests})
+  endwhile()
+  set(${out} "${names}" PARENT_SCOPE)
+endfunction()
+
+# Stops at one of the tests <...> that is a script and that no part has: `scfa test <how> <part>` could not tell whether to run it.
+# For the program of any other test _scfa_add_tests_by_part asks the same.
+function(scfa_look_at_parts_of_scripts)
+  get_property(starts GLOBAL PROPERTY SCFA_TESTS_START)
+  set(homeless "")
+  foreach(test IN LISTS ARGN)
+    get_property(parts GLOBAL PROPERTY "SCFA_PARTS_OF_TEST_${test}")
+    if(NOT parts AND NOT test IN_LIST starts)
+      list(APPEND homeless ${test})
+    endif()
+  endforeach()
+  if(homeless)
+    list(JOIN homeless ", " homeless)
+    scfa_fault(test-part FOUND "no part of the project has these tests: ${homeless}"
+      NEEDED "a part for each, so that `scfa test <how> <part>` knows whether to run it"
+      NEXT "Name each in cmake/settings/parts.cmake: scfa_tests_of(<part>... NAMES <test>...)")
+  endif()
 endfunction()
 
 # Makes the one object that knows the checkout's folder, for the tests that read a file of it.
@@ -217,6 +263,24 @@ function(_scfa_tests_fail_when_empty)
   set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
 endfunction()
 
+# On Linux the runtime of a sanitizer writes bare addresses unless it finds llvm-symbolizer, which stands beside the compiler
+# and in no PATH. With it a report names the function and the line. On macOS the runtime asks the system's atos, on Windows the
+# system itself.
+# https://github.com/Draiget/scfa-re/blob/master/docs/measurements/BUILD_OPTIONS.md#names-in-a-report
+# Guard: PartRules.AReportNamesFunctions in tests/launch/PartRules.cpp
+function(_scfa_reports_name_functions)
+  if(NOT LINUX OR NOT SCFA_SWITCHES_ON MATCHES "ASAN|TSAN")
+    return()
+  endif()
+  cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH beside)
+  find_program(SCFA_LLVM_SYMBOLIZER NAMES llvm-symbolizer HINTS "${beside}" NO_DEFAULT_PATH REQUIRED)
+  set(file "${PROJECT_BINARY_DIR}/names-in-reports.cmake")
+  scfa_write("${file}" CONTENT
+    "set(ENV{ASAN_SYMBOLIZER_PATH} \"${SCFA_LLVM_SYMBOLIZER}\")\nset(ENV{TSAN_SYMBOLIZER_PATH} \"${SCFA_LLVM_SYMBOLIZER}\")\n"
+    WHY "the runtime of a sanitizer finds the program that turns an address into a function")
+  set_property(DIRECTORY "${PROJECT_SOURCE_DIR}" APPEND PROPERTY TEST_INCLUDE_FILES "${file}")
+endfunction()
+
 # Gives each of the tests <...> that no row made what a row gives its program: the names of the functions in which a fault
 # stopped it. The engine has that in it on Linux, macOS and Android, and the walk along the stack on Windows.
 function(_scfa_tests_name_their_crash)
@@ -241,7 +305,9 @@ endfunction()
 function(scfa_add_tests_target directory)
   _scfa_add_checkout_for_tests()
   _scfa_add_test_watch()
+  _scfa_add_made_files_test()
   _scfa_tests_fail_when_empty()
+  _scfa_reports_name_functions()
   _scfa_collect_gtest_targets("${directory}" targets)
   _scfa_tests_name_their_crash(${targets})
   # A test of ctest that is no GoogleTest program: the golden check of tools/difffuzz/dump.cmake.
@@ -254,6 +320,9 @@ function(scfa_add_tests_target directory)
   _scfa_group_tests(scfa_tests ${targets})
   _scfa_part_quick_tests(${targets})
   _scfa_add_tests_by_part(${targets})
+  _scfa_names_of_tests(names)
+  scfa_look_at_parts_of_scripts(${names})
+  scfa_look_at_left_cases()
   _scfa_add_existing_tests(${targets})
   list(LENGTH targets count)
   message(STATUS "scfa_tests: ${count} test executables")

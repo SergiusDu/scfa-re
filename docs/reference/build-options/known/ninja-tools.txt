@@ -1,0 +1,16 @@
+1.13.2
+browse dad6f9
+clean 65582e
+commands 56b50e
+compdb 47d0f2
+compdb-targets 6a1dc4
+deps 57779c
+graph a6b96e
+inputs 6c038f
+missingdeps da1df6
+multi-inputs 07768a
+query 46459b
+recompact 98276e
+restat 299003
+rules bdd786
+targets 24da81

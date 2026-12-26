@@ -78,29 +78,30 @@ namespace
     {"release-base", {"SCFA_WARNINGS_AS_ERRORS"}},                   // no package without it, whatever the folder says
   };
 
-  /** CMake only prints its warnings, in the middle of hundreds of lines, unless the preset makes errors of them. */
-  Breaches PresetsThatPassWarningsOfCMake(
+  /** Only a preset, or the line that starts CMake, can stop an option that no file reads. The other warnings of CMake
+   * are errors by cmake/base/least.cmake (BuildRules.WhatCMakeWarnsOfEndsTheRun). */
+  Breaches PresetsThatPassUnreadOptions(
     const Texts& texts
   )
   {
     const Presets presets(texts);
     Breaches breaches;
     for (const auto& [name, preset] : presets.byName) {
-      std::vector<std::string> all = presets.MadeOf(name);
-      all.push_back(name);
-      for (const char* const kind : {"dev", "deprecated"}) {
-        if (!std::ranges::any_of(all, [&](const std::string& one) {
-          const auto* const errors = presets.byName.at(one).Get("errors");
-          return errors != nullptr && errors->Bool(kind);
-        })) {
-          breaches.push_back(
-            {kPresets,
-             presets.LineOf(name),
-             name + " lets a warning of CMake pass (" + kind + ")",
-             "nobody would read it (docs/rules/a-warning-stops-the-build.md)",
-             "Inherit a preset with \"errors\", or give it \"errors\": { \"dev\": true, \"deprecated\": true }"}
-          );
-        }
+      // A preset can take back what it inherits: the nearest one that says it decides, as for CMake.
+      const std::vector<std::string> all = presets.MadeOf(name);
+      const auto decides = std::ranges::find_if(all, [&](const std::string& one) {
+        const auto* const errors = presets.byName.at(one).Get("errors");
+        return errors != nullptr && errors->Get("unusedCli") != nullptr;
+      });
+      if (decides == all.end() || !presets.byName.at(*decides).Get("errors")->Bool("unusedCli")) {
+        breaches.push_back(
+          {kPresets,
+           presets.LineOf(name),
+           name + " passes over a misspelt -D option",
+           "the build would be another one than somebody asked for, without a word "
+           "(docs/rules/a-warning-stops-the-build.md)",
+           "Inherit a preset with \"errors\", or give it \"errors\": { \"unusedCli\": true }"}
+        );
       }
     }
     return breaches;
@@ -953,22 +954,22 @@ namespace
 
   TEST(
     OptimizeRules,
-    EachPresetStopsAtAWarningOfCMake
+    EachPresetStopsAtAnOptionThatNoFileReads
   )
   {
-    ExpectKept(PresetsThatPassWarningsOfCMake);
-    const std::string errors = R"("errors": { "dev": true, "deprecated": true })";
+    ExpectKept(PresetsThatPassUnreadOptions);
     ExpectFound(
-      PresetsThatPassWarningsOfCMake,
-      Planted(Checkout(), kPresets, errors, R"("errors": { "dev": true })"),
+      PresetsThatPassUnreadOptions,
+      Planted(Checkout(), kPresets, R"("errors": { "unusedCli": true })", R"("errors": { "unusedCli": false })"),
       kPresets,
-      "(deprecated)"
+      "misspelt -D option"
     );
+    const std::string child = "\"name\": \"macos-arm64-dev\",";
     ExpectFound(
-      PresetsThatPassWarningsOfCMake,
-      Planted(Checkout(), kPresets, errors, R"("errors": { "deprecated": true })"),
+      PresetsThatPassUnreadOptions,
+      Planted(Checkout(), kPresets, child, child + " \"errors\": { \"unusedCli\": false },"),
       kPresets,
-      "(dev)"
+      "macos-arm64-dev passes over a misspelt -D option"
     );
   }
 
@@ -1181,32 +1182,44 @@ namespace
   constexpr const char* kPassesOver = "-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt";
 
   /**
-   * What AddressSanitizer passes over without an issue that says why, or with a wider entry than one object, and each
-   * build but that of the memory tests that takes the list.
+   * What the memory tests pass over without an issue that says why, or with a wider entry than one object for
+   * AddressSanitizer and one file for one kind of undefined behaviour, and each other build that takes the list.
    */
   Breaches FaultsPassedOverUnsaid(
     const Texts& texts
   )
   {
-    static const std::regex entry(R"(global:[A-Za-z0-9_]+=init)");
+    static const std::regex object(R"(global:[A-Za-z0-9_]+=init)");
+    static const std::regex kind(R"(\[(?!address\]|undefined\])[a-z]+(-[a-z]+)*\])");
+    // One function, or in braces its two names: for macOS and Linux, and for Windows.
+    static const std::regex function(
+      R"(fun:(\*?[A-Za-z_][A-Za-z0-9_]{4,}\*?|\{\*[A-Z0-9][A-Za-z0-9_]{5,}(\[12\]|\*)?[A-Za-z0-9_]*\*,\*[A-Za-z0-9_@?$]{6,}\*\}))"
+    );
     static const std::regex issue(R"(https://github\.com/Draiget/scfa-re/issues/[0-9]+$)");
     Breaches breaches;
-    bool said = false; // by the comment right above
+    bool said = false;    // by the comment right above, for the functions of a kind up to the next empty line
+    bool section = false; // whether a kind is named: what stands behind it is a function
     for (const auto& [line, text] : Lines(texts.at(kKnownFaults))) {
       if (text.starts_with('#')) {
         said = said || std::regex_search(text, issue);
         continue;
       }
-      if (!text.empty() && (!said || !std::regex_match(text, entry))) {
+      const bool begins = std::regex_match(text, kind);
+      section = section || begins;
+      if (!text.empty() && (!said || !(begins || std::regex_match(text, section ? function : object)))) {
         breaches.push_back(
           {kKnownFaults,
            line,
-           text + (said ? " is more than the start of one object" : " has no issue above it"),
+           text +
+             (said ? " is more than the start of one object, or one function for one kind" : " has no issue above it"),
            "a fault that nobody is told about stays, and `scfa test memory` says that all is well",
-           "Name one object, `global:<its mangled name>=init`, and above it the open issue that cures it"}
+           "Name one object, `global:<its mangled name>=init`, or below `[<kind>]` one function, `fun:<its mangled "
+           "name>`, and "
+           "above it the open issue that cures it. A file, `src:`, does nothing: the cache hands the compiler a text "
+           "without one"}
         );
       }
-      said = false;
+      said = said && section && !text.empty();
     }
     int rows = 0;
     for (const Command& command :
@@ -1317,10 +1330,34 @@ namespace
       planted[file] += text;
       ExpectFound(FaultsPassedOverUnsaid, planted, file, what);
     };
-    plant(kKnownFaults, "global:_ZN4moho1aE=init\n", "has no issue above it");
-    plant(kKnownFaults, "\n# Later.\nglobal:_ZN4moho1aE=init\n", "has no issue above it");
-    for (const std::string wide : {"global:*=init", "global:_ZN4moho1aE", "src:*", "fun:main"}) {
-      plant(kKnownFaults, "# https://github.com/Draiget/scfa-re/issues/900\n" + wide + "\n", "more than the start");
+    const std::string known = "\n# https://github.com/Draiget/scfa-re/issues/900\n";
+    plant(kKnownFaults, "\nfun:*ReadsAll*\n", "has no issue above it");
+    plant(kKnownFaults, "\n# Later.\n[null]\nfun:*ReadsAll*\n", "has no issue above it");
+    for (const std::string wide :
+         {"src:*",
+          "src:*/src/*",
+          "src:*/src/a.cpp",
+          "fun:*",
+          "fun:*main*",
+          "fun:{*,*Reset@LuaObject@*}",
+          "global:_ZN4moho1aE=init",
+          "[*]",
+          "[address]",
+          "[undefined]",
+          "[{null,enum}]"}) {
+      plant(kKnownFaults, known + wide + "\n", "more than the start");
+    }
+    const std::string all = texts.at(kKnownFaults);
+    const std::string objects = all.substr(0, all.find("\n[")); // up to the comment of the first kind
+    for (const auto& [entry, what] : std::initializer_list<std::pair<std::string, std::string>>{
+           {"\nglobal:_ZN4moho1aE=init\n", "has no issue above it"},
+           {known + "global:*=init\n", "more than the start"},
+           {known + "global:_ZN4moho1aE\n", "more than the start"},
+           {known + "fun:*ReadsAll*\n", "more than the start"}
+         }) {
+      Texts planted = texts;
+      planted[kKnownFaults] = objects + "\n" + entry;
+      ExpectFound(FaultsPassedOverUnsaid, planted, kKnownFaults, what);
     }
     const std::string row =
       std::string("scfa_setting(more compile \"x\" FOR everything WHEN OPTIMIZED LINUX ") + kPassesOver + ")\n";
@@ -1702,7 +1739,9 @@ namespace
     static const std::regex test(R"(\bTEST(?:_F)?\(\s*(\w+),\s*(\w+)\s*\))");
     static const std::regex name(R"(\n  (\w+\.\w+)(?=\n))");
     Breaches breaches;
-    std::set<std::string> wanted{"OptimizeRules.EachPresetStopsAtAWarningOfCMake"}; // it reads CMakePresets.json
+    std::set<std::string> wanted{
+      "OptimizeRules.EachPresetStopsAtAnOptionThatNoFileReads"
+    }; // it reads CMakePresets.json
     std::set<std::string> all;
     std::set<std::string> listed;
     for (const auto& [file, text] : tests) {
@@ -1758,6 +1797,8 @@ namespace
       "AnotherOne",
       "leaves out CompileProgram.An"
     );
-    expect(kList, "  OptimizeRules.EachPresetStopsAtAWarningOfCMake\n", "", "leaves out OptimizeRules.EachPreset");
+    expect(
+      kList, "  OptimizeRules.EachPresetStopsAtAnOptionThatNoFileReads\n", "", "leaves out OptimizeRules.EachPreset"
+    );
   }
 } // namespace
