@@ -690,7 +690,8 @@ Arguments: --store     records nothing: puts the profile of this computer into
                        cmake/options/pgo, for a pull request
 Example:   scfa profile
 Time:      The build, then one to several hours: the games run slower with the
-           counters, one at a time. The first run also downloads.
+           counters, one at a time. The first run also downloads. Leave the
+           code as it is meanwhile: after an edit the command stops.
 Results:   In the shared cache. The counts take at most 200 MB on the way, and
            are deleted after each game. The games' reports are in
            tmp/replays/profile.

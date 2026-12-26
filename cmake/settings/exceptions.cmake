@@ -552,6 +552,7 @@ scfa_exception(bare-command
     FILE tests/launch/on-each-system.cmake USES execute_process file:CONFIGURE file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/on-windows.cmake USES execute_process file:REMOVE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/print-and-fail.cmake USES execute_process
+    FILE tests/launch/profile.cmake USES execute_process file:APPEND file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR
     FILE tests/launch/programs.cmake USES file:REMOVE message:FATAL_ERROR
     FILE tests/launch/progress.cmake USES execute_process message:FATAL_ERROR
     FILE tests/launch/record.cmake USES execute_process file:CONFIGURE file:REMOVE_RECURSE file:WRITE message:FATAL_ERROR

@@ -14,7 +14,8 @@
 #                        cmake/options/pgo, for a pull request
 # Example:   scfa profile
 # Time:      The build, then one to several hours: the games run slower with the
-#            counters, one at a time. The first run also downloads.
+#            counters, one at a time. The first run also downloads. Leave the
+#            code as it is meanwhile: after an edit the command stops.
 # Results:   In the shared cache. The counts take at most 200 MB on the way, and
 #            are deleted after each game. The games' reports are in
 #            tmp/replays/profile.
@@ -81,7 +82,7 @@ endfunction()
 
 # Makes the profile that is kept, in pgo/made of the build folder <folder>, from all counts so far, and writes beside it
 # what the compiler finds in it.
-function(_scfa_profile_make folder tool)
+function(_scfa_profile_make folder tool commit)
   set(work "${folder}/pgo")
   # The names of its functions without folders, so that every checkout finds them.
   scfa_run_shown("" cmake -E make_directory "${work}/made")
@@ -95,7 +96,6 @@ function(_scfa_profile_make folder tool)
   scfa_pgo_matches(matches "${SCFA_ROOT}/${folder}" "${made}/headless.profdata" ${jobs})
   scfa_profile_place(system arch row)
   string(TIMESTAMP day "%Y-%m-%d" UTC)
-  scfa_git(commit "" rev-parse HEAD)
   scfa_ask(llvm WHY "which LLVM made the profile" ENDS 0 COMMAND "${tool}" --version)
   string(REGEX MATCH "LLVM version [^\r\n ]+" llvm "${llvm}")
   list(JOIN SCFA_PROFILE_GAMES " " games)
@@ -106,9 +106,46 @@ function(_scfa_profile_make folder tool)
 ${matches}\n")
 endfunction()
 
+# Sets <out> to a digest of all that the game is built from. It stays the same when somebody only commits what is there.
+function(_scfa_profile_code out commit)
+  set(paths src cmake dependencies CMakeLists.txt CMakePresets.json docs/reference/SWITCHES.md)
+  scfa_git(changes "" diff --binary --no-ext-diff --no-color "${commit}" -- ${paths})
+  string(SHA256 code "${changes}")
+  scfa_git(new "" ls-files --others --exclude-standard -- ${paths})
+  scfa_git_names(names "${new}")
+  foreach(name IN LISTS names)
+    scfa_unpack(name "${name}")
+    file(SHA256 "${SCFA_ROOT}/${name}" digest)
+    string(APPEND code "\n${digest} ${name}")
+  endforeach()
+  set(${out} "${code}" PARENT_SCOPE)
+endfunction()
+
+# Ends the command when the code is another than <code>, the digest from before the build. What the compiler finds in the
+# profile is asked at the end, of the code that is there then, and written down as if it were the one that was played.
+function(_scfa_profile_same_code code commit)
+  if(SCFA_DRY_RUN)
+    return()
+  endif()
+  _scfa_profile_code(now "${commit}")
+  if(NOT now STREQUAL code)
+    message("Stopped, and nothing is stored: the code has changed since the build with the counters began, so its counts do not
+fit it. `git diff ${commit}` shows what is different from the commit of that time.
+Leave the checkout as it is while this runs, or record in another one:
+  git worktree add <folder>")
+    scfa_exit(1)
+  endif()
+endfunction()
+
 function(_scfa_profile_record)
   scfa_replays_need(forged_alliance version)
+  scfa_git(commit "" rev-parse HEAD)
+  set(code "")
+  if(NOT SCFA_DRY_RUN)
+    _scfa_profile_code(code "${commit}")
+  endif()
   scfa_build_target(profile headless)
+  _scfa_profile_same_code("${code}" "${commit}")
   scfa_build_folder(profile folder)
   set(headless "${folder}/${SCFA_HEADLESS}")
   set(work "${folder}/pgo")
@@ -136,7 +173,7 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
   endif()
 
   # What comes after hours of games is tried before them, with the counts of that start.
-  _scfa_profile_make("${folder}" "${tool}")
+  _scfa_profile_make("${folder}" "${tool}" "${commit}")
 
   foreach(game IN LISTS SCFA_PROFILE_GAMES)
     # Once as a server, which computes the view of each player, and once with what only a player's game reads: effects at
@@ -153,11 +190,12 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
         _scfa_profile_add(size "${folder}" "${raw}" "${work}/all.profdata" "${tool}")
         math(EXPR written "${written} + ${size}")
       endif()
+      _scfa_profile_same_code("${code}" "${commit}")
     endforeach()
   endforeach()
   unset(ENV{LLVM_PROFILE_FILE})
 
-  _scfa_profile_make("${folder}" "${tool}")
+  _scfa_profile_make("${folder}" "${tool}" "${commit}")
   if(SCFA_DRY_RUN)
     scfa_did("the profile")
     return()

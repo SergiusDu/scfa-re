@@ -199,6 +199,11 @@ add_test(NAME record COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/re
   "-DNINJA=${CMAKE_MAKE_PROGRAM}" -P "${CMAKE_CURRENT_LIST_DIR}/record.cmake")
 set_tests_properties(record PROPERTIES LABELS "Launch")
 
+# `scfa profile`, with the real git and a compiler and games that are made up.
+add_test(NAME profile COMMAND "${CMAKE_COMMAND}" "-DWORK=${PROJECT_BINARY_DIR}/profile-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/profile.cmake")
+set_tests_properties(profile PROPERTIES LABELS "Launch")
+
 # From the root: CMake looks for a variable that nobody has set only in scripts below the folder in which it was started.
 get_property(_scfa_launch_tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${_scfa_launch_tests} PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
