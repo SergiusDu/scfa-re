@@ -763,7 +763,8 @@ namespace
       EXPECT_FALSE(std::regex_search(said, std::regex(gone))) << gone << "\n" << said;
     };
     const std::string tested = "add_test: NAME;walls;COMMAND;scfa_walls_tests;two words\n";
-    const std::string doors = "add_test: NAME;doors_again;COMMAND;scfa_doors_tests;--gtest_filter=Doors.Again*\n";
+    const std::string doors = "add_test: NAME;doors_again;COMMAND;scfa_doors_tests;--gtest_filter=Doors.Again*;"
+                              "--gtest_fail_if_no_test_selected\n"; // a filter whose test is gone fails
     const std::string none = "|wine|CELLAR";
     expect(
       "WINDOWS",
