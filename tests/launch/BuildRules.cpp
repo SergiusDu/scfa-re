@@ -937,6 +937,8 @@ namespace
       SCOPED_TRACE(listed);
       RefusedBy("engine-order", Said(std::string("archive ") + listed));
     }
+    KeepsRule("engine-thin", Said("thin archive where a thin one is needed"));
+    RefusedBy("engine-thin", Said("full archive where a thin one is needed"));
     KeepsRule("engine-whole", Said("linker ON"));
     RefusedBy("engine-whole", Said("linker OFF"));
   }

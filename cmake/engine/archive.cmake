@@ -4,7 +4,7 @@ include_guard(GLOBAL)
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1066
 #
 # Puts the engine's objects into one archive for the tests. A test that names them one by one makes CMake write some
-# thousand paths for each program, which is most of a configure's time on Windows.
+# thousand paths for each program.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
 #
 #   scfa_engine_archive(<name> OF <object library> FOR "<which tests take it>")
@@ -32,6 +32,16 @@ function(scfa_engine_archive name)
   set_property(GLOBAL APPEND PROPERTY SCFA_ENGINES ${it_OF}) # who links it needs the whole engine: the label Engine
   scfa_target(${name}_archive KIND STATIC FOR "${it_FOR}" SOURCES "${members}" EXCLUDE_FROM_ALL)
   set_target_properties(${name}_archive PROPERTIES LINKER_LANGUAGE CXX)
+  # GUARDED(speed): on Windows the archive is thin, it names the objects and holds no copy of them.
+  #   Why: a full one is a file of 426 MB that each link reads again: the links of all tests take 5 % longer.
+  #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/SIMULATION_AND_RELEASE.md#tests-and-the-engine
+  #   Guard: the rule engine-thin in cmake/engine/archive-order.cmake, which each build with this archive runs
+  #   To change it: measure the links of all tests again, on several machines
+  set(thin OFF) # Apple's linker takes no thin archive, and on Linux nobody has measured one
+  if(MSVC)
+    set(thin ON)
+    set_target_properties(${name}_archive PROPERTIES STATIC_LIBRARY_OPTIONS /llvmlibthin)
+  endif()
   set(objects "${CMAKE_CURRENT_BINARY_DIR}/${name}-objects-$<CONFIG>.txt")
   file(GENERATE OUTPUT "${objects}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${it_OF}>,\n>\n")
   set(lister "${CMAKE_AR}")
@@ -39,13 +49,16 @@ function(scfa_engine_archive name)
     cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH programs)
     set(lister "${programs}/llvm-ar${CMAKE_HOST_EXECUTABLE_SUFFIX}")
   endif()
+  # The archive holds the objects as its command names them. So the order can change with the list, the archiver and this file
+  # alone, and not with a changed object: the look waits for the archive, but is not made again after each edit.
   scfa_step(${name}_order DOES "Comparing the order of the objects in ${name} with the engine's"
     BECAUSE "another order makes the engine's static objects in another order than in the game"
-    IN ${name}_archive "${objects}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
+    IN "${objects}" "${CMAKE_AR}" "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
     OUT "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp"
-    COMMAND "${CMAKE_COMMAND}" "-DAR=${lister}" "-DARCHIVE=$<TARGET_FILE:${name}_archive>" "-DOBJECTS=${objects}"
+    COMMAND "${CMAKE_COMMAND}" "-DAR=${lister}" "-DARCHIVE=$<TARGET_FILE:${name}_archive>" "-DOBJECTS=${objects}" -DTHIN=${thin}
       -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/archive-order.cmake"
     COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/${name}-order.stamp")
+  add_dependencies(${name}_order ${name}_archive)
   scfa_target(${name} KIND INTERFACE FOR "${it_FOR}")
   # The link of a test waits for the look, and not the compiling of its sources: add_dependencies would keep each of them
   # back until the whole engine is compiled.
