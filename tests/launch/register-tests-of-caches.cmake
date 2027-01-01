@@ -14,6 +14,9 @@ function(scfa_register_tests_of_caches)
       "-DWORK=${PROJECT_BINARY_DIR}/compiler-cache-test" -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/compiler-cache.cmake"
     READS cmake/base cmake/cache cmake/settings cmake/options
     NEEDS "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/steps-of-the-cache-cases.cmake"
+      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/object-without-the-cache.cmake"
+      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/header-saved-during-a-compile.cmake"
+      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/what-the-cache-may-not-hide.cmake"
       "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/parent-build-tools.cmake" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/marks.cmake" "${PROJECT_BINARY_DIR}/CMakeCache.txt")
   set_tests_properties(compiler_cache PROPERTIES SKIP_REGULAR_EXPRESSION "skipped: ")
   scfa_test_script(names_of_tool_folders LABEL Launch

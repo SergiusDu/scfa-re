@@ -1153,6 +1153,28 @@ TEST(
   EXPECT_EQ(Case("starts"), expected);
 }
 
+// A map that the link makes stands before the rule, behind a "|", as the libraries do behind the files: cut there, the
+// line had no file left, and each game of Linux stopped after its link.
+TEST(
+  Programs,
+  TheFilesOfALinkAreReadWithAndWithoutItsMap
+)
+{
+  std::string expected;
+  for (const std::string outputs :
+       {"server",
+        "server | link-maps/server.map ${cmake_ninja_workdir}link-maps/server.map",
+        "C$:/out/server.exe",
+        "C$:/out/server.exe | C$:/out/server.map"}) {
+    for (const std::string rule : {"EXECUTABLE", "SHARED_LIBRARY"}) {
+      for (const std::string behind : {"", " | libgame.a || made"}) {
+        expected += outputs + ", " + rule + behind + ": Second.cpp;First.cpp\n";
+      }
+    }
+  }
+  EXPECT_EQ(Case("linked"), expected);
+}
+
 // The oldest version counts and each newer one, a release candidate comes before its release, and a folder that is too
 // old hides none that is new enough. `scfa health` hears of each tool that is another one than the released game's.
 TEST(

@@ -50,12 +50,12 @@ function(_scfa_try_options out kind language)
       endif()
       scfa_setting_options(its ${row} "${SCFA_SETTINGS_PLACE}")
       foreach(option IN LISTS its)
+        scfa_option_has_two_words(two "${option}")
         scfa_fill_option(option "${option}" "${SCFA_PGO_PROFILE_USED}" "${PROJECT_BINARY_DIR}/${SCFA_PGO_NAMES_USED}"
           "${PROJECT_SOURCE_DIR}") # the trial runs in another folder than the build
         if(option MATCHES "^-include ") # a header of ours, which every source tries
           continue()
         endif()
-        scfa_option_has_two_words(two "${option}")
         if(two)
           string(REGEX REPLACE "^([^ ]+) " "\\1;" option "${option}")
         endif()

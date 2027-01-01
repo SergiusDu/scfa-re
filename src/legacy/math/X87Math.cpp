@@ -1169,7 +1169,7 @@ namespace fa
     }
     constexpr double infinity = std::numeric_limits<double>::infinity();
     if (std::isinf(y)) {
-      const double magnitude = std::fabs(x);
+      const double magnitude = platform::Abs(x);
       if (magnitude == 1.0) {
         return 1.0;
       }
@@ -1178,7 +1178,7 @@ namespace fa
     if (x == 0.0 || std::isinf(x)) {
       const bool odd = y == std::floor(y) && y * 0.5 != std::floor(y * 0.5);
       const double magnitude = (x != 0.0) == (y > 0.0) ? infinity : 0.0;
-      return std::signbit(x) && odd ? -magnitude : magnitude;
+      return platform::SignBit(x) && odd ? -magnitude : magnitude;
     }
     if (x < 0.0) {
       // Classify the exponent (then whether y * 0.5 is too), run the positive

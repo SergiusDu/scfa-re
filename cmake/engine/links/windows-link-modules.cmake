@@ -49,6 +49,21 @@ function(scfa_windows_expand_link_paths out paths)
   set(${out} "${expanded}" PARENT_SCOPE)
 endfunction()
 
+# With pdb-folder (cmake/settings/named.cmake) the linker writes the folder SOURCES before each relative name: those of the
+# build, which Ninja names from the folder BUILD on, and the object that it makes of the resources, which is no file. Only
+# a name that stands for no file in SOURCES gets its folder back, so an object that lies in the checkout keeps its own.
+function(scfa_windows_input_of_the_build out path)
+  string(FIND "${path}" "${SOURCES}/" at)
+  if(at EQUAL 0 AND NOT "${SOURCES}" STREQUAL "" AND NOT EXISTS "${path}")
+    string(LENGTH "${SOURCES}/" length)
+    string(SUBSTRING "${path}" ${length} -1 name)
+    if(EXISTS "${BUILD}/${name}" OR name STREQUAL "internal .obj file created from .res files")
+      set(path "${BUILD}/${name}")
+    endif()
+  endif()
+  set(${out} "${path}" PARENT_SCOPE)
+endfunction()
+
 # Optional arguments name the build and toolchain roots, which must use the same spelling as the PDB paths.
 function(scfa_windows_link_modules out image reader)
   cmake_path(REMOVE_EXTENSION image LAST_ONLY OUTPUT_VARIABLE pdb)
@@ -82,6 +97,8 @@ function(scfa_windows_link_modules out image reader)
       math(EXPR lto_count "${lto_count} + 1")
       continue()
     endif()
+    scfa_windows_input_of_the_build(module "${module}")
+    scfa_windows_input_of_the_build(object "${object}")
     list(APPEND objects "${object}")
     list(APPEND modules "${module}")
   endforeach()

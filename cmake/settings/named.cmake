@@ -127,7 +127,7 @@ scfa_setting(compiler-rt-instrumentation-link TAKEN link "the Windows diagnostic
     "llvm/lld/MinGW/Options.td#L95-L97"
   GUARD cmake/deps/cxx-library/make-once-for-windows.cmake
   UNPROVED WINDOWS BECAUSE "the runtime link is checked on both processors, and its reports need real Windows"
-  WINDOWS --no-default-config -fuse-ld=lld -resource-dir=<library> "-L\"<library>/lib\"" -rtlib=compiler-rt
+  WINDOWS --no-default-config -fuse-ld=lld -resource-dir=<library> -L<library>/lib -rtlib=compiler-rt
     -unwindlib=libunwind -static-libstdc++ -Wl,--no-insert-timestamp
   LINUX "-- LLVM supplies the diagnostic runtime with its toolchain (cmake/settings/tools.cmake)"
   MACOS "-- LLVM supplies the diagnostic runtime with its toolchain (cmake/settings/tools.cmake)"
@@ -290,3 +290,12 @@ scfa_setting(link-map TAKEN link "the linker writes which function lies where" F
   LINUX -Wl,-Map=<map>
   MACOS -Wl,-map,<map>
   ANDROID -Wl,-Map=<map>)
+
+scfa_setting(wide-start TAKEN link "a program of Windows starts at its wmain or wWinMain, which get the command line in UTF-16" FOR named
+  WHY "mingw-w64 has two start files, and without the option it links the one that calls main or WinMain: 'undefined symbol: WinMain'"
+  MANUAL "llvm/clang/include/clang/Options/Options.td#municode"
+  UNPROVED WINDOWS BECAUSE "nothing has to look for it: a program that needs it does not link without it"
+  WINDOWS -municode
+  LINUX "-- there a program starts at main, and its words are UTF-8"
+  MACOS "-- there a program starts at main, and its words are UTF-8"
+  ANDROID "-- there a program starts at main, and its words are UTF-8")

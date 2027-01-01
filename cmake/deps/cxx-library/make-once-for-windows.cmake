@@ -18,6 +18,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../options/settings.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cache/bring-tools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cache/cache.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/look-at-finished-library.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/options-of-the-windows-library.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/windows-runtime-sources.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/windows-libc-overlay.cmake")
 
@@ -57,55 +58,6 @@ function(_scfa_cxx_library_cross_words out llvm layer processor)
   set(${out} "${words}" PARENT_SCOPE)
 endfunction()
 
-# Sets, for the processor row <level> of <arch>, with the words <source>, <layer>, <work> and <library> still in them:
-#   <out>_C, <out>_CXX, <out>_ASM  what a source of that language is compiled with: the options of cxx-library-objects, the
-#                                  processor, and those of the engine, as its code can become a part of the simulation's
-#   <out>_LINKED                   what libc++, libc++abi and LLVM libc get besides: the bitcode for the linker of the game
-#   <out>_CHECKS                   what LLVM's build links its small tests with
-# Every row of the engine and every one that ThinLTO needs is asked, so a new one reaches the library by itself.
-function(_scfa_cxx_library_words out arch level)
-  scfa_place(place WINDOWS ${arch} ${level})
-  scfa_setting_options(named cxx-library-objects "${place}")
-  scfa_processor_options(processor WINDOWS ${level})
-  foreach(language IN ITEMS C CXX ASM)
-    set(words_${language} ${named} ${processor})
-  endforeach()
-  scfa_settings_with(rows compile "" engine)
-  foreach(row IN LISTS rows)
-    scfa_setting_options(options ${row} "${place}")
-    scfa_setting_languages(languages ${row})
-    foreach(language IN LISTS languages)
-      list(APPEND words_${language} ${options})
-    endforeach()
-  endforeach()
-  set(linked "")
-  scfa_settings_by_switch(rows compile THINLTO VTABLES)
-  foreach(row IN LISTS rows ITEMS cxx-library-bitcode)
-    scfa_setting_options(options ${row} "${place}")
-    list(APPEND linked ${options})
-  endforeach()
-  scfa_setting_options(checks cxx-library-checks "${place}")
-  scfa_setting_options(instrumentation compiler-rt-instrumentation-link "${place}")
-  foreach(language IN ITEMS C CXX ASM)
-    set(${out}_${language} "${words_${language}}" PARENT_SCOPE)
-  endforeach()
-  set(${out}_LINKED "${linked}" PARENT_SCOPE)
-  set(${out}_CHECKS "${checks}" PARENT_SCOPE)
-  set(${out}_INSTRUMENTATION_CHECKS "${instrumentation}" PARENT_SCOPE)
-endfunction()
-
-# Sets <out> to the options <options> as one text, with a value for each <word>, which the arguments name in pairs. LLVM's
-# build takes them as CMAKE_<LANG>_FLAGS, so they cannot be what scfa_named_options gives a target.
-function(_scfa_filled_words out options)
-  list(JOIN options " " text)
-  set(pairs ${ARGN})
-  while(pairs)
-    list(POP_FRONT pairs word value)
-    string(REPLACE "${word}" "${value}" text "${text}")
-  endwhile()
-  set(${out} "${text}" PARENT_SCOPE)
-endfunction()
-
 # Lets Ninja give the compiler the sources of <staged>, which lies in the build folder <folder>, by names from there on, where
 # CMake writes whole paths for Ninja and has no option for another form. Bitcode has the name of its source in it, by which the linker tells apart what files keep for
 # themselves: with a whole path the library, and a game with it, could differ from one computer to the next. -ffile-prefix-map
@@ -138,6 +90,14 @@ function(_scfa_make_llvm_project what source folder)
     scfa_fault(compiler-not-pinned FOUND "the configure of ${what} ended with a fault\n  Report: ${folder}.log"
       NEEDED "the LLVM, the source and the system layer of cmake/settings/tools.cmake" NEXT "Read the report")
   endif()
+  set(answers "")
+  foreach(file IN ITEMS CMakeCache.txt CMakeFiles/CMakeConfigureLog.yaml CMakeFiles/CMakeError.log) # compiler-rt writes the last
+    if(EXISTS "${folder}/${file}")
+      file(READ "${folder}/${file}" answer)
+      string(APPEND answers "${answer}")
+    endif()
+  endforeach()
+  scfa_judge_configure_of_the_cxx_library("${what}" "${answers}")
   cmake_path(IS_PREFIX folder "${source}" NORMALIZE staged)
   if(staged)
     cmake_path(GET source PARENT_PATH staged)
@@ -158,6 +118,8 @@ endfunction()
 #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/stack/one-stack-on-every-system.md#the-library-is-a-part-of-the-game
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/cmake/deps/cxx-library/look-at-finished-library.cmake
 function(_scfa_llvm_parts)
+  set(pinned_source "${source}")
+  set(source "${patched}")
   _scfa_llvm_part(builtins SOURCE compiler-rt/lib/builtins MAKES "${triple}/libclang_rt.builtins.a"
     # Nothing can be linked before they are there, so this one asks the compiler alone.
     WORDS -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=ON
@@ -173,8 +135,6 @@ function(_scfa_llvm_parts)
   separate_arguments(libc_compile NATIVE_COMMAND "${words_LINKED}")
   string(APPEND lists "set(LIBC_COMPILE_OPTIONS_DEFAULT [==[${libc_compile}]==] CACHE STRING \"\")\n")
   scfa_windows_libc_entrypoints(libc_config "${patched}")
-  set(pinned_source "${source}")
-  set(source "${patched}")
   _scfa_llvm_part(runtimes SOURCE runtimes MAKES libc++.a CACHE "${lists}"
     # LLVM switches both on by default, in a released library too: libunwind would look at its variables for a trace and compare
     # what it takes for granted in each frame of a throw.
@@ -191,7 +151,7 @@ endfunction()
 # The sanitizer DLL links against the completed static C++ library. compiler-rt suppresses the driver's default
 # libraries on that link, so its own link libraries must name the unwinder as well.
 function(_scfa_llvm_instrumentation)
-  list(APPEND words_CXX -stdlib=libc++ "-stdlib++-isystem \"${made}/include/c++/v1\"")
+  list(APPEND words_CXX -stdlib=libc++ -stdlib++-isystem "<library>/include/c++/v1")
   set(words_CHECKS ${words_INSTRUMENTATION_CHECKS})
   _scfa_filled_words(link "${words_CHECKS}" "<library>" "${made}")
   _scfa_llvm_part(instrumentation SOURCE compiler-rt
@@ -205,7 +165,9 @@ function(_scfa_llvm_instrumentation)
       -DCOMPILER_RT_BUILD_SANITIZERS=ON -DCOMPILER_RT_SANITIZERS_TO_BUILD=asan -DSANITIZER_CXX_ABI=libc++
       -DSANITIZER_USE_SYMBOLS=OFF -DCOMPILER_RT_BUILD_XRAY=OFF -DCOMPILER_RT_BUILD_LIBFUZZER=OFF
       -DCOMPILER_RT_BUILD_MEMPROF=OFF -DCOMPILER_RT_BUILD_ORC=OFF -DCOMPILER_RT_BUILD_CTX_PROFILE=OFF
-      -DCOMPILER_RT_BUILD_PROFILE_ROCM=OFF -DCOMPILER_RT_BUILD_GWP_ASAN=OFF)
+      -DCOMPILER_RT_BUILD_PROFILE_ROCM=OFF -DCOMPILER_RT_BUILD_GWP_ASAN=OFF
+      # The linker for MinGW-w64 takes no version script, and the question would divide a folder with a blank in its name.
+      -DCOMPILER_RT_HAS_VERSION_SCRIPT=OFF)
   set(program "")
   if(CMAKE_HOST_WIN32)
     set(program .exe)
@@ -224,7 +186,8 @@ function(_scfa_llvm_part name)
   cmake_parse_arguments(PARSE_ARGV 1 it "" "SOURCE;CACHE" "MAKES;WORDS")
   set(cache "${it_CACHE}")
   foreach(language IN ITEMS C CXX ASM)
-    _scfa_filled_words(compile "${words_${language}}" "<source>" "${source}" "<layer>" "${layer}" "<work>" "${work}")
+    _scfa_filled_words(compile "${words_${language}}" "<source>" "${source}" "<layer>" "${layer}" "<work>" "${work}"
+      "<library>" "${made}")
     string(APPEND cache "set(CMAKE_${language}_FLAGS [==[${compile}]==] CACHE STRING \"\")\n")
   endforeach()
   scfa_write("${work}/${name}.cmake" CONTENT "${cache}" WHY "the options of three languages are too long for a command")
@@ -276,7 +239,8 @@ endfunction()
 function(_scfa_cxx_library out llvm layer source processor arch level)
   scfa_tool_of(release ALL llvm-source RELEASE)
   scfa_digest_of_files(makes "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/windows-runtime-sources.cmake"
-    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/windows-libc-overlay.cmake" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/look-at-finished-library.cmake")
+    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/windows-libc-overlay.cmake" "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/look-at-finished-library.cmake"
+    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/options-of-the-windows-library.cmake")
   scfa_windows_runtime_patches(patches "${processor}")
   foreach(patch IN LISTS patches)
     file(SHA256 "${patch}" cure)

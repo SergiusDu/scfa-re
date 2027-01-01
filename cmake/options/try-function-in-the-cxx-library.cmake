@@ -20,7 +20,7 @@ function(scfa_library_is_a_part_of_the_game with without)
   elseif(NOT with STREQUAL "joined")
     scfa_fault(option-effect FOUND "the linker does not optimize the C++ library with the game: the trial has `${with}`, not `joined`"
       NEEDED "the library's own functions inlined into the game" NEXT "Compare the rows cxx-library-bitcode of cmake/settings \
-and the words of the library, _scfa_cxx_library_words in cmake/deps/cxx-library/make-once-for-windows.cmake, with those of the game")
+and the words of the library, _scfa_cxx_library_words in cmake/deps/cxx-library/options-of-the-windows-library.cmake, with those of the game")
   endif()
 endfunction()
 

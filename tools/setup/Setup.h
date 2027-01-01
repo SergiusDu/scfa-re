@@ -175,11 +175,19 @@ namespace scfa::setup
   /** Starts the program `file` names ({program, args}) once and removes the file; nothing when there is no file. */
   [[nodiscard]] std::expected<void, std::string> Relaunch(const std::filesystem::path& file);
 
-  /** Now, UTC, as "2026-12-15T10:00:00Z". */
-  [[nodiscard]] std::string UtcNow();
-
   /** A yes/no question on the console; Enter (or no console) takes `byDefault`. */
   [[nodiscard]] bool Ask(const std::string& question, bool byDefault);
+
+  // SharedWithFafWrap.cpp -------------------------------------------------------------------------------------------
+
+  /** A whole file's bytes, empty when it can't be read. */
+  [[nodiscard]] std::string ReadFile(const std::filesystem::path& path);
+
+  /** Whether `path` is a regular file. */
+  [[nodiscard]] bool FileExists(const std::filesystem::path& path);
+
+  /** Now, UTC, as "2026-12-15T10:00:00Z". */
+  [[nodiscard]] std::string UtcNow();
 
   // Checks.cpp ------------------------------------------------------------------------------------------------------
 
@@ -211,12 +219,6 @@ namespace scfa::setup
 
   /** The drivers that the loader's folders name (icd.d, a .json for each driver). */
   [[nodiscard]] VulkanDrivers FindVulkanDrivers(const std::vector<std::filesystem::path>& folders);
-
-  /** A whole file's bytes, empty when it can't be read. */
-  [[nodiscard]] std::string ReadFile(const std::filesystem::path& path);
-
-  /** Whether `path` is a regular file. */
-  [[nodiscard]] bool FileExists(const std::filesystem::path& path);
 
   // Release.cpp -----------------------------------------------------------------------------------------------------
 

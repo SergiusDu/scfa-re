@@ -102,6 +102,25 @@ function(_scfa_trial_answer way)
   _scfa_trial_git(clean -qfd)
 endfunction()
 
+# Compares the lists, with <rows> behind them, with a tree that had them in the tests themselves and the short ones as the
+# one regular expression <pattern>, in the change that brings the rule.
+function(_scfa_trial_pattern way pattern rows)
+  _scfa_trial_git(reset -q --hard start^1)
+  file(READ "${WORK}/tests/launch/exception-lists.txt" lists)
+  file(READ "${WORK}/tests/launch/ScriptRules.cpp" script)
+  _scfa_trial_git(rm -q --cached tests/launch/exception-lists.txt)
+  _scfa_trial_file(tests/launch/ScriptRules.cpp "const Pairs kStillThere{\n  {\"cmake/old.cmake\", \"Temporary: old\"},\n};\nconst std::regex kShortLists{\n${pattern}};\n")
+  _scfa_trial_git(commit -qam "the lists stand in the tests")
+  _scfa_trial_file(tests/launch/ScriptRules.cpp "${script}")
+  _scfa_trial_file(tests/launch/exception-lists.txt "${lists}${rows}")
+  file(READ "${WORK}/cmake/settings/rules.cmake" rules)
+  _scfa_trial_file(cmake/settings/rules.cmake
+    "${rules}scfa_rule(exception-for-new-code BORDER all HOME text PAGE \"CHECKS.md#checks\" REASON \"it guards the lists\")\n")
+  _scfa_trial_git(add -A)
+  _scfa_trial_git(commit -qm "the rule comes and the lists move")
+  _scfa_trial_answer("${way}")
+endfunction()
+
 function(_scfa_trial_run)
   set(rules "scfa_rule(old-rule BORDER all HOME text PAGE \"CHECKS.md#checks\" REASON \"it guards the trial\")\n")
   string(APPEND rules "scfa_rule(form-constant BORDER all HOME text PAGE \"CHECKS.md#checks\" REASON \"variables belong to functions\")\n")
@@ -305,6 +324,25 @@ function(_scfa_trial_run)
   _scfa_trial_answer("a guarded file renamed")
   _scfa_trial_file("${guarded_file}" "${guarded_text}\n# Explain why the game checks its architecture here.\n")
   _scfa_trial_answer("a guarded file edited in place")
+
+  # The short lists of origin/master were one regular expression.
+  set(pattern "  R\"(cmake/old\\.cmake _old ARGN)\" // why, or { another\n  R\"(|cmake/first\\.cmake clean (files|ccache))\"\n"
+    "  R\"(|cmake/third\\.cmake (ask ARGN|all commands)|cmake/(fourth|fifth)\\.cmake  typed)\"\n")
+  string(JOIN "" pattern ${pattern})
+  string(JOIN "\n" same "scfa_allowance(kShortLists \"cmake/first.cmake\" \"clean\" \"files\" \"ccache\")"
+    "scfa_allowance(kShortLists \"cmake/third.cmake\" \"ask\" \"ARGN\")"
+    "scfa_allowance(kShortLists \"cmake/third.cmake\" \"all\" \"commands\")"
+    "scfa_allowance(kShortLists \"cmake/fourth.cmake\" \"\" \"typed\")"
+    "scfa_allowance(kShortLists \"cmake/fifth.cmake\" \"\" \"typed\")\n")
+  _scfa_trial_pattern("the lists out of one pattern" "${pattern}" "${same}")
+  _scfa_trial_pattern("a file more than the pattern names" "${pattern}"
+    "${same}scfa_allowance(kShortLists \"cmake/sixth.cmake\" \"\" \"typed\")\n")
+  _scfa_trial_pattern("a function that the pattern names with another variable" "${pattern}"
+    "${same}scfa_allowance(kShortLists \"cmake/third.cmake\" \"ask\" \"commands\")\n")
+  string(REPLACE "\"ccache\"" "\"ccache\" \"more\"" changed "${same}")
+  _scfa_trial_pattern("a variable more than the pattern names" "${pattern}" "${changed}")
+  _scfa_trial_pattern("a pattern that matches more than it names" "${pattern}  R\"(|cmake/.*  typed)\"\n"
+    "${same}scfa_allowance(kShortLists \"cmake/sixth.cmake\" \"\" \"typed\")\n")
 
   _scfa_trial_git(reset -q --hard start^1)
   _scfa_trial_file(cmake/settings/rules.cmake "${rules}")

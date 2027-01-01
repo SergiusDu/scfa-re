@@ -484,7 +484,7 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 
 | Where | Option |
 |---|---|
-| WINDOWS | `--no-default-config` `-fuse-ld=lld` `-resource-dir=<library>` `-L"<library>/lib"` `-rtlib=compiler-rt` `-unwindlib=libunwind` `-static-libstdc++` `-Wl,--no-insert-timestamp` |
+| WINDOWS | `--no-default-config` `-fuse-ld=lld` `-resource-dir=<library>` `-L<library>/lib` `-rtlib=compiler-rt` `-unwindlib=libunwind` `-static-libstdc++` `-Wl,--no-insert-timestamp` |
 | LINUX | none: LLVM supplies the diagnostic runtime with its toolchain ([`cmake/settings/tools.cmake`](../../../cmake/settings/tools.cmake)) |
 | MACOS | none: LLVM supplies the diagnostic runtime with its toolchain ([`cmake/settings/tools.cmake`](../../../cmake/settings/tools.cmake)) |
 | ANDROID | none: the NDK supplies the diagnostic runtime with its toolchain ([`cmake/settings/tools.cmake`](../../../cmake/settings/tools.cmake)) |
@@ -700,6 +700,23 @@ The form of a row, and what stops a build that goes round it: [a row for each op
 - **Its effect is looked at by:** [`cmake/engine/start-order.cmake`](../../../cmake/engine/start-order.cmake)
 - **Not shown** for WINDOWS, LINUX, ANDROID: it writes a file beside the program and changes no byte of it, by the manual
 - **Not shown** for MACOS: the headless and fixture links verify the object table. The cost of map generation has not been measured
+
+### wide-start
+
+**TAKEN** · a program of Windows starts at its wmain or wWinMain, which get the command line in UTF-16
+
+| Where | Option |
+|---|---|
+| WINDOWS | `-municode` |
+| LINUX | none: there a program starts at main, and its words are UTF-8 |
+| MACOS | none: there a program starts at main, and its words are UTF-8 |
+| ANDROID | none: there a program starts at main, and its words are UTF-8 |
+
+- **For:** named
+- **Why:** mingw-w64 has two start files, and without the option it links the one that calls main or WinMain: 'undefined symbol: WinMain'
+- **Manual:** [`municode`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/include/clang/Options/Options.td)
+- **Its effect is looked at by:** nothing, only that the option is there
+- **Not shown** for WINDOWS: nothing has to look for it: a program that needs it does not link without it
 
 ### windows-external-debug
 

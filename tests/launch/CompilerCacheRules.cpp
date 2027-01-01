@@ -126,8 +126,13 @@ namespace
     {kCache,
      "scfa_prepare_compiler_cache",
      "scfa_files_beside_the_compiler",
-     {"_scfa_beside", "${_scfa_driver}", "${CMAKE_OSX_SYSROOT}"},
+     {"_scfa_beside", "${_scfa_driver}", "${_scfa_sdk}"},
      "the libraries of a C compiler from another folder would not count"},
+    {kCache,
+     "scfa_prepare_compiler_cache",
+     "set",
+     {"_scfa_sdk", "${CMAKE_OSX_SYSROOT}"},
+     "another SDK of macOS would not count, and its version is in every object"},
     {kCache,
      "scfa_files_beside_the_compiler",
      "foreach",
@@ -158,9 +163,8 @@ namespace
     {kCache,
      "scfa_prepare_compiler_cache",
      "scfa_every_target_takes",
-     {"compile", "cache-text", "object-command"},
-     "the text that ccache compares would not hold every definition, space and comment, or an object would hold its "
-     "command"},
+     {"compile", "cache-text"},
+     "the text that ccache compares would not hold every definition, space and comment"},
     {kCache,
      "scfa_prepare_compiler_cache",
      "set",
@@ -175,10 +179,9 @@ namespace
     {kCache,
      "scfa_prepare_compiler_cache",
      "scfa_every_target_takes",
-     {"compile", "object-folders", "object-time", "WITH", "${_scfa_folders}"},
-     "an object would name the folder of the checkout that compiled it first, and the debugger, coverage and "
-     "__FILE__ "
-     "of every other one would show that checkout's files"},
+     {"compile", "object-folders", "object-time", "object-command", "WITH", "${_scfa_folders}"},
+     "an object would name the folder of the checkout that compiled it first, by itself or by its command, and the "
+     "debugger, coverage and __FILE__ of every other one would show that checkout's files"},
     {kCache,
      "scfa_prepare_compiler_cache",
      "scfa_every_target_takes",
@@ -303,9 +306,7 @@ namespace
      "",
      "another program would stand before the compiler in the real compiles only, not in the probe which clears it: "
      "an object could come from the cache of a compile without that program"},
-    {"prefix_command_cpp=",
-     "",
-     "the same for the C++ compiler: another program before it in the real compiles only"},
+    {"prefix_command_cpp=", "", "the same for the C++ compiler: another program before it in the real compiles only"},
     {"sloppiness=time_macros",
      "",
      "ccache leaves out every source with a precompiled header without it, nearly all of the engine's. Any further "
@@ -350,8 +351,7 @@ namespace
     for (const Command& command : CommandsOf(texts, kCache)) {
       const bool place = command.At(0) == "_scfa_ccache_place";
       // `set(_scfa_ccache_place "")` only says ccache's own settings name the folder, until the row fills it.
-      const bool emptyPlace =
-        command.name == "set" && place && command.At(1).empty();
+      const bool emptyPlace = command.name == "set" && place && command.At(1).empty();
       if ((command.At(0) == "_scfa_ccache_settings" || place) && command.name == "scfa_named_options") {
         for (const Word& word : command.words) {
           asked.insert(word.text);
@@ -955,8 +955,8 @@ namespace
       if (
         command.name == "scfa_fault" && command.function == "scfa_prepare_compiler_cache" &&
         std::ranges::any_of(command.words, [](const Word& word) {
-          return word.text.contains("is not ccache alone");
-        })
+        return word.text.contains("is not ccache alone");
+      })
       ) {
         return {};
       }
@@ -985,7 +985,9 @@ namespace
   )
   {
     ExpectFound(
-      OwnLauncherRefused, Planted(Checkout(), kCache, "is not ccache alone", "is something else"), kCache,
+      OwnLauncherRefused,
+      Planted(Checkout(), kCache, "is not ccache alone", "is something else"),
+      kCache,
       "is not refused"
     );
   }
@@ -1073,12 +1075,36 @@ namespace
     return breaches;
   }
 
+  /** The configure of another project writes its words into what it builds, the folder to install to among them. */
+  Breaches PrefixesWithAFolder(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    for (const Command& command :
+         CommandsOf(texts, R"((cmake|src|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)")) {
+      for (const Word& word : command.words) {
+        if (word.text.starts_with("--prefix=") && word.text.find_first_of("$<") != std::string::npos) {
+          breaches.push_back(
+            {command.file,
+             command.line,
+             command.name + "(" + command.At(0) + " ...) configures with " + word.text,
+             "the library then names a folder of this computer, and no other checkout finds its objects in the cache",
+             "Write --prefix=/ and give the folder to the install: DESTDIR=<INSTALL_DIR>"}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+
   TEST(
     CompilerCacheRules,
     NoFolderOfTheCheckoutIsDefined
   )
   {
-    const Breaches breaches = DefinitionsWithAFolder(Recipes());
+    Breaches breaches = DefinitionsWithAFolder(Recipes());
+    std::ranges::move(PrefixesWithAFolder(Recipes()), std::back_inserter(breaches));
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
   }
 
@@ -1109,6 +1135,11 @@ namespace
       ExpectFound(
         DefinitionsWithAFolder, Planted(Recipes(), other, "", "\n" + planted + "\n"), other, "defines a folder"
       );
+    }
+    for (const std::string folder : {"<INSTALL_DIR>", "${prefix}", "${PROJECT_BINARY_DIR}/deps/one"}) {
+      SCOPED_TRACE(folder);
+      const std::string planted = "ExternalProject_Add(one CONFIGURE_COMMAND src/configure --prefix=" + folder + ")";
+      ExpectFound(PrefixesWithAFolder, Planted(Checkout(), file, "", "\n" + planted + "\n"), file, "configures with");
     }
     const std::string named = "set_property(SOURCE \"${PROJECT_SOURCE_DIR}/one.cpp\" PROPERTY COMPILE_DEFINITIONS A=1)";
     EXPECT_EQ(Tell(DefinitionsWithAFolder(Planted(Checkout(), file, "", "\n" + named + "\n"))), "");
@@ -1290,8 +1321,7 @@ namespace
             std::ranges::any_of(
                    attached,
                    [&](const std::string& option) {
-            return words[at].starts_with(option) &&
-              OneSpelling(words[at].substr(option.size())).starts_with(folder);
+            return words[at].starts_with(option) && OneSpelling(words[at].substr(option.size())).starts_with(folder);
           }
             ) ||
             word == "-ffile-prefix-map=" + folder + "/="; // counted by its value in ScfaObjectRows.txt
@@ -1399,5 +1429,184 @@ namespace
       return PathsInTheKey(commands, {"/a/check out", "/b/job"});
     };
     ExpectFound(nothing, Texts{{"commands", "[]\n"}}, "compile_commands.json", "no compile commands were read");
+  }
+
+  // ---- A file that the compiler or the assembler reads by itself ----
+
+  /** A text in small letters without comments, its divided lines and its neighbouring strings made one. */
+  std::string Joined(
+    const std::string& text
+  )
+  {
+    std::string joined;
+    std::string ends; // of the lines that became one: behind it, so that the others keep their numbers
+    for (std::size_t at = 0; at < text.size(); ++at) {
+      const std::string_view rest = std::string_view(text).substr(at);
+      const bool block = rest.starts_with("/*");
+      const bool comment = block || rest.starts_with("//");
+      const std::size_t end = comment ? rest.find(block ? "*/" : "\n", 2) : std::string::npos;
+      const std::size_t last = text[at] == '"' ? joined.find_last_not_of(" \n") : std::string::npos;
+      if (end != std::string::npos && !rest.substr(0, end).contains('"')) { // else maybe in a string
+        ends.append(static_cast<std::size_t>(std::ranges::count(rest.substr(0, end), '\n')), '\n');
+        joined += ' ';
+        at += block ? end + 1 : end - 1;
+      } else if (rest.starts_with("\\\n")) {
+        ends += '\n';
+        ++at;
+      } else if (last != std::string::npos && joined[last] == '"' && (last == 0 || joined[last - 1] != '\\')) {
+        ends.append(static_cast<std::size_t>(std::ranges::count(joined.substr(last), '\n')), '\n');
+        joined.resize(last);
+      } else if (rest.starts_with("\\n") || rest.starts_with("\\t")) { // in a string for the assembler
+        joined += text[++at] == 'n' ? ';' : ' ';
+      } else {
+        joined += text[at] == '\t' ? ' ' : static_cast<char>(std::tolower(static_cast<unsigned char>(text[at])));
+        if (text[at] == '\n') {
+          joined += std::exchange(ends, "");
+        }
+      }
+    }
+    return joined;
+  }
+
+  /** Whether the word between the two texts has a file read: it begins a directive, and the name of a file follows. */
+  bool ReadsAFile(
+    std::string_view before,
+    const std::string_view word,
+    std::string_view behind,
+    const bool assembler
+  )
+  {
+    const auto inAWord = [](const char letter) {
+      return std::isalnum(static_cast<unsigned char>(letter)) != 0 || letter == '_';
+    };
+    const auto withoutBlanks = [](const std::string_view text) {
+      return text.substr(0, text.find_last_not_of(' ') + 1);
+    };
+    before = withoutBlanks(before);
+    if (word == "embed") {
+      const std::size_t sign = before.ends_with('#') ? 1 : before.ends_with("%:") ? 2 : 0;
+      before = withoutBlanks(before.substr(0, before.size() - sign));
+      return sign != 0 && (before.empty() || before.ends_with('\n')) && (behind.empty() || !inAWord(behind[0]));
+    }
+    if (!before.empty() && (inAWord(before.back()) || before.ends_with('*') || before.ends_with("//"))) {
+      return false; // a member, or a comment with a quote in it
+    }
+    const bool apart = behind.starts_with(' ');
+    behind.remove_prefix(std::min(behind.find_first_not_of(' '), behind.size()));
+    if (!behind.starts_with('"')) {
+      return behind.starts_with("\\\"") || (assembler && apart);
+    }
+    // The name, or the end of the string: then a macro with the name follows, else the word is only spoken of.
+    const bool macro = before.substr(before.rfind('\n') + 1).contains("#define");
+    const std::size_t next = behind.find_first_not_of(macro ? " " : " \n", 1);
+    return next != std::string_view::npos &&
+      (inAWord(behind[next]) || std::string_view("#./\\").contains(behind[next]));
+  }
+
+  /**
+   * Lines that have a file read which the preprocessor does not read. ccache looks for `.incbin` as one word, and of
+   * `#embed` it compares the name alone.
+   * https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#compiler-cache
+   */
+  Breaches FilesReadPastTheCache(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    for (const auto& [file, source] : texts) {
+      const std::string text = Joined(source);
+      const std::string_view all = text;
+      for (const std::string word : {"embed", ".incbin", ".include"}) {
+        for (std::size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+          const bool assembler = file.ends_with(".s") || file.ends_with(".S");
+          if (ReadsAFile(all.substr(0, at), word, all.substr(at + word.size()), assembler)) {
+            const auto number = static_cast<std::size_t>(std::ranges::count(all.substr(0, at), '\n'));
+            const auto [line, what] = Lines(source)[number];
+            breaches.push_back(
+              {file,
+               line,
+               what,
+               "a change of the file that it reads goes unnoticed, and the build keeps the object with the old bytes",
+               "Let CMake write the file into a header and include that, as cmake/engine/x87.cmake does with "
+               "x87-hard-cases.inc"}
+            );
+          }
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CompilerCacheRules,
+    NoSourceReadsAFilePastTheCache
+  )
+  {
+    Texts texts;
+    for (const char* const part : {"src", "tools", "tests"}) {
+      ReadWhere(texts, part, [](const std::string& name) {
+        static const std::set<std::string> endings{
+          ".h", ".hpp", ".hxx", ".inl", ".inc", ".c", ".cc", ".cpp", ".cxx", ".m", ".mm", ".s", ".S"
+        };
+        return endings.contains(std::filesystem::path(name).extension().string());
+      });
+    }
+    EXPECT_EQ(texts.erase("tests/launch/CompilerCacheRules.cpp"), 1U); // the plants below
+    EXPECT_TRUE(texts.contains("src/legacy/math/X87Math64.S"));
+    EXPECT_TRUE(texts.contains("src/platform/posix/GlibcHypot.cpp"));
+    const Breaches breaches = FilesReadPastTheCache(texts);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    CompilerCacheRules,
+    NoSourceReadsAFilePastTheCache_FindsEachForm
+  )
+  {
+    const auto with = [](const std::string& line, const std::string& file) {
+      return Texts{{file, "#define A /* of\n two */ \"a\"\n" + line + "\nint b;\n"}};
+    };
+    const char* const source = "src/Planted.cpp";
+    const char* const assembly = "src/Planted.S";
+    for (const auto& [line, file] : std::vector<std::pair<std::string, std::string>>{
+           {R"(#embed "a.bin")", source},
+           {R"(  # /* the */ embed <a.bin> limit(4))", source},
+           {"/* data */ #em\\\nbed FILE", source},
+           {R"(%: embed "a.bin")", source},
+           {R"(__asm__(".incbin \"a.bin\"");)", source},
+           {R"(asm(".data\n\t.INCBIN\t\"a.bin\"\n");)", source},
+           {R"(asm(".in" "cbin \"a.bin\"");)", source},
+           {"asm(\".\"\n  \"inc\" // why\n  \"bin \\\"a.bin\\\"\");", source},
+           {"#define DATA(name) asm(\".in\" \\\n  \"cbin \" #name)", source},
+           {R"(asm("nop; .incbin " FILE);)", source},
+           {"asm(\".incbin \"\n  FILE);", source},
+           {R"(asm("1: .include" /* the */ " \"a.inc\"");)", source},
+           {R"(asm(".inc" "lude \"a.inc\"");)", source},
+           {R"x(asm(R"(.include "a.inc")");)x", source},
+           {R"(.include "a.inc")", assembly},
+           {R"(/* the */ .include FILE)", "tools/Planted.s"},
+           {R"(data: .incbin "a.bin")", assembly},
+         }) {
+      ExpectFound(FilesReadPastTheCache, with(line, file), file, line.substr(0, line.find('\n')));
+    }
+    for (const auto& [line, file] : std::vector<std::pair<std::string, std::string>>{
+           {R"(if (use.include && use.target == "a") {)", source},
+           {"const Use use{\n  .include = \"a.h\"};", source},
+           {R"(const bool reads = word == ".include" || word == ".incbin";)", source},
+           {R"(const std::set<std::string> words{".incbin", ".include"};)", source},
+           {R"(if (line.starts_with(".incbin ")) {)", source},
+           {"#define WORD \".include\"\nint c;", source},
+           {R"(// .incbin "a.bin" reads a file)", source},
+           {"/**\n * .include \"a.inc\" reads a file, and so does\n * #embed \"a.bin\"\n */", source},
+           {R"(say("the member use.include \"a\"");)", source},
+           {R"(say("#embed \"a.bin\"");)", source},
+           {R"(#include "embed.h" // embed)", source},
+           {"#embedded", source},
+           {R"(asm(".section .in" "it_array\n.balign 8");)", source},
+           {"// .include is not for this file", assembly},
+           {R"(#include "a.inc")", assembly},
+         }) {
+      EXPECT_EQ(Tell(FilesReadPastTheCache(with(line, file))), "") << line;
+    }
   }
 } // namespace

@@ -35,7 +35,8 @@ scfa_test(speed LABEL Platform ENGINE none
 scfa_test(nan_sign LABEL Platform ENGINE none
   BREAKS "two machines disagree about the sign of a NaN, and their game ends in a desync"
   READS .
-  SOURCES tests/platform/NanSignTests.cpp tests/platform/OpenFileTests.cpp tests/platform/NumberTextTests.cpp)
+  SOURCES tests/platform/NanSignTests.cpp tests/platform/OpenFileTests.cpp tests/platform/NumberTextTests.cpp
+    tests/platform/LuaNumberTextTests.cpp)
 
 scfa_test(sim_math LABEL Existing ENGINE simulation MAIN own
   BREAKS "one result of the simulation's arithmetic differs from the recorded one, and players desync"

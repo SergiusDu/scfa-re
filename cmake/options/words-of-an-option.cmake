@@ -9,6 +9,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../base/marks/fault.cmake")
 
 # Sets <out> to whether <option> is two words that belong together, as `-mllvm -x`: each place that gives it to a compiler has
 # to part them, the trial (try-settings.cmake) as the build does. A blank anywhere else would make one word of two unseen.
+# <option> is as its row has it, before the place of a folder is filled: a blank in `Games - old` divides nothing.
 function(scfa_option_has_two_words out option)
   set(two OFF)
   if(option MATCHES "^-[a-z]+ ")

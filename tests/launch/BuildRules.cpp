@@ -25,7 +25,10 @@
 
 namespace
 {
+  using rules::Breaches;
+  using rules::Command;
   using rules::Fault;
+  using rules::Texts;
   using rules::Tree;
 
   constexpr const char* kToday = "2026-12-25";
@@ -1029,13 +1032,19 @@ namespace
     }
     const auto client_engine = [](const char* name) {
       return rules::Prints(
-        std::string("-DCASE=") + name + " -P \"" +
+        std::string("\"-DCASE=") + name + "\" -P \"" +
         (rules::kSource / "tests/launch/client-engine-marks.cmake").generic_string() + "\""
       );
     };
     RefusedBy("mark-missing", client_engine("unguarded"));
     RefusedBy("mark-missing", client_engine("override"));
     KeepsRule("mark-missing", client_engine("right"));
+    // ON reads none of these: without the client, a test that it alone can build ended the configure on Android.
+    for (const std::string word :
+         {"PROGRAM", "BREAKS", "LABEL", "EACH_BUILD", "ALONE", "PARTS", "FIRST", "EACH_RUN", "ONLY"}) {
+      RefusedBy("mark-missing", client_engine((word + " behind ON").c_str()));
+    }
+    KeepsRule("mark-missing", client_engine("SOURCES behind ON"));
     EXPECT_TRUE(Said("fault without NEXT").contains("mark-missing: scfa_fault(program-end ...) says no NEXT"));
     RefusedBy("mark-empty", Said("the name again"));
     RefusedBy("mark-empty", Said("one word"));
@@ -1147,6 +1156,7 @@ namespace
           "the same output file gets another argument",
           "the same declared list with no rows",
           "a declared list without entries",
+          "the lists out of one pattern",
           "a guarded file edited in place",
           "the second file of a pair of names moved",
           "the first file of a pair of names moved",
@@ -1179,6 +1189,10 @@ namespace
           "another list constant takes the allowance",
           "another output file takes the allowance",
           "a row in a list with a new name",
+          "a file more than the pattern names",
+          "a function that the pattern names with another variable",
+          "a variable more than the pattern names",
+          "a pattern that matches more than it names",
           "an allowance in a different form",
           "the variable and declaration of a list renamed",
           "a guarded file deleted",
@@ -1714,6 +1728,95 @@ namespace
     }
   }
 
+  /** An option is asked for its blanks after a folder was put into it, which can have a blank in its name. */
+  Breaches OptionsAskedWithAFolderInThem(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    std::string file;
+    std::set<std::string> filled; // the variables that hold an option with its folder, in this turn of the loop
+    for (const Command& command : rules::CommandsOf(texts, R"(cmake/.*(\.cmake|CMakeLists\.txt))")) {
+      if (command.file != file || command.name == "foreach" || command.name == "function") {
+        file = command.file;
+        filled.clear();
+      }
+      if (command.name == "scfa_fill_option" || command.name == "_scfa_filled_words") {
+        filled.insert(command.At(0));
+      } else if (command.name == "string" && command.At(0) == "REPLACE" && command.At(2).contains("${")) {
+        filled.insert(command.At(3));
+      } else if (command.name == "scfa_option_has_two_words") {
+        for (const std::string& variable : filled) {
+          if (command.At(1) == "${" + variable + "}") {
+            breaches.push_back(
+              {command.file,
+               command.line,
+               command.name + " is asked about " + command.At(1) + " after a folder was put into it",
+               "in a folder such as `Games - old` the configure stops: the blank of the folder counts as one of the "
+               "option",
+               "Ask before the folder is put in, about the option as its row has it"}
+            );
+          }
+        }
+      }
+    }
+    return breaches;
+  }
+
+  // A player's folder can be `Games - old`. Each program that gets its name among others in one text still gets it
+  // whole.
+  TEST(
+    BuildRules,
+    AFolderWithABlankIsOneWord
+  )
+  {
+    const auto words = [](const std::string& folder) {
+      std::string said = SaidOfOptions("words with the folders of " + folder);
+      for (std::size_t at = 0; (at = said.find(folder, at)) != std::string::npos;) {
+        said.replace(at, folder.size(), "<folder>");
+      }
+      return said;
+    };
+    const std::string right = words("C:/Games");
+    KeepsRule("option-row", right);
+    for (const char* const word :
+         {"CMAKE_C_FLAGS, UNIX_COMMAND: -ffile-prefix-map=<folder>/source=llvm\n",
+          "CMAKE_CXX_FLAGS, WINDOWS_COMMAND: -ffile-prefix-map=<folder>/layer=mingw-w64\n",
+          "CMAKE_CXX_FLAGS, WINDOWS_COMMAND: <folder>/made/include/c++/v1\n",
+          "CMAKE_ASM_FLAGS, WINDOWS_COMMAND: -ffile-prefix-map=<folder>/work=made\n",
+          "CMAKE_EXE_LINKER_FLAGS, WINDOWS_COMMAND: -resource-dir=<folder>/made\n",
+          "CMAKE_SHARED_LINKER_FLAGS, WINDOWS_COMMAND: -L<folder>/made/lib\n",
+          "starts: -ffile-prefix-map=<folder>/work=made\n",
+          ":-ffile-prefix-map=<folder>/build/=>\n"}) {
+      EXPECT_TRUE(right.contains(word)) << word << right;
+    }
+    for (const char* const folder : {"C:/Program Files (x86)/g", "C:/Games - old", "C:/a  b/c d"}) {
+      SCOPED_TRACE(folder);
+      EXPECT_EQ(words(folder), right);
+    }
+  }
+
+  TEST(
+    BuildRules,
+    AnOptionIsAskedForItsWordsBeforeItHasAFolder
+  )
+  {
+    rules::ExpectKept(OptionsAskedWithAFolderInThem);
+    const std::string asked = "scfa_option_has_two_words(two \"${option}\")";
+    for (const auto& [file, fills] : {
+           std::pair{"cmake/options/named-options.cmake", "set(words ${s_WITH})"},
+           std::pair{"cmake/options/apply-settings.cmake", "scfa_fill_option(option \"${option}\""},
+           std::pair{"cmake/options/try-settings.cmake", "scfa_fill_option(option \"${option}\""},
+         }) {
+      SCOPED_TRACE(file);
+      const Texts without = rules::Planted(rules::Checkout(), file, asked, "");
+      EXPECT_TRUE(without.at(file).contains(fills)) << "the option is filled in another way now";
+      rules::ExpectFound(
+        OptionsAskedWithAFolderInThem, rules::Planted(without, file, "if(two)", asked + "\nif(two)"), file, "asked"
+      );
+    }
+  }
+
   // The linker sees one class of the library in our files, and the others lie in its finished file.
   TEST(
     BuildRules,
@@ -1756,6 +1859,26 @@ namespace
           "part of the C++ library: libclang_rt.builtins.a|||both"}) {
       SCOPED_TRACE(plant);
       RefusedBy("option-effect", SaidOfOptions(plant));
+    }
+  }
+
+  // LLVM asks the compiler what it can do. A folder that is divided at a blank makes a no of each such question,
+  // nothing stops, and the library has other functions than that of the next player.
+  TEST(
+    BuildRules,
+    AFolderWithABlankIsWholeInTheQuestionsOfLlvm
+  )
+  {
+    const std::string runtimes = "configure of LLVM for runtimes said: ";
+    const std::string builtins = "configure of LLVM for builtins said: ";
+    KeepsRule("option-effect", SaidOfOptions(runtimes + "fatal error: 'sys/auxv.h' file not found"));
+    KeepsRule("option-effect", SaidOfOptions(runtimes + "clang: error: no such file or directory: '/Zl'"));
+    KeepsRule("option-effect", SaidOfOptions(builtins + "COMPILER_RT_HAS_STD_C11_FLAG:INTERNAL=True"));
+    RefusedBy("option-effect", SaidOfOptions(builtins + "COMPILER_RT_HAS_STD_C11_FLAG:INTERNAL=False"));
+    RefusedBy("option-effect", SaidOfOptions(builtins + "nothing of it"));
+    for (const char* const half : {"old/work/runtimes/patched-source/libc", "Files", "(x86)/g/source"}) {
+      SCOPED_TRACE(half);
+      RefusedBy("option-effect", SaidOfOptions(runtimes + "clang: error: no such file or directory: '" + half + "'"));
     }
   }
 

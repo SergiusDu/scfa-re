@@ -280,7 +280,8 @@ namespace
      {"${CMAKE_CURRENT_FUNCTION_LIST_FILE}",
       "*/windows-runtime-sources.cmake",
       "*/windows-libc-overlay.cmake",
-      "*/look-at-finished-library.cmake"},
+      "*/look-at-finished-library.cmake",
+      "*/options-of-the-windows-library.cmake"},
      "after a changed step the library of before would go into the game"},
 
     // ---- The interface has its typeface, Exo 2 ----

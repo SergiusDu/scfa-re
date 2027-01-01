@@ -13,6 +13,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/files/write.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/options/compile/compiler-cache.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/parent-build-tools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/steps-of-the-cache-cases.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/object-without-the-cache.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/header-saved-during-a-compile.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/what-the-cache-may-not-hide.cmake")
 
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
 cmake_path(GET SOURCE PARENT_PATH SOURCE)
@@ -41,7 +44,7 @@ foreach(checkout IN ITEMS first "${second}")
     scfa_write("${WORK}/${checkout}/cmake/options/pgo/${profile}" CONTENT "" WHY "a row of the settings names the profile")
   endforeach()
   scfa_write("${WORK}/${checkout}/CMakeLists.txt" WHY "the small project of the cache cases"
-    CONTENT "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\ninclude(cmake/options/settings.cmake)\nscfa_choose_mode()\nproject(CompilerCache C CXX)\ninclude(cmake/base/run/run.cmake)\ninclude(cmake/base/marks/every-target.cmake)\nfile(MAKE_DIRECTORY \"\${PROJECT_BINARY_DIR}/record\")\ninclude(cmake/options/compile/compiler-cache.cmake)\nscfa_place_of_rows(SCFA_SETTINGS_SYSTEM)\nset(SCFA_SETTINGS_ARCHITECTURE X64)\nscfa_every_target_takes(compile no-configuration-file)\nscfa_prepare_compiler_cache()\nadd_library(one OBJECT src/one.cpp src/two.cpp)\ntarget_include_directories(one PRIVATE src)\ntarget_compile_options(one PRIVATE \${OPTIONS})\nscfa_give_every_target()\n")
+    CONTENT "cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION})\ninclude(cmake/base/least.cmake NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)\ninclude(cmake/options/settings.cmake)\nscfa_choose_mode()\nproject(CompilerCache C CXX)\ninclude(cmake/base/run/run.cmake)\ninclude(cmake/base/marks/every-target.cmake)\nfile(MAKE_DIRECTORY \"\${PROJECT_BINARY_DIR}/record\")\ninclude(cmake/options/compile/compiler-cache.cmake)\nscfa_place_of_rows(SCFA_SETTINGS_SYSTEM)\nset(SCFA_SETTINGS_ARCHITECTURE X64)\nscfa_every_target_takes(compile no-configuration-file)\nscfa_prepare_compiler_cache()\nadd_library(one OBJECT src/one.cpp src/two.cpp)\ntarget_include_directories(one PRIVATE src)\ntarget_compile_options(one PRIVATE \${OPTIONS})\nscfa_give_every_target()\n")
   scfa_write("${WORK}/${checkout}/src/one.h" WHY "the header of the small project"
     CONTENT "#pragma once\n#ifndef SCFA_ADDED\n#define SCFA_ADDED 0\n#endif\nconstexpr int kFactor = 3;\ninline int Times(int number)\n{\n  return number * kFactor;\n}\n")
   scfa_write("${WORK}/${checkout}/src/one.cpp" WHY "a source of the small project"
@@ -246,8 +249,13 @@ expect("the compiler in another folder: the same name of a profile" name STREQUA
 expect("another release of it: another name" NOT name STREQUAL other_release)
 expect("another profile: another name" NOT name STREQUAL other_profile)
 
-# ---- lines for a debugger ----
+# ---- without the cache: the same object, only slower ----
 cmake_path(GET WORK FILENAME folder_of_the_test)
+prove_same_object_without_the_cache("${folder_of_the_test}")
+prove_that_no_mixed_object_stays()
+prove_that_the_cache_hides_nothing()
+
+# ---- lines for a debugger ----
 foreach(checkout IN ITEMS first "${second}")
   scfa_write("${WORK}/${checkout}/src/one.cpp" CONTENT "#include <stddef.h>\n#include <stdio.h>\n${source}"
     WHY "headers of the compiler and of the system")
@@ -320,12 +328,15 @@ file(GLOB objects RELATIVE "${of_dev}" "${of_dev}/[0-9a-f]/[0-9a-f]/*")
 list(FILTER objects EXCLUDE REGEX "stats|\\.lock")
 list(GET objects 0 part)
 cmake_path(GET part PARENT_PATH part)
+file(GLOB of_debug_objects "${of_debug}/[0-9a-f]/[0-9a-f]/*")
+list(FILTER of_debug_objects EXCLUDE REGEX "/stats$|\\.lock")
 foreach(bytes IN ITEMS 4096 8192) # 300 of them: 1.2 MB and 2.4 MB, the limit of all kinds between the two
   set(MODE DEBUG)
   string(RANDOM LENGTH ${bytes} text)
   foreach(number RANGE 100 399)
     scfa_write("${of_debug}/${part}/${number}aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" CONTENT "${text}" WHY "what DEBUG made before")
   endforeach()
+  file(TOUCH_NOCREATE ${of_debug_objects}) # newer than those 300, which go first then, in whichever part its objects lie
   set(ENV{CCACHE_MAXSIZE} 0)
   run(counted "${CCACHE_USED}" --dir "${of_debug}" --cleanup)
   set(ENV{CCACHE_MAXSIZE} 2M)

@@ -110,9 +110,13 @@ namespace platform
     return parts;
   }
 
-  // What a script's numbers are written with on every system: the pinned libc++. Reading uses it too, except on
-  // macOS, whose exported floating-point std::from_chars starts at a newer release than the engine's deployment
-  // target: there ParseMagnitude reads the magnitude with the system's strtod_l in the C locale.
+  // What a script's numbers are written with on every system: libc++. Reading uses it too on Windows and Linux. Two
+  // systems read the magnitude with their own C library, in the C locale, to the same bits:
+  //   - macOS exports std::from_chars for a floating number only from a newer release than the oldest that the game
+  //     runs on.
+  //   - Android's libc++ is compiled already and stands in the program itself. Its std::from_chars holds an `fnmul`,
+  //     a product and a minus in one, and a program with the simulation may hold none on ARM64
+  //     (cmake/engine/gates/check-nan-sign.cmake).
   // @see https://github.com/Draiget/scfa-re/blob/master/docs/platforms/build/windows-stack.md#lua-number-text
   namespace number_text
   {
@@ -121,15 +125,76 @@ namespace platform
     constexpr std::uint64_t kQuiet = 0x0008000000000000ull;
     constexpr int kLongestPart = 99; // two digits, the most that a form of Lua has for a width and a precision
 
+#if SCFA_PLATFORM_MACOS || SCFA_PLATFORM_ANDROID
+    // strtod with its point as ".", whatever the locale.
+    inline double SystemStrtod(
+      const char* const text,
+      char** const end
+    )
+    {
 #if SCFA_PLATFORM_MACOS
-    // The magnitude with the system's strtod_l in the C locale (a null locale_t is the C locale for the *_l
-    // convenience functions). Both readers give the one correctly rounded result, and on the texts the caller passes
-    // they consume the same length: no sign and no leading blanks at `first`, and the text ends at a zero byte,
-    // which is where `last` stands. For hex the caller passes the text after "0x", so the reading starts two
-    // characters earlier, at the "0x" strtod_l expects. Out of range is as the pinned parser decides it: a number
-    // too large, or nonzero text that rounds to zero; an infinity spelled in the text and a denormal result are in
-    // range. errno is put back as it was found, except that an out-of-range result leaves ERANGE, as the caller
-    // sets it for the pinned parser's result_out_of_range.
+      return ::strtod_l(text, end, nullptr); // null is the C locale
+#else
+      return std::strtod(text, end); // no locale of Android has another point than "."
+#endif
+    }
+
+    // David Gay's strtod, which Android has, takes each decimal exponent past 19999 as 19999. Only with about as many
+    // digits is the number still finite and not zero, so no shorter text needs ReadLongDecimal.
+    // @see https://android.googlesource.com/platform/bionic, libc/upstream-openbsd/lib/libc/gdtoa/strtod.c
+    constexpr std::ptrdiff_t kLongDecimal = 19'000;
+
+    // The magnitude of the decimal number between `at` and `end`, read from its first digits and the exponent that
+    // fits them. The middle of two doubles has at most 767 digits, so of what stands behind more than those it only
+    // counts whether it is zero.
+    inline double ReadLongDecimal(
+      const char* at,
+      const char* const end
+    )
+    {
+      constexpr std::size_t kDigits = 800;
+      std::string digits;
+      std::int64_t power = 0;
+      bool behindPoint = false;
+      bool rest = false;
+      for (; at != end && *at != 'e' && *at != 'E'; ++at) {
+        if (*at == '.') {
+          behindPoint = true;
+        } else if (digits.size() == kDigits) {
+          rest = rest || *at != '0';
+          power += behindPoint ? 0 : 1;
+        } else {
+          if (*at != '0' || !digits.empty()) {
+            digits += *at;
+          }
+          power -= behindPoint ? 1 : 0;
+        }
+      }
+      if (digits.empty()) {
+        return 0.0;
+      }
+      if (rest) {
+        digits += '1';
+        --power;
+      }
+      if (at != end) {
+        constexpr long long kFar = 1ll << 62; // further than any text has digits
+        const int savedErrno = errno;
+        power += std::clamp(std::strtoll(at + 1, nullptr, 10), -kFar, kFar);
+        errno = savedErrno;
+      }
+      digits += 'e';
+      digits += std::to_string(power);
+      return SystemStrtod(digits.c_str(), nullptr);
+    }
+
+    // The magnitude with the system's reader in the C locale. Both readers give the one correctly rounded result, and
+    // on the texts the caller passes they consume the same length: no sign and no leading blanks at `first`, and the
+    // text ends at a zero byte, which is where `last` stands. For hex the caller passes the text after "0x", so the
+    // reading starts two characters earlier, at the "0x" that the system's reader expects. Out of range is as the
+    // pinned parser decides it: a number too large, or nonzero text that rounds to zero; an infinity spelled in the
+    // text and a denormal result are in range. errno is put back as it was found, except that an out-of-range result
+    // leaves ERANGE, as the caller sets it for the pinned parser's result_out_of_range.
     inline std::from_chars_result ParseMagnitude(
       const char* first,
       const char* last,
@@ -137,19 +202,24 @@ namespace platform
       std::chars_format format
     )
     {
-      (void)last; // the zero byte at `last` ends the text for strtod_l
+      (void)last; // the zero byte at `last` ends the text
       const bool hex = format == std::chars_format::hex;
       const char* const start = hex ? first - 2 : first;
       const int savedErrno = errno;
       char* end = nullptr;
-      const double magnitude = ::strtod_l(start, &end, nullptr);
+      double magnitude = SystemStrtod(start, &end);
       if (end == start || (hex && end - start < 2)) {
         errno = savedErrno;
         return {first, std::errc::invalid_argument};
       }
-      const auto lower = [](const char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c; };
+      const auto lower = [](const char c) {
+        return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
+      };
       const bool spelledInfinity =
         end - start >= 3 && lower(start[0]) == 'i' && lower(start[1]) == 'n' && lower(start[2]) == 'f';
+      if (!hex && end - start > kLongDecimal) {
+        magnitude = ReadLongDecimal(start, end);
+      }
       bool outOfRange = false;
       if (std::isinf(magnitude)) {
         outOfRange = !spelledInfinity;

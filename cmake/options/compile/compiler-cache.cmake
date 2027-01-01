@@ -131,22 +131,23 @@ function(scfa_prepare_compiler_cache)
   # for the promise, does not refuse the preset's variable as unused.
   option(SCFA_COMPILER_CACHE_REQUIRED "Stop the configure on Windows when there is no compiler cache" OFF)
 
-  # An object names its sources from the checkout on, what the build itself makes from the build folder on, and no time.
-  # So it is the same in every checkout, and on macOS also with this option off. ccache gives the compiler the names as
-  # they are seen from the build folder, hence the second prefix, of real paths: behind a link `..` leads elsewhere. Where
-  # two prefixes fit, the compiler takes the later one.
-  if(SCFA_COMPILER_CACHE OR APPLE)
-    file(REAL_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
-    file(REAL_PATH "${PROJECT_BINARY_DIR}" _scfa_build)
-    cmake_path(RELATIVE_PATH _scfa_checkout BASE_DIRECTORY "${_scfa_build}")
-    # A source that uses a time does not compile. -Werror=date-time would let a dependency pass that has -w.
-    set(_scfa_folders "<source>" "${PROJECT_SOURCE_DIR}" "<checkout>" "${_scfa_checkout}" "<build>" "${PROJECT_BINARY_DIR}")
-    scfa_every_target_takes(compile object-folders object-time WITH ${_scfa_folders})
-    # A debugger looks for such names in the folder that it was started in. This file tells it where they are:
-    # lldb -S <build folder>/lldbinit -- <program>
-    scfa_write("${PROJECT_BINARY_DIR}/lldbinit" WHY "the debugger resolves source paths from the object cache" CONTENT
-      "# Written by cmake/options/compile/compiler-cache.cmake: the folders of the files that the program names.\nsettings set target.source-map \".\" \"${PROJECT_SOURCE_DIR}\" \".\" \"${PROJECT_BINARY_DIR}\"\n")
-  endif()
+  # Every build, with the cache and without it: an object names its sources from the checkout on, what the build itself makes
+  # from the build folder on, and no time. So it is the same in every checkout, and tells the player no folder of the computer
+  # that made it. ccache gives the compiler the names as they are seen from the build folder, hence the second prefix, of
+  # real paths: behind a link `..` leads elsewhere. Where two prefixes fit, the compiler takes the later one.
+  file(REAL_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
+  file(REAL_PATH "${PROJECT_BINARY_DIR}" _scfa_build)
+  cmake_path(RELATIVE_PATH _scfa_checkout BASE_DIRECTORY "${_scfa_build}")
+  # A source that uses a time does not compile. -Werror=date-time would let a dependency pass that has -w.
+  set(_scfa_folders "<source>" "${PROJECT_SOURCE_DIR}" "<checkout>" "${_scfa_checkout}" "<build>" "${PROJECT_BINARY_DIR}")
+  scfa_every_target_takes(compile object-folders object-time object-command WITH ${_scfa_folders})
+  # The linker for Windows writes whole paths for the debugger, and would put the build folder before those names.
+  cmake_path(NATIVE_PATH PROJECT_SOURCE_DIR _scfa_checkout)
+  scfa_every_target_takes(link pdb-folder WITH "<source>" "${_scfa_checkout}")
+  # A debugger looks for such names in the folder that it was started in. This file tells it where they are:
+  # lldb -S <build folder>/lldbinit -- <program>
+  scfa_write("${PROJECT_BINARY_DIR}/lldbinit" WHY "the debugger resolves source paths from the object cache" CONTENT
+    "# Written by cmake/options/compile/compiler-cache.cmake: the folders of the files that the program names.\nsettings set target.source-map \".\" \"${PROJECT_SOURCE_DIR}\" \".\" \"${PROJECT_BINARY_DIR}\"\n")
 
   if(NOT SCFA_COMPILER_CACHE)
     return(PROPAGATE ${for_build}) # a launcher of the developer's own stays
@@ -177,10 +178,14 @@ function(scfa_prepare_compiler_cache)
   _scfa_meaning_of_folders(_scfa_meaning ${_scfa_folders})
   scfa_write_rows("${_scfa_rows}" object-folders object-time object-command cache-text WITH ${_scfa_meaning})
   set(_scfa_compiler_files "")
+  set(_scfa_sdk "")
+  if(DEFINED CMAKE_OSX_SYSROOT) # only a build for Apple's systems has one
+    set(_scfa_sdk "${CMAKE_OSX_SYSROOT}")
+  endif()
   foreach(_scfa_language IN ITEMS C CXX OBJC OBJCXX) # the drivers can be of two compilers
     if(CMAKE_${_scfa_language}_COMPILER)
       list(GET CMAKE_${_scfa_language}_COMPILER 0 _scfa_driver) # options stand behind it until its language is enabled
-      scfa_files_beside_the_compiler(_scfa_beside "${_scfa_driver}" "${CMAKE_OSX_SYSROOT}")
+      scfa_files_beside_the_compiler(_scfa_beside "${_scfa_driver}" "${_scfa_sdk}")
       list(APPEND _scfa_compiler_files ${_scfa_beside})
     endif()
   endforeach()
@@ -240,12 +245,7 @@ function(scfa_prepare_compiler_cache)
   # https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#compiler-cache
   set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
 
-  scfa_every_target_takes(compile cache-text object-command)
-  if(CMAKE_HOST_WIN32)
-    # The linker writes whole paths for the debugger, and would put the build folder before the names of the objects.
-    file(TO_NATIVE_PATH "${PROJECT_SOURCE_DIR}" _scfa_checkout)
-    scfa_every_target_takes(link pdb-folder WITH "<source>" "${_scfa_checkout}")
-  endif()
+  scfa_every_target_takes(compile cache-text)
   foreach(_scfa_language C CXX OBJC OBJCXX)
     set(CMAKE_${_scfa_language}_COMPILER_LAUNCHER "${SCFA_CCACHE}" ${_scfa_ccache_place} ${_scfa_ccache_settings})
   endforeach()

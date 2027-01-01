@@ -196,6 +196,37 @@ namespace
     ExpectEachIsFound(kPastTheArchive, "cmake/programs/tools.cmake");
   }
 
+  // A path for a system's own program, where the script runs on every system.
+  const std::vector<Never> kEscapedPaths{
+    {R"((cmake|src|tests|tools)/.*|CMakeLists\.txt)",
+     "file",
+     "^TO_NATIVE_PATH ",
+     // Only Windows runs these, and there nothing is escaped.
+     R"(cmake/launch/(systems/windows|wsl)\.cmake .*|cmake/launch/scfa\.cmake .*|)"
+     R"(tests/launch/on-(windows|each-system)\.cmake .*)",
+     "on Linux and macOS it puts a \\ before each space, for a shell. No shell reads a word of execute_process or an "
+     "entry of PATH, so in a folder whose name has a space the program does not find the file",
+     "Use cmake_path(NATIVE_PATH <path-var> <out-var>)",
+     "file(TO_NATIVE_PATH \"${folder}/Probe.cpp\" source)"},
+  };
+
+  TEST(
+    ScriptRules,
+    APathForAProgramIsNotEscaped
+  )
+  {
+    const Breaches breaches = Found(Checkout(), kEscapedPaths);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    ScriptRules,
+    APathForAProgramIsNotEscaped_FindsTheOther
+  )
+  {
+    ExpectEachIsFound(kEscapedPaths, "cmake/options/pgo-names.cmake");
+  }
+
   const std::vector<Need> kNeeds{
     {kSteps,
      "",
@@ -303,44 +334,84 @@ namespace
     }
   }
 
-  /** Each file that a shell reads has Unix line ends in every checkout. In .gitattributes the last pattern counts. */
-  Breaches ShellFilesWithWindowsLineEnds(
+  /** Does a pattern of .gitattributes match <file>? One star stands for a part of one name, two for any depth. */
+  bool MatchesPattern(
+    std::string_view pattern,
+    std::string_view file
+  )
+  {
+    const std::size_t star = pattern.find('*');
+    if (star == std::string_view::npos) {
+      return file == pattern;
+    }
+    if (!file.starts_with(pattern.substr(0, star))) {
+      return false;
+    }
+    file.remove_prefix(star);
+    pattern.remove_prefix(star);
+    const bool anyDepth = pattern.starts_with("**");
+    pattern.remove_prefix(anyDepth ? 2 : 1);
+    const std::size_t most = anyDepth ? file.size() : std::min(file.find('/'), file.size());
+    for (std::size_t taken = 0; taken <= most; ++taken) {
+      if (MatchesPattern(pattern, file.substr(taken))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  using Attributes = std::vector<std::pair<std::string, std::string>>;
+
+  /** The rows of .gitattributes: the pattern of the files and what it says of them. */
+  Attributes ReadAttributes(
     const Texts& texts
   )
   {
-    std::vector<std::pair<std::regex, std::string>> patterns;
+    Attributes rows;
     if (const auto attributes = texts.find(".gitattributes"); attributes != texts.end()) {
       std::istringstream lines(attributes->second);
       for (std::string line; std::getline(lines, line);) {
         const std::size_t space = line.find(' ');
-        if (line.starts_with('#') || space == std::string::npos) {
-          continue;
+        if (!line.starts_with('#') && space != std::string::npos) {
+          rows.emplace_back(line.substr(0, space), line.substr(space));
         }
-        // A pattern with a slash holds from the root, and one at its start says nothing else.
-        const std::size_t start = line.starts_with('/') ? 1 : 0;
-        std::string pattern;
-        for (const char letter : line.substr(start, space - start)) {
-          pattern += letter == '*' ? "[^/]*" : letter == '.' ? "\\." : std::string(1, letter);
-        }
-        if (!line.substr(0, space).contains('/')) {
-          pattern = "(.*/)?" + pattern; // such a pattern holds in every folder
-        }
-        patterns.emplace_back(std::regex(pattern), line.substr(space));
       }
     }
+    return rows;
+  }
+
+  /** What .gitattributes says of <file>: the last row counts. */
+  std::string AttributesOf(
+    const Attributes& rows,
+    const std::string_view file
+  )
+  {
+    std::string last;
+    for (const auto& [pattern, attributes] : rows) {
+      // A pattern with a slash holds from the root, where one at its start says nothing else; the others in every
+      // folder.
+      const bool fromRoot = pattern.contains('/');
+      const std::string_view judged = fromRoot ? file : file.substr(file.rfind('/') + 1);
+      if (MatchesPattern(std::string_view(pattern).substr(pattern.starts_with('/') ? 1 : 0), judged)) {
+        last = attributes;
+      }
+    }
+    return last;
+  }
+
+  /** Each file that a shell reads has Unix line ends in every checkout. */
+  Breaches ShellFilesWithWindowsLineEnds(
+    const Texts& texts
+  )
+  {
+    const auto patterns = ReadAttributes(texts);
     static const std::regex shell(R"(^#!\s*/\S*(/env +|/)(ba|da|z)?sh\b)");
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       if (!file.ends_with(".sh") && !std::regex_search(text.substr(0, text.find('\n')), shell)) {
         continue;
       }
-      std::string last;
-      for (const auto& [pattern, attributes] : patterns) {
-        if (std::regex_match(file, pattern)) {
-          last = attributes;
-        }
-      }
-      if (!last.contains(" eol=lf")) {
+      if (!AttributesOf(patterns, file).contains(" eol=lf")) {
         breaches.push_back(
           {file,
            1,
@@ -379,6 +450,60 @@ namespace
       "scfa",
       "Windows line ends"
     );
+  }
+
+  /**
+   * Each file whose SHA-256 is compared with a stored one, or is in the name of an entry that the build shares, has the
+   * same bytes in every checkout: what lies in cmake/, and the one source that is made with the C++ library.
+   */
+  Breaches DigestedFilesWithOtherBytesOnWindows(
+    const Texts& texts
+  )
+  {
+    // Checkout() reads no sources of the game, so the one source stands here by its name.
+    std::vector<std::string_view> digested{"src/platform/windows/start/InitializersInLinkOrder.c"};
+    for (const auto& [file, text] : texts) {
+      if (file.starts_with("cmake/")) {
+        digested.push_back(file);
+      }
+    }
+    const auto patterns = ReadAttributes(texts);
+    Breaches breaches;
+    for (const std::string_view file : digested) {
+      const std::string said = AttributesOf(patterns, file);
+      if (!said.contains(" eol=lf") && !said.contains(" -text") && !said.contains(" binary")) {
+        breaches.push_back(
+          {std::string(file),
+           1,
+           "gets Windows line ends in a checkout made on Windows",
+           "its SHA-256 is another one there, so the configure stops or makes again what is there already",
+           "Keep the row of `cmake/**` in .gitattributes, or add `" + std::string(file) + " text eol=lf`"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    ScriptRules,
+    AFileWithADigestHasTheSameBytesInEveryCheckout
+  )
+  {
+    ExpectKept(DigestedFilesWithOtherBytesOnWindows);
+  }
+
+  TEST(
+    ScriptRules,
+    AFileWithADigestHasTheSameBytesInEveryCheckout_FindsEachMistake
+  )
+  {
+    for (const std::string file :
+         {"cmake/deps/ffmpeg/Options.cmake", "src/platform/windows/start/InitializersInLinkOrder.c"}) {
+      const std::string row = file.starts_with("cmake/") ? "cmake/** text=auto eol=lf\n" : file + " text eol=lf\n";
+      ExpectFound(
+        DigestedFilesWithOtherBytesOnWindows, Planted(Checkout(), ".gitattributes", row, ""), file, "Windows line ends"
+      );
+    }
   }
 
   /** What is wrong with the line ends of <file>, whose first line is <line> and to which .gitattributes gives <given>.
@@ -1632,9 +1757,8 @@ namespace
     NothingIsLeftForNowWithoutItsIssue
   )
   {
-    EXPECT_LE(
-      LaunchAllowances(kStillThere).size(), 1U
-    ) << "the list only gets shorter: docs/rules/the-best-design-comes-before-a-trade.md";
+    EXPECT_LE(LaunchAllowances(kStillThere).size(), 1U)
+      << "the list only gets shorter: docs/rules/the-best-design-comes-before-a-trade.md";
     ExpectKept([](const Texts&) {
       return LeftForNow(EveryScript());
     });
@@ -1681,10 +1805,7 @@ namespace
     for (const auto& allowance : LaunchAllowances(kStillThere)) {
       const auto& file = allowance.file;
       ExpectFound(
-        LeftForNow,
-        Planted(with(file, ""), file, allowance.operands.at(0), "The cause was cured."),
-        file,
-        "it is cured"
+        LeftForNow, Planted(with(file, ""), file, allowance.operands.at(0), "The cause was cured."), file, "it is cured"
       );
     }
   }

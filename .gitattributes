@@ -1,3 +1,8 @@
+# The SHA-256 of what lies here is compared with a stored one (cmake/deps/ffmpeg) or is in the name of an entry that the
+# build shares. It has to be the same on Windows. First, as the rows below say more about some of these files.
+cmake/** text=auto eol=lf
+src/platform/windows/start/InitializersInLinkOrder.c text eol=lf
+
 # Dependency patches are byte-exact. Their body lines carry the CR that CRLF
 # target files have, while headers and LF targets do not. core.autocrlf would
 # normalise that away and the patches would only apply inside this work tree.

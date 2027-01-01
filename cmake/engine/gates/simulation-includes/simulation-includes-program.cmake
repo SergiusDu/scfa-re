@@ -50,6 +50,7 @@ function(scfa_add_simulation_includes_program)
     scfa_target(scfa_simulation_includes KIND EXECUTABLE EXCLUDE_FROM_ALL FOR "${purpose}"
       SOURCES ${sources} ${records})
     target_compile_features(scfa_simulation_includes PRIVATE cxx_std_23)
+    scfa_target_takes(scfa_simulation_includes PRIVATE link wide-start) # on Windows it begins at wmain
     target_include_directories(scfa_simulation_includes SYSTEM PRIVATE "${into}/records")
     target_link_libraries(scfa_simulation_includes PRIVATE scfa_codegen scfa_flatbuffers scfa_flatbuffers_parser)
     scfa_ours(scfa_simulation_includes)

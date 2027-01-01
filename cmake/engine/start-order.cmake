@@ -100,6 +100,18 @@ function(_scfa_order_compare out count started)
   set(${count} ${compared} PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to the names of the files that <line>, a link in a build.ninja, puts into its program, in their order.
+function(scfa_files_of_link out line)
+  # The outputs first: a map among them stands behind a " | " of its own, and a drive has a ":".
+  string(REGEX REPLACE "^build .*: CXX_(EXECUTABLE|SHARED_LIBRARY)_LINKER__[^ ]+ " "" linked "${line}")
+  string(REGEX REPLACE " [|] .*$" "" linked "${linked}")
+  string(REPLACE " " ";" linked "${linked}")
+  list(FILTER linked INCLUDE REGEX "[.]o(bj)?$")
+  list(TRANSFORM linked REPLACE "^.*[/\\\\]" "")
+  list(TRANSFORM linked REPLACE "[.]o(bj)?$" "")
+  set(${out} "${linked}" PARENT_SCOPE)
+endfunction()
+
 # Fails when <program>, linked from the files <...> in that order, runs their static initializers in another one, or when
 # the <map> of the linker does not show it.
 function(scfa_look_at_order program map)
@@ -149,9 +161,5 @@ if(LINK_FORMAT STREQUAL "ELF")
 endif()
 
 file(STRINGS "${BUILD}/build.ninja" linked ENCODING UTF-8 REGEX "^build .*: CXX_(EXECUTABLE|SHARED_LIBRARY)_LINKER__${TARGET}_")
-string(REGEX REPLACE " [|] .*$" "" linked "${linked}")
-string(REPLACE " " ";" linked "${linked}")
-list(FILTER linked INCLUDE REGEX "[.]o(bj)?$")
-list(TRANSFORM linked REPLACE "^.*[/\\\\]" "")
-list(TRANSFORM linked REPLACE "[.]o(bj)?$" "")
-scfa_look_at_order("${PROGRAM}" "${MAP}" ${linked})
+scfa_files_of_link(files "${linked}")
+scfa_look_at_order("${PROGRAM}" "${MAP}" ${files})

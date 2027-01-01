@@ -1040,6 +1040,20 @@ elseif(CASE STREQUAL "starts") # maps of the linkers, with the lines as they wri
     link("" "A.cpp;B.cpp;C.cpp")
   endforeach()
 
+elseif(CASE STREQUAL "linked") # which files the look takes from the line of a link, as CMake writes it for Ninja
+  include("${SCFA_ROOT}/cmake/engine/start-order.cmake")
+  set(mapped "server | link-maps/server.map \${cmake_ninja_workdir}link-maps/server.map")
+  foreach(outputs server "${mapped}" "C$:/out/server.exe" "C$:/out/server.exe | C$:/out/server.map")
+    foreach(rule EXECUTABLE SHARED_LIBRARY)
+      foreach(behind "" " | libgame.a || made")
+        string(CONCAT line "build ${outputs}: CXX_${rule}_LINKER__server_Release "
+          "game.dir/src/Second.cpp.o game.dir/First.cpp.obj${behind}")
+        scfa_files_of_link(files "${line}")
+        message("${outputs}, ${rule}${behind}: ${files}")
+      endforeach()
+    endforeach()
+  endforeach()
+
 elseif(CASE STREQUAL "xcodes") # which Xcode a build takes, and that LLVM compiles on a Mac, by the toolchain file itself
   include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
   scfa_tool_of(PIN MACOS sdk RELEASE)

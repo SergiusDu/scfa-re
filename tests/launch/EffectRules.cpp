@@ -139,6 +139,16 @@ namespace
      {"${SCFA_PROCESSOR_USED}"},
      "the C++ library could be made for another processor than the game"},
     {"cmake/deps/cxx-library/make-once-for-windows.cmake",
+     "_scfa_make_llvm_project",
+     "scfa_judge_configure_of_the_cxx_library",
+     {"${what}", "${answers}"},
+     "in a folder with a blank in its name LLVM would take each answer for a no, and make other math functions"},
+    {"cmake/deps/cxx-library/windows-runtime-sources.cmake",
+     "scfa_windows_runtime_patches",
+     "set",
+     {"patches", "*/windows-runtime.patch", "*/folder-with-a-blank.patch"},
+     "the library is made without a patch as well, only slower, or not in a folder with a blank in its name"},
+    {"cmake/deps/cxx-library/make-once-for-windows.cmake",
      "_scfa_make_cxx_library",
      "scfa_look_at_finished_cxx_library",
      {"${made}", "${layer}", "${work}"},
@@ -324,12 +334,16 @@ namespace
       ExpectFound(GamesWithoutAnEffectCheck, Planted(Checkout(), file, call, ""), file, "operator new");
     }
     ExpectFound(
-      GamesWithoutAnEffectCheck, Planted(Checkout(), kEntry, " scfa_client server headless_live)", " scfa_client headless_live)"),
-      server, "math functions"
+      GamesWithoutAnEffectCheck,
+      Planted(Checkout(), kEntry, " scfa_client server headless_live)", " scfa_client headless_live)"),
+      server,
+      "math functions"
     );
     ExpectFound(
-      GamesWithoutAnEffectCheck, Planted(Checkout(), kEntry, " server headless_live)", " server)"),
-      "cmake/programs/live-headless.cmake", "math functions"
+      GamesWithoutAnEffectCheck,
+      Planted(Checkout(), kEntry, " server headless_live)", " server)"),
+      "cmake/programs/live-headless.cmake",
+      "math functions"
     );
     ExpectFound(
       GamesWithoutAnEffectCheck,

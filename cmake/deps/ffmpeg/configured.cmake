@@ -42,19 +42,20 @@ function(_scfa_ffmpeg_flags sdk)
   else()
     set(_scfa_ffmpeg_ldflags "${_scfa_no_file}")
     set(_scfa_ffmpeg_cross "")
-    # With the compiler cache FFmpeg's files come from it like the engine's, and name no folder of this checkout, else no other
-    # one would find them. Only make gets that: configure asks the compiler itself, and writes its own words into the library.
+  endif()
+  if(NOT SCFA_PLATFORM_MACOS) # there a checkout takes the whole library that another one built
+    # FFmpeg's files name no folder of this computer, like the engine's, and come from the compiler cache where there is one.
+    # Only make gets that: configure asks the compiler itself, and writes its own words into the library.
     scfa_launcher_for_make(_scfa_ffmpeg_launcher)
-    if(_scfa_ffmpeg_launcher)
-      cmake_path(RELATIVE_PATH PROJECT_SOURCE_DIR BASE_DIRECTORY "${_scfa_ffmpeg_prefix}/build"
-        OUTPUT_VARIABLE _scfa_from_ffmpeg)
-      set(_scfa_ffmpeg_cc "CC=${_scfa_ffmpeg_launcher} '${CMAKE_C_COMPILER}'")
-      # No map for src/: it would change __FILE__ in the library.
-      foreach(_scfa_prefix "${PROJECT_SOURCE_DIR}/=" "${_scfa_from_ffmpeg}/=")
-        string(APPEND _scfa_ffmpeg_cc " '-ffile-prefix-map=${_scfa_prefix}'")
-      endforeach()
-      string(APPEND _scfa_ffmpeg_cc " -ffile-compilation-dir=.")
-    endif()
+    cmake_path(RELATIVE_PATH PROJECT_SOURCE_DIR BASE_DIRECTORY "${_scfa_ffmpeg_prefix}/build"
+      OUTPUT_VARIABLE _scfa_from_ffmpeg)
+    set(_scfa_ffmpeg_command "${_scfa_ffmpeg_launcher} '${CMAKE_C_COMPILER}'")
+    # No map for src/: it would change __FILE__ in the library.
+    foreach(_scfa_prefix "${PROJECT_SOURCE_DIR}/=" "${_scfa_from_ffmpeg}/=")
+      string(APPEND _scfa_ffmpeg_command " '-ffile-prefix-map=${_scfa_prefix}'")
+    endforeach()
+    string(APPEND _scfa_ffmpeg_command " -ffile-compilation-dir=.")
+    set(_scfa_ffmpeg_cc "CC=${_scfa_ffmpeg_command}" "AS=${_scfa_ffmpeg_command}") # the compiler is the assembler too
   endif()
   if("THINLTO" IN_LIST SCFA_SWITCHES_ON)
     scfa_setting_options(_scfa_ffmpeg_lto thinlto "${SCFA_SETTINGS_PLACE}")
@@ -106,7 +107,7 @@ function(_scfa_build_ffmpeg_once)
     # configure writes the path it was started with into the library and takes none with a space in it.
     COMMAND ln -s "${_scfa_ffmpeg}" src
     ${_scfa_ffmpeg_links}
-    COMMAND src/configure --prefix=/ ${_scfa_ffmpeg_options}
+    COMMAND src/configure ${_scfa_ffmpeg_options}
     COMMAND "${SCFA_MAKE}" -j<JOBS> ${_scfa_ffmpeg_archive_option}
     COMMAND "${SCFA_MAKE}" install-headers install-libs DESTDIR=<RESULT> ${_scfa_ffmpeg_archive_option}
     ENVIRONMENT ${_scfa_macos_environment}
@@ -133,9 +134,9 @@ function(_scfa_build_ffmpeg prefix)
     # By a link, as on the Mac: its sources lie in the cache of all checkouts, whose path can have a space.
     CONFIGURE_COMMAND "${CMAKE_COMMAND}" -E create_symlink "${_scfa_ffmpeg}" src
     ${_scfa_ffmpeg_links}
-    COMMAND src/configure --prefix=<INSTALL_DIR> ${_scfa_ffmpeg_options}
+    COMMAND src/configure ${_scfa_ffmpeg_options}
     BUILD_COMMAND "${SCFA_MAKE}" -j${jobs} ${_scfa_ffmpeg_cc} ${_scfa_ffmpeg_archive_option}
-    INSTALL_COMMAND "${SCFA_MAKE}" install-headers install-libs ${_scfa_ffmpeg_archive_option}
+    INSTALL_COMMAND "${SCFA_MAKE}" install-headers install-libs DESTDIR=<INSTALL_DIR> ${_scfa_ffmpeg_archive_option}
     BUILD_BYPRODUCTS ${_scfa_ffmpeg_archives})
   # cmake/deps/dependencies.cmake writes this file with every release that it unpacks, so another one is built in a folder that
   # was kept. Sources that somebody put there by hand have none.
@@ -180,7 +181,8 @@ function(scfa_add_ffmpeg)
       "AR='${CMAKE_COMMAND}' '-DSCFA_STARTS_ELSEWHERE=FFmpeg make owns its archive inputs' -P '${_scfa_ffmpeg_archive_script}' -- '${_scfa_ffmpeg_ar}'")
   endif()
   _scfa_ffmpeg_tools(_scfa_ffmpeg_tools _scfa_ffmpeg_links)
-  set(_scfa_ffmpeg_options ${_scfa_ffmpeg_cross} ${_scfa_ffmpeg_tools}
+  # configure writes its words into the library, so none names a folder of this computer: make install is told where to.
+  set(_scfa_ffmpeg_options --prefix=/ ${_scfa_ffmpeg_cross} ${_scfa_ffmpeg_tools}
     --enable-pic --pkg-config=false
     "--extra-cflags=${_scfa_ffmpeg_cflags}" "--extra-ldflags=${_scfa_ffmpeg_ldflags}"
     ${SCFA_FFMPEG_OPTIONS})

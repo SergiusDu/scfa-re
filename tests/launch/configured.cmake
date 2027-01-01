@@ -64,8 +64,10 @@ set(ENV{SCFA_TEST_VALUE} one)
 set(ENV{CMAKE_BUILD_PARALLEL_LEVEL} 2)
 # A folder of PATH in which a program can appear.
 file(MAKE_DIRECTORY "${WORK}/bin" "${WORK}/more")
-file(TO_NATIVE_PATH "${WORK}/bin" bin)
-file(TO_NATIVE_PATH "${WORK}/more" more)
+set(bin "${WORK}/bin")
+set(more "${WORK}/more")
+cmake_path(NATIVE_PATH bin bin)
+cmake_path(NATIVE_PATH more more)
 set(separator ":")
 if(CMAKE_HOST_WIN32)
   set(separator ";")
@@ -311,6 +313,20 @@ expect("  runs again the next time" 1 FAILS)
 expect("  and again" 1 FAILS)
 file(REMOVE "${WORK}/fail")
 expect_one_run("the fault was mended")
+
+# Two builds in one folder would write each other's objects, and the cache would keep one under the name of the other:
+# https://github.com/Draiget/scfa-re/issues/1026
+set(lock "${CHECKOUT}/tmp/locks/build-${host}-dev")
+file(LOCK "${lock}" GUARD PROCESS)
+scfa_write("${lock}.holder" CONTENT "the other build" WHY "who waits reads here whom for")
+set(ENV{PROBE_HAS_THE_LOCK} ON) # the command ends where it would begin to wait
+file(READ "${CHECKOUT}/src/x.lua" before)
+scfa_write("${CHECKOUT}/src/x.lua" CONTENT "${before}two builds\n" WHY "a change that asks for a configure")
+expect("waits while another command works in the folder" 0 FAILS
+  SAYS "Waiting for the other build, which works in build/${host}-dev")
+unset(ENV{PROBE_HAS_THE_LOCK})
+file(LOCK "${lock}" RELEASE)
+expect_one_run("the other command gave the folder back")
 file(WRITE "${WORK}/during" "")
 file(APPEND "${CHECKOUT}/src/x.lua" "w\n")
 expect("a file is edited while configure runs: runs" 1)

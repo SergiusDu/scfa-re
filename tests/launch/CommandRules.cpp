@@ -2296,7 +2296,10 @@ namespace
       "`test races` on Windows x64"
     );
     plant(
-      kGuide, "([why](../../cmake/options/pgo-names.cmake))", "", "`profile` on Windows x64: the reason has no proof"
+      kGuide,
+      "([the movies](../graphics/SCFA_SFD_COMPATIBILITY.md))",
+      "",
+      "FFmpeg on Windows x64: the reason has no proof"
     );
     plant(
       kGuide,
@@ -2306,9 +2309,9 @@ namespace
     );
     plant(
       kGuide,
-      "leaves it out, as on the other systems",
-      "does not have it yet",
-      "`test coverage` on Windows x64: the reason has no proof"
+      "no: there it is compiled with the engine",
+      "no: it is not there yet",
+      "FFmpeg on Windows x64: the reason has no proof"
     );
     plant(kGuide, "Windows x86 (legacy)", "Windows x86", "the column Windows x86");
     plant(kGuide, "| Linux ARM64 |", "| Linux on ARM |", "no reason for Linux ARM64");
@@ -2351,8 +2354,8 @@ namespace
     plant(client, "", "\nscfa_build_once(scfa_mesa_build NAME mesa)\n", "no row for `scfa_mesa_build`");
     plant(
       client,
-      "if(SCFA_PLATFORM_MACOS)\n    _scfa_build_ffmpeg_once()",
-      "if(TRUE)\n    _scfa_build_ffmpeg_once()",
+      "  if(NOT SCFA_PLATFORM_MACOS)",
+      "  if(SCFA_PLATFORM_MACOS)\n  elseif(SCFA_PLATFORM_ANDROID)\n  else()",
       "FFmpeg on Android ARM64"
     );
     // The same function, called from another place, serves the systems of that one.

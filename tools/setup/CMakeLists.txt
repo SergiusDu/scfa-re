@@ -13,6 +13,7 @@ add_library(scfa_setup_core STATIC
   PlatformWindows.cpp
   Release.cpp
   Run.cpp
+  SharedWithFafWrap.cpp
   SteamFiles.cpp)
 scfa_ours(scfa_setup_core)
 target_include_directories(scfa_setup_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -59,6 +60,7 @@ function(scfa_add_faf_client_wrapper)
   # or FAF's exe. In the x64 package.
   scfa_target(scfa_faf_wrap KIND EXECUTABLE FOR "starts the game from FAF's client" SOURCES FafWrapMain.cpp)
   set_property(TARGET scfa_faf_wrap PROPERTY WIN32_EXECUTABLE ON)
+  scfa_target_takes(scfa_faf_wrap PRIVATE link wide-start) # it begins at wWinMain
   scfa_ours(scfa_faf_wrap)
   target_link_libraries(scfa_faf_wrap PRIVATE scfa_setup_core scfa_codegen version user32)
   set_target_properties(scfa_faf_wrap PROPERTIES OUTPUT_NAME "scfa-faf-wrap" FOLDER "tools")

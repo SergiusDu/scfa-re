@@ -13,7 +13,8 @@ include_guard(GLOBAL)
 #     [EACH_BUILD "<what it checks>"] [ALONE "<why it needs a process of its own>"] [PARTS <count>]
 #     [FIRST "<what it waits for so long>"] [READS <path>...] [EACH_RUN "<what no file shows>"]
 #     [LEAVES <case of GoogleTest>...]
-#     [ONLY <word>... [BECAUSE "<why>"]] [ON <word>... <any of the words above> [BECAUSE "<why>"]]...)
+#     [ONLY <word>... [BECAUSE "<why>"]]
+#     [ON <word>... [<SOURCES, ENGINE, MAIN and each word above that takes several> ...] [BECAUSE "<why>"]]...)
 #
 # Paths begin in the checkout. The program is scfa_<name>_tests, or PROGRAM. ENGINE none compiles SOURCES with the
 # engine's options and links nothing of it. What each engine is, scfa_engine_for_tests says for the build. MAIN own: the
@@ -201,6 +202,12 @@ function(scfa_test name)
       scfa_fault(mark-missing FOUND "scfa_test(${name} ... ON ... ENGINE client) lacks a client requirement"
         NEEDED "the client part when an ON clause selects its engine" NEXT "Add client to the ON or ONLY clause")
     endif()
+    foreach(word IN ITEMS PROGRAM BREAKS LABEL EACH_BUILD ALONE PARTS FIRST EACH_RUN ONLY)
+      if(DEFINED on_${word}) # it would be lost without a word, and the row be there where it must not
+        scfa_fault(mark-missing FOUND "scfa_test(${name} ... ON ... ${word}) says ${word} behind ON, which does not read it"
+          NEEDED "${word} for the whole row" NEXT "Write ${word} before the first ON")
+      endif()
+    endforeach()
     _scfa_row_is_here(there asked "${name}" ${where})
     if(where STREQUAL "" OR (asked AND NOT DEFINED on_BECAUSE))
       scfa_fault(mark-missing FOUND "scfa_test(${name} ...) has an ON without a system or part, or without a BECAUSE"

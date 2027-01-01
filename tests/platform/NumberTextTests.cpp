@@ -283,7 +283,7 @@ namespace
       std::uint64_t hash;
     };
     char text[512];
-    const auto sweep = [&text](const char letter, const auto& write) {
+    const auto sweep = [](const char letter, const auto& write) {
       CTextHash hash;
       for (const char* const flags : kFlags) {
         for (const char* const width : {"", "7", "12"}) {

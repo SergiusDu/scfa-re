@@ -30,6 +30,24 @@ function(scfa_judge_file_of_the_cxx_library name folder trace code)
   endif()
 endfunction()
 
+# Judges what LLVM's configure of <what> wrote down, <answers>: its logs and its cache. A folder that came apart at a blank in
+# its name ends no configure: the compiler is then asked about a file that is not there, or none is started, and LLVM takes
+# either for a no to its question. An option of cl.exe, which Clang takes for a file too, begins with a slash, and the second
+# half of a folder does not. That none was started each system says in other words, so one answer of the builtins is known.
+function(scfa_judge_configure_of_the_cxx_library what answers)
+  set(wrong "")
+  if(answers MATCHES "no such file or directory: '[^/'\n][^'\n]*'")
+    set(wrong "asked the compiler with half a folder: ${CMAKE_MATCH_0}")
+  elseif(what MATCHES "^builtins" AND NOT answers MATCHES "COMPILER_RT_HAS_STD_C11_FLAG:INTERNAL=True")
+    set(wrong "did not find that the pinned compiler knows C11")
+  endif()
+  if(NOT wrong STREQUAL "")
+    scfa_fault(option-effect FOUND "LLVM's configure of ${what} ${wrong}"
+      NEEDED "the same answers in each folder, also in one with a blank in its name"
+      NEXT "Look for the question in its CMakeFiles folder, and cure it in cmake/deps/cxx-library/patches/folder-with-a-blank.patch")
+  endif()
+endfunction()
+
 # Looks at the library in <made>, which was made in <work> with the system layer <layer>.
 function(scfa_look_at_finished_cxx_library made layer work)
   scfa_glob_pattern(pattern "${made}/lib")

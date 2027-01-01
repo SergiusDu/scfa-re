@@ -4,7 +4,6 @@
 
 #include <cstdio>
 #include <fstream>
-#include <iterator>
 #include <system_error>
 
 #include "Setup.h"
@@ -228,22 +227,6 @@ namespace scfa::setup
       return c;
     }
   } // namespace
-
-  std::string ReadFile(
-    const std::filesystem::path& path
-  )
-  {
-    std::ifstream in(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-  }
-
-  bool FileExists(
-    const std::filesystem::path& path
-  )
-  {
-    std::error_code error;
-    return std::filesystem::is_regular_file(path, error);
-  }
 
   bool IsFaInstall(
     const std::filesystem::path& dir

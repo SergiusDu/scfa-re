@@ -245,6 +245,11 @@ Windows resource compilation stays in the build record and outside ccache accoun
 [cache record reader](../../../cmake/base/record/caches.cmake) uses CMake's `RC` language field for that decision.
 The `record_resource_compile` test also submits a C++ and a missing-language record with the same file name.
 
+**May it be of two texts?** A source can be saved between the reading of ccache and that of the compiler. At the end of a
+build the record compares the times of the checkout's files with the first compile. Is one newer, the cache forgets what it
+got since then ([`objects-made-while-a-source-was-saved.cmake`](../../../cmake/base/record/objects-made-while-a-source-was-saved.cmake)),
+and [the page of the cache](../../reference/SWITCHES.md#a-file-that-is-saved-during-a-compile) says what that does not see.
+
 **Is it of use to the next one?** The entry of master says what it was made with: all of `cmake/`, the compiler and what the
 computer has installed. A job with the same, which finds not one object in it, stops: at least the libraries have not changed.
 With another compiler, rows or computer nothing has to fit, and the job only says its share.

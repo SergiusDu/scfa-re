@@ -6,6 +6,7 @@
 #include <bit>
 #include <cerrno>
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <gtest/gtest.h>
 
@@ -46,12 +47,52 @@ namespace
       {"infinity", 0x7FF0000000000000ull, 8},
       {"infin", 0x7FF0000000000000ull, 3},
       {"5e-324", 0x0000000000000001ull, 6},
+      {"9007199254740993", 0x4340000000000000ull, 16}, // the middle of two doubles goes to the even one
+      {"9007199254740993.0000001", 0x4340000000000001ull, 24},
+      {"0x1.00000000000008p0", 0x3FF0000000000000ull, 20},
+      {"0x1.000000000000080001p0", 0x3FF0000000000001ull, 24},
+      {"0x1p-1075", 0x0000000000000000ull, 9},
+      {"0x1.0000000000001p-1075", 0x0000000000000001ull, 23},
+      {"2.2250738585072011e-308", 0x000FFFFFFFFFFFFFull, 23},
+      {"1.7976931348623158e308", 0x7FEFFFFFFFFFFFFFull, 22},
+      {"1e99999999999999999999", 0x7FF0000000000000ull, 22},
+      {"0e99999999999999999999", 0x0000000000000000ull, 22},
+      {"1,5", 0x3FF0000000000000ull, 1},
     };
     for (const auto& number : numbers) {
       SCOPED_TRACE(number.source);
       char* end = nullptr;
       EXPECT_EQ(std::bit_cast<std::uint64_t>(platform::ReadNumber(number.source, &end)), number.bits);
       EXPECT_EQ(end, number.source + number.consumed);
+    }
+  }
+
+  // Android's strtod takes an exponent past 19999 as 19999, and only a text as long as these shows it.
+  TEST(
+    LuaNumberText,
+    ALongTextHasItsWholeExponent
+  )
+  {
+    const std::string zeros(20'000, '0');
+    const std::string middle = "100000000000000011102230246251565404236316680908203125"; // of 1 and the next double
+    const struct
+    {
+      std::string source;
+      std::uint64_t bits;
+    } numbers[]{
+      {"0." + zeros + "1e20001", 0x3FF0000000000000ull},
+      {"1" + zeros + "e-20000", 0x3FF0000000000000ull},
+      {middle + zeros + "e-20053", 0x3FF0000000000000ull},
+      {middle + zeros + "1e-20054", 0x3FF0000000000001ull},
+      {"0." + zeros + "1e40000", 0x7FF0000000000000ull},
+      {"1" + zeros + "e-40000", 0x0000000000000000ull},
+      {"0x0." + zeros + "1p80004", 0x3FF0000000000000ull},
+    };
+    for (const auto& number : numbers) {
+      SCOPED_TRACE(number.source.substr(0, 60));
+      char* end = nullptr;
+      EXPECT_EQ(std::bit_cast<std::uint64_t>(platform::ReadNumber(number.source.c_str(), &end)), number.bits);
+      EXPECT_EQ(end, number.source.c_str() + number.source.size());
     }
   }
 
@@ -73,6 +114,10 @@ namespace
       {"0e999", 0x0000000000000000ull, EINVAL}, // zero spelling, whatever the exponent
       {"inf", 0x7FF0000000000000ull, EINVAL},
       {"1.5", 0x3FF8000000000000ull, EINVAL},
+      {"0x1p-1075", 0x0000000000000000ull, ERANGE},
+      {"0x1p-1074", 0x0000000000000001ull, EINVAL},
+      {"0x1.fffffffffffff8p1023", 0x7FF0000000000000ull, ERANGE},
+      {"0x0p99999999999999999999", 0x0000000000000000ull, EINVAL},
     };
     for (const auto& number : numbers) {
       SCOPED_TRACE(number.source);
@@ -111,9 +156,7 @@ namespace
       const std::string_view expected(number.expected);
       EXPECT_EQ(platform::WriteNumber(output, sizeof(output), number.format, number.value), expected.size());
       EXPECT_EQ(std::string_view(output), expected);
-      EXPECT_EQ(
-        platform::WriteNumber(truncated, sizeof(truncated), number.format, number.value), expected.size()
-      );
+      EXPECT_EQ(platform::WriteNumber(truncated, sizeof(truncated), number.format, number.value), expected.size());
       EXPECT_EQ(std::string_view(truncated), expected.substr(0, sizeof(truncated) - 1));
     }
   }

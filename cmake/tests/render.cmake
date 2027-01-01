@@ -314,8 +314,8 @@ scfa_test(mesh_auto_lod LABEL Render ENGINE none
   BREAKS "a model seen from afar loses parts or seams, or a wrong size is picked"
   SOURCES tests/mesh/MeshAutoLodTests.cpp tests/mesh/FarTreeTests.cpp src/moho/mesh/MeshAutoLod.cpp src/moho/mesh/MeshBatchKey.cpp
   LIBRARIES scfa_meshoptimizer
-  ON others SOURCES src/platform/posix/GiveWay.cpp BECAUSE "each system gives way in its own words"
-  ONLY client)
+  ONLY client
+  ON others SOURCES src/platform/posix/GiveWay.cpp BECAUSE "each system gives way in its own words")
 
 scfa_test(mesh_bone_patch LABEL Render ENGINE none
   BREAKS "the patch for many bones no longer fits, and units are drawn crumpled"

@@ -18,5 +18,8 @@ elseif(CASE STREQUAL "unguarded")
 elseif(CASE STREQUAL "override")
   scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls"
     ON android ENGINE client BECAUSE "the test fixture selects an engine on Android")
+elseif(CASE MATCHES "^(.+) behind ON$")
+  scfa_test(walls SOURCES a.cpp ENGINE none BREAKS "units walk through walls"
+    ONLY client ON client "${CMAKE_MATCH_1}" client)
 endif()
 message("it went on")

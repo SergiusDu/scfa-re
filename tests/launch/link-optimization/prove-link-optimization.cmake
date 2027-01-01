@@ -6,6 +6,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SC
 # Links a small game program to prove that missing library bitcode and an unused exclusion stop the build.
 # https://github.com/Draiget/scfa-re/blob/master/docs/development/build/stack/one-stack-on-every-system.md#what-participates-in-thinlto
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/engine/links/native-link-coverage.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/prove-build-inputs-keep-their-folder.cmake")
 
 function(scfa_prove_link_optimization)
   if(CMAKE_HOST_WIN32)
@@ -16,6 +17,7 @@ function(scfa_prove_link_optimization)
   set(PROGRAM link-optimization-fixture)
   set(ELF_ROOTS "")
   set(RUNTIME "")
+  set(SOURCES "")
   set(SYSTEM_LAYER "")
   set(ARCH "")
   scfa_windows_link_path(normalized "C:\\kit//sdk/../lib//crt2.o")
@@ -38,6 +40,12 @@ function(scfa_prove_link_optimization)
   endif()
 
   file(MAKE_DIRECTORY "${BUILD}")
+  if(LINK_FORMAT STREQUAL "COFF")
+    # The reader gives each input the one spelling of its folder on the disk.
+    set(IMAGE "${BUILD}/fixture")
+    scfa_windows_expand_link_paths(BUILD "${BUILD}")
+    scfa_windows_link_path(BUILD "${BUILD}")
+  endif()
   set(target "")
   if(COMPILER_TARGET)
     set(target "--target=${COMPILER_TARGET}")
@@ -119,7 +127,7 @@ function(scfa_prove_link_optimization)
 
     scfa_ask(verdict WHY "check the fixture through the production link gate" ENDS ${expected}
       COMMAND "${CMAKE_COMMAND}" "-DPROGRAM=${PROGRAM}" "-DLINK_FORMAT=${LINK_FORMAT}" "-DARCH=${ARCH}"
-        "-DBUILD=${BUILD}" "-DIMAGE=${IMAGE}" "-DMAP=${MAP}" "-DLINK_READER=${LINK_READER}" "-DLINK_PATH_READER=${LINK_PATH_READER}"
+        "-DBUILD=${BUILD}" -DSOURCES= "-DIMAGE=${IMAGE}" "-DMAP=${MAP}" "-DLINK_READER=${LINK_READER}" "-DLINK_PATH_READER=${LINK_PATH_READER}"
         -DLINK_SYSTEM=Fixture -DELF_ROOTS= -DRUNTIME= -DSYSTEM_LAYER=
         -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../../cmake/engine/links/check-link-optimization.cmake"
       INPUT_FILE "${stdin_closed}" ERROR_VARIABLE rejected)
@@ -166,6 +174,9 @@ function(scfa_prove_link_optimization)
       NEEDED "every stale row in one diagnosis" NEXT "Check the stale list in native-link-coverage.cmake")
   endif()
   message(STATUS "stale: ${rejected}")
+  if(LINK_FORMAT STREQUAL "COFF")
+    scfa_prove_build_inputs_keep_their_folder("${BUILD}")
+  endif()
 endfunction()
 
 scfa_prove_link_optimization()

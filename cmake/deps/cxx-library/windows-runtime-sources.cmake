@@ -9,7 +9,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/run.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../base/marks/fault.cmake")
 
 function(scfa_windows_runtime_patches out processor)
-  set(patches "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/patches/windows-runtime.patch")
+  set(patches "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/patches/windows-runtime.patch"
+    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/patches/folder-with-a-blank.patch")
   if(processor STREQUAL "i686")
     list(APPEND patches "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/patches/windows-x86-libc-exports.patch")
   endif()
@@ -41,6 +42,9 @@ function(scfa_stage_windows_runtime_sources pinned staged processor)
       PATTERN test EXCLUDE PATTERN benchmarks EXCLUDE)
   endforeach()
   file(COPY "${pinned}/libc/benchmarks" DESTINATION "${staged}/libc")
+  # The builtins alone: the sanitizers of compiler-rt need no patch and are made from the pinned source.
+  file(COPY "${pinned}/compiler-rt/cmake" DESTINATION "${staged}/compiler-rt")
+  file(COPY "${pinned}/compiler-rt/lib/builtins" DESTINATION "${staged}/compiler-rt/lib")
   cmake_path(GET staged PARENT_PATH ceiling)
   scfa_windows_runtime_patches(patches "${processor}")
   scfa_run(WHY "applies the Windows runtime patch to a private copy of the pinned LLVM sources"

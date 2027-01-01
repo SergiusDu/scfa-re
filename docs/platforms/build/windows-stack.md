@@ -18,11 +18,11 @@
 
 | Caller | Original result | Owner |
 |---|---|---|
-| Lua VM numeric literals and conversions, dotted-path numeric keys | C-locale `strtod` syntax, consumed bytes and Windows NaN encodings | [Lua number reader](../../../src/platform/NumberText.h) uses pinned libc++ `from_chars` for finite values and infinities; on macOS, whose exported floating-point `from_chars` starts at a newer release, it reads the magnitude with C-locale `strtod_l` to the same rounded value and consumed length. |
+| Lua VM numeric literals and conversions, dotted-path numeric keys | C-locale `strtod` syntax, consumed bytes and Windows NaN encodings | [Lua number reader](../../../src/platform/NumberText.h) uses libc++ `from_chars` for finite values and infinities on Windows and Linux. macOS exports `from_chars` for a floating number only from a newer release than the oldest that the game runs on, and the one in Android's libc++ holds an `fnmul`, which [no ARM64 program with the simulation may hold](../../../cmake/engine/gates/check-nan-sign.cmake). These two read the magnitude with the C library of the system, in the C locale, to the same rounded value, consumed length and `errno`. |
 | Lua VM `tostring`, `string.format`, and `io.write` numeric values | Decimal conversion with the requested precision, width, flags, case, and Windows NaN spelling | [Lua number writer](../../../src/platform/NumberText.h) uses pinned libc++ `to_chars` for decimal digits and applies the Lua format flags. |
 | Lua `math.asin` and `math.pow` | x87 arithmetic and the special-value results defined by IEC 60559 | [Engine math](../../../src/legacy/math/X87Math.cpp) handles the special values before entering the original finite x87 calculation. |
 
-The [number text check](../../../tests/launch/LuaNumberTextTests.cpp) compares stored bytes and end positions for rounding, incomplete input, hexadecimal numbers, signed zero, infinities, and NaNs. Native Windows and Linux tests and the [Windows release replay and save checks](../../development/PR_REPLAY_CHECK.md#windows-llvm-release-evidence) are required for parity.
+The [number text check](../../../tests/platform/LuaNumberTextTests.cpp) compares stored bytes and end positions for rounding, incomplete input, hexadecimal numbers, signed zero, infinities, and NaNs, on Windows, Linux, macOS and Android. Native Windows and Linux tests and the [Windows release replay and save checks](../../development/PR_REPLAY_CHECK.md#windows-llvm-release-evidence) are required for parity.
 
 ## Lua random and string order
 

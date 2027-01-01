@@ -521,7 +521,7 @@ scfa_exception(check-regex
   FILE tests/launch/ProgramTests.cpp USES regex=1
   FILE tests/launch/ReleaseRules.cpp USES regex=10
   FILE tests/launch/Rules.h USES regex=24
-  FILE tests/launch/ScriptRules.cpp USES regex=48
+  FILE tests/launch/ScriptRules.cpp USES regex=45
   FILE tests/launch/SharedCacheRules.cpp USES regex=28
   FILE tests/launch/SkipRules.cpp USES regex=8
   FILE tests/launch/ThreadRules.cpp USES regex=15

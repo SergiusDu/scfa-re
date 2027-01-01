@@ -55,7 +55,7 @@ function(scfa_link_optimization_arguments out program)
     "${here}/native-link-coverage.cmake" ${format_files})
   string(REPLACE ";" "|" elf_roots "${elf_roots}")
   set(${out} "-DLINK_FORMAT=${format}" "-DLINK_SYSTEM=${CMAKE_SYSTEM_NAME}" "-DARCH=${SCFA_TARGET_ARCH}" "-DIMAGE=$<TARGET_FILE:${program}>"
-    "-DBUILD=${PROJECT_BINARY_DIR}" "-DMAP=${map}" "-DLINK_READER=${reader}" "-DLINK_OBJECT_READER=${object_reader}"
+    "-DBUILD=${PROJECT_BINARY_DIR}" "-DSOURCES=${PROJECT_SOURCE_DIR}" "-DMAP=${map}" "-DLINK_READER=${reader}" "-DLINK_OBJECT_READER=${object_reader}"
     "-DLINK_PATH_READER=${path_reader}"
     "-DSYSTEM_LAYER=${system_layer}" "-DRUNTIME=${runtime}" "-DELF_ROOTS=${elf_roots}" PARENT_SCOPE)
 endfunction()
