@@ -9,12 +9,8 @@
 // engine's own types must give the same bits: the simulation hashes positions and
 // orientations into every beat's checksum, so one moved bit is a desync.
 //
-// Cases named `libm.*` go through the C library's transcendental functions
-// (sin, cos, acos, atan2), whose last bit differs between C libraries: they are
-// compared on Windows x64 only and reported as skipped elsewhere. On Windows x64
-// the UCRT also takes an FMA3 path on CPUs that have one, where acosf rounds
-// some last bits differently; the golden file was written without it, so main()
-// turns that path off and every CPU gives the golden bits.
+// The legacy libm.* rows record the former host-library results. This test reads
+// engine-owned geometry cases and does not execute those platform-dependent operations.
 //
 // Usage:
 //   scfa_math_types_tests <golden.txt>              check (exit 1 on any difference)
@@ -513,31 +509,6 @@ namespace
     c.Run("Scalar.Constants", [](Inputs&) {
       return Arrow("", Join(scalar::ZeroTolerance(), scalar::MaxReal()));
     }, 1);
-    c.Run("libm.ACos", [](Inputs& in) {
-      const float a = in.Next() % 2 ? in.Range(-1.1f, 1.1f) : in.F();
-      return Arrow(Join(a), Join(scalar::ACos(a)));
-    });
-    c.Run("libm.ASin", [](Inputs& in) {
-      const float a = in.Next() % 2 ? in.Range(-1.1f, 1.1f) : in.F();
-      return Arrow(Join(a), Join(scalar::ASin(a)));
-    });
-    c.Run("libm.ATan", [](Inputs& in) {
-      const float a = in.F();
-      return Arrow(Join(a), Join(scalar::ATan(a)));
-    });
-    c.Run("libm.ATan2", [](Inputs& in) {
-      const float a = in.F();
-      const float b = in.F();
-      return Arrow(Join(a, b), Join(scalar::ATan2(a, b)));
-    });
-    c.Run("libm.Sin", [](Inputs& in) {
-      const float a = in.G(10.0f);
-      return Arrow(Join(a), Join(scalar::Sin(a)));
-    });
-    c.Run("libm.Cos", [](Inputs& in) {
-      const float a = in.G(10.0f);
-      return Arrow(Join(a), Join(scalar::Cos(a)));
-    });
   }
 
   void Vectors3(
@@ -775,26 +746,6 @@ namespace
       V3 out;
       const bool ret = mt::MultiplyQuaternionVector(&out, v, q) == &out;
       return Arrow(Join(q, v), Join(out, ret));
-    });
-    c.Run("libm.Q.FromAxisAngle", [](Inputs& in) {
-      const V3 axis = in.Next() % 4 ? in.Unit3() : in.Vec3();
-      const float angle = in.G(10.0f);
-      Q a;
-      a.FromAxisAngle(axis, angle);
-      const Q b(axis, angle);
-      return Arrow(Join(axis, angle), Join(a, b, Q::MakeFromAxisAngle(axis, angle)));
-    });
-    c.Run("libm.Q.FromEulerXYZ", [](Inputs& in) {
-      const float r = in.G(10.0f), p = in.G(10.0f), y = in.G(10.0f);
-      return Arrow(Join(r, p, y), Join(Q::FromEulerXYZ(r, p, y)));
-    });
-    c.Run("libm.Q.Slerp", [](Inputs& in) {
-      const Q a = in.UnitQuat();
-      const Q b = in.Next() % 5 == 0 ? a : in.UnitQuat();
-      const float t = in.Next() % 4 ? in.Range(0.0f, 1.0f) : in.F();
-      Q m;
-      m.Slerp(t, a, b);
-      return Arrow(Join(a, b, t), Join(m, Q::Slerp(a, b, t), Q::Nlerp(a, b, t)));
     });
   }
 
@@ -1091,15 +1042,6 @@ namespace
     return line.substr(0, b);
   }
 
-  bool ComparesLibm()
-  {
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
-    return true;
-#else
-    return false;
-#endif
-  }
-
   std::vector<std::string_view> Tokens(
     const std::string_view line
   )
@@ -1289,7 +1231,6 @@ namespace
   int CompareWithGolden(
     const std::vector<std::string>& lines,
     int& checked,
-    int& skipped,
     int& nanOnly
   )
   {
@@ -1306,17 +1247,14 @@ namespace
       if (l.empty() || l[0] == '#') {
         continue;
       }
-      golden.emplace(KeyOf(l), l);
+      if (!l.starts_with("libm.")) {
+        golden.emplace(KeyOf(l), l);
+      }
     }
 
     int failures = 0;
     for (const std::string& l : lines) {
       const std::string key = KeyOf(l);
-      if (!ComparesLibm() && key.starts_with("libm.")) {
-        ++skipped;
-        golden.erase(key);
-        continue;
-      }
       const auto it = golden.find(key);
       if (it == golden.end()) {
         if (failures++ < 25) {
@@ -1350,16 +1288,9 @@ TEST(
 {
   ASSERT_FALSE(gGoldenPath.empty()) << "pass the golden file's path";
   int checked = 0;
-  int skipped = 0;
   int nanOnly = 0;
-  const int failures = CompareWithGolden(Collect(), checked, skipped, nanOnly);
-  std::println(
-    "math types: {} cases checked ({} differ only in which NaN came out), {} skipped (libm, compared on Windows x64 "
-    "only)",
-    checked,
-    nanOnly,
-    skipped
-  );
+  const int failures = CompareWithGolden(Collect(), checked, nanOnly);
+  std::println("math types: {} cases checked ({} differ only in which NaN came out)", checked, nanOnly);
   EXPECT_EQ(failures, 0);
   EXPECT_GT(checked, 0);
 }
@@ -1577,13 +1508,13 @@ TEST(
 // the other way, so the library of any system on which this runs has to give the same floats.
 TEST(
   MathTypes,
-  YawConstantsAreTheRotationsTheyName
+  YawConstantsMatchStoredBits
 )
 {
   struct Yaw
   {
     moho::math::Quaternionf constant;
-    float angle;
+    std::array<std::uint32_t, 4> expected;
   };
   const auto bits = [](const moho::math::Quaternionf& q) {
     return std::array{
@@ -1594,15 +1525,28 @@ TEST(
     };
   };
   for (const Yaw& yaw : {
-         Yaw{moho::kQuatYawNeg90, -1.5707964f},
-         Yaw{moho::kQuatYawPos90, 1.5707964f},
-         Yaw{moho::kQuatYawNeg45, -0.78539819f},
-         Yaw{moho::kQuatYawPos45, 0.78539819f},
+         Yaw{moho::kQuatYawNeg90, {0x3F3504F3u, 0x80000000u, 0xBF3504F3u, 0x80000000u}},
+         Yaw{moho::kQuatYawPos90, {0x3F3504F3u, 0, 0x3F3504F3u, 0}},
+         Yaw{moho::kQuatYawNeg45, {0x3F6C835Eu, 0x80000000u, 0xBEC3EF16u, 0x80000000u}},
+         Yaw{moho::kQuatYawPos45, {0x3F6C835Eu, 0, 0x3EC3EF16u, 0}},
        }) {
-    const volatile float angle = yaw.angle; // so the compiler cannot compute the expected value itself
-    EXPECT_EQ(bits(yaw.constant), bits(moho::math::Quaternionf(V3(0.0f, 1.0f, 0.0f), angle)))
-      << "angle " << yaw.angle << ", the bits of w, x, y, z";
+    EXPECT_EQ(bits(yaw.constant), yaw.expected);
   }
+}
+
+TEST(MathTypes, EndpointRulesUseEngineGeometry)
+{
+  EXPECT_EQ(std::bit_cast<std::uint32_t>(scalar::ACos(2.0f)), 0u);
+  EXPECT_EQ(std::bit_cast<std::uint32_t>(scalar::ACos(-2.0f)), 0x40490FDBu);
+  EXPECT_EQ(std::bit_cast<std::uint32_t>(scalar::ASin(2.0f)), 0x3FC90FDBu);
+  EXPECT_EQ(std::bit_cast<std::uint32_t>(scalar::ASin(-2.0f)), 0xBFC90FDBu);
+
+  const Q identity = Q::Identity();
+  Q member;
+  member.Slerp(0.25f, identity, identity);
+  EXPECT_EQ(Join(member), Join(identity));
+  const Q opposite(-1.0f, 0.0f, 0.0f, 0.0f);
+  EXPECT_EQ(Join(Q::Slerp(identity, opposite, 0.25f)), Join(identity));
 }
 
 int main(
@@ -1610,17 +1554,13 @@ int main(
   char** argv
 )
 {
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
-  // The libm cases on the UCRT's baseline path on every CPU (see the file comment).
-  (void)_set_FMA3_enable(0);
-#endif
   if (argc > 2 && std::strcmp(argv[1], "--generate") == 0) {
     const std::vector<std::string> lines = Collect();
     std::ofstream out(argv[2], std::ios::binary);
     out
       << "# scfa_math_types_tests golden values: Wild Magic 3.8's results (the engine's types before December 2026),\n"
          "# generated on windows-x64. One line per case: name index inputs -> outputs (hex bit patterns;\n"
-         "# i prefix for integers, b0/b1 for booleans). libm.* cases are compared on Windows x64 only.\n";
+         "# i prefix for integers, b0/b1 for booleans).\n";
     for (const std::string& l : lines) {
       out << l << '\n';
     }

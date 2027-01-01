@@ -76,7 +76,7 @@ A pull request's workflow can read master's caches too, a fork's included, which
 
 ```
 gh run download <run id> -R Draiget/scfa-re -n report -D tmp/parity-ci/run-<run id>/report
-cmake -P tools/replays/Build.cmake
+cmake -P cmake/launch/build-replays-program.cmake
 build/replays-tool/scfa_replays charts --report tmp/parity-ci/run-<run id>/report/report.json
 ```
 
@@ -87,7 +87,7 @@ build/replays-tool/scfa_replays charts --report tmp/parity-ci/run-<run id>/repor
 It is made from the FAF API, which needs a signed-in user:
 
 ```
-cmake -P tools/replays/Build.cmake
+cmake -P cmake/launch/build-replays-program.cmake
 build/replays-tool/scfa_replays corpus login   # prints a link and a code; tokens go to tmp/claude/
 build/replays-tool/scfa_replays corpus export --first 26825749 --last 27067140 --out tmp/claude/export3835
 build/replays-tool/scfa_replays corpus build --export tmp/claude/export3835 --retail-maps <pack>/fa/maps --top-maps 500 \

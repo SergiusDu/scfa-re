@@ -20,32 +20,34 @@ include(tools/data/EmbedData.cmake)
 scfa_embed_editor_data(_scfa_editor_data_files)
 list(APPEND SCFA_EDITOR_SOURCES "${_scfa_editor_data_files}")
 
-add_executable(scfa_editor WIN32 ${SCFA_EDITOR_SOURCES})
-if(SCFA_TARGET_ARCH STREQUAL "x64")
-  set_target_properties(scfa_editor PROPERTIES OUTPUT_NAME ScfaEditor_x64)
-else()
-  set_target_properties(scfa_editor PROPERTIES OUTPUT_NAME ScfaEditor)
-endif()
-target_link_libraries(scfa_editor PRIVATE scfa_engine scfa_imgui scfa_online)
-# /memtrace names the call sites of what a play leaves behind (EdMemTrace.cpp).
-target_link_libraries(scfa_editor PRIVATE dbghelp)
-# Height images (tools/EdHeightFile.cpp) through the Windows imaging component; the file dialogs.
-target_link_libraries(scfa_editor PRIVATE ole32 windowscodecs comdlg32 winhttp crypt32 dwmapi)
-target_link_options(scfa_editor PRIVATE "/ENTRY:mainCRTStartup")
+include("${PROJECT_SOURCE_DIR}/cmake/programs/properties/shipped-program.cmake")
+scfa_shipped_program(scfa_editor FOR "edits the game's maps and assets" SOURCES ${SCFA_EDITOR_SOURCES})
+function(scfa_link_editor_window)
+  set_target_properties(scfa_editor PROPERTIES WIN32_EXECUTABLE ON)
+  if(SCFA_TARGET_ARCH STREQUAL "x64")
+    set_target_properties(scfa_editor PROPERTIES OUTPUT_NAME ScfaEditor_x64)
+  else()
+    set_target_properties(scfa_editor PROPERTIES OUTPUT_NAME ScfaEditor)
+  endif()
+  target_link_libraries(scfa_editor PRIVATE scfa_engine scfa_imgui scfa_online)
+  scfa_links_commit(scfa_editor BECAUSE "people get it, and its reports name the commit")
+  # /memtrace names the call sites of what a play leaves behind (EdMemTrace.cpp).
+  target_link_libraries(scfa_editor PRIVATE dbghelp)
+  # Height images (tools/EdHeightFile.cpp) through the Windows imaging component; the file dialogs.
+  target_link_libraries(scfa_editor PRIVATE ole32 comdlg32 winhttp crypt32 dwmapi)
 
-# The game's window resources (the icon) and manifest, as scfa_main has them (src/CMakeLists.txt):
-# the game's frame and viewport are the editor's window.
-set(_scfa_editor_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../moho/app")
-target_sources(scfa_editor PRIVATE "${_scfa_editor_app_dir}/MohoResources.rc" "${_scfa_editor_app_dir}/MohoManifest.rc")
-target_link_options(scfa_editor PRIVATE /MANIFEST:NO)
+  # The editor uses the game's window icon because it hosts the game's frame and viewport.
+  set(_scfa_editor_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../moho/app")
+  target_sources(scfa_editor PRIVATE "${_scfa_editor_app_dir}/MohoResources.rc")
+endfunction()
+scfa_link_editor_window()
 
 # The older renderers' DLLs load only if something calls into them, which the editor never
 # does: it starts on a machine without the June 2010 DirectX runtime (d3dx9_43.dll, as
 # scfa_main's issue #317 delay-load), and Direct3D 9 is never loaded at all. Direct3D 11 stays
 # usable on demand: Direct3D 12 and Vulkan decode textures on a private WARP device
 # (scfa/gal/backends/common/ImageCodec).
-target_link_options(scfa_editor PRIVATE
-  /DELAYLOAD:d3d9.dll /DELAYLOAD:d3dx9_43.dll /DELAYLOAD:d3d10.dll /DELAYLOAD:d3d11.dll)
+scfa_target_takes(scfa_editor PRIVATE link old-renderers-late)
 target_link_libraries(scfa_editor PRIVATE delayimp)
 
 # With SCFA_SERVER_MODE scfa_engine's objects include the client's channel to the server
@@ -54,10 +56,7 @@ if(SCFA_SERVER_MODE)
   target_link_libraries(scfa_editor PRIVATE scfa_netchannel scfa_monocypher)
 endif()
 
-# DXC's DLLs and the engine's data (scfa.nx2), carried as scfa_main carries them (src/CMakeLists.txt,
-# issues #315, #700): Direct3D 12 and Vulkan compile their shaders with DXC. The packed archives are
-# made in src/ (scfa_dxc_pack), so the resource waits for that target and is rebuilt when they change.
-target_sources(scfa_editor PRIVATE "${_scfa_embed_dir}/EmbeddedFiles.rc")
-set_source_files_properties("${_scfa_embed_dir}/EmbeddedFiles.rc" PROPERTIES
-  OBJECT_DEPENDS "${_scfa_embed_dir}/dxc.tar.zst;${_scfa_data_tar}")
-add_dependencies(scfa_editor scfa_dxc_pack)
+# DXC's DLLs and the engine's data (scfa.nx2), carried as the game carries them: Direct3D 12 and Vulkan compile their
+# shaders with DXC.
+include("${PROJECT_SOURCE_DIR}/cmake/assets/carried-in-windows-programs/carry-dxc-and-engine-data.cmake")
+scfa_carry_dxc_and_engine_data(scfa_editor)

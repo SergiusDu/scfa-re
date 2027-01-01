@@ -1,19 +1,20 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// On Windows a link of the game takes what ThinLTO compiled before from the shared cache (cmake/ScfaLinkCache.cmake):
-// in the builds of the launch commands and in no build for others, bounded in size, and never in the way of a build.
+// On Windows a link of the game takes what ThinLTO compiled before from the shared cache
+// (cmake/cache/link-cache.cmake): in the builds of the launch commands and in no build for others, bounded in size, and
+// never in the way of a build.
 #include "Rules.h"
 
 namespace
 {
   using namespace rules;
 
-  constexpr const char* kCache = "cmake/ScfaLinkCache.cmake";
-  constexpr const char* kLink = "cmake/ScfaLinkCached.cmake";
+  constexpr const char* kCache = "cmake/cache/link-cache.cmake";
+  constexpr const char* kLink = "cmake/cache/link-cached.cmake";
 
   const std::vector<Need> kNeeds{
-    {"cmake/ScfaApplySettings.cmake",
+    {"cmake/options/apply-settings.cmake",
      "",
      "scfa_use_linker_cache",
      {},
@@ -21,7 +22,7 @@ namespace
     {kLink,
      "",
      "set",
-     {"with", "/lldltocache:${SCFA_LINK_CACHE}", "/lldltocachepolicy:${policy}"},
+     {"with", "-Xlinker", "--thinlto-cache-dir=${SCFA_LINK_CACHE}", "-Xlink=/lldltocachepolicy:${policy}"},
      "on Windows the cache would not be used, or grow without a bound"},
     {kLink,
      "",

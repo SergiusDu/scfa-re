@@ -21,6 +21,7 @@
 #include "platform/NanSign.h"
 #include "moho/math/Quaternion.h"
 #include "moho/math/Simd.h"
+#include "Checkout.h"
 #include "moho/math/Vector3.h"
 
 namespace
@@ -319,8 +320,8 @@ namespace
   protected:
     void SetUp() override
     {
-      if (!std::filesystem::exists(std::filesystem::path(SCFA_NAN_SIGN_SOURCE_DIR) / "src/platform/NanSign.h")) {
-        GTEST_SKIP() << "the source is not here: " << SCFA_NAN_SIGN_SOURCE_DIR;
+      if (!std::filesystem::exists(std::filesystem::path(scfa::tests::InCheckout("")) / "src/platform/NanSign.h")) {
+        GTEST_SKIP() << "the source is not here: " << scfa::tests::InCheckout("");
       }
     }
   };
@@ -336,7 +337,7 @@ namespace
   {
     std::string found;
     for (const char* const folder : folders) {
-      const std::filesystem::path root = std::filesystem::path(SCFA_NAN_SIGN_SOURCE_DIR) / folder;
+      const std::filesystem::path root = std::filesystem::path(scfa::tests::InCheckout("")) / folder;
       for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
         const std::string kind = entry.path().extension().string();
         if (kind != ".cpp" && kind != ".h" && kind != ".inl") {

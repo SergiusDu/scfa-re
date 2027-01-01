@@ -9,9 +9,8 @@ on:
     paths:
       - ".github/actions/**"
       - ".github/workflows/cache-downloads.yml"
-      - "cmake/ScfaDependencies.cmake"
-      - "cmake/ScfaDownloads.cmake"
-      - "cmake/settings/tools.cmake"
+      - "cmake/**" # `scfa check` and our action read half of it
+      - "tools/architecture-guard/**"
   schedule: # GitHub deletes what nobody read for a week, and the oldest when it is full
     - cron: "47 2 * * *"
   workflow_dispatch:
@@ -66,10 +65,11 @@ jobs:
           LLVM_SHA256: ${{ steps.tools.outputs.windows-llvm-sha256 }}
         run: .github/actions/windows-build/get-llvm.ps1
       - if: matrix.system == 'Windows' && steps.windows.outputs.cache-hit != 'true'
-        run: cmake "-DSCFA_DEPENDENCIES_BUT=FX11;vulkan;zlib" -P cmake/ScfaDependencies.cmake
+        run: ./scfa check cache-downloads --job windows
+        shell: bash
       # For Linux, macOS and Android: the SDK of DirectX alone would take 570 MB, and submodules are not in the entry.
       - if: matrix.system == 'Linux' && steps.linux.outputs.cache-hit != 'true'
-        run: cmake -DSCFA_DEPENDENCIES_OF_ALL=ON "-DSCFA_DEPENDENCIES_BUT=dxsdk;FX11;vulkan;zlib" -P cmake/ScfaDependencies.cmake
+        run: ./scfa check cache-downloads --job linux
       - if: matrix.system == 'Linux' && steps.linux.outputs.cache-hit != 'true'
         uses: $/.github/actions/save-cache
         with:

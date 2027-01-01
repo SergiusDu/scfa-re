@@ -8,6 +8,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -49,7 +50,7 @@ namespace
           return names
         end
       )");
-      std::ifstream file(SCFA_LAUNCHER_LUA_DIR "/roombox.lua", std::ios::binary);
+      std::ifstream file(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/roombox.lua"), std::ios::binary);
       ASSERT_TRUE(file.good());
       Run(std::string(std::istreambuf_iterator<char>(file), {}));
     }

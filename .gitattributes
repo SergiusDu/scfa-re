@@ -2,6 +2,7 @@
 # target files have, while headers and LF targets do not. core.autocrlf would
 # normalise that away and the patches would only apply inside this work tree.
 dependencies/patches/*.patch -text
+cmake/deps/cxx-library/patches/*.patch -text
 
 # No shell takes Windows line ends, and a checkout made on Windows also works in WSL. It reads the first line of a
 # program too, to find the one that runs it.
@@ -15,12 +16,18 @@ launch/macos/*.command text eol=lf
 .shellcheckrc text eol=lf
 tools/release/linux/scfa-launch text eol=lf
 
+# A renormalizing merge wraps flat recipes before combining their commands.
+cmake/launch/checks/*.cmake text eol=lf filter=scfa-check-recipe
+
+# Its first line, #!special-case-list, names the form for clang and starts no program.
+cmake/settings/memory-ignored.txt text eol=lf
+
 # Its content is in the names of entries of GitHub's cache. The job that deletes replaced ones runs on Linux, and makes
 # the same name as Windows only from the same bytes.
 cmake/settings/tools.cmake text eol=lf
 
 # The Linux build's stored profile.
-cmake/pgo/*.profdata binary
+cmake/options/pgo/*.profdata binary
 
 # What the engine and the Go programs are both tested with.
 tests/samples/*.txt text eol=lf

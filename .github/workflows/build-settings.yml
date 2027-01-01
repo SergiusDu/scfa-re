@@ -1,7 +1,7 @@
 name: Build settings
 
 # Whether the engine still builds with its settings on each system: optimized, with equal results on every computer, strict
-# (cmake/ScfaCheckSettings.cmake). It only configures and reads the commands, so it answers within minutes, where the
+# (cmake/options/check-settings.cmake). It only configures and reads the commands, so it answers within minutes, where the
 # workflows that build take many times that. A pull request's code runs here with a read-only token and no secrets.
 on:
   push:
@@ -11,6 +11,7 @@ on:
       - "**/CMakeLists.txt" # `**/` takes the root too
       - "CMakePresets.json"
       - "cmake/**"
+      - "tools/architecture-guard/**"
       - "dependencies/**"
       - ".gitmodules"
       - "tools/linux/**"
@@ -39,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/windows-build
-      - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
+      - run: ./scfa.cmd check build-settings --job presets
 
   linux:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
@@ -64,11 +65,11 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
+      - run: ./scfa check build-settings --job presets
 
   macos:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
-    # Its Xcode has the SDK that cmake/toolchains/macos-clang-arm64.cmake asks for.
+    # Its Xcode has the SDK that cmake/base/toolchains/macos-clang-arm64.cmake asks for.
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,7 +84,7 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
+      - run: ./scfa check build-settings --job presets
 
   android:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
@@ -98,4 +99,4 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake -DWORK=tmp/build-settings -DANDROID=ON -P cmake/ScfaCheckPresets.cmake
+      - run: ./scfa check build-settings --job android

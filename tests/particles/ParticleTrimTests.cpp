@@ -14,7 +14,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "ParticleMergeSource.h"
 #include "ParticleTrimTexture.h"
 #include "moho/particles/ParticleEffectPatch.h"

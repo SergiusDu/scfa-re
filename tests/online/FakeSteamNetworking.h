@@ -27,8 +27,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <WinSock2.h>
-#include <Windows.h>
+#include <winsock2.h>
+#include <windows.h>
 #else
 #include <arpa/inet.h>
 #include <fcntl.h>

@@ -1,0 +1,50 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# Declares the existing allowances for the architecture tests of the game's launch commands.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#exceptions-for-new-code
+
+scfa_allowance_list(kBuildThemselves)
+scfa_allowance(kBuildThemselves "tools/coverage/report.sh") # scfa coverage starts it
+scfa_allowance(kBuildThemselves "tools/test-lua-arena.sh") # a program of a few files, without the engine
+
+scfa_allowance_list(kStillThere)
+
+scfa_allowance_list(kShortLists)
+scfa_allowance(kShortLists "cmake/cache/build-once-run.cmake" "run_recipe" "environment" "ARGN") # the few variables of a recipe
+scfa_allowance(kShortLists "cmake/options/apply-settings.cmake" "_scfa_try_processor" "options") # a processor's and exact.cmake's
+scfa_allowance(kShortLists "cmake/options/try-settings.cmake" "_scfa_try_run" "commands") # four small files with the options of the rows
+scfa_allowance(kShortLists "cmake/cache/once/rules-program.cmake" "scfa_rules_program" "chosen") # the toolchain file and six folders
+scfa_allowance(kShortLists "cmake/cache/submodule-state.cmake" "" "what") # one command of git
+scfa_allowance(kShortLists "cmake/launch/check-presets.cmake" "" "programs") # one for each processor, with four words
+scfa_allowance(kShortLists "cmake/launch/scfa.cmake" "" "typed") # what somebody typed
+scfa_allowance(kShortLists "cmake/launch/passed-tests.cmake" "scfa_choose_tests" "ARGN") # ctest, and what somebody typed
+scfa_allowance(kShortLists "cmake/launch/read-by-tests.cmake" "_scfa_know_contents" "commands") # one for each processor, with five words
+scfa_allowance(kShortLists "cmake/cache/rights.cmake" "_scfa_cache_who_writes" "folders") # five of the cache, or those above it
+scfa_allowance(kShortLists "cmake/deps/dependencies.cmake" "_scfa_git" "ARGN")
+scfa_allowance(kShortLists "cmake/deps/dependencies.cmake" "_scfa_dependencies_at_once" "commands") # one program for each dependency
+scfa_allowance(kShortLists "cmake/cache/find-ccache.cmake" "_scfa_ask_ccache" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/change.cmake" "scfa_git" "ARGN") # folders that a check names
+scfa_allowance(kShortLists "cmake/launch/change.cmake" "scfa_ask_git" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/change.cmake" "scfa_new_files" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/change.cmake" "scfa_changed_files" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/configured.cmake" "scfa_checkout_files" "ARGN") # a pattern for each test folder and file kind
+scfa_allowance(kShortLists "cmake/launch/with-folder.cmake" "scfa_ask_git_there" "ARGN") # one command of git
+scfa_allowance(kShortLists "cmake/launch/with.cmake" "_scfa_with_merge" "who") # six variables
+scfa_allowance(kShortLists "cmake/launch/with.cmake" "scfa_start_with" "line") # what somebody typed
+scfa_allowance(kShortLists "cmake/launch/lint.cmake" "_scfa_lint_apply" "parts") # the lines of one file, and its last one
+scfa_allowance(kShortLists "cmake/launch/plan.cmake" "_scfa_plan_ask" "ARGN") # a snapshot for each configuration
+scfa_allowance(kShortLists "cmake/launch/commands/package.cmake" "scfa_release_package" "ARGN") # the settings that somebody typed
+scfa_allowance(kShortLists "cmake/launch/said.cmake" "scfa_try_part" "ARGN") # a command of scfa, as somebody types it
+scfa_allowance(kShortLists "cmake/launch/commands/update.cmake" "scfa_print_versions" "master")
+scfa_allowance(kShortLists "cmake/launch/disk.cmake" "scfa_clean_listed" "files" "ccache") # a folder for each preset, and five of tmp/
+scfa_allowance(kShortLists "cmake/options/pgo-share.cmake" "scfa_pgo_matches" "batch") # each of its programs has a line of its own
+scfa_allowance(kShortLists "cmake/launch/commands/profile.cmake" "_scfa_profile_add" "files") # one for each process of one game
+scfa_allowance(kShortLists "cmake/launch/steps.cmake" "scfa_try" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/steps.cmake" "scfa_run_shown" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/steps.cmake" "scfa_run_logged" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/steps.cmake" "scfa_configure" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/steps.cmake" "scfa_build_profile" "ARGN")
+scfa_allowance(kShortLists "cmake/launch/steps.cmake" "scfa_run_tests" "ARGN")
+

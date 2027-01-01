@@ -4,9 +4,9 @@
 
 #include "platform/CommandLineQuote.h"
 
-#include <Windows.h>
+#include <windows.h>
 
-#include <ShObjIdl.h>
+#include <shobjidl.h>
 
 #include <format>
 #include <set>

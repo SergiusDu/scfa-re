@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -17,12 +18,12 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/notify.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/notify.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       LoadLauncherLang();
-      std::ifstream serversIn(std::string(SCFA_LAUNCHER_LUA_DIR) + "/servers.lua", std::ios::binary);
+      std::ifstream serversIn(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/servers.lua"), std::ios::binary);
       ASSERT_TRUE(serversIn.good());
       const std::string servers{std::istreambuf_iterator<char>(serversIn), std::istreambuf_iterator<char>()};
       Run(

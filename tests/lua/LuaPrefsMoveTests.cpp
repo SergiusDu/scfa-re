@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -21,8 +22,8 @@ namespace
       const std::string& prefs
     )
     {
-      std::ifstream in(SCFA_USER_INIT_LUA, std::ios::binary);
-      ASSERT_TRUE(in.good()) << SCFA_USER_INIT_LUA;
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/userInit.lua"), std::ios::binary);
+      ASSERT_TRUE(in.good()) << scfa::tests::InCheckout("data/scfa/lua/userInit.lua");
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run("prefs = " + prefs + R"(
         writes = 0

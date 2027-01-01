@@ -6,11 +6,14 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #include "platform/EnvNames.h"
+#include "platform/windows/Stack.h"
 
 #include <dbghelp.h>
 #include <intrin.h>
+/** Built into clang, and <intrin.h> of the system layer names it for other compilers only. */
+extern "C" void __cpuidex(int info[4], int leaf, int subleaf);
 #include <psapi.h>
 #include <tlhelp32.h>
 
@@ -199,11 +202,10 @@ namespace scfa::diag
 #else
       ReportLine(sink, "Config    : Debug");
 #endif
-      ReportLine(sink, "Built     : %s %s", __DATE__, __TIME__);
+      // Not the time of the build: an object from the compiler cache has the time of another one, and two builds of one
+      // commit would differ.
       ReportLine(sink, "Commit    : %s", BuildIdentity()); // Added in our engine implementation (issue #215)
-#ifdef _MSC_VER
-      ReportLine(sink, "Compiler  : MSVC %d", _MSC_VER);
-#endif
+      ReportLine(sink, "Compiler  : %s", __VERSION__);
 
       // PDB identity read straight from the PE debug directory (deterministic,
       // no symbol machinery): the RSDS record carries the signature GUID and
@@ -586,136 +588,22 @@ namespace scfa::diag
       return ok;
     }
 
-    // How a stack is read and its addresses are named. WithoutLoader takes neither dbghelp's symbols nor the loader
-    // lock, which a frozen thread may hold for good: "module+0x<offset>", for the build's symbols.
-    enum class StackNames : std::uint8_t
-    {
-      Symbols,
-      WithoutLoader,
-    };
-
-    DWORD64 CALLBACK MappedBase(
-      const HANDLE,
-      const DWORD64 address
-    )
-    {
-      MEMORY_BASIC_INFORMATION region{};
-      const auto* const at = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address));
-      if (::VirtualQuery(at, &region, sizeof(region)) == 0 || region.Type != MEM_IMAGE) {
-        return 0;
-      }
-      return reinterpret_cast<std::uintptr_t>(region.AllocationBase);
-    }
-
-    void* CALLBACK MappedFunctionEntry(
-      const HANDLE,
-      [[maybe_unused]] const DWORD64 address
-    )
-    {
-#if SCFA_ARCH_X64
-      DWORD64 imageBase = 0;
-      return ::RtlLookupFunctionEntry(address, &imageBase, nullptr);
-#else
-      return nullptr;
-#endif
-    }
-
-    void DescribeWithoutLoader(
-      const std::uintptr_t address,
-      char* const out,
-      const std::size_t bytes
-    )
-    {
-      const auto base = static_cast<std::uintptr_t>(MappedBase(nullptr, address));
-      char path[MAX_PATH] = {};
-      if (
-        base == 0 ||
-        ::K32GetMappedFileNameA(::GetCurrentProcess(), reinterpret_cast<void*>(base), path, sizeof(path)) == 0u
-      ) {
-        (void)::strcpy_s(path, "?");
-      }
-      const char* const slash = std::strrchr(path, '\\');
-      (void)::_snprintf_s(
-        out,
-        bytes,
-        _TRUNCATE,
-        "%08llX %s+0x%llX",
-        static_cast<unsigned long long>(address),
-        slash != nullptr ? slash + 1 : path,
-        static_cast<unsigned long long>(base != 0 ? address - base : 0)
-      );
-    }
-
-    std::uint32_t CaptureThreadFrames(
-      HANDLE thread,
-      CONTEXT& context,
-      std::uintptr_t* frames,
-      const PREAD_PROCESS_MEMORY_ROUTINE64 readMemory,
-      const StackNames names = StackNames::Symbols
-    )
-    {
-      std::uint32_t count = 0;
-      STACKFRAME64 frame{};
-#if SCFA_ARCH_X86
-      const DWORD machine = IMAGE_FILE_MACHINE_I386;
-      frame.AddrPC.Offset = context.Eip;
-      frame.AddrStack.Offset = context.Esp;
-      frame.AddrFrame.Offset = context.Ebp;
-#elif SCFA_ARCH_X64
-      const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
-      frame.AddrPC.Offset = context.Rip;
-      frame.AddrStack.Offset = context.Rsp;
-      frame.AddrFrame.Offset = context.Rbp;
-#else
-      const DWORD machine = 0;
-      (void)frame;
-      (void)context;
-#endif
-      frame.AddrPC.Mode = AddrModeFlat;
-      frame.AddrStack.Mode = AddrModeFlat;
-      frame.AddrFrame.Mode = AddrModeFlat;
-
-      while (count < kMaxFramesPerThread && machine != 0) {
-        if (
-          ::StackWalk64(
-            machine,
-            ::GetCurrentProcess(),
-            thread,
-            &frame,
-            &context,
-            readMemory,
-            names == StackNames::Symbols ? &::SymFunctionTableAccess64 : &MappedFunctionEntry,
-            names == StackNames::Symbols ? &::SymGetModuleBase64 : &MappedBase,
-            nullptr
-          ) == FALSE
-        ) {
-          break;
-        }
-        if (frame.AddrPC.Offset == 0) {
-          break;
-        }
-        frames[count] = static_cast<std::uintptr_t>(frame.AddrPC.Offset) - ((count != 0u) ? 1u : 0u);
-        ++count;
-      }
-      return count;
-    }
-
     void WriteThreadStackLines(
       std::FILE* const sink,
       const char* const tag,
       const std::uint32_t threadId,
       const std::uintptr_t* frames,
       const std::uint32_t frameCount,
-      const StackNames names = StackNames::Symbols
+      const platform::windows::StackNames names = platform::windows::StackNames::Symbols
     )
     {
       ReportLine(sink, "[%s] tid=%u frames=%u", tag, threadId, frameCount);
       for (std::uint32_t i = 0; i < frameCount; ++i) {
         char described[420] = {};
-        if (names == StackNames::Symbols) {
+        if (names == platform::windows::StackNames::Symbols) {
           DiagDescribeAddress(reinterpret_cast<void*>(frames[i]), described, sizeof(described));
         } else {
-          DescribeWithoutLoader(frames[i], described, sizeof(described));
+          platform::windows::DescribeCodeWithoutLoader(frames[i], described, sizeof(described));
         }
         ReportLine(sink, "[%s]   #%02u %s", tag, i, described);
       }
@@ -734,7 +622,7 @@ namespace scfa::diag
         // this IS the faulting thread.
         CONTEXT contextCopy = *context.exceptionInfo->ContextRecord;
         std::uintptr_t frames[kMaxFramesPerThread] = {};
-        const std::uint32_t frameCount = CaptureThreadFrames(::GetCurrentThread(), contextCopy, frames, nullptr);
+        const std::uint32_t frameCount = platform::windows::WalkStack(::GetCurrentThread(), contextCopy, frames);
         WriteThreadStackLines(sink, "fault", ::GetCurrentThreadId(), frames, frameCount);
       } else {
         ReportLine(sink, "[fault] no SEH context; see scfa_diag.log [STACK] records");
@@ -747,7 +635,7 @@ namespace scfa::diag
       const char* const tag,
       const DWORD threadId,
       const bool cpuTime,
-      const StackNames names
+      const platform::windows::StackNames names
     )
     {
       const HANDLE thread =
@@ -776,7 +664,7 @@ namespace scfa::diag
       const bool timed = cpuTime && ::GetThreadTimes(thread, &created, &ended, &kernel, &user) != FALSE;
       std::uintptr_t frames[kMaxFramesPerThread];
       const std::uint32_t frameCount =
-        stopped ? CaptureThreadFrames(thread, context, frames, &ReadStackCopy, names) : 0;
+        stopped ? platform::windows::WalkStack(thread, context, frames, &ReadStackCopy, names) : 0;
       (void)::CloseHandle(thread);
 
       if (timed) {
@@ -794,7 +682,7 @@ namespace scfa::diag
       std::FILE* const sink,
       const DWORD exceptTid,
       const bool cpuTime,
-      const StackNames names
+      const platform::windows::StackNames names
     )
     {
       const HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
@@ -832,7 +720,7 @@ namespace scfa::diag
     )
     {
       WriteFaultingThreadStack(sink, context);
-      WriteOtherThreads(sink, 0, false, StackNames::Symbols);
+      WriteOtherThreads(sink, 0, false, platform::windows::StackNames::Symbols);
     }
 
     // ------------------------------------------------------------------
@@ -1211,7 +1099,7 @@ namespace scfa::diag
     ReportLine(part.Sink(), "");
     const bool first = look == FreezeLook::First;
     ReportLine(part.Sink(), "--- Threads, %s ---", first ? "first look, without function names" : "2 s later");
-    const StackNames names = first ? StackNames::WithoutLoader : StackNames::Symbols;
+    const platform::windows::StackNames names = first ? platform::windows::StackNames::WithoutLoader : platform::windows::StackNames::Symbols;
     WriteOtherThread(part.Sink(), "window", windowThread, true, names);
     WriteOtherThreads(part.Sink(), windowThread, true, names);
   }

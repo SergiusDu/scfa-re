@@ -4,7 +4,7 @@
 
 #include "scfa/gal/backends/d3d12/PipelineCacheD3D12.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <cwchar>
 #include <iterator>

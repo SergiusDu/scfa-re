@@ -143,7 +143,7 @@ namespace platform
    * - **Right:** a NaN keeps its sign.
    * - **Use:** platform::Minus(a) * b
    * - **Never:** -a * b, or -(a * b)
-   * - **Test:** NanSign.MinusTurnsEveryNumber, and cmake/ScfaCheckNanSign.cmake at each link
+   * - **Test:** NanSign.MinusTurnsEveryNumber, and cmake/engine/gates/check-nan-sign.cmake at each link
    */
   /**
    * `-value` as the original game has it: `-0.0 - value`. A number gets the other sign, a NaN keeps its own.
@@ -153,7 +153,7 @@ namespace platform
    * the product. So for an invalid product a PC and a Mac would differ, and either could differ from the original.
    *
    * The `__asm__` is no instruction. It hides that the zero is one, because a compiler that sees it makes a plain minus
-   * of the subtraction. cmake/ScfaCheckNanSign.cmake looks for an `fnmul` in the simulation's machine code.
+   * of the subtraction. cmake/engine/gates/check-nan-sign.cmake looks for an `fnmul` in the simulation's machine code.
    */
   template <FloatOrDouble Real>
   [[nodiscard]] constexpr Real Minus(
@@ -177,9 +177,9 @@ namespace platform
    *
    * It costs nothing. On ARM64 the compiler no longer sees the product, so the minus becomes part of the sum (`fnmsub`,
    * which is a * b - c) and not of the product (`fnmul`): the same bits in as many instructions. Without it the check
-   * of the machine code (cmake/ScfaCheckNanSign.cmake) could tell this minus from a wrong one only by the name of the
-   * function, and that name is lost when the compiler copies a fast path into its caller, as it does with a recorded
-   * profile.
+   * of the machine code (cmake/engine/gates/check-nan-sign.cmake) could tell this minus from a wrong one only by the
+   * name of the function, and that name is lost when the compiler copies a fast path into its caller, as it does with a
+   * recorded profile.
    */
   template <FloatOrDouble Real>
   [[nodiscard, gnu::always_inline]] constexpr Real Product(

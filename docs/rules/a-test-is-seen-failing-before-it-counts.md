@@ -24,7 +24,7 @@ ExpectFound(PresetsThatDecideAlone, Planted(Checkout(), kPresets, from, to), kPr
 
 ## Guard
 
-[`GuideRules.EachRuleIsSeenFailing`](../../tests/launch/GuideRules.cpp) finds a rule without it. For other tests the reviewer asks.
+[`guide-test-plant`](../../tools/architecture-guard/families/documents/guards.cpp) finds an older rule test without a plant. Typed rules carry their plants in their definitions.
 
 ## Exception
 

@@ -3,7 +3,10 @@
 // The math library. Results are single-precision floats; exact comparisons are used where the
 // value is exact in a float, near ones for the transcendental functions.
 
+#include <array>
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <cstdlib>
 
@@ -18,6 +21,34 @@ namespace
 
   class LuaMathLib : public scfa_lua_tests::LuaFixture
   {};
+
+  TEST_F(
+    LuaMathLib,
+    RetailWindowsRandomSequence
+  )
+  {
+    constexpr struct
+    {
+      int seed;
+      std::array<std::uint32_t, 4> sampleBits;
+    } seeds[]{
+      {0, {0x3A980130u, 0x3E7139E2u, 0x3F25ED4Cu, 0x3D985131u}},
+      {1, {0x3AA40148u, 0x3F104721u, 0x3E45F18Cu, 0x3F4F099Eu}},
+      {42, {0x3BAF015Eu, 0x3C480190u, 0x3F0B9B17u, 0x3F6AD1D6u}},
+      {-1, {0x3A8C0118u, 0x3F6857D1u, 0x3DD2E1A6u, 0x3EAE155Cu}},
+      {30091, {0, 0x3F0B8117u, 0x3ECAD596u, 0x3F05B50Bu}},
+    };
+    for (const auto& seed : seeds) {
+      SCOPED_TRACE(seed.seed);
+      const std::string start = "math.randomseed(" + std::to_string(seed.seed) + ") return math.random()";
+      EXPECT_EQ(std::bit_cast<std::uint32_t>(static_cast<float>(Num(start.c_str()))), seed.sampleBits.front());
+      for (std::size_t sample = 1; sample < seed.sampleBits.size(); ++sample) {
+        EXPECT_EQ(
+          std::bit_cast<std::uint32_t>(static_cast<float>(Num("return math.random()"))), seed.sampleBits[sample]
+        );
+      }
+    }
+  }
 
   TEST_F(
     LuaMathLib,

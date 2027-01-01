@@ -12,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "moho/render/PerformanceReading.h"
 
 namespace
@@ -238,7 +239,7 @@ namespace
     EachWordOfThePanelIsExplainedToThePlayer
   )
   {
-    std::ifstream file(SCFA_SOURCE_DIR "/docs/playing/PERFORMANCE_PANEL.md");
+    std::ifstream file(scfa::tests::InCheckout("docs/playing/PERFORMANCE_PANEL.md"));
     const std::string page{std::istreambuf_iterator<char>(file), {}};
     ASSERT_FALSE(page.empty());
     for (const Page tab : {Page::Overview, Page::Graphics, Page::Cpu, Page::Simulation, Page::Network}) {
@@ -441,7 +442,7 @@ namespace
   )
   {
     // Direct3D 9 and 11: a frame of 10 ms, and nobody says how much of it was waiting.
-    const Frame silent{.ms = 10.0f, .limitWaitMs = 0.0f, .displayWaitMs = 0.0f, .cardWaitMs = -1.0f};
+    const Frame silent{.ms = 10.0f, .limitWaitMs = 0.0f, .cardWaitMs = -1.0f, .displayWaitMs = 0.0f};
     const Reading waits = ReadFrames(silent, 3.0);
     EXPECT_FALSE(waits.waitsTold);
     EXPECT_EQ(waits.limit, Limit::Unknown);
@@ -464,7 +465,7 @@ namespace
     ACardThatIsBusyForTheWholeFrameIsTheLimitThoughThePresentWaited
   )
   {
-    const Frame waited{.ms = 25.0f, .limitWaitMs = 0.0f, .displayWaitMs = 18.0f, .cardWaitMs = 1.0f};
+    const Frame waited{.ms = 25.0f, .limitWaitMs = 0.0f, .cardWaitMs = 1.0f, .displayWaitMs = 18.0f};
     EXPECT_EQ(ReadFrames(waited, 24.5).limit, Limit::Gpu);
     EXPECT_EQ(ReadFrames(waited, 6.0).limit, Limit::Display);
     EXPECT_EQ(ReadFrames(waited, 22.5).limit, Limit::Display) << "a card with little to do runs slower to save power";

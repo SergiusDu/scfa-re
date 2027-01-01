@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -70,7 +71,7 @@ namespace
         end
         function Keys(model) return table.concat(model.Result(), ' ') end
       )");
-      std::ifstream in(SCFA_LAUNCHER_LUA_DIR "/../room/restrict.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/restrict.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       lua_pushlstring(L(), source.data(), source.size());
@@ -205,7 +206,7 @@ namespace
     TheOriginalWindowStandsInWhenTheUpdatedOneFails
   )
   {
-    std::ifstream in(SCFA_HOOK_LUA_DIR "/ui/lobby/UnitsManager.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/ui/lobby/UnitsManager.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string hook{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     lua_pushlstring(L(), hook.data(), hook.size());

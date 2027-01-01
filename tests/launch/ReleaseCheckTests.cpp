@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What keeps a wrong release from the players (tools/release/Release.cmake): the version that its programs report, the
+// What keeps a wrong release from the players (tools/release/inspect-release.cmake): the version that its programs report, the
 // data that they carry, the C library that they need, its replay checks, and the list by which a game installs it.
 #include "tools/release/check/EmbeddedData.h"
 #include "tools/release/check/GlibcVersions.h"

@@ -1,12 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (dedicated-server plan WPL.5): POSIX implementations of
-// the Win32 and MSVC CRT calls declared in platform/posix/win32/Windows.h, for the Linux
+// the Win32 and MSVC CRT calls declared in platform/posix/win32/windows.h, for the Linux
 // build. Windows builds do not compile this file.
 
 #if !SCFA_PLATFORM_WINDOWS
 
-#include "platform/posix/win32/Windows.h"
+#include "platform/posix/win32/windows.h"
 #include "platform/posix/win32/io.h"
 #include "scfa/core/containers/String.h"
 #include "platform/posix/NativePath.h"
@@ -36,6 +36,7 @@
 
 #include "platform/CommandLineQuote.h"
 #include "platform/FpControl.h"
+#include "platform/ProgramArguments.h"
 #include "platform/posix/Freedesktop.h"
 #include "platform/posix/SystemPosix.h"
 

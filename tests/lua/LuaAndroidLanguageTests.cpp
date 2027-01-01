@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -18,8 +19,8 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(SCFA_USER_INIT_LUA, std::ios::binary);
-      ASSERT_TRUE(in.good()) << SCFA_USER_INIT_LUA;
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/userInit.lua"), std::ios::binary);
+      ASSERT_TRUE(in.good()) << scfa::tests::InCheckout("data/scfa/lua/userInit.lua");
       mSource.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
       // Stand-ins: the preferences, FAF's prefs.lua and language(), the installed languages as FAF's userInit.lua
       // lists them (its release: no Korean), and the app's side, whose language SetAppLanguage changes.

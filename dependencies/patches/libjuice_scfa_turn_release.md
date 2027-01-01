@@ -1,6 +1,6 @@
 # libjuice patch: release TURN allocations on destroy
 
-Baseline: the release archive of libjuice (`dependencies/libjuice`, its row in `cmake/settings/tools.cmake`). `cmake/ScfaDependencies.cmake` applies the patch at configure time. Written against 1.7.4 and carried to 1.7.6 unchanged: 1.7.6 still keeps the allocation (see Upstream).
+Baseline: the release archive of libjuice (`dependencies/libjuice`, its row in `cmake/settings/tools.cmake`). `cmake/deps/dependencies.cmake` applies the patch at configure time. Written against 1.7.4 and carried to 1.7.6 unchanged: 1.7.6 still keeps the allocation (see Upstream).
 
 ## Patch scope
 

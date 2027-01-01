@@ -7,6 +7,7 @@
 #include <fstream>
 #include <string>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 #include "moho/ui/UiVecSvg.h"
 
@@ -47,7 +48,7 @@ namespace
         }
         function import(name) return modules[name] or {} end
       )");
-      LoadModule("Chrome", SCFA_LAUNCHER_LUA_DIR "/../remaster/chrome.lua");
+      LoadModule("Chrome", scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/chrome.lua"));
     }
   };
 
@@ -105,7 +106,7 @@ namespace
       "return name == '/scfa/modules/lua/ui/remaster/vector.lua' and frame or plain(name) end "
       "T = { core = 'f2fdff', glow = '8ed3de', dim = '6a98a2' } width, height = 24, 52"
     );
-    LoadModule("Pings", SCFA_LAUNCHER_LUA_DIR "/../remaster/pingart.lua");
+    LoadModule("Pings", scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/pingart.lua"));
     for (const std::string sign : {"back", "forward", "rewind", "fforward", "pause", "infinite"}) {
       std::string bodies[2];
       for (const bool on : {false, true}) {
@@ -131,7 +132,7 @@ namespace
     EachPictureOfTheLookIsDrawn
   )
   {
-    const std::string look = SCFA_LAUNCHER_LUA_DIR "/../remaster/";
+    const std::string look = scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/");
     LoadModule("Glass", look + "glasslevel.lua");
     LoadModule("Vectors", look + "vector.lua");
     Run(R"(
@@ -164,8 +165,8 @@ namespace
         Run("files['" + name + "'] = true");
       }
     }
-    std::ifstream list(SCFA_TEST_LUA_DIR "/look-pictures.txt");
-    ASSERT_TRUE(list) << SCFA_TEST_LUA_DIR "/look-pictures.txt";
+    std::ifstream list(scfa::tests::InCheckout("tests/lua/look-pictures.txt"));
+    ASSERT_TRUE(list) << scfa::tests::InCheckout("tests/lua/look-pictures.txt");
     int count = 0;
     for (std::string name; std::getline(list, name);) {
       if (name.empty() || name.starts_with('#')) {

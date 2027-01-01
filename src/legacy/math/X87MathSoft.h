@@ -12,7 +12,7 @@
 //   Evidence: sinf 2.95 to 2.58 ns, IntrinsicLn 2.58 to 1.87 ns, RoundToInt 1.33 to 0.62 ns on an Apple M4:
 //     https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
 //   Guard: x87_layers fails when X87Math.cpp defines one of them for the software build:
-//     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Layers.cmake
+//     https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-layers.cmake
 //   To change it: measure through X87Math.h's names, then update this block, its doc entry and its guard together.
 namespace fa
 {

@@ -5,7 +5,7 @@
 
 #include <mutex>
 
-#include <Windows.h>
+#include <windows.h>
 
 /// Shared, so that a waiting thread may outlive the loader; the open handle stays that thread's after its end.
 struct platform::SLoader

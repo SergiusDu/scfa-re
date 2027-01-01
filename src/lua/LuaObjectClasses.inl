@@ -1936,7 +1936,7 @@ LuaObject LuaObject::Lookup(
 
     const double minValue = static_cast<double>(std::numeric_limits<int32_t>::min());
     const double maxValue = static_cast<double>(std::numeric_limits<int32_t>::max());
-    if (parsedValue < minValue || parsedValue > maxValue) {
+    if (!(parsedValue >= minValue && parsedValue <= maxValue)) {
       return false;
     }
 

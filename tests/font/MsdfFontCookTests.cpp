@@ -24,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "Checkout.h"
 #include "moho/render/font/InterfaceLineBox.h"
 #include "moho/render/font/MsdfFontCheck.h"
 #include "moho/render/font/MsdfGlyphGeometry.h"
@@ -266,6 +267,12 @@ namespace
   constexpr auto kSystemArial = "";
 #endif
   std::string gFontPath;
+
+  /** The letters of the interface, which the project brings along. */
+  std::string InterfaceFont()
+  {
+    return scfa::tests::InCheckout("dependencies/exo2/fonts/ttf/Exo2-SemiBold.ttf");
+  }
   std::string gDumpFolder;
 } // namespace
 
@@ -704,7 +711,7 @@ TEST(
   moho::SMsdfFontAtlas atlas;
   for (const auto* file : {"Exo2-Bold.ttf", "Exo2-SemiBoldItalic.ttf", "Exo2-SemiBold.ttf"}) {
     SCOPED_TRACE(file);
-    const auto path = std::filesystem::path(SCFA_MSDF_TEST_FONT).parent_path() / file;
+    const auto path = std::filesystem::path(InterfaceFont()).parent_path() / file;
     const auto font = ReadFile(path.string());
     ASSERT_FALSE(font.empty()) << path;
     const auto cooked = moho::MSDF_CookFont(font.data(), font.size(), options, atlas);
@@ -808,7 +815,7 @@ TEST(
   for (int size = 8; size <= 40; ++size) {
     SCOPED_TRACE(size);
     const float em = static_cast<float>(size);
-    const float ascent = gFontPath == SCFA_MSDF_TEST_FONT ? Exo2LineBox(size).mAscent : std::ceil(atlas.mAscent * em);
+    const float ascent = gFontPath == InterfaceFont() ? Exo2LineBox(size).mAscent : std::ceil(atlas.mAscent * em);
     const moho::MsdfHeightMap map(metrics, size, ascent);
     EXPECT_NEAR(
       heightInQuad(*e, map.GlyphRows(*e), metrics.mCapHeight),
@@ -952,7 +959,7 @@ TEST(
   RefusesStoredAtlasWithWrongOptions
 )
 {
-  const std::vector<char> font = ReadFile(SCFA_MSDF_TEST_FONT);
+  const std::vector<char> font = ReadFile(InterfaceFont());
   ASSERT_FALSE(font.empty());
   auto options = moho::MSDF_MakeCookOptions(1);
   options.mCodepoints = {U'H'};
@@ -981,8 +988,8 @@ TEST(
   CookRefusesPlaneOutsideItsRange
 )
 {
-  const auto font = ReadFile(SCFA_MSDF_TEST_FONT);
-  ASSERT_FALSE(font.empty()) << SCFA_MSDF_TEST_FONT;
+  const auto font = ReadFile(InterfaceFont());
+  ASSERT_FALSE(font.empty()) << InterfaceFont();
   auto options = moho::MSDF_MakeCookOptions(1);
   options.mCodepoints = {U'H'};
   options.mEmPixels = 0.00001; // a small tile whose distance padding spans hundreds of thousands of em
@@ -1079,7 +1086,7 @@ int main(
     }
   }
   if (gFontPath.empty()) {
-    gFontPath = std::filesystem::is_regular_file(kSystemArial) ? kSystemArial : SCFA_MSDF_TEST_FONT;
+    gFontPath = std::filesystem::is_regular_file(kSystemArial) ? kSystemArial : InterfaceFont();
   }
   return RUN_ALL_TESTS();
 }

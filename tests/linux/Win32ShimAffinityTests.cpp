@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <thread>
 
@@ -31,10 +31,12 @@
 #include <optional>
 #include <sched.h>
 #include <string>
+#include <sys/resource.h>
 #include <unistd.h>
 #include <vector>
 
 #include "platform/posix/SystemPosix.h"
+#include "platform/posix/ThreadList.h"
 #endif
 
 TEST(
@@ -354,6 +356,127 @@ TEST(
   ASSERT_TRUE(SetProcessAffinityMask(GetCurrentProcess(), all));
 
   EXPECT_EQ(late, lowest);
+}
+
+// A list of the kernel that ended early is read again, however often it does, and one that is whole is read once.
+TEST(
+  ThreadList,
+  IsReadUntilItHasEachThread
+)
+{
+  const std::vector<int> whole{1, 2, 3};
+  std::vector<std::vector<int>> lists;
+  std::size_t next = 0;
+  const auto count = [] {
+    return std::size_t{3};
+  };
+  const auto read = [&] {
+    return lists[std::min(next++, lists.size() - 1)];
+  };
+  const auto lives = [](const int thread) {
+    return thread < 9;
+  };
+  const auto expect =
+    [&](const platform::posix::ThreadList<int>& list, const std::vector<int>& ids, const bool isWhole) {
+    EXPECT_EQ(list.ids, ids);
+    EXPECT_EQ(list.whole, isWhole);
+  };
+  lists = {whole};
+  expect(platform::posix::WholeThreadList<int>(count, read, lives), whole, true);
+  EXPECT_EQ(next, 1U);
+
+  lists = {{1}, {1}, {1, 2}, {1}, {1}, whole}; // the thread that ends is half taken down: the same short list twice
+  next = 0;
+  expect(platform::posix::WholeThreadList<int>(count, read, lives), whole, true);
+  EXPECT_EQ(next, 6U);
+
+  lists = {{1, 9}, whole}; // 9 ended: it had left the count of 2 already, and the list ends at it
+  next = 0;
+  const auto fewer = [] {
+    return std::size_t{2};
+  };
+  expect(platform::posix::WholeThreadList<int>(fewer, read, lives), whole, true);
+  EXPECT_EQ(next, 2U);
+
+  lists = {{1, 2}}; // a system that counts in another way, or a thread that ends for long: the caller hears of it
+  next = 0;
+  expect(platform::posix::WholeThreadList<int>(count, read, lives, 5), lists[0], false);
+  EXPECT_EQ(next, 6U);
+
+  next = 0; // one that does not say how many there are
+  const auto unknown = [] {
+    return std::size_t{0};
+  };
+  expect(platform::posix::WholeThreadList<int>(unknown, read, lives), lists[0], true);
+  EXPECT_EQ(next, 1U);
+
+  lists = {{}}; // no list at all
+  next = 0;
+  expect(platform::posix::WholeThreadList<int>(unknown, read, lives, 5), {}, false);
+}
+
+// Windows says TRUE when each thread has the set. Who gets TRUE for a list that nobody could read does not ask again.
+TEST(
+  ThreadAffinity,
+  AProcessSetWithoutAListOfTheThreadsIsNoSuccess
+)
+{
+  const std::uint64_t all = platform::posix::ThreadCpuMask();
+  rlimit before{};
+  ASSERT_EQ(::getrlimit(RLIMIT_NOFILE, &before), 0);
+  const rlimit none{0, before.rlim_max}; // no file can be opened, /proc/self/task neither
+  ASSERT_EQ(::setrlimit(RLIMIT_NOFILE, &none), 0);
+  const BOOL set = SetProcessAffinityMask(GetCurrentProcess(), all);
+  ASSERT_EQ(::setrlimit(RLIMIT_NOFILE, &before), 0);
+
+  EXPECT_FALSE(set);
+  EXPECT_TRUE(SetProcessAffinityMask(GetCurrentProcess(), all));
+}
+
+// The kernel's list of threads ends early when the one at which it stands ends in that moment. A thread behind it must
+// be given the process's CPUs all the same.
+TEST(
+  ThreadAffinity,
+  AProcessSetReachesEachThreadWhileOthersEnd
+)
+{
+  const std::uint64_t all = platform::posix::ThreadCpuMask();
+  const std::uint64_t lowest = all & (~all + 1u);
+  if (all == lowest) {
+    GTEST_SKIP() << "the process has one CPU";
+  }
+  const std::uint64_t rest = all & ~lowest;
+
+  int missed = 0;
+  for (int round = 0; round < 200; ++round) {
+    ASSERT_TRUE(SetProcessAffinityMask(GetCurrentProcess(), all));
+    std::latch end{1};
+    std::vector<std::thread> ending; // started first, so they stand before the other one in the list
+    for (int count = 0; count < 8; ++count) {
+      ending.emplace_back([&end] {
+        end.wait();
+      });
+    }
+    std::latch started{1};
+    std::latch given{1};
+    std::uint64_t has = 0;
+    std::thread stays([&] {
+      started.count_down();
+      given.wait();
+      has = platform::posix::ThreadCpuMask();
+    });
+    started.wait();
+    end.count_down();
+    const bool set = SetProcessAffinityMask(GetCurrentProcess(), rest);
+    given.count_down();
+    stays.join();
+    for (std::thread& thread : ending) {
+      thread.join();
+    }
+    missed += !set || has != rest ? 1 : 0;
+  }
+  ASSERT_TRUE(SetProcessAffinityMask(GetCurrentProcess(), all));
+  EXPECT_EQ(missed, 0);
 }
 
 // A thread takes CPUs of its own while the process is given others: whichever comes last, the thread knows afterwards

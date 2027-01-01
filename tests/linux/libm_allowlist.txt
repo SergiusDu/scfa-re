@@ -1,13 +1,11 @@
 # Added in our engine implementation (dedicated-server plan WPL.13): the scfa_sim functions that may call a host libm
-# transcendental (cmake/gates/MathCalls.h). One "symbol demangled-function" per line; the reason
-# above each group. A new call fails the build of every system until it is reviewed here. A name of Windows is translated,
-# so a function stands here once; only one with types of the standard library has another line for Windows.
+# transcendental (cmake/engine/gates/MathCalls.h). One "symbol demangled-function" per line; the reason
+# above each group. A new call fails the build on every system until it is reviewed here.
+# Only ABI-dependent parts of reviewed signatures use placeholders. The gate expands them for the compiler target.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#simulation-math-call-signatures
 
-# legacy/math/X87Math: in the domain the engine's x87 bodies run (X87Math64.S); the host CRT is reached only for asin's NaN
-# and for pow's zero, infinite and NaN operands (IEEE-defined results). asinf, expf and logf use the
-# engine's legacy/math/Libm.cpp (plan WPL.11) and are not listed: a host call there fails.
-asin fa::asin(double)
-pow fa::pow(double, double)
+# powf: the sim driver's wall-clock pacing only (SimDriver.cpp, the beat rate from the sim rate).
+pow fa::powf(float, float)
 # powf: the skew clock's tick length and display factor (SimDriver.cpp), wall-clock pacing and a log
 # line; nothing it computes reaches the sim.
 powf (anonymous namespace)::ApplySharedStart((anonymous namespace)::SkewClock&, int, int, moho::CClientManagerImpl&)
@@ -23,12 +21,12 @@ atan2f moho::CEfxEmitter::Tick(int)
 
 # remote/wire: the server-authoritative wire format (the server quantises, clients decode); not
 # sim state.
-atan2 scfa::remote::wire::QuantizeYaw(std::__1::array<float, 4ul> const&)
+atan2 scfa::remote::wire::QuantizeYaw(std::__1::array<float, 4@size_suffix@> const&)
 sin scfa::remote::wire::YawToQuaternion(unsigned int)
 cos scfa::remote::wire::YawToQuaternion(unsigned int)
-cos scfa::remote::wire::ApplyOrientationReckoning(scfa::remote::wire::SEntityRecord&, scfa::remote::wire::SEntityRecord const&, std::__1::span<unsigned int const, 18446744073709551615ul>, unsigned int, scfa::remote::wire::SReckoningScheme const&, scfa::remote::wire::SFrameCodec const&)
+cos scfa::remote::wire::ApplyOrientationReckoning(scfa::remote::wire::SEntityRecord&, scfa::remote::wire::SEntityRecord const&, std::__1::span<unsigned int const, @dynamic_extent@>, unsigned int, scfa::remote::wire::SReckoningScheme const&, scfa::remote::wire::SFrameCodec const&)
 # remote/client: the client rebuilding sync packets from the wire (runs on the client, not the sim).
-acos scfa::remote::client::CSyncRebuilder::SwapInFrame(scfa::remote::wire::SViewFrame&, unsigned long, moho::SSyncData&, std::__1::chrono::time_point<std::__1::chrono::steady_clock, std::__1::chrono::duration<long long, std::__1::ratio<1l, 1000000000l> > >)
+acos scfa::remote::client::CSyncRebuilder::SwapInFrame(scfa::remote::wire::SViewFrame&, @size_t@, moho::SSyncData&, std::__1::chrono::time_point<std::__1::chrono::steady_clock, std::__1::chrono::duration<long long, std::__1::ratio<1@intmax_suffix@, 1000000000@intmax_suffix@>>>)
 # The client's prediction of its own units (OwnUnitPredictor.h, docs/servers/CLIENT_SERVER.md): where the screen shows the
 # player's units ahead of the server's data; runs on the client only and moves nothing but the picture.
 atan2f scfa::remote::client::COwnUnitPredictor::Raw(scfa::remote::client::COwnUnitPredictor::SUnit const&, int, scfa::remote::client::SSynthTransform&) const
@@ -77,7 +75,7 @@ atan2f scfa::remote::client::CNetworkSimDriver::PredictOwnUnits(moho::SSyncData&
 # The client's beat clock: the beat rate the server's sim rate implies, for pacing and skew stats.
 pow scfa::remote::client::CBeatClock::ExpectedBeatsPerSecond() const
 # The client's display model (DisplayModel.h): `WLD_GetSimRate`'s skew factor, for tests and the probe's report.
-pow scfa::remote::client::RunDisplayModel(std::__1::span<scfa::remote::client::SViewArrival const, 18446744073709551615ul>, scfa::remote::client::EDisplayPolicy, scfa::remote::client::SInterpConfig const&, double, bool, std::__1::span<scfa::remote::client::SLongFrame const, 18446744073709551615ul>, bool)
+pow scfa::remote::client::RunDisplayModel(std::__1::span<scfa::remote::client::SViewArrival const, @dynamic_extent@>, scfa::remote::client::EDisplayPolicy, scfa::remote::client::SInterpConfig const&, double, bool, std::__1::span<scfa::remote::client::SLongFrame const, @dynamic_extent@>, bool)
 
 # Render matrices (scfa::gal::Math without D3DX) and the weapon debug overlay: drawing only.
 cosf scfa::gal::Math::rotationAxis(moho::VMatrix4*, moho::math::Vector3<float> const*, float)

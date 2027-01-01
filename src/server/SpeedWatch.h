@@ -35,10 +35,15 @@ namespace scfa::server
   {
     constexpr int kMinSpeed = -10;
     constexpr int kMaxSpeed = 50;
-    if (beatsPerSecond <= 0.0) {
+    if (!std::isfinite(beatsPerSecond) || beatsPerSecond <= 0.0) {
       return kMinSpeed;
     }
-    return std::clamp(static_cast<int>(std::lround(10.0 * std::log10(beatsPerSecond * 0.1))), kMinSpeed, kMaxSpeed);
+    const double speed = std::clamp(
+      10.0 * std::log10(beatsPerSecond * 0.1), static_cast<double>(kMinSpeed), static_cast<double>(kMaxSpeed)
+    );
+    const int whole = static_cast<int>(speed);
+    const double fraction = speed - whole;
+    return whole + static_cast<int>(fraction >= 0.5) - static_cast<int>(fraction <= -0.5);
   }
 
   struct SSpeedSample

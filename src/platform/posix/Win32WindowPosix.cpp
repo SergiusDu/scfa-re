@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #255): the Win32 window, cursor and keyboard-state
-// calls the Linux client's UI code makes (declared in platform/posix/win32/Windows.h), answered
+// calls the Linux client's UI code makes (declared in platform/posix/win32/windows.h), answered
 // from state the window system keeps here. The window system itself (SDL3) is issue #256: it
 // will report window rectangles, the cursor position, key states and capture through the
 // functions in platform/posix/Win32WindowPosix.h. Until then windows have no rectangle and no
@@ -26,7 +26,7 @@
 #include <spawn.h>
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/posix/Backtrace.h"
 #include "platform/posix/SystemPosix.h" // Environment

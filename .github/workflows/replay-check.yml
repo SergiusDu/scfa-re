@@ -15,9 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit, branch or tag to build and test
-        required: true
-        default: master
+        description: Commit, branch or tag to build and test. Empty, it is the branch that the run is started for
       platforms:
         description: Builds to play on (JSON list of linux-x64, windows-x64, windows-x64-noserver, windows-x86)
         default: '["linux-x64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
@@ -33,7 +31,7 @@ permissions:
 # The label is part of the group: another label added to the pull request starts a run that
 # skips every job, and must not cancel the check.
 concurrency:
-  group: replay-check-${{ github.event.pull_request.number || inputs.ref }}-${{ github.event.label.name || 'dispatch' }}
+  group: replay-check-${{ github.event.pull_request.number || inputs.ref || github.ref }}-${{ github.event.label.name || 'dispatch' }}
   cancel-in-progress: true
 
 env:
@@ -73,7 +71,7 @@ jobs:
       - id: commit
         env:
           GH_TOKEN: ${{ github.token }}
-          REF: ${{ github.event.pull_request.head.sha || inputs.ref }}
+          REF: ${{ github.event.pull_request.head.sha || inputs.ref || github.sha }}
         run: |
           sha=$(gh api "repos/${{ github.repository }}/commits/$REF" --jq .sha)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -85,6 +83,14 @@ jobs:
         uses: $/.github/actions/tools
         with:
           commit: ${{ steps.commit.outputs.sha }}
+      # The build jobs start the commit's own `scfa check replay-check --job <job>`.
+      - env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          git grep -q "^scfa_check_job(build-linux)" "$SHA" -- cmake/launch/checks/replay-check.cmake || {
+            echo "::error::$SHA is from before \`scfa check replay-check --job\`, which builds it. Merge master into it."
+            exit 1
+          }
       # The games are the workflow's own: its commit has the lists of them that the plan reads.
       - id: own
         uses: $/.github/actions/tools
@@ -313,14 +319,11 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake --preset linux-clang-x64-release
-      - run: cmake --build --preset linux-clang-x64-release --target headless
-      - run: |
-          mkdir -p out && cp build/linux-clang-x64-release/headless out/headless
+      - run: ./scfa check replay-check --job build-linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: headless-linux-x64
-          path: out/headless
+          path: build/check-replay-check-build-linux/headless
           retention-days: 3 # for the checks: the play jobs of this run take it, also those of another attempt
 
   build-windows:
@@ -331,9 +334,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {platform: windows-x64, arch: x64, preset: clang-x64-release, tests: scfa_sim_math_tests}
-          - {platform: windows-x64-noserver, arch: x64, preset: clang-x64-release-noserver}
-          - {platform: windows-x86, arch: x86, preset: clang-x86-release, tests: scfa_sim_math_tests}
+          - {platform: windows-x64, arch: x64}
+          - {platform: windows-x64-noserver, arch: x64}
+          - {platform: windows-x86, arch: x86}
     steps:
       - id: wanted
         shell: bash
@@ -351,17 +354,14 @@ jobs:
       - if: steps.wanted.outputs.build == 'true'
         shell: pwsh
         env:
+          JOB: build-${{ matrix.platform }}
           ARCH: ${{ matrix.arch }}
-          PRESET: ${{ matrix.preset }}
-          TESTS: ${{ matrix.tests }} # empty for a build without the server
         run: |
-          cmake --preset $env:PRESET
-          $tests = @(-split $env:TESTS | Where-Object { $_ })
-          # The math test runs as it is built: another release of the runner's Windows SDK must not change a result.
-          cmake --build --preset $env:PRESET --target headless @tests
+          ./scfa.cmd check replay-check --job "$env:JOB"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $name = if ($env:ARCH -eq "x64") { "headless_x64.exe" } else { "headless.exe" }
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item "build/$env:PRESET/src/$name" out/
+          Copy-Item "build/check-replay-check-$env:JOB/src/$name" out/
       - if: steps.wanted.outputs.build == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -387,10 +387,10 @@ jobs:
           commit: ${{ needs.plan.outputs.sha }}
       - shell: pwsh
         run: |
-          cmake --preset clang-x86-release-plain -B build/call-hash -DSCFA_CALL_HASH_BUILD=ON
-          cmake --build build/call-hash --target headless
+          ./scfa.cmd check replay-check --job build-call-hash
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force out/src | Out-Null
-          Copy-Item build/call-hash/src/headless.exe, build/call-hash/src/headless.pdb out/src/
+          Copy-Item build/check-replay-check-build-call-hash/src/headless.exe, build/check-replay-check-build-call-hash/src/headless.pdb out/src/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: headless-call-hash
@@ -432,16 +432,12 @@ jobs:
         with:
           name: data-sets
           path: data
-      - env:
-          KEY: ${{ secrets.PARITY_RETAIL_KEY }}
-        shell: bash
+      - uses: $/.github/actions/unpack-original-game
         timeout-minutes: 10
-        run: |
-          KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"; export KEY
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in data/retail.enc -out retail.tar.xz
-          rm data/retail.enc
-          cmake -E chdir data/game cmake -E tar xf ../../retail.tar.xz
-          rm retail.tar.xz
+        with:
+          key: ${{ secrets.PARITY_RETAIL_KEY }}
+          archive: data/retail.enc
+          into: data/game
       - shell: cmd
         run: tools\retail-recorder\build.bat
       - shell: bash
@@ -504,18 +500,14 @@ jobs:
         with:
           name: data
           path: data
-      # The pack: FAF's game files with the retail archives in fa/gamedata. Decrypted to a file and
-      # unpacked by CMake, the same on every runner: on Windows, Windows' tar.exe reading the pipe
-      # from Git Bash's openssl hung (run 41297054548, every Windows job, 23 minutes and more).
-      - env:
-          KEY: ${{ secrets.PARITY_RETAIL_KEY }}
+      # The pack: FAF's game files with the retail archives in fa/gamedata.
+      - uses: $/.github/actions/unpack-original-game
         timeout-minutes: 10
-        run: |
-          KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"; export KEY
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in data/retail.enc -out retail.tar.xz
-          rm data/retail.enc
-          cmake -E chdir data/game cmake -E tar xf ../../retail.tar.xz
-          rm retail.tar.xz
+        with:
+          key: ${{ secrets.PARITY_RETAIL_KEY }}
+          archive: data/retail.enc
+          into: data/game
+      - run: |
           case "${{ matrix.platform }}" in
             linux-x64) exe=bin/headless; chmod +x "$exe" ;;
             windows-x64|windows-x64-noserver) exe=bin/headless_x64.exe ;;

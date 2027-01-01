@@ -11,8 +11,8 @@
 #include <unordered_map>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
-#include <DbgHelp.h>
+#include <windows.h>
+#include <dbghelp.h>
 
 #include "scfa/core/diagnostics/CrashHooks.h"
 #endif

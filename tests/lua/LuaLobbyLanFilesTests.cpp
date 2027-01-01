@@ -8,6 +8,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaLobbyHookSupport.h"
 
 namespace
@@ -158,7 +159,7 @@ namespace
         "end end }) lobbyImports['/scfa/modules/lua/ui/launcher/theme.lua'] = Theme "
         "lobbyImports['/scfa/modules/lua/ui/launcher/widgets.lua'] = { ForgetScenario = function() end }"
       );
-      const std::string launcher = SCFA_LAUNCHER_LUA_DIR;
+      const std::string launcher = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher");
       LoadModule("downloads", launcher + "/downloads.lua");
       Run("lobbyImports['/scfa/modules/lua/ui/launcher/downloads.lua'] = downloads");
       LoadModule("mapfetch", launcher + "/mapfetch.lua");
@@ -288,7 +289,7 @@ namespace
       "lobbyImports['/lua/ui/lobby/lobby.lua'] = { ScfaLobbyApi = ScfaLobbyApi } "
       "function CreateDialog(parent, isHost, available) shown = available end"
     );
-    std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/ui/lobby/ModsManager.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/ui/lobby/ModsManager.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     Run(R"(
@@ -563,7 +564,7 @@ namespace
       "function SetSelectedMods(uids) if uids then for uid in uids do assert(AllMods()[uid]) end end chosen = uids end "
       "function GetCampaignMods() end"
     );
-    std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/mods.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/mods.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     Run("SetSelectedMods({ own = true, a = true })");

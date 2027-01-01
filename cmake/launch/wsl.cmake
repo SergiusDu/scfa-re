@@ -8,6 +8,9 @@
 # into it. What we started there and is left over is ended by our mark (cmake/launch/systems/wsl-programs.sh).
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
+
 # The mark of this checkout, with which that of each run begins.
 # Only the letter of the disk loses its case: Windows can have Repo beside repo.
 file(REAL_PATH "${SCFA_ROOT}" SCFA_WSL_MARK)
@@ -54,7 +57,7 @@ shows what is there, and `wsl --set-default <name>` chooses" PARENT_SCOPE)
   endif()
 
   scfa_wsl(command pwd)
-  execute_process(COMMAND ${command} OUTPUT_VARIABLE there OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  scfa_ask(there WHY "how the Linux in WSL names this folder" ENDS 0 COMMAND ${command})
   scfa_wsl_git(git "${there}")
   scfa_wsl(command env ${git} SCFA_INSIDE=1 sh ./scfa health)
   execute_process(COMMAND ${command} RESULT_VARIABLE status OUTPUT_VARIABLE health ERROR_VARIABLE health)
@@ -67,7 +70,8 @@ shows what is there, and `wsl --set-default <name>` chooses" PARENT_SCOPE)
     list(JOIN errors "\n" errors)
     set(cure "In this folder: wsl sudo bash ${SCFA_WSL_TOOLCHAIN}")
     scfa_wsl(command cat /etc/os-release)
-    execute_process(COMMAND ${command} OUTPUT_VARIABLE system ERROR_QUIET)
+    scfa_ask(system WHY "which Linux runs in WSL" EACH_END_BECAUSE "a Linux without the file is not the wanted one"
+      COMMAND ${command} ERROR_QUIET)
     string(REGEX MATCH "\nID=\"?([a-z]+)" _ "\n${system}")
     set(name "${CMAKE_MATCH_1}")
     string(REGEX MATCH "\nVERSION_ID=\"?([0-9.]+)" _ "\n${system}")
@@ -196,7 +200,8 @@ only Windows compiles.")
   endif()
   string(RANDOM LENGTH 8 ALPHABET 0123456789abcdef run)
   scfa_wsl_git(git "${there}")
-  set(output "$ENV{SCFA_OUTPUT}")
+  scfa_environment(env_scfa_output SCFA_OUTPUT)
+  set(output "${env_scfa_output}")
   scfa_wsl(command env ${git} SCFA_INSIDE=1 "SCFA_OUTPUT=${output}" "SCFA_WSL_RUN=${SCFA_WSL_MARK}-${run}"
     sh ./scfa ${ARGN})
   scfa_try(status ${command})

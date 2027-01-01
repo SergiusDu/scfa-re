@@ -64,7 +64,7 @@
 #include "moho/sim/STIMap.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #endif
 #include "scfa/core/reflection/StaticInitPhase.h"
 

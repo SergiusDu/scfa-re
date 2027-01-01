@@ -6,7 +6,7 @@
 #include "platform/EnvNames.h"
 #include "scfa/core/utils/EmbeddedFiles.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -18,10 +18,9 @@
 #include <algorithm>
 #include <cctype>
 #if SCFA_PLATFORM_WINDOWS
-#include <d3d12shader.h>
 #include <ranges>
 
-#include "dxcapi.h"
+#include "platform/windows/directx-sdk/DxcApi.h"
 #else
 // The Linux client (issue #255): DXC through platform/posix/dxc/DxcGlue, which alone includes
 // DXC's headers; libdxcompiler.so from the executable's directory or SCFA_DXC_DIR.

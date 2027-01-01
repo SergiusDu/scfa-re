@@ -12,7 +12,7 @@
 #include "imgui_impl_win32.h"
 #include "imgui_internal.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <chrono>

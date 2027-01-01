@@ -8,13 +8,14 @@
 // (`WinMain`, `WIN_AppExecute`, `CScApp::Init`, `InitializeSessionFromCommandLine`), and leaves
 // out every window, device, audio and UI step.
 
-#include <Windows.h>
+#include <windows.h>
 #if SCFA_PLATFORM_WINDOWS
 #include <objbase.h>
 #else
 #include <csignal>
 
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FunctionName.h"
 #include "platform/posix/SystemPosix.h"
 #endif
 
@@ -129,9 +130,10 @@ namespace
   void ReplayCrashSignal(
     const int signalNumber,
     siginfo_t* const info,
-    void*
+    void* const context
   )
   {
+    platform::posix::KeepStoppedAt(context);
     std::printf(
       "[%s] CRASH signal %d at %p\n", gLabel.c_str(), signalNumber, info != nullptr ? info->si_addr : nullptr
     );
@@ -953,7 +955,7 @@ int HEADLESS_Main(
     std::print("[{}] floating-point state at beat 1, busiest thread first:\n{}", label, result.fpuReport);
   }
   std::println(
-    "[{}] beats={} last-beat={} game-over={} desync-reports={} digests={} load={:.1f}s play={:.1f}s",
+    "[{}] beats={} last-beat={} game-over={} desync-reports={} digests={} load={:.1f}s play={:.3f}s",
     label,
     result.beats,
     result.lastBeat,

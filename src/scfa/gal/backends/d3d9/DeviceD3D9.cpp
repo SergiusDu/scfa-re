@@ -797,7 +797,7 @@ namespace scfa::gal
       mCurThreadId = static_cast<int>(::GetCurrentThreadId());
 
       // Changed in our engine implementation (issue #317): d3dx9_43.dll is delay-loaded
-      // (src/CMakeLists.txt), and this renderer is the only caller. Without it the renderer
+      // (cmake/programs/windows-client.cmake), and this renderer is the only caller. Without it the renderer
       // can't start: say so here rather than fail on the first D3DX call.
       if (::LoadLibraryW(L"d3dx9_43.dll") == nullptr) {
         AppendD3D9SetupLogMessage("d3dx9_43.dll is missing (DirectX End-User Runtime)");

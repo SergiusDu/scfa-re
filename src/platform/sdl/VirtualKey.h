@@ -4,7 +4,7 @@
 
 #include <SDL3/SDL_keyboard.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/PlatformDefines.h"
 #include "platform/sdl/TypingKeys.h"

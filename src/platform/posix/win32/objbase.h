@@ -10,7 +10,7 @@
 #error "platform/posix/win32/objbase.h is for builds without the Windows SDK"
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 
 #define COINIT_MULTITHREADED 0x0u
 #define COINIT_APARTMENTTHREADED 0x2u

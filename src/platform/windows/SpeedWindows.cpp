@@ -9,7 +9,7 @@
 
 #include "platform/speed/Speed.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <powersetting.h>
 #include <powrprof.h>

@@ -7,7 +7,7 @@
 // refused (it must not stack).
 
 #include <cstdlib>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -16,6 +16,7 @@
 
 #include "moho/terrain/water/WaterEffectPatch.h"
 #include "moho/terrain/water/WaterReflectionPatch.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -59,7 +60,7 @@ namespace
 
   void TestRefusesUnknownText()
   {
-    for (const std::string original :
+    for (const std::string& original :
          {std::string(),
           std::string("float4 main() : COLOR { return 0; }\n"),
           std::string("float4 HighFidelityPS(int x) : COLOR { return tex2D(ReflectionSampler, p); }\n")}) {
@@ -73,7 +74,7 @@ namespace
 
   void TestReflectionRefusesUnknownText()
   {
-    for (const std::string original :
+    for (const std::string& original :
          {std::string(),
           std::string("float4 main() : COLOR { return 0; }\n"),
           std::string("float4 HighFidelityPS(int x) : COLOR { return tex2D(ReflectionSampler, p); }\n")}) {
@@ -281,7 +282,7 @@ namespace
   void TestDetailReflections()
   {
     CheckDetailReflections(kDetailReflectionExcerpt, "excerpt");
-    for (const std::string original : {
+    for (const std::string& original : {
            std::string(), std::string(kDetailExcerpt), std::string(kDetailReflectionExcerpt) + kDetailReflectionExcerpt
          }) {
       std::string text = original;
@@ -292,7 +293,7 @@ namespace
     }
     // the file the game ships, also after the other patch of it that is pure text
     std::string detail;
-    ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, detail));
+    ASSERT_TRUE(ReadFile(scfa::tests::InCheckout("data/scfa/effects/water_hd.fx"), detail));
     CheckDetailReflections(detail, "water_hd.fx");
     CHECK(moho::water::PatchWaterDetailQuality(detail).patched);
     CheckDetailReflections(detail, "water_hd.fx with Water Quality");
@@ -302,7 +303,7 @@ namespace
   {
     CheckDetailQuality(kDetailExcerpt, "excerpt");
     // text it does not recognise is refused and left untouched
-    for (const std::string original :
+    for (const std::string& original :
          {std::string(),
           std::string("float4 WaterHdPS(int x) : COLOR { return tex2D(ReflectionSampler, refractionPos); }\n"),
           std::string(kDetailExcerpt) + kDetailExcerpt}) {
@@ -314,7 +315,7 @@ namespace
     }
     // the file the game ships
     std::string detail;
-    ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, detail));
+    ASSERT_TRUE(ReadFile(scfa::tests::InCheckout("data/scfa/effects/water_hd.fx"), detail));
     CheckDetailQuality(detail, "water_hd.fx");
   }
 } // namespace

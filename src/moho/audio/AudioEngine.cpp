@@ -21,7 +21,7 @@
 #include <system_error>
 #include <thread>
 #include <vector>
-#include <Windows.h>
+#include <windows.h>
 #include <mmreg.h>
 #include <mmsystem.h>
 #include <dsound.h>

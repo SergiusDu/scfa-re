@@ -14,7 +14,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include <Windows.h>
+#include <windows.h>
 
 struct PROCESS_MEMORY_COUNTERS
 {

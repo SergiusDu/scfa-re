@@ -9,7 +9,7 @@
 #include <gtest/gtest.h>
 #include "platform/EnvNames.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/misc/StartupHelpers.h"
 #include "platform/PlatformDefines.h"

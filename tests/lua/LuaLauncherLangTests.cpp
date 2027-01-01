@@ -20,6 +20,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -348,7 +349,7 @@ namespace
   /** The engine's source folder. */
   fs::path SourceDir()
   {
-    return fs::path(SCFA_HOOK_LUA_DIR).parent_path().parent_path().parent_path() / "src";
+    return fs::path(scfa::tests::InCheckout("data/scfa/lua")).parent_path().parent_path().parent_path() / "src";
   }
 
   /** The string literals of a C++ source, those that follow each other joined. */
@@ -378,7 +379,7 @@ namespace
         uses.push_back({text, where});
       }
     };
-    const std::string options = ReadFile(fs::path(SCFA_HOOK_LUA_DIR) / "options" / "options.lua");
+    const std::string options = ReadFile(fs::path(scfa::tests::InCheckout("data/scfa/lua")) / "options" / "options.lua");
     const std::regex state(R"x(\btext = ['"]([^'"]+)['"])x");
     for (auto it = std::sregex_iterator(options.begin(), options.end(), state); it != std::sregex_iterator(); ++it) {
       Add((*it)[1].str(), "options.lua");
@@ -423,7 +424,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const fs::path dir(SCFA_LAUNCHER_LUA_DIR);
+      const fs::path dir(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher"));
       const std::string lang = ReadFile(dir / "lang.lua");
       ASSERT_FALSE(lang.empty());
       Run("langModules = {} imports = {}");
@@ -529,11 +530,11 @@ namespace
   )
   {
     // The launcher's folder and its siblings under data/scfa/modules/lua/ui, and what is added to FAF's files.
-    const fs::path ui = fs::path(SCFA_LAUNCHER_LUA_DIR).parent_path();
+    const fs::path ui = fs::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher")).parent_path();
     std::vector<Use> uses;
     std::vector<std::string> problems;
     std::size_t files = 0;
-    for (const fs::path& root : {ui, fs::path(SCFA_HOOK_LUA_DIR)}) {
+    for (const fs::path& root : {ui, fs::path(scfa::tests::InCheckout("data/scfa/lua"))}) {
       for (const auto& entry : fs::recursive_directory_iterator(root)) {
         if (
           !entry.is_regular_file() || entry.path().extension() != ".lua" ||
@@ -665,7 +666,7 @@ namespace
     TheEnginesOwnSentencesShowInTheGameLanguage
   )
   {
-    const std::string module = ReadFile(fs::path(SCFA_LAUNCHER_LUA_DIR) / "enginetext.lua");
+    const std::string module = ReadFile(fs::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher")) / "enginetext.lua");
     Run("langModules['/scfa/modules/lua/ui/launcher/lang.lua'] = { T = T, Mark = Mark } __language = 'de'");
     Run(module);
     EXPECT_EQ(Str("return Say('Game saved.')"), "Spiel gespeichert.");
@@ -890,7 +891,7 @@ namespace
   )
   {
     Run("langModules['/scfa/modules/lua/ui/launcher/lang.lua'] = { T = T, Mark = Mark } __language = 'de'");
-    const std::string says = ReadFile(fs::path(SCFA_LAUNCHER_LUA_DIR) / "enginetext.lua");
+    const std::string says = ReadFile(fs::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher")) / "enginetext.lua");
     state.GetGlobals().SetString("enginetext", says.c_str());
     Run(R"(
       local says = setmetatable({}, { __index = _G })
@@ -904,7 +905,7 @@ namespace
       function SessionGetScenarioInfo() return {} end
       function ScfaSave_Available() return false, "Every player's game has to support multiplayer saves." end
     )");
-    Run(ReadFile(fs::path(SCFA_GAME_UI_LUA_DIR) / "savevote.lua"));
+    Run(ReadFile(fs::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game")) / "savevote.lua"));
     EXPECT_EQ(
       Str("local ok, why = Available() return tostring(ok) .. ' ' .. why"),
       "false Das Spiel jedes Spielers muss Mehrspieler-Spielstände unterstützen."
@@ -934,7 +935,7 @@ namespace
           SetFont = function(self, font, size) assert(font == 'face') self.size = size self.set = self.set + 1 end }
       end
     )");
-    Run(ReadFile(fs::path(SCFA_LAUNCHER_LUA_DIR).parent_path() / "remaster" / "glass.lua"));
+    Run(ReadFile(fs::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher")).parent_path() / "remaster" / "glass.lua"));
     EXPECT_EQ(Num("return WidthChars('外交')"), 4.0);
     // What fits is left alone; the rest steps down as far as it must, and no further than 70 %.
     EXPECT_TRUE(Bool("local t = Fit(Label('Copy'), 40) return t.size == 10 and t.set == 0"));
@@ -956,7 +957,7 @@ namespace
     // An action kept for after the menu battle (battle.lua Leave) or after the game files check (updates.lua
     // BeforeMatch) is looked up later as a launcher method (self[kept.method], launcher[after.method]), so a
     // translated name finds nothing and the action is dropped in that language.
-    const fs::path launcherDir(SCFA_LAUNCHER_LUA_DIR);
+    const fs::path launcherDir(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher"));
     const std::string launcher = ReadFile(launcherDir / "launcher.lua");
     std::set<std::string> methods;
     const std::regex method(R"(function Launcher:(\w+)\()");

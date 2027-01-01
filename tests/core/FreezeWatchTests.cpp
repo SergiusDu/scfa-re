@@ -17,7 +17,7 @@
 #include "scfa/core/diagnostics/FreezeWatch.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #endif
 
 namespace

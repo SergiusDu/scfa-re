@@ -1,65 +1,76 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1114
 #
-# Makes generated/ anew, what FFmpeg's configure script and makefiles say for clang-cl on Windows:
+# Makes generated/ anew, what FFmpeg's configure script and makefiles say for the Windows game:
 #
 #   cmake -P cmake/deps/ffmpeg/Generate.cmake
 #
-# On Windows, with what the game is built with; the shell is Git's. A second run gives the same files. The build says when
+# On macOS, Linux or Windows, with the compiler and the system layer that the game is built with. It needs a shell, on Windows
+# that of Git, which a build there does without: so its answers are kept. A second run gives the same files. The build says when
 # it is due: after a change in Options.cmake, or a release of FFmpeg with other parts. It takes a few minutes.
 #   generated/both/         the files that are the same for x64 and x86, and sources.cmake for CMakeLists.txt here
 #   generated/x64/, x86/    the other ones
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaPolicy.cmake" NO_POLICY_SCOPE)
-if(NOT CMAKE_HOST_WIN32)
-  message(FATAL_ERROR "FFmpeg's configure script asks clang-cl and the Windows SDK, so this runs on Windows. The other \
-systems need no generated files: their build runs that script itself.")
-endif()
-get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
+cmake_path(GET root PARENT_PATH root)
+cmake_path(GET root PARENT_PATH root)
 include("${CMAKE_CURRENT_LIST_DIR}/Options.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/Makefiles.cmake")
 
-# ---- FFmpeg, the compiler and the SDK: those of the build ----
+# ---- FFmpeg, the shell, the compiler and the system layer: those of the build ----
 set(SCFA_DEPENDENCIES_ONLY ffmpeg)
-include("${root}/cmake/ScfaDependencies.cmake")
+include("${root}/cmake/deps/dependencies.cmake")
+include("${root}/cmake/deps/cxx-library/make-once-for-windows.cmake")
 set(tree "${SCFA_FFMPEG_DIR}")
-set(SCFA_TARGET_ARCH x64)
-include("${root}/cmake/toolchains/clang-cl-common.cmake")
-get_filename_component(git "${SCFA_GIT}" DIRECTORY)
-find_program(shell sh PATHS "${git}/../usr/bin" "${git}/../bin" "${git}/../../usr/bin" NO_DEFAULT_PATH)
-if(NOT shell)
-  message(FATAL_ERROR "No sh.exe beside ${SCFA_GIT}: install Git for Windows")
+set(beside_git "")
+if(CMAKE_HOST_WIN32)
+  cmake_path(GET SCFA_GIT PARENT_PATH git)
+  set(beside_git HINTS "${git}/../usr/bin" "${git}/../bin" "${git}/../../usr/bin")
 endif()
-get_filename_component(tools "${shell}" DIRECTORY)
-cmake_path(CONVERT "${SCFA_LLVM_ROOT}/bin;${tools}" TO_NATIVE_PATH_LIST path)
-set(ENV{PATH} "${path};$ENV{PATH}")
+find_program(shell sh ${beside_git} OPTIONAL)
+if(NOT shell)
+  message(FATAL_ERROR "No shell: on Windows install Git for Windows, which brings one")
+endif()
+cmake_path(GET shell PARENT_PATH tools)
 set(ENV{LC_ALL} C)
 
 # ---- configure, for both at the same time ----
 string(RANDOM LENGTH 8 name)
 set(work "${root}/build/ffmpeg-${name}")
-set(target_x64 --arch=x86_64 --extra-cflags=--target=x86_64-pc-windows-msvc)
-set(target_x86 --arch=x86 --extra-cflags=--target=i686-pc-windows-msvc)
-# A script for each, in its folder: the variables INCLUDE and LIB differ.
+set(processor_x64 x86_64)
+set(processor_x86 i686)
 foreach(arch IN ITEMS x64 x86)
-  set(include "${SCFA_MSVC_TOOLS_DIR}/include")
-  set(lib "${SCFA_MSVC_TOOLS_DIR}/lib/${arch}")
-  foreach(part IN ITEMS ucrt um shared)
-    string(APPEND include ";${SCFA_WINSDK_DIR}/Include/${SCFA_WINSDK_VERSION}/${part}")
-  endforeach()
-  foreach(part IN ITEMS ucrt um)
-    string(APPEND lib ";${SCFA_WINSDK_DIR}/Lib/${SCFA_WINSDK_VERSION}/${part}/${arch}")
-  endforeach()
-  # --disable-debug: how the libraries are debugged is the build's to say. On x86 configure would else add -Oy- after it
-  # has found the register EBP free for inline assembly, which clang-cl then cannot compile.
-  list(JOIN target_${arch} "' '" target)
+  scfa_prepare_windows_stack(${arch} "") # the floor: every player gets these files
+  set(processor "${processor_${arch}}")
+  # configure writes its own words into config.h, so none of them names a folder of this computer: the compiler that it
+  # finds first is this script, which has the folders.
+  string(CONFIGURE [=[
+#!/bin/sh
+for word in "$@"; do
+  case $word in
+    -c | -E | -S) exec '@SCFA_LLVM_ROOT@/bin/clang' --no-default-config --target=@processor@-w64-windows-gnu \
+      '--sysroot=@SCFA_SYSTEM_LAYER@' "$@" ;;
+    *) ;;
+  esac
+done
+exec '@SCFA_LLVM_ROOT@/bin/clang' --no-default-config --target=@processor@-w64-windows-gnu '--sysroot=@SCFA_SYSTEM_LAYER@' \
+  -fuse-ld=lld '-resource-dir=@SCFA_CXX_LIBRARY@' '-L@SCFA_CXX_LIBRARY@/lib' -rtlib=compiler-rt -unwindlib=libunwind "$@"
+]=] compiler @ONLY)
+  scfa_write("${work}/${arch}/bin/clang" CONTENT "${compiler}" WHY "the compiler as configure finds it")
+  file(CHMOD "${work}/${arch}/bin/clang" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+  # --disable-debug: how the libraries are debugged is the build's to say. Threads are those of Windows itself, as in the C++
+  # library; the layer has another library for them too.
   list(JOIN SCFA_FFMPEG_OPTIONS "' '" options)
+  cmake_path(CONVERT "${work}/${arch}/bin;${SCFA_LLVM_ROOT}/bin;${tools}" TO_NATIVE_PATH_LIST path)
   file(CONFIGURE OUTPUT "${work}/${arch}/run.sh" @ONLY NEWLINE_STYLE LF CONTENT [=[
 cd '@work@/@arch@' || exit
-export INCLUDE='@include@' LIB='@lib@'
-exec sh '@tree@/configure' --toolchain=msvc --cc=clang-cl --cxx=clang-cl --ld=lld-link --ar=llvm-lib --nm=llvm-nm \
-  --target-os=win32 '@target@' --disable-debug '@options@' > configure.log 2>&1
+export PATH='@path@':"$PATH"
+exec sh '@tree@/configure' --cc=clang --cxx=clang --ld=clang --ar=llvm-ar --nm=llvm-nm --ranlib=llvm-ranlib \
+  --strip=llvm-strip --windres=llvm-windres --enable-cross-compile --target-os=mingw32 --arch=@processor@ \
+  --disable-pthreads --enable-w32threads --disable-debug '@options@' > configure.log 2>&1
 ]=])
 endforeach()
 message(STATUS "FFmpeg: its configure script runs for x64 and x86, in ${work}")
@@ -98,8 +109,11 @@ list(REMOVE_DUPLICATES names)
 foreach(name IN LISTS names)
   foreach(arch IN ITEMS x64 x86)
     file(READ "${work}/${arch}/${name}" text_${arch})
-    # The release of the compiler stands there, for FFmpeg's own programs to print: nobody has to make the file anew for it.
-    string(REGEX REPLACE "(#define CC_IDENT )[^\n]*" "\\1\"clang-cl\"" text_${arch} "${text_${arch}}")
+    # FFmpeg's runtime banner uses a stable compiler name. The generator digest records the compiler release.
+    string(REGEX REPLACE "(#define CC_IDENT )[^\n]*" "\\1\"clang\"" text_${arch} "${text_${arch}}")
+    # Whether this computer has programs for FFmpeg's manual, which nobody builds.
+    string(REGEX REPLACE "(#define (HAVE_(MAKEINFO|MAKEINFO_HTML|PERL|POD2MAN|TEXI2HTML)|CONFIG_[A-Z]+PAGES)) 1" "\\1 0"
+      text_${arch} "${text_${arch}}")
     string(REGEX REPLACE "[ \t]+\n" "\n" text_${arch} "${text_${arch}}") # git would complain of them
   endforeach()
   if(text_x64 STREQUAL text_x86)
@@ -113,7 +127,8 @@ endforeach()
 # ---- sources.cmake ----
 set(text "# Made by cmake/deps/ffmpeg/Generate.cmake, not by hand\n")
 
-# Adds a list that CMakeLists.txt reads: once when it is the same for both, else with the architecture in its name.
+# Adds a list that CMakeLists.txt reads: once when it is the same for both, else with the architecture in its name. An empty
+# one is written as "", as set() without a value takes the variable away, and reading it stops the configure.
 function(add_list name x64 x86)
   set(ends "_x64" "_x86")
   if(x64 STREQUAL x86)
@@ -124,10 +139,16 @@ function(add_list name x64 x86)
   set(_x86 "${x86}")
   if(ends STREQUAL "")
     list(JOIN x64 "\n  " lines)
+    if(lines STREQUAL "")
+      set(lines "\"\"")
+    endif()
     string(APPEND text "\nset(SCFA_FFMPEG_${name}\n  ${lines})\n")
   else()
     foreach(end IN LISTS ends)
       list(JOIN ${end} "\n  " lines)
+      if(lines STREQUAL "")
+        set(lines "\"\"")
+      endif()
       string(APPEND text "\nset(SCFA_FFMPEG_${name}${end}\n  ${lines})\n")
     endforeach()
   endif()
@@ -153,7 +174,9 @@ foreach(arch IN ITEMS x64 x86)
   list(FILTER folders_${arch} INCLUDE REGEX "^-I")
   string(REPLACE "-I${tree}/" "" folders_${arch} "${folders_${arch}}")
   set(options_${arch} "${${arch}_CFLAGS}")
-  list(FILTER options_${arch} EXCLUDE REGEX "^(-nologo|-Z7|-Zi|--target=.*)$")
+  # How a number is computed and what stands on the stack is said for every library by cmake/settings.
+  list(FILTER options_${arch} EXCLUDE
+    REGEX "^(-g|--target=.*|-fno-math-errno|-fno-signed-zeros|-fomit-frame-pointer|-mstack-alignment=.*)$")
   set(other "${${arch}_CPPFLAGS}")
   list(FILTER other EXCLUDE REGEX "^-[DI]")
   if(other OR folders_${arch} MATCHES "-I")

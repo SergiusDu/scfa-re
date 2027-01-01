@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h). Windows checks
 // every row against CommandLineToArgvW itself; Linux and macOS check that GetCommandLine keeps an argument with a space
-// or a quote one word, as ctest starts the test with such arguments (cmake/ScfaPosix.cmake).
+// or a quote one word, as ctest starts the test with such arguments (cmake/tests/core.cmake).
 
 #include <string>
 #include <string_view>
@@ -16,10 +16,10 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #include <shellapi.h>
 #else
-#include "platform/posix/win32/Windows.h"
+#include "platform/posix/win32/windows.h"
 #endif
 
 namespace
@@ -89,7 +89,7 @@ TEST(
   }
 }
 #else
-// ctest passes `two words` and `a"b` after the program (cmake/ScfaPosix.cmake); run alone, the test has nothing to
+// ctest passes `two words` and `a"b` after the program (cmake/tests/core.cmake); run alone, the test has nothing to
 // read.
 TEST(
   CommandLineQuote,

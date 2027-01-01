@@ -6,10 +6,10 @@
 #include <cstddef>
 #include "legacy/containers/Vector.h"
 #include <cstdint>
-#include <Windows.h>
+#include <windows.h>
 #include <mmreg.h>
 #include <mmsystem.h>
-#include <xact3.h>
+#include "platform/windows/directx-sdk/Xact3.h"
 
 #include "scfa/core/containers/String.h"
 #include "scfa/core/streams/MemBufferStream.h"

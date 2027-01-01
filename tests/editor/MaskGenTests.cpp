@@ -77,7 +77,9 @@ namespace
     const MaskGenRule slope = NewMaskRule("slope");
     EXPECT_FLOAT_EQ(slope.Value("hi"), 25.0f);
     EXPECT_EQ(DescribeMaskRule(slope), "Slope  0.0 / 25.0 / 3.0");
-    EXPECT_FLOAT_EQ(MaskGenRule{"height"}.Value("soft"), 4.0f) << "a missing value reads its default";
+    MaskGenRule height;
+    height.type = "height";
+    EXPECT_FLOAT_EQ(height.Value("soft"), 4.0f) << "a missing value reads its default";
   }
 
   TEST(

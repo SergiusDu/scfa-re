@@ -11,7 +11,7 @@
 #include <set>
 #include <string>
 
-#include "../FailedWrite.h"
+#include "../core/FailedWrite.h"
 #include "SetupTestSupport.h"
 #include "TestServer.h"
 #include "online/Url.h"

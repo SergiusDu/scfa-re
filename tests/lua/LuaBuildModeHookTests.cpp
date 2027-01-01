@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -18,7 +19,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/buildmodedata.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/game/buildmodedata.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       hook_.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());

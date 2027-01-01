@@ -13,7 +13,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"

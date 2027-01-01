@@ -18,7 +18,7 @@
 #include <thread>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/app/UserWorkerPool.h"
 #include "moho/core/CpuBudget.h"

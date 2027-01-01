@@ -5,6 +5,7 @@
 // message to the die handler. The hook records only on the test's own thread while a test arms it, into a fixed
 // array, so it never allocates itself.
 
+#include "CoreTestSupport.h"
 #include "lua/LuaArena.h"
 #include "scfa/core/utils/Global.h"
 #include "platform/PlatformDefines.h"
@@ -21,6 +22,7 @@
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <new>
@@ -28,6 +30,11 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+// The engine's allocator itself, which its `new` and `delete` call. A sanitizer can bring operators of its own
+// (Global.cpp).
+extern "C" void* __cdecl malloc_0(std::uint32_t size);
+extern "C" void __cdecl free_0(void* ptr);
 
 namespace
 {
@@ -173,15 +180,15 @@ TEST(
   if (!kWatched) {
     GTEST_SKIP() << "only a build with AddressSanitizer looks at each read";
   }
-  for (const std::size_t size : {std::size_t{24}, std::size_t{1} << 20}) {
+  for (const std::uint32_t size : {24u, 1u << 20}) {
     char* block = nullptr;
     {
       ArmedHook hook;
-      block = static_cast<char*>(::operator new(size));
+      block = static_cast<char*>(malloc_0(size));
     }
     EXPECT_NE(FindCall(0, block), nullptr) << "the engine did not give this block";
     EXPECT_DEATH(static_cast<void>(ReadAt(block, size)), "heap-buffer-overflow");
-    ::operator delete(block);
+    free_0(block);
     EXPECT_DEATH(static_cast<void>(ReadAt(block, 0)), "heap-use-after-free");
   }
 }
@@ -212,9 +219,9 @@ TEST(
   MemHookSeesAllocationsAndFrees
 )
 {
-#if __has_feature(thread_sanitizer)
-  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
-#endif
+  if (!scfa_core_tests::kEngineAllocates) {
+    GTEST_SKIP() << "cannot work here: the sanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
+  }
   void* small = nullptr;
   void* large = nullptr;
   {
@@ -247,9 +254,6 @@ TEST(
   HeapInfoCountsALiveMegabyte
 )
 {
-#if __has_feature(thread_sanitizer)
-  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
-#endif
   scfa::GetHeapInfo(nullptr); // ignored
 
   scfa::HeapStats before{};
@@ -257,19 +261,43 @@ TEST(
   EXPECT_GE(before.committed, before.inUse);
   EXPECT_GE(before.reserved, before.committed);
 
-  // Scalar operator new, the path the memory hook test proves goes through the engine allocator on every platform.
-  constexpr std::size_t kBytes = 4u << 20;
-  auto* const block = static_cast<char*>(::operator new(kBytes));
+  constexpr std::uint32_t kBytes = 4u << 20;
+  auto* const block = static_cast<char*>(malloc_0(kBytes));
   block[kBytes - 1] = 1;
   scfa::HeapStats during{};
   scfa::GetHeapInfo(&during);
   EXPECT_GE(during.inUse + during.inSmallBlocks, before.inUse + before.inSmallBlocks + kBytes / 2)
     << "a live 4 MB block shows in the counters";
-  ::operator delete(block);
+  free_0(block);
 
   scfa::HeapStats after{};
   scfa::GetHeapInfo(&after);
   EXPECT_LT(after.inUse + after.inSmallBlocks, during.inUse + during.inSmallBlocks);
+}
+
+// A text that grows does so inside C++'s library, which is a file of the system on macOS: it makes the new block and
+// frees the old one, and this program frees the last. All three have to go by one pair of operators, else each text
+// leaves its bytes in the count, or takes too many away.
+TEST(
+  Heap,
+  ATextThatTheLibraryGrowsLeavesNoBytesBehind
+)
+{
+  constexpr int kTexts = 100;
+  constexpr std::size_t kLetters = 64u * 1024u;
+  const auto inUse = [] {
+    scfa::HeapStats stats{};
+    scfa::GetHeapInfo(&stats);
+    return static_cast<std::ptrdiff_t>(stats.inUse + stats.inSmallBlocks);
+  };
+  const std::ptrdiff_t before = inUse();
+  for (int i = 0; i < kTexts; ++i) {
+    std::string text(100, 'x');
+    text.append(std::string(kLetters, 'y'));
+    ASSERT_EQ(text.size(), 100 + kLetters);
+  }
+  // Each thread keeps up to 64 KB back before it counts them (Global.cpp), and other threads work on.
+  EXPECT_LT(std::abs(inUse() - before), static_cast<std::ptrdiff_t>(kTexts * kLetters / 10));
 }
 
 #if SCFA_PLATFORM_WINDOWS

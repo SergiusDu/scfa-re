@@ -97,12 +97,12 @@ fi
 printf '"%s"\n' "${OBJECTS[@]}" > "$OUT/objects.txt"
 
 # The source root as llvm-cov spells it. Objects that checkouts share
-# name their files without it (cmake/ScfaCompilerCache.cmake), and -compilation-dir puts this checkout before them.
+# name their files without it (cmake/options/compile/compiler-cache.cmake), and -compilation-dir puts this checkout before them.
 ROOT=$(folder "$HERE/../..")
 # Only the engine's own code: no dependencies, tests or generated files. The last are folders of the build folder, whose
 # files such an object names from there on, so that they seem to be in the source root.
 IGNORE='([\\/](dependencies|tests|build|_deps|tools)[\\/])|([\\/]gtest[\\/])|([\\/]deps-[^\\/]+[\\/])'
-IGNORE+="|(^$(printf '%s' "$ROOT" | sed 's/[][\\.*^$+?(){}|]/\\&/g')[\\\\/](deps|generated|online|win32-alias|x87-generated|CMakeFiles)[\\\\/])"
+IGNORE+="|(^$(printf '%s' "$ROOT" | sed 's/[][\\.*^$+?(){}|]/\\&/g')[\\\\/](deps|generated|online|x87-generated|CMakeFiles)[\\\\/])"
 "$COV" report -compilation-dir="$ROOT" -instr-profile "$OUT/merged.profdata" "@$OUT/objects.txt" -ignore-filename-regex="$IGNORE" > "$OUT/summary.txt" || exit 3
 "$COV" export -summary-only -compilation-dir="$ROOT" -instr-profile "$OUT/merged.profdata" "@$OUT/objects.txt" -ignore-filename-regex="$IGNORE" > "$OUT/coverage.json" || exit 3
 "$COV" show -format=html -output-dir="$OUT/html" -compilation-dir="$ROOT" -instr-profile "$OUT/merged.profdata" "@$OUT/objects.txt" -ignore-filename-regex="$IGNORE" > /dev/null || exit 3

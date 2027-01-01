@@ -24,6 +24,7 @@
 #include "moho/app/OutsideLaunch.h"
 #include "moho/app/WinApp.h"
 #include "moho/misc/StartupHelpers.h"
+#include "platform/ProgramArguments.h"
 #include "platform/Window.h"
 
 #if SCFA_PLATFORM_ANDROID // SDL's activity starts the program: SDL_main.h names its main SDL_main
@@ -37,10 +38,6 @@
 #include <unistd.h>
 
 #include "platform/posix/SystemPosix.h"
-
-// The MSVC CRT's copies of the command line (platform/posix/Win32Shim.cpp), which the engine reads.
-extern int __argc;
-extern char** __argv;
 
 namespace
 {

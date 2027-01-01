@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -45,8 +46,8 @@ namespace
           return env
         end
       )");
-      Give("saveSource", LuaFile(SCFA_GAME_UI_LUA_DIR "/saveglass.lua"));
-      Give("hookSource", LuaFile(SCFA_HOOK_LUA_DIR "/ui/dialogs/saveload.lua"));
+      Give("saveSource", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/saveglass.lua")));
+      Give("hookSource", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/dialogs/saveload.lua")));
       Run(R"(
         save = Load(saveSource)
         files = { Draiget = { 'beta', 'Alpha' }, Kazbek_77 = { 'alpha' } }

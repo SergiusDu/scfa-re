@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "LuaObject.h"
 #include "legacy/math/X87Math.h"
-#include <Windows.h>
+#include <windows.h>
 #include <array>
 #include <bit>
 #include <chrono>
@@ -34,6 +34,7 @@
 #include <new>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <stdexcept>
 
 #include "LuaAssertion.h"

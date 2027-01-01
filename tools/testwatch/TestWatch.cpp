@@ -16,6 +16,7 @@
  * Reading a stack stops a program for a moment. That is why only a test that stands is asked, and only once.
  */
 
+#include "MacCrashTaker.h"
 #include "platform/PlatformDefines.h"
 
 #include <algorithm>
@@ -516,7 +517,13 @@ namespace
   )
   {
     pid_t child = 0;
-    if (const int error = posix_spawnp(&child, command[0], nullptr, nullptr, command, environ); error != 0) {
+#if SCFA_PLATFORM_MACOS // Mach ports for exceptions
+    const MacCrashTaker crashes; // of tests that crash on purpose: no window for each of them
+    const posix_spawnattr_t* const attributes = crashes.Attributes();
+#else
+    const posix_spawnattr_t* const attributes = nullptr;
+#endif
+    if (const int error = posix_spawnp(&child, command[0], nullptr, attributes, command, environ); error != 0) {
       std::fprintf(stderr, "scfa_test_watch: %s does not start: %s\n", command[0], std::strerror(error));
       return 127;
     }

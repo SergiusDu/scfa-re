@@ -6,7 +6,7 @@
 // effect takes the level of the sun-under-water dimming from the field. Called from main() in LightCollectorTests.cpp.
 
 #include <cmath>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>

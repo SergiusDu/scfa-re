@@ -3,7 +3,7 @@
 
 /**
  * scfa_release_check: whether the files of a release are right, and the list and the notes that go with them. It reads
- * files that lie open: tools/release/Release.cmake builds it, unpacks the packages, asks Git for the commits, starts
+ * files that lie open: tools/release/inspect-release.cmake builds it, unpacks the packages, asks Git for the commits, starts
  * it, and says what each word is for.
  */
 #include "Bytes.h"

@@ -19,6 +19,7 @@
 #include "moho/app/ProfileFile.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -116,7 +117,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/profilefile.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/profilefile.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};

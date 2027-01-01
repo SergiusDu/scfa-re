@@ -4,7 +4,7 @@
 // folder, glibc and the Vulkan loader, the running engine from /proc, and the entries of the menu and the desktop that
 // start scfa-launch.
 // Releases carry no macOS package: there setup brings FAF's game files only, for the app built on the Mac
-// (cmake/ScfaMacosApp.cmake), and also looks for Forged Alliance in CrossOver's and Whisky's Windows bottles.
+// (cmake/programs/macos-app.cmake), and also looks for Forged Alliance in CrossOver's and Whisky's Windows bottles.
 
 #include "platform/PlatformDefines.h"
 

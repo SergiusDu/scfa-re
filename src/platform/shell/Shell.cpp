@@ -4,7 +4,7 @@
 // shell's headers (Shell.h): the event table search and the handler chain, and the delivery of the
 // window system's events (platform/Window.h) as the shell's events.
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <cmath>

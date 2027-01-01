@@ -12,7 +12,7 @@
  * - **Right:** the call.
  * - **Use:** std::sqrt; cmake/settings/exact.cmake gives this header to every file.
  * - **Never:** an option that brings the instruction back.
- * - **Test:** cmake/ScfaCheckSettings.cmake, at each build
+ * - **Test:** cmake/options/check-settings.cmake, at each build
  */
 /**
  * Force-included into every x86 engine translation unit (src/CMakeLists.txt).

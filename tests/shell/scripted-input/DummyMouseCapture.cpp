@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // https://github.com/Draiget/scfa-re/blob/master/docs/development/SCRIPTED_INPUT.md#decisions
 // The pinned dummy driver has no CaptureMouse. Give it the same entry point as the desktop drivers.
-#include "SDL_internal.h"
-extern "C" {
-#include "events/SDL_mouse_c.h"
-}
-
 #include "DummyMouseCapture.h"
 
+#include <SDL3/SDL_video.h>
+
 #include <string_view>
+
+using MouseCapture = bool (*)(SDL_Window*);
+extern "C" MouseCapture SCFA_SDL_ReplaceMouseCapture(MouseCapture capture);
 
 namespace scripted_input
 {
@@ -20,23 +20,21 @@ namespace scripted_input
       return;
     }
     takes = drops = 0;
-    auto& capture = SDL_GetMouse()->CaptureMouse;
-    previous = capture;
-    capture = [](SDL_Window* const window) {
+    previous = SCFA_SDL_ReplaceMouseCapture([](SDL_Window* const window) {
       if (window) {
         ++takes;
       } else {
         ++drops;
       }
       return true;
-    };
+    });
     installed = true;
   }
 
   DummyMouseCapture::~DummyMouseCapture()
   {
     if (installed) {
-      SDL_GetMouse()->CaptureMouse = previous;
+      SCFA_SDL_ReplaceMouseCapture(previous);
     }
   }
 

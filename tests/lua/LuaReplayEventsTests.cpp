@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -40,7 +41,7 @@ namespace
           return { general = { built = { mass = 1000 }, lost = { mass = massLost or 0 } },
             units = { cdr = { lost = cdrLost, kills = cdrKills }, experimental = { built = expBuilt, lost = 0 } } }
         end)");
-      const std::string path = std::string(SCFA_GAME_UI_LUA_DIR) + "/replay_events.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/replay_events.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));

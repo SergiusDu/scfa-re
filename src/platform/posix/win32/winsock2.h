@@ -13,7 +13,7 @@
 #error "platform/posix/win32/winsock2.h is for builds without the Windows SDK"
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <arpa/inet.h>
 #include <cerrno>

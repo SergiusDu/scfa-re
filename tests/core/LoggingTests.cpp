@@ -5,6 +5,7 @@
 // sends carries a marker, and the capturing target keeps only those, so engine logging in the same process can't
 // change a result.
 
+#include "CoreTestSupport.h"
 #include "moho/app/TestInputLogTarget.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
@@ -246,9 +247,9 @@ TEST(
   ALineThatCannotBeWrittenLeavesTheLogOpen
 )
 {
-#if __has_feature(thread_sanitizer)
-  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
-#endif
+  if (!scfa_core_tests::kEngineAllocates) {
+    GTEST_SKIP() << "cannot work here: the sanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
+  }
   BrokenTarget broken;
   CapturingTarget target;
 

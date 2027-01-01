@@ -24,7 +24,7 @@ People, searches and AI assistants see the names first, and often nothing else.
 
 ## Guard
 
-[`GuideRules.EachRuleFileIsNamedByItsRule`](../../tests/launch/GuideRules.cpp): form, verb, title, and the link in [Rules](../../CONTRIBUTING.md#rules).
+[`guide-rule-name`](../../tools/architecture-guard/families/documents/names.cpp): form, verb, title, and the link in [Rules](../../CONTRIBUTING.md#rules).
 
 ## Exception
 

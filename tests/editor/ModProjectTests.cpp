@@ -175,7 +175,7 @@ namespace scfa::editor
     // A unit back at the game's values: its file goes; a file that doesn't compile isn't written.
     p.edits.erase("uel0201");
     p.edits["xsl0101"]["Economy.BuildTime"] = 100.0;
-    report = WriteModProject(folder, p, Weapons, [](const std::string& text, const std::string& name) {
+    report = WriteModProject(folder, p, Weapons, [](const std::string&, const std::string& name) {
       return name.contains("xsl0101") ? std::string("line 3: unexpected symbol") : std::string();
     });
     EXPECT_FALSE(std::filesystem::exists(folder / "units" / "uel0201"));

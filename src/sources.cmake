@@ -1,14 +1,12 @@
-# Every translation unit of the engine. Add a new .cpp here, in its place.
-#
-# The ORDER IS LOAD-BEARING. Each translation unit's dynamic initialisers go
-# into .CRT$XCU in object order, so this list is the engine's static-init order.
-# Objects are passed to the linker in this order.
-#
-# Paths are relative to src/. ${SCFA_DEPENDENCIES_DIR} is the dependencies/
-# tree (FX11's sources compile into the engine directly).
-
-include("${CMAKE_CURRENT_LIST_DIR}/platform/sdl/scripted-input/sources.cmake")
-set(SCFA_ENGINE_SOURCES
+include_guard(GLOBAL)
+# Engine translation units in link order, which determines static initialization order.
+# Paths are relative to src/ except the Effects 11 dependency sources.
+include("${CMAKE_CURRENT_LIST_DIR}/scfa/gal/effects/fx11-sources.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/platform/sdl/application-shell-sources.cmake")
+function(scfa_read_engine_sources out)
+  scfa_fx11_sources(fx11_sources)
+  scfa_application_shell_sources(application_shell)
+  set(${out}
   scfa/core/algorithms/Cluster.cpp
   scfa/core/algorithms/MD5.cpp
   scfa/core/algorithms/SHA256.cpp
@@ -120,12 +118,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/PipelineList.cpp
   scfa/gal/backends/dxgi/DxgiFactory.cpp
   scfa/gal/backends/dxgi/DxgiSwapChain.cpp
-  ${SCFA_DEPENDENCIES_DIR}/FX11/d3dxGlobal.cpp
-  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectAPI.cpp
-  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectLoad.cpp
-  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectNonRuntime.cpp
-  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectReflection.cpp
-  ${SCFA_DEPENDENCIES_DIR}/FX11/EffectRuntime.cpp
+  ${fx11_sources}
   scfa/core/reflection/Reflection.cpp
   scfa/core/reflection/ReflectionRefAdapters.cpp
   scfa/core/reflection/ReflectionPointerTypes.cpp
@@ -257,6 +250,7 @@ set(SCFA_ENGINE_SOURCES
   platform/windows/NetWindows.cpp
   platform/windows/GiveWayWindows.cpp
   platform/windows/LoaderLiftWindows.cpp
+  platform/windows/SquareRoot.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
   moho/net/NetGameChannel.cpp
@@ -323,6 +317,8 @@ set(SCFA_ENGINE_SOURCES
   moho/app/WinApp.cpp
   moho/misc/WinPlatform.cpp
   scfa/core/diagnostics/CrashHooks.cpp
+  platform/windows/Stack.cpp
+  platform/windows/CallThatMayFault.cpp
   scfa/core/diagnostics/CrashReport.cpp
   scfa/core/diagnostics/CrashReportDialog.cpp
   scfa/core/diagnostics/ProbeWatch.cpp
@@ -332,8 +328,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/diagnostics/CommandLineRedact.cpp
   lua/LuaCrashDump.cpp
   lua/LuaMemAccounting.cpp
-  lua/LuaArena.cpp
-  lua/LuaGcLinkLog.cpp
+  lua/LuaArena.cpp lua/LuaGcLinkLog.cpp
   lua/LuaGcEventLog.cpp
   moho/serialization/PrefetchHandleBase.cpp
   moho/serialization/PrefetchHandleBaseTypeInfo.cpp
@@ -546,8 +541,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimKeyframeHeader.cpp
   moho/sim/SimDriverNetworkStats.cpp
   moho/sim/SimWorkerOrder.cpp
-  moho/sim/SimWorkerPool.cpp
-  moho/sim/DesyncDump.cpp
+  moho/sim/SimWorkerPool.cpp moho/sim/DesyncDump.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
   moho/sim/CrashUpload.cpp
@@ -817,8 +811,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformanceJson.cpp
   moho/render/PerformancePanel.cpp
   moho/render/PerformanceNetwork.cpp
-  moho/render/PerformanceReading.cpp
-  moho/render/PerformanceWords.cpp
+  moho/render/PerformanceReading.cpp moho/render/PerformanceWords.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
@@ -1290,8 +1283,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LanModInfo.cpp
   moho/app/LanShare.cpp
   moho/app/LauncherPhoneShare.cpp
-  moho/app/LauncherProfile.cpp
-  moho/app/RendererChoice.cpp
+  moho/app/LauncherProfile.cpp moho/app/RendererChoice.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
   moho/app/ModFolder.cpp
@@ -1345,32 +1337,5 @@ set(SCFA_ENGINE_SOURCES
   moho/movie/sfd/SfdMetadata.cpp
   moho/core/MemoryPool.cpp
   moho/core/TypePool.cpp
-  # The application shell over SDL3 (issues #407, #412): client only (sim_sources.cmake).
-  platform/shell/Shell.cpp
-  platform/Processors.cpp
-  platform/sdl/WindowSdl.cpp
-  platform/sdl/ToolWindow.cpp
-  ${SCFA_SCRIPTED_INPUT_SOURCES}
-  platform/sdl/MemorySdl.cpp
-  platform/sdl/PowerSdl.cpp
-  platform/speed/SpeedKeeper.cpp
-  platform/windows/SpeedWindows.cpp
-  platform/windows/ProcessorsWindows.cpp
-  platform/windows/ProcessUsageWindows.cpp
-  platform/windows/ProgramWatchWindows.cpp
-  platform/windows/WindowSdlWindows.cpp
-  # The touch controls (issue #480, docs/playing/TOUCH_CONTROLS.md): the window system's touch host, the gestures, the touch
-  # layer and the touch scheme Griff: client only (sim_sources.cmake).
-  platform/sdl/TouchSdl.cpp
-  platform/touch/Draft.cpp
-  platform/touch/PageInput.cpp
-  platform/touch/Rail.cpp
-  platform/touch/Stroke.cpp
-  platform/touch/TouchInput.cpp
-  moho/ui/Griff.cpp
-  moho/ui/GriffShown.cpp
-  moho/ui/TouchHandlers.cpp
-  moho/ui/TouchLayer.cpp
-  moho/ui/TouchMenus.cpp
-  moho/ui/TouchMouse.cpp
-)
+  ${application_shell} PARENT_SCOPE)
+endfunction()

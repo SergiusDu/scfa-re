@@ -10,7 +10,7 @@
 #include <d3d11.h>
 // D3DX11 (DirectX SDK, June 2010): only the declarations come from the
 // header; the exports are linked at run time from d3dx11_43.dll.
-#include <d3dx11tex.h>
+#include "platform/windows/directx-sdk/D3dx11Tex.h"
 
 namespace scfa::gal::imaging
 {

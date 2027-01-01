@@ -12,6 +12,17 @@
 
 namespace scfa_core_tests
 {
+  /**
+   * Whether the program allocates by the engine's own `new` and `delete` (src/scfa/core/utils/Global.cpp).
+   * ThreadSanitizer brings its own on every system, AddressSanitizer on macOS alone: the hook of the engine then sees
+   * nothing, and a test that needs it is skipped.
+   */
+#if __has_feature(thread_sanitizer) || (SCFA_PLATFORM_MACOS && __has_feature(address_sanitizer))
+  inline constexpr bool kEngineAllocates = false;
+#else
+  inline constexpr bool kEngineAllocates = true;
+#endif
+
   /** A folder under the system temp folder, created here and removed with everything in it on destruction. */
   class TempDir
   {

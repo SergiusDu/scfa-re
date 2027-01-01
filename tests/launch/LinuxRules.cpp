@@ -5,7 +5,6 @@
 // more of a container than it has.
 #include "Rules.h"
 
-#include <regex>
 #include <set>
 #include <string>
 
@@ -207,25 +206,31 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex named(R"rx(\$\{PROJECT_SOURCE_DIR\}/(tools/[A-Za-z0-9_-]+)[/")])rx");
     const auto workflow = texts.find(kWorkflow);
     const std::string starts = workflow == texts.end() ? std::string() : workflow->second;
     Breaches breaches;
     std::set<std::string> told;
     for (const auto& [file, text] : texts) {
-      if (!file.starts_with("cmake/Scfa") || !file.ends_with(".cmake")) {
+      if (!file.starts_with("cmake/programs/") || !file.ends_with(".cmake")) {
         continue;
       }
-      for (std::sregex_iterator at(text.begin(), text.end(), named), end; at != end; ++at) {
-        const std::string folder = (*at)[1];
-        if (!starts.contains("- \"" + folder + "/") && told.insert(folder).second) {
-          breaches.push_back(
-            {kWorkflow,
-             1,
-             "a change in " + folder + " starts no build",
-             file + " builds with it, so a pull request that breaks it passes, and the nightly release finds out",
-             "Add \"" + folder + "/**\" to `paths`"}
-          );
+      for (const auto& call : ReadCMake(file, text)) {
+        for (const auto& word : call.words) {
+          constexpr std::string_view prefix = "${PROJECT_SOURCE_DIR}/tools/";
+          if (!word.text.starts_with(prefix)) {
+            continue;
+          }
+          const auto argument = std::string_view(word.text).substr(prefix.size());
+          const std::string folder = "tools/" + std::string(argument.substr(0, argument.find('/')));
+          if (!starts.contains("- \"" + folder + "/") && told.insert(folder).second) {
+            breaches.push_back(
+              {kWorkflow,
+               1,
+               "a change in " + folder + " starts no build",
+               file + " builds with it, so a pull request that breaks it passes",
+               "Add \"" + folder + "/**\" to the workflow paths"}
+            );
+          }
         }
       }
     }

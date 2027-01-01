@@ -18,10 +18,11 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
-  const std::filesystem::path kFaLuaDir = SCFA_FA_LUA_DIR;
+  const std::filesystem::path kFaLuaDir = scfa::tests::InCheckout("data/fa-lua");
 
   /// The replacements of FAF's grid that the manifest lists, relative to data/fa-lua.
   [[nodiscard]] std::vector<std::string> GridReplacements()

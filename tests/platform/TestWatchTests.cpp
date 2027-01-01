@@ -4,10 +4,12 @@
 // it starts the watcher, which starts it as `ctest`, which starts it as two tests.
 
 #include "platform/PlatformDefines.h"
+#include "Checkout.h"
 
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
+#include <cstdlib>
 #include <mutex>
 #include <regex>
 #include <string>
@@ -30,8 +32,13 @@
 extern char** environ;
 #endif
 
+#include "../../tools/testwatch/MacCrashTaker.h"
+
 namespace
 {
+  /** The program that watches the tests, and the one through which each of them is started. */
+  const std::string kTestWatch = scfa::tests::PathFromBuild("test-watch");
+  const std::string kTestEnd = scfa::tests::PathFromBuild("test-end");
   std::string gSelf;
 
   constexpr int kStatusOfCtest = 8;
@@ -49,10 +56,12 @@ namespace
   )
   {
 #if SCFA_PLATFORM_WINDOWS
-    return ::_spawnl(_P_NOWAIT, SCFA_TEST_END, "\"" SCFA_TEST_END "\"", ("\"" + gSelf + "\"").c_str(), part, nullptr);
+    return ::_spawnl(
+      _P_NOWAIT, kTestEnd.c_str(), ("\"" + kTestEnd + "\"").c_str(), ("\"" + gSelf + "\"").c_str(), part, nullptr
+    );
 #else
     std::string own = part;
-    std::string starter = SCFA_TEST_END;
+    std::string starter = kTestEnd;
     char* const words[] = {starter.data(), gSelf.data(), own.data(), nullptr};
     pid_t child = -1;
     return ::posix_spawn(&child, starter.c_str(), nullptr, nullptr, words, environ) == 0 ? child : -1;
@@ -142,10 +151,9 @@ namespace
   {
     Round round;
 #if SCFA_PLATFORM_WINDOWS
-    const std::string command =
-      std::string("\"\"") + SCFA_TEST_WATCH + "\" --look 500 \"" + gSelf + "\" --ctest 2>&1\"";
+    const std::string command = std::string("\"\"") + kTestWatch + "\" --look 500 \"" + gSelf + "\" --ctest 2>&1\"";
 #else
-    const std::string command = std::string("'") + SCFA_TEST_WATCH + "' --look 500 '" + gSelf + "' --ctest 2>&1";
+    const std::string command = std::string("'") + kTestWatch + "' --look 500 '" + gSelf + "' --ctest 2>&1";
 #endif
     std::FILE* const pipe = popen(command.c_str(), "r");
     if (pipe == nullptr) {
@@ -212,6 +220,42 @@ namespace
     EXPECT_TRUE(text.contains("waits for another thread")) << text;
 #endif
   }
+
+#if SCFA_PLATFORM_MACOS // Mach ports for exceptions
+  /// Whether the watcher hears of a crash of this program, and not only a debugger or the system's reporter.
+  bool IsTaken()
+  {
+    exception_mask_t masks[EXC_TYPES_COUNT];
+    mach_port_t ports[EXC_TYPES_COUNT];
+    exception_behavior_t behaviors[EXC_TYPES_COUNT];
+    thread_state_flavor_t flavors[EXC_TYPES_COUNT];
+    mach_msg_type_number_t count = EXC_TYPES_COUNT;
+    return task_get_exception_ports(mach_task_self(), EXC_MASK_CRASH, masks, &count, ports, behaviors, flavors) ==
+      KERN_SUCCESS &&
+      count == 1 && ports[0] != MACH_PORT_NULL && behaviors[0] == MacCrashTaker::kBehavior;
+  }
+
+  // macOS shows a window for each program that crashes, and some tests crash on purpose. The program that crashes is a
+  // child of the one that the watcher starts, as a test is one of ctest.
+  TEST(
+    TestWatch,
+    ATestThatCrashesOnPurposeShowsNoWindow
+  )
+  {
+    const std::string command = std::string("'") + kTestWatch + "' '" + gSelf + "' --ctest-of-a-crash 2>&1";
+    std::FILE* const pipe = popen(command.c_str(), "r");
+    ASSERT_NE(pipe, nullptr);
+    std::string text;
+    char part[4096];
+    while (std::fgets(part, sizeof(part), pipe) != nullptr) {
+      text += part;
+    }
+    int status = pclose(pipe);
+    EXPECT_TRUE(text.contains("the crash is taken")) << text;
+    EXPECT_TRUE(text.contains("it ended by signal " + std::to_string(SIGABRT))) << "ctest has to see it\n" << text;
+    EXPECT_EQ(WEXITSTATUS(status), kStatusOfCtest) << text;
+  }
+#endif
 } // namespace
 
 int main(
@@ -235,6 +279,25 @@ int main(
     WaitFor(stands);
     return kStatusOfCtest;
   }
+#if SCFA_PLATFORM_MACOS // Mach ports for exceptions
+  if (part == "--ctest-of-a-crash") {
+    const Child crashes = Start("--crashes");
+    int status = 0;
+    if (crashes == -1 || ::waitpid(crashes, &status, 0) != crashes || !WIFSIGNALED(status)) {
+      return 1;
+    }
+    std::printf("it ended by signal %d\n", WTERMSIG(status));
+    return kStatusOfCtest;
+  }
+  if (part == "--crashes") {
+    if (!IsTaken()) {
+      return 0; // a crash would show the window that this test is against
+    }
+    std::printf("the crash is taken\n");
+    std::fflush(stdout);
+    std::abort();
+  }
+#endif
   if (part == "--stands") {
     SayWho("stands");
     WaitForAThreadThatWaitsForUs();

@@ -22,7 +22,7 @@ A copy is wrong after the next change, and readers and AI assistants believe it.
 
 ## Guard
 
-[`GuideRules.NoDocumentRepeatsASource`](../../tests/launch/GuideRules.cpp) finds a paragraph, list or table with three values of one source: presets, switches of a build, test programs, versions.
+[`guide-source-copy`](../../tools/architecture-guard/families/documents/source-copies.cpp) finds a paragraph, list or table with three names of one source: presets, switches of a build, test programs. [`guide-tool-version`](../../tools/architecture-guard/families/documents/versions.cpp) finds each version.
 
 ## Exception
 

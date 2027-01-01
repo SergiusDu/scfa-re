@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "scfa/core/utils/Global.h"

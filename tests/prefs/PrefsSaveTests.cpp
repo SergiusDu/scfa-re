@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../FailedWrite.h"
+#include "../core/FailedWrite.h"
 #include "scfa/core/containers/String.h"
 #include "moho/misc/StartupHelpers.h"
 

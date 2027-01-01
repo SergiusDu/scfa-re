@@ -5,7 +5,7 @@
 #include "platform/PlatformDefines.h"
 
 #if SCFA_PLATFORM_WINDOWS
-// The one Win32 call this header needs, declared as <Windows.h> declares it, so includers don't pull all of it in.
+// The one Win32 call this header needs, declared as <windows.h> declares it, so includers don't pull all of it in.
 extern "C" __declspec(dllimport) unsigned long __stdcall
 GetEnvironmentVariableA(const char* lpName, char* lpBuffer, unsigned long nSize);
 #else

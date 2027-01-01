@@ -12,7 +12,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scripted-input/DummyMouseCapture.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <array>
 #include <memory>
 #include <sstream>

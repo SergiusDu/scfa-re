@@ -7,15 +7,18 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "cmake/ScfaTools.cmake" # the CMake and the Ninja of our action come from it, through cmake/settings/tools.cmake
-      - "cmake/settings/tools.cmake"
+      - "cmake/base/**" # with the next three what our action runs, which brings the Python of cmake/settings/tools.cmake
+      - "cmake/cache/**"
+      - "cmake/deps/cxx-library/**"
+      - "cmake/deps/host-check-program.cmake"
+      - "cmake/launch/checks/shared-fields.cmake"
+      - "src/scfa/core/algorithms/SHA256.*"
+      - "cmake/launch/**"
+      - "cmake/options/**"
+      - "cmake/settings/**"
       - "src/**"
       - ".github/workflows/shared-fields.yml"
-      - "cmake/gates/**"
-      - "cmake/ScfaNetwork.cmake" # what the check loads beside its own folder
-      - "cmake/ScfaPolicy.cmake"
-      - "cmake/ScfaSmallTool.cmake"
-      - "cmake/toolchains/**"
+      - "cmake/engine/gates/**"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -31,7 +34,7 @@ cache-mode: none
 jobs:
   # Fields the sim thread writes while path searches running ahead on the sim workers read them (unit state bits,
   # alt-footprint flags) are written through SIM_SharedWrite only (src/moho/sim/SimSharedField.h). Reads the files
-  # and builds only the program that does. Check locally: cmake -P cmake/gates/Check.cmake shared-fields
+  # and builds only the program that does. Check locally: cmake -P cmake/engine/gates/check-sources.cmake shared-fields
   shared-fields:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
@@ -41,4 +44,4 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/tools
-      - run: cmake -P cmake/gates/Check.cmake shared-fields
+      - run: ./scfa check shared-fields --job shared-fields

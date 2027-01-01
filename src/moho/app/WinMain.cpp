@@ -8,7 +8,7 @@
 #endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#include <Windows.h>
+#include <windows.h>
 
 #include <array>
 #include <algorithm>

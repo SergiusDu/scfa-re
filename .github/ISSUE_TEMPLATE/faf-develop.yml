@@ -2,8 +2,8 @@ name: FAF Develop report
 description: Something went wrong in a game you played with the game type FAF Develop.
 title: "[FAF Develop] "
 labels: [bug]
-# .github/scripts/playtest-labels.js reads the answers to `kind` and `build` and sets the labels. It knows them by their
-# text, so change both files together; `node .github/scripts/playtest-labels.js` fails when they differ.
+# The label script reads the answers to `kind` and `build` by their text.
+# `node .github/scripts/label-faf-playtest-report.js` checks that its answers match the form.
 body:
   - type: markdown
     attributes:

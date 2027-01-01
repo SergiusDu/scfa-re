@@ -6,7 +6,7 @@
 //
 // The same expressions are kept so every result keeps its last bit: on x86 sqrt
 // stays a CRT call under the simulation's 24-bit precision control
-// (cmake/ScfaCodegen.cmake), and the trigonometric functions go to the same C
+// (cmake/engine/codegen.cmake), and the trigonometric functions go to the same C
 // library entry points as before.
 
 #include "platform/NanSign.h"

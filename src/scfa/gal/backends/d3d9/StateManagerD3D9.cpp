@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
-#include <Windows.h>
+#include <windows.h>
 #include "scfa/core/utils/Logging.h"
 
 namespace scfa::gal
@@ -35,7 +35,7 @@ namespace scfa::gal
   /**
    * Hands out `this`, add-ref'd, for IUnknown and ID3DXEffectStateManager.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::QueryInterface(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::QueryInterface(
     REFIID riid,
     void** const outObject
   )
@@ -53,7 +53,7 @@ namespace scfa::gal
   /**
    * Atomically increments `uses_`.
    */
-  ULONG STDMETHODCALLTYPE StateManagerD3D9::AddRef()
+  COM_DECLSPEC_NOTHROW ULONG STDMETHODCALLTYPE StateManagerD3D9::AddRef()
   {
     return static_cast<ULONG>(InterlockedIncrement(&uses_));
   }
@@ -61,7 +61,7 @@ namespace scfa::gal
   /**
    * Atomically decrements `uses_` and deletes this object at zero.
    */
-  ULONG STDMETHODCALLTYPE StateManagerD3D9::Release()
+  COM_DECLSPEC_NOTHROW ULONG STDMETHODCALLTYPE StateManagerD3D9::Release()
   {
     const LONG remaining = InterlockedDecrement(&uses_);
     if (remaining != 0) {
@@ -75,7 +75,7 @@ namespace scfa::gal
   /**
    * Sets a render state unless the device already holds that value.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetRenderState(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetRenderState(
     const D3DRENDERSTATETYPE state,
     const DWORD value
   )
@@ -103,7 +103,7 @@ namespace scfa::gal
    * Sets a sampler state unless the device already holds that value. Only
    * samplers 0-15 are cached; the rest always reach the device.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetSamplerState(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetSamplerState(
     const DWORD sampler,
     const D3DSAMPLERSTATETYPE type,
     const DWORD value
@@ -121,7 +121,7 @@ namespace scfa::gal
    * Sets a texture-stage state unless the device already holds that value.
    * Only stages 0-7 are cached; the rest always reach the device.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTextureStageState(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTextureStageState(
     const DWORD stage,
     const D3DTEXTURESTAGESTATETYPE type,
     const DWORD value
@@ -149,7 +149,7 @@ namespace scfa::gal
   /**
    * Binds a texture straight to the device; textures are not cached.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTexture(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTexture(
     const DWORD stage,
     IDirect3DBaseTexture9* const texture
   )
@@ -160,7 +160,7 @@ namespace scfa::gal
   /**
    * Sets the N-patch segment count on the device.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetNPatchMode(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetNPatchMode(
     const FLOAT numSegments
   )
   {
@@ -170,7 +170,7 @@ namespace scfa::gal
   /**
    * Binds a vertex shader unless it is already the active one.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShader(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShader(
     IDirect3DVertexShader9* const shader
   )
   {
@@ -185,7 +185,7 @@ namespace scfa::gal
   /**
    * Uploads float4 vertex-shader constants.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantF(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantF(
     const UINT registerIndex,
     const FLOAT* const constantData,
     const UINT registerCount
@@ -197,7 +197,7 @@ namespace scfa::gal
   /**
    * Uploads int4 vertex-shader constants.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantI(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantI(
     const UINT registerIndex,
     const INT* const constantData,
     const UINT registerCount
@@ -209,7 +209,7 @@ namespace scfa::gal
   /**
    * Uploads boolean vertex-shader constants.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantB(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetVertexShaderConstantB(
     const UINT registerIndex,
     const BOOL* const constantData,
     const UINT registerCount
@@ -221,7 +221,7 @@ namespace scfa::gal
   /**
    * Binds a pixel shader unless it is already the active one.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShader(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShader(
     IDirect3DPixelShader9* const shader
   )
   {
@@ -236,7 +236,7 @@ namespace scfa::gal
   /**
    * Uploads float4 pixel-shader constants.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantF(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantF(
     const UINT registerIndex,
     const FLOAT* const constantData,
     const UINT registerCount
@@ -248,7 +248,7 @@ namespace scfa::gal
   /**
    * Uploads int4 pixel-shader constants.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantI(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantI(
     const UINT registerIndex,
     const INT* const constantData,
     const UINT registerCount
@@ -260,7 +260,7 @@ namespace scfa::gal
   /**
    * Uploads boolean pixel-shader constants.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantB(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetPixelShaderConstantB(
     const UINT registerIndex,
     const BOOL* const constantData,
     const UINT registerCount
@@ -272,7 +272,7 @@ namespace scfa::gal
   /**
    * Sets the FVF unless it is already the active one.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetFVF(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetFVF(
     const DWORD fvf
   )
   {
@@ -287,7 +287,7 @@ namespace scfa::gal
   /**
    * Sets a transform on the device.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTransform(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetTransform(
     const D3DTRANSFORMSTATETYPE state,
     const D3DMATRIX* const matrix
   )
@@ -298,7 +298,7 @@ namespace scfa::gal
   /**
    * Sets the material on the device.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetMaterial(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetMaterial(
     const D3DMATERIAL9* const material
   )
   {
@@ -308,7 +308,7 @@ namespace scfa::gal
   /**
    * Sets one light on the device.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetLight(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::SetLight(
     const DWORD index,
     const D3DLIGHT9* const light
   )
@@ -319,7 +319,7 @@ namespace scfa::gal
   /**
    * Enables or disables one light on the device.
    */
-  HRESULT STDMETHODCALLTYPE StateManagerD3D9::LightEnable(
+  COM_DECLSPEC_NOTHROW HRESULT STDMETHODCALLTYPE StateManagerD3D9::LightEnable(
     const DWORD index,
     const BOOL enable
   )

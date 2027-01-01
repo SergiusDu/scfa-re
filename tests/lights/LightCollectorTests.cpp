@@ -5,7 +5,7 @@
 // LightCollector.cpp on their own.
 //
 // Build: cmake --build --preset clang-x64-release --target scfa_light_tests
-// Run:   build\clang-x64-release\tests\scfa_light_tests.exe   (exit code = failures)
+// Run:   build\clang-x64-release\scfa_light_tests.exe   (exit code = failures)
 
 #include <cmath>
 #include <cstdint>
@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/render/lights/LightCollector.h"
 #include "moho/render/lights/LightModel.h"
 

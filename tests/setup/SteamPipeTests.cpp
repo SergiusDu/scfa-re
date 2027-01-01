@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "../FailedWrite.h"
+#include "../core/FailedWrite.h"
 #include "SteamTestSupport.h"
 #include "platform/PlatformDefines.h"
 #include "steampipe/Content.h"

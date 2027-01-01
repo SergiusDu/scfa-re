@@ -1,14 +1,17 @@
-# A build tool that is missing or older than its row is fetched, and nothing else is (cmake/ScfaBringTools.cmake): with a
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# A build tool that is missing or older than its row is fetched, and nothing else is (cmake/cache/bring-tools.cmake): with a
 # tool of the test's own, whose archive lies in a folder in place of a server. ctest runs it as `bring_tools`:
 #
 #   cmake -DWORK=<a folder of its own> -P tests/launch/bring-tools.cmake
 #
 # It uses no network and writes some kB, on Windows some MB, all of them into WORK.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaBringTools.cmake")
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/cache/bring-tools.cmake")
 
 scfa_this_computer(computer)
-_scfa_tool_program(program scfa-try)
+_scfa_tool_program(program starts scfa-try)
 
 # Makes a folder with a scfa-try that says <version>. Windows starts no script by the name of a program: there it is a copy
 # of this CMake, which says its own version.
@@ -33,11 +36,11 @@ function(take_row version)
   endif()
   file(SHA256 "${archive}" digest)
   _scfa_load_tools()
-  set(row SCFA_TOOL_ALL_scfa-try)
-  set_property(GLOBAL PROPERTY ${row}_RELEASE ${version})
-  set_property(GLOBAL PROPERTY ${row}_URL "${computer} file://${WORK}/server/scfa-try-<release>.tar.gz")
-  set_property(GLOBAL PROPERTY ${row}_SHA256 "${computer} ${digest}")
-  set_property(GLOBAL PROPERTY ${row}_FOLDER "${computer} scfa+try-<release>/bin")
+  set(row ALL_scfa-try)
+  _scfa_store_tool_field("${row}" RELEASE ${version})
+  _scfa_store_tool_field("${row}" URL "${computer} file://${WORK}/server/scfa-try-<release>.tar.gz")
+  _scfa_store_tool_field("${row}" SHA256 "${computer} ${digest}")
+  _scfa_store_tool_field("${row}" FOLDER "${computer} scfa+try-<release>/bin")
 endfunction()
 
 if(ONE) # one of two commands that need the same tool at the same time
@@ -98,11 +101,11 @@ expect("no network" "${WORK}/none" 0 "scfa-try 2.0.0 is needed, and this compute
 file(RENAME "${WORK}/away" "${WORK}/server")
 
 # Other bytes than the row names, as after a download that was cut off.
-get_property(right GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256)
+scfa_tool_field(right ALL scfa-try SHA256)
 string(REPEAT "0" 64 zeros)
-set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "${computer} ${zeros}")
+_scfa_store_tool_field(ALL_scfa-try SHA256 "${computer} ${zeros}")
 expect("other bytes" "${WORK}/none" 0 "could not be fetched")
-set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "${right}")
+_scfa_store_tool_field(ALL_scfa-try SHA256 "${right}")
 
 # Two commands at once.
 # What they print of it is no answer of the command: a workflow reads the answer of `scfa check --kinds` from the output.
@@ -120,7 +123,7 @@ endif()
 
 expect("it is here" "${WORK}/none" 0 "")
 scfa_tools_first(${folders})
-find_program(first NAMES scfa-try NO_CACHE)
+find_program(first NAMES scfa-try NO_CACHE OPTIONAL)
 if(NOT first STREQUAL "${folders}/${program}")
   message(SEND_ERROR "PATH gives ${first} and not the one in ${folders}")
 endif()
@@ -152,9 +155,9 @@ foreach(content IN ITEMS one other)
   execute_process(COMMAND "${CMAKE_COMMAND}" -E tar czf "${WORK}/server/kit-${content}.tar.gz" kit
     WORKING_DIRECTORY "${WORK}/pack/more" COMMAND_ERROR_IS_FATAL ANY)
   file(SHA256 "${WORK}/server/kit-${content}.tar.gz" digest)
-  set_property(GLOBAL APPEND PROPERTY SCFA_TOOL_ALL_scfa-try_URL
+  _scfa_append_tool_field(ALL_scfa-try URL
     "${computer}-kit file://${WORK}/server/kit-${content}.tar.gz")
-  set_property(GLOBAL APPEND PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "${computer}-kit ${digest}")
+  _scfa_append_tool_field(ALL_scfa-try SHA256 "${computer}-kit ${digest}")
   scfa_fetch_tool(folder why ALL scfa-try "${computer}")
   set(has "")
   if(EXISTS "${folder}/../lib/libkit.dylib")
@@ -168,7 +171,7 @@ take_row(${newest})
 
 # LLVM's own form: packed by zstd with a window that CMake does not open. With that program the small archive is taken, and
 # without it the other one, which CMake reads by itself.
-find_program(zstd zstd NO_CACHE)
+find_program(zstd zstd NO_CACHE OPTIONAL)
 if(zstd AND NOT CMAKE_HOST_WIN32)
   foreach(version IN ITEMS 4.0.0 5.0.0)
     take_row(${version})
@@ -180,8 +183,8 @@ if(zstd AND NOT CMAKE_HOST_WIN32)
     execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${WORK}/server/small.tar" COMMAND "${zstd}" -q --long=30 -o "${small}"
       COMMAND_ERROR_IS_FATAL ANY)
     file(SHA256 "${small}" digest)
-    set_property(GLOBAL APPEND PROPERTY SCFA_TOOL_ALL_scfa-try_URL "zst-${computer} file://${small}")
-    set_property(GLOBAL APPEND PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "zst-${computer} ${digest}")
+    _scfa_append_tool_field(ALL_scfa-try URL "zst-${computer} file://${small}")
+    _scfa_append_tool_field(ALL_scfa-try SHA256 "zst-${computer} ${digest}")
     set(wanted ${version}.1)
     if(version STREQUAL "5.0.0") # as on a computer without zstd
       function(find_program)
@@ -198,7 +201,8 @@ if(zstd AND NOT CMAKE_HOST_WIN32)
     scfa_fetch_tool(folder why ALL scfa-try "${computer}")
     set(says "")
     if(folder)
-      execute_process(COMMAND "${folder}/${program}" OUTPUT_VARIABLE says OUTPUT_STRIP_TRAILING_WHITESPACE)
+      execute_process(COMMAND "${folder}/${program}" OUTPUT_VARIABLE says OUTPUT_STRIP_TRAILING_WHITESPACE
+        COMMAND_ERROR_IS_FATAL ANY)
     endif()
     if(NOT says STREQUAL wanted)
       message(SEND_ERROR "packed by zstd: \"${says}\" came and not \"${wanted}\". ${why}")
@@ -223,17 +227,17 @@ if(NOT CMAKE_HOST_WIN32)
     WORKING_DIRECTORY "${WORK}/pack/${version}" COMMAND_ERROR_IS_FATAL ANY)
   file(SHA256 "${plain}" plain_digest)
   file(SHA256 "${small}" small_digest)
-  set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_URL "${computer} file://${plain}" "zst-${computer} file://${small}")
+  _scfa_store_tool_field(ALL_scfa-try URL "${computer} file://${plain}" "zst-${computer} file://${small}")
   file(MAKE_DIRECTORY "${WORK}/broken")
   file(WRITE "${WORK}/broken/zstd" "#!/bin/sh\nexit 1\n")
   file(CHMOD "${WORK}/broken/zstd" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
   set(ENV{PATH} "${WORK}/broken${separator}${path_before}")
-  set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "${computer} ${zeros}" "zst-${computer} ${small_digest}")
+  _scfa_store_tool_field(ALL_scfa-try SHA256 "${computer} ${zeros}" "zst-${computer} ${small_digest}")
   scfa_fetch_tool(folder why ALL scfa-try "${computer}")
   if(folder OR NOT why MATCHES "expected ${zeros}")
     message(SEND_ERROR "a broken zstd and a wrong fallback digest: ${folder} ${why}")
   endif()
-  set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "${computer} ${plain_digest}" "zst-${computer} ${small_digest}")
+  _scfa_store_tool_field(ALL_scfa-try SHA256 "${computer} ${plain_digest}" "zst-${computer} ${small_digest}")
   scfa_fetch_tool(folder why ALL scfa-try "${computer}")
   set(says "")
   if(folder)
@@ -246,16 +250,16 @@ if(NOT CMAKE_HOST_WIN32)
   take_row(${newest})
 endif()
 
-# What a job says of its tools (cmake/ScfaJobTools.cmake). It has to find the ones in PATH, and to stop at an old or missing one.
+# What a job says of its tools (cmake/launch/job-tools.cmake). It has to find the ones in PATH, and to stop at an old or missing one.
 function(expect_used what name status_wanted part)
-  execute_process(COMMAND "${CMAKE_COMMAND}" "-DUSED=${name}" -P "${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaJobTools.cmake"
+  execute_process(COMMAND "${CMAKE_COMMAND}" "-DUSED=${name}" -P "${CMAKE_CURRENT_LIST_DIR}/../../cmake/launch/job-tools.cmake"
     RESULT_VARIABLE status OUTPUT_VARIABLE said ERROR_VARIABLE said)
   string(REGEX REPLACE "[ \n]+" " " said "${said}")
   if(NOT status EQUAL status_wanted OR NOT "${said}" MATCHES "${part}")
     message(SEND_ERROR "${what}: ended with ${status} and says \"${said}\"")
   endif()
 endfunction()
-get_filename_component(here "${CMAKE_COMMAND}" DIRECTORY)
+cmake_path(GET CMAKE_COMMAND PARENT_PATH here)
 set(ENV{PATH} "${here}${separator}${path_before}")
 expect_used("the CMake of the job" cmake 0 "cmake [0-9.]+, .*cmake")
 if(NOT CMAKE_HOST_WIN32) # an LLVM is taken from LLVM_ROOT and not from PATH
@@ -298,14 +302,17 @@ scfa_fetch_tool(folder why ALL scfa-try "${computer}")
 if(NOT EXISTS "${folder}/${program}")
   message(SEND_ERROR "without a shared cache: ${why}")
 endif()
-get_filename_component(folder "${folder}/../.." ABSOLUTE)
+cmake_path(GET folder PARENT_PATH folder)
+cmake_path(GET folder PARENT_PATH folder)
 if(NOT folder MATCHES "/tool-scfa-try-[^/]*$")
   message(FATAL_ERROR "without a shared cache: ${folder} is not the folder of the tool")
 endif()
 file(REMOVE_RECURSE "${folder}")
 
 # A run that ended between the download and the tool: the next takes the file that is there, also without a network.
-get_filename_component(SCFA_DEPENDENCIES_DIR "${CMAKE_CURRENT_LIST_DIR}/../../build/tools" ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_DEPENDENCIES_DIR)
+cmake_path(GET SCFA_DEPENDENCIES_DIR PARENT_PATH SCFA_DEPENDENCIES_DIR)
+cmake_path(APPEND SCFA_DEPENDENCIES_DIR "build/tools")
 _scfa_get_archive(archive why ALL scfa-try "${computer}")
 file(RENAME "${WORK}/server" "${WORK}/no-server")
 scfa_fetch_tool(folder why ALL scfa-try "${computer}")
@@ -314,8 +321,46 @@ if(NOT EXISTS "${folder}/${program}")
 elseif(EXISTS "${archive}")
   message(SEND_ERROR "the archive stays after its tool is there: ${archive}")
 endif()
-get_filename_component(folder "${folder}/../.." ABSOLUTE)
+cmake_path(GET folder PARENT_PATH folder)
+cmake_path(GET folder PARENT_PATH folder)
 if(folder MATCHES "/tool-scfa-try-[^/]*$")
   file(REMOVE_RECURSE "${folder}")
 endif()
 file(REMOVE_RECURSE "${WORK}")
+
+# ---- What a job of `check` needs ----
+# On GitHub each job has a computer of its own, where LLVM alone takes more than a minute.
+
+cmake_path(SET SCFA_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
+set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
+include("${SCFA_ROOT}/cmake/launch/fetch.cmake")
+function(expect_tools job wanted)
+  string(REPLACE " " ";" words "${job}")
+  scfa_build_tools(tools) # the names of the command itself
+  scfa_tools_of_job(tools ${words} ${tools})
+  list(TRANSFORM tools REPLACE "^.* " "")
+  if(NOT tools STREQUAL "${wanted}")
+    message(FATAL_ERROR "check ${job}: it brings \"${tools}\" and needs \"${wanted}\"")
+  endif()
+endfunction()
+expect_tools("linux-client build-and-test" "ninja;ccache;python;llvm") # TOOLCHAIN
+expect_tools("net-compat links" "ninja;ccache;python;llvm") # a configure, and no word about the compiler
+expect_tools("android-client build" "ninja;python") # the NDK compiles
+expect_tools("build-settings android" "ninja;python")
+expect_tools("release-checks test" "python")
+expect_tools("command typed" "python") # a script of the tests, which asks for Python
+expect_tools("check-files files" "")
+expect_tools("check-files no-such-job" "")
+function(expect_job words wanted)
+  string(REPLACE " " ";" line "${words}")
+  scfa_job_asked(part job ${line})
+  if(NOT "${part} ${job}" STREQUAL "${wanted}")
+    message(FATAL_ERROR "check ${words}: it takes the tools of \"${part} ${job}\" and not of \"${wanted}\"")
+  endif()
+endfunction()
+expect_job("check-files --job files" "check-files files")
+expect_job("--job files check-files" "check-files files")
+expect_job("--body a.md --job files check-files" "check-files files")
+expect_job("check-files" " ")
+expect_job("check-files --job" " ")
+expect_job("check-files docs --job files" " ") # `check` refuses two parts

@@ -7,7 +7,6 @@
 // layer's draw also puts the clouds' shadows of SkySimShader.h on the frame, compared with the two draws after each
 // other.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

@@ -17,7 +17,7 @@
 // `TERRAINCHECK DIFF <what>` line per map is printed. Without --maps the test is skipped.
 // Exit 0 when every check passes, 1 when one fails, 3 on a fatal engine error.
 
-#include <Windows.h>
+#include <windows.h>
 #include <objbase.h>
 
 #include <gtest/gtest.h>

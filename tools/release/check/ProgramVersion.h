@@ -5,7 +5,7 @@
 #include "Bytes.h"
 
 /**
- * The version that a program of a release reports (scfa::diag::BuildVersion, cmake/ScfaBuildInfo.cmake) is the
+ * The version that a program of a release reports (scfa::diag::BuildVersion, cmake/engine/build-info.cmake) is the
  * release's tag itself.
  *
  * With "-dirty" or a commit in it, a program counts as a development build and never updates itself

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "ImageCodecDirectXTex.h"
+#include "platform/windows/CallThatMayFault.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace scfa::gal::imaging
@@ -25,13 +26,11 @@ namespace scfa::gal::imaging
       ID3D11Resource** const outTexture
     )
     {
-      __try {
-        return createTexture(device, data, bytes, loadInfo, nullptr, outTexture, nullptr);
-      } __except (
-        GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH
-      ) {
-        return kD3dxFaulted;
-      }
+      HRESULT result = E_FAIL;
+      const std::uint32_t fault = platform::windows::FaultOf(platform::windows::TakenFaults::AccessViolation, [&] {
+        result = createTexture(device, data, bytes, loadInfo, nullptr, outTexture, nullptr);
+      });
+      return fault == 0U ? result : kD3dxFaulted;
     }
 
     /** A field of D3DX11_IMAGE_LOAD_INFO, or `otherwise` where the caller leaves it to D3DX11. */
@@ -74,9 +73,17 @@ namespace scfa::gal::imaging
       // D3DX11 marks a cube as one whatever the caller asks for.
       const UINT miscFlags = Asked(loadInfo.MiscFlags, 0U) | (image.cube ? D3D11_RESOURCE_MISC_TEXTURECUBE : 0U);
       if (image.volume) {
-        const CD3D11_TEXTURE3D_DESC desc(
-          image.format, image.width, image.height, image.depth, image.mipLevels, bindFlags, usage, cpuAccess, miscFlags
-        );
+        const D3D11_TEXTURE3D_DESC desc{
+          .Width = image.width,
+          .Height = image.height,
+          .Depth = image.depth,
+          .MipLevels = image.mipLevels,
+          .Format = image.format,
+          .Usage = usage,
+          .BindFlags = bindFlags,
+          .CPUAccessFlags = cpuAccess,
+          .MiscFlags = miscFlags
+        };
         ID3D11Texture3D* volume = nullptr;
         result = device->CreateTexture3D(&desc, levels.data(), &volume);
         *outTexture = volume;

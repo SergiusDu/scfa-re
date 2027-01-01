@@ -10,6 +10,7 @@
 #include "TestServer.h"
 #include "update/FafGameFiles.h"
 #include "update/ReleaseSigning.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -78,7 +79,7 @@ TEST(
 )
 {
   const std::string pem =
-    Read(std::filesystem::path(SCFA_SOURCE_DIR) / "tools" / "release" / "release-signing.pub.pem");
+    Read(std::filesystem::path(scfa::tests::InCheckout("")) / "tools" / "release" / "release-signing.pub.pem");
   ASSERT_FALSE(pem.empty());
   const auto key = moho::ParseEd25519PublicKeyPem(pem);
   ASSERT_TRUE(key.has_value()) << key.error();
@@ -113,7 +114,7 @@ TEST(
   // A public key is no private key.
   EXPECT_FALSE(
     moho::ParseEd25519PrivateKeyPem(
-      Read(std::filesystem::path(SCFA_SOURCE_DIR) / "tools" / "release" / "release-signing.pub.pem")
+      Read(std::filesystem::path(scfa::tests::InCheckout("")) / "tools" / "release" / "release-signing.pub.pem")
     )
       .has_value()
   );

@@ -6,12 +6,14 @@
 #include "editor/graph/EdTerrainEval.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
 
 namespace scfa::editor
 {
@@ -39,6 +41,19 @@ namespace scfa::editor
       char text[48];
       (void)std::snprintf(text, sizeof(text), "%.9g", value);
       return text;
+    }
+
+    void AppendTerrainFileStamp(
+      std::string& key,
+      const std::string& file
+    )
+    {
+      std::error_code stampError;
+      key += "|" + std::to_string(std::filesystem::file_size(file, stampError)) + ":";
+      const auto ticks = std::filesystem::last_write_time(file, stampError).time_since_epoch().count();
+      char text[std::numeric_limits<decltype(ticks)>::digits10 + 3];
+      const auto converted = std::to_chars(text, text + sizeof(text), ticks);
+      key.append(text, converted.ptr);
     }
 
     int PinIndex(
@@ -426,19 +441,14 @@ namespace scfa::editor
         key += "|paint" + ground.paintKey;
       }
       if (node->type->name == "image") {
-        const std::string file = values.S("path");
-        std::error_code stampError;
-        key += "|" + std::to_string(std::filesystem::file_size(file, stampError)) + ":" +
-          std::to_string(std::filesystem::last_write_time(file, stampError).time_since_epoch().count());
+        AppendTerrainFileStamp(key, values.S("path"));
       }
       if (node->type->name == "external_terrain") {
         // The window's file and mapping, or the node's own file's stamp: a new save of the other tool runs it again.
         key += "|ext" + ground.externalKey;
         const std::string file = values.S("file");
-        std::error_code stampError;
         if (!file.empty()) {
-          key += "|" + std::to_string(std::filesystem::file_size(file, stampError)) + ":" +
-            std::to_string(std::filesystem::last_write_time(file, stampError).time_since_epoch().count());
+          AppendTerrainFileStamp(key, file);
         }
       }
       if (entry.key == key && entry.error.empty()) {

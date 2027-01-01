@@ -12,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "moho/render/PerformanceReading.h"
 
 namespace
@@ -72,7 +73,7 @@ namespace
     EachTextOfTheRowsIsInTheTable
   )
   {
-    std::ifstream file(std::string(SCFA_SOURCE_DIR) + "/src/moho/render/PerformanceReading.cpp", std::ios::binary);
+    std::ifstream file(scfa::tests::InCheckout("src/moho/render/PerformanceReading.cpp"), std::ios::binary);
     ASSERT_TRUE(file.good());
     const std::string whole{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
     const std::string code = std::regex_replace(whole, std::regex("//[^\n]*"), ""); // a comment may quote a text

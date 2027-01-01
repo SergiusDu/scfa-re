@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaLobbyHookSupport.h"
 
 namespace
@@ -95,7 +96,7 @@ namespace
 
     void LoadHook()
     {
-      const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/ui/lobby/autolobby/autolobbycontroller.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/lobby/autolobby/autolobbycontroller.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});

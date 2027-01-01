@@ -131,7 +131,8 @@ namespace
     build.statements =
       "cmake_ninja_workdir = C$:/w/build/\n"
       "build build.ninja: RERUN_CMAKE | C$:/w/CMakeLists.txt C$:/w/src/sources.cmake C$:/w/src/sim_sources.cmake "
-      "C$:/w/cmake/ScfaTests.cmake C$:/w/cmake/pgo/names.txt C$:/tools/cmake/Modules/CMakeCXXInformation.cmake\n"
+      "C$:/w/cmake/programs/test-programs.cmake C$:/w/cmake/options/pgo/names.txt "
+      "C$:/tools/cmake/Modules/CMakeCXXInformation.cmake\n"
       "build generated/Switches.h: CUSTOM_COMMAND C$:/w/docs/SWITCHES.md || cmake_object_order_depends_target_x\n"
       "  COMMAND = cmake -P gen.cmake\n"
       "build generated/Names.h: CUSTOM_COMMAND\n" // runs for every build and names nothing that it reads
@@ -394,6 +395,10 @@ namespace
     // A file of the compiler is no file of the checkout: counted, and not kept.
     EXPECT_EQ(graph.Find("C:/tools/cmake/Modules/CMakeCXXInformation.cmake"), -1);
     EXPECT_GE(graph.outside, 1);
+    EXPECT_EQ(
+      NodePath("/checkout/build/x/toolchain/llvm/bin/../include/c++/v1/vector", "/checkout", "/checkout/build/x"), ""
+    );
+    EXPECT_EQ(NodePath("/checkout/build/x/made.h", "/checkout", "/checkout/build/x"), "@build/made.h");
     EXPECT_EQ(graph.cmakeInputs.size(), 5U);
   }
 
@@ -618,9 +623,12 @@ namespace
     AChangeToWhatCMakeReadsAsksForEverything
   )
   {
-    for (const char* path : {
-           "src/sources.cmake", "CMakeLists.txt", "cmake/ScfaTests.cmake", "cmake/New.cmake", "tests/new/CMakeLists.txt"
-         }) {
+    for (const char* path :
+         {"src/sources.cmake",
+          "CMakeLists.txt",
+          "cmake/programs/test-programs.cmake",
+          "cmake/New.cmake",
+          "tests/new/CMakeLists.txt"}) {
       const Answer plan = PlanOf({{'M', path}});
       EXPECT_EQ(plan.Configuration().String("state"), "everything") << path;
       EXPECT_FALSE(plan.Configuration().Get("reasons")->items.empty()) << path;
@@ -629,7 +637,7 @@ namespace
     }
     // A file that CMake read is one by the build's own word, whatever its name; one that only looks like CMake's is
     // one by its name, before any build has read it.
-    const Answer read = PlanOf({{'M', "cmake/pgo/names.txt"}});
+    const Answer read = PlanOf({{'M', "cmake/options/pgo/names.txt"}});
     EXPECT_EQ(read.Configuration().String("state"), "everything");
     EXPECT_NE(read.Configuration().Get("reasons")->items[0].text.find("is read by CMake"), std::string::npos);
     const Answer named = PlanOf({{'A', "cmake/New.cmake"}});

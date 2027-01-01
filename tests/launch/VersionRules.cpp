@@ -8,9 +8,12 @@
 //
 // Only the files of the change are looked at, and all of them on master and when the rows themselves change.
 // https://github.com/Draiget/scfa-re/blob/master/docs/development/TOOLCHAINS.md#what-guards-it
+#include "FileOnlyGitClone.h"
 #include "Versions.h"
+#include "tools/architecture-guard/families/inputs/workflows/workflow-input.h"
 
 #include <optional>
+#include <ranges>
 
 namespace
 {
@@ -21,7 +24,7 @@ namespace
   // ---- The forms of a declaration ----
 
   constexpr const char* kLibraryRow =
-    "Give it a row and read it from there with scfa_library_of (cmake/ScfaTools.cmake):\n"
+    "Give it a row and read it from there with scfa_library_of (cmake/base/tools/versions.cmake):\n"
     "    scfa_library(<name> RELEASE <version>\n"
     "      NEWEST github:<owner>/<name>\n"
     "      LICENSE \"<licence>\"\n"
@@ -30,12 +33,13 @@ namespace
     "      URL <address, with <release> in place of the version>\n"
     "      SHA256 any <digest>)\n"
     "   ";
-  constexpr const char* kToolRow = "Give it a row and read it from there with scfa_tool_of (cmake/ScfaTools.cmake):\n"
-                                   "    scfa_tool(<system, or ALL> <name> RELEASE <version>\n"
-                                   "      FREE|PROOF \"<how it may be raised>\"\n"
-                                   "      NEWEST <where to ask>\n"
-                                   "      SHA256 <platform> <digest>)\n"
-                                   "   ";
+  constexpr const char* kToolRow =
+    "Give it a row and read it from there with scfa_tool_of (cmake/base/tools/versions.cmake):\n"
+    "    scfa_tool(<system, or ALL> <name> RELEASE <version>\n"
+    "      FREE|PROOF \"<how it may be raised>\"\n"
+    "      NEWEST <where to ask>\n"
+    "      SHA256 <platform> <digest>)\n"
+    "   ";
   constexpr const char* kImageRow =
     "Give it a row, and write the same text here, which no other file can give to Docker:\n"
     "    scfa_image(<name> RELEASE <image>:<tag>@sha256:<digest>\n"
@@ -94,15 +98,16 @@ namespace
        kToolRow,
        "tools/release/linux/package.sh",
        "pip install wheel==1.2"},
-      {"a version that CMake fetches",
-       std::regex(R"((.*/)?(CMakeLists\.txt|.*\.cmake))"),
-       {"GIT_TAG", "SVN_REVISION", "URL_HASH", "URL_MD5"},
-       std::regex(R"re(\b((?:GIT_TAG|SVN_REVISION) +["']?(?!\$)[^\s"')]+|URL_(?:HASH|MD5) +["']?\w+=[0-9a-f]{8,}))re"),
-       kLibraryRow,
-       "cmake/ScfaPosix.cmake",
-       "  GIT_TAG v1.2.3"},
+      {"a release that moves",
+       std::regex(".*"),
+       {"rustup "},
+       std::regex(R"re(\brustup (?:toolchain install|default|update|override set) (stable|beta|nightly)\b)re"),
+       kToolRow,
+       "tools/release/linux/package.sh",
+       "rustup default "
+       "stable"},
       {"the number of an SDK or of a language",
-       std::regex(R"((.*/)?(.*\.(gradle|kts|cmake|toml)|CMakeLists\.txt|go\.mod))"),
+       std::regex(R"((.*/)?(.*\.(gradle|kts|toml)|go\.mod))"),
        {"Sdk",
         "ToolsVersion",
         "ndkVersion",
@@ -137,6 +142,8 @@ namespace
   constexpr const char* kManifest = "a list of versions of a new kind";
   constexpr const char* kFetch = "a new place that downloads";
   constexpr const char* kAdded = "an ADD of Docker without the digest of its address";
+  constexpr const char* kCMakePin = "a version that CMake fetches";
+  constexpr const char* kSdk = "the number of an SDK or of a language";
 
   // ---- What stands elsewhere ----
 
@@ -168,14 +175,12 @@ namespace
        {kDigest},
        "what tools/fa-lua/refresh.py took from FAF's branches, file by file",
        ""},
-      {R"(cmake/Scfa(PgoNames|FafUidKey)\.cmake)",
+      {R"(cmake/(options/pgo-names\.cmake|deps/faf-uid-key\.cmake))",
        {kDigest},
        "of bytes that are made or read here, not of a download",
        ""},
-      {R"(android/README\.md|android/app/.*\.java)", {kDigest}, "the certificate that the app is signed with", ""},
-      {R"(dependencies/patches/.*\.md)", {kText}, "measured with that release, which is a fact about it", ""},
-      {R"(cmake/ScfaTools\.cmake)", {"an image"}, "words that its own check of a version has to refuse", ""},
-      {R"(docs/rules/.*\.md)", {kAddress}, "the example of what is wrong", ""},
+      {R"(android/app/.*\.java)", {kDigest}, "the certificate that the app is signed with", ""},
+      {R"(cmake/base/tools/tool-of\.cmake)", {"an image"}, "words that its own check of a version has to refuse", ""},
     };
     return homes;
   }
@@ -190,9 +195,10 @@ namespace
   const std::vector<Fetcher>& Fetchers()
   {
     static const std::vector<Fetcher> fetchers{
-      {R"(cmake/ScfaDownloads\.cmake)", "every download of a build, compared with the digest of its row"},
-      {R"(cmake/ScfaTool(Updates|Advisories)\.cmake)", "asks for the newest releases and for known vulnerabilities"},
-      {R"(CMakeLists\.txt|tests/memory/LuaArenaTests\.cmake)", "FetchContent with address and digest of a row"},
+      {R"(cmake/cache/downloads\.cmake)", "every download of a build, compared with the digest of its row"},
+      {R"(cmake/(base/tools/advisories\.cmake|base/tools/updates\.cmake))",
+       "asks for the newest releases and for known vulnerabilities"},
+      {R"(tests/memory/LuaArenaTests\.cmake)", "FetchContent with address and digest of a row"},
       {R"(cmake/launch/commands/update\.cmake)", "the mods of the player, in the version that their author gives"},
       {R"(cmake/launch/with\.cmake|tests/launch/on-windows\.cmake)", "commits of the project itself"},
       {R"(tools/release/macos/build\.sh|\.github/workflows/nightly-release\.yml)", "commits of the project itself"},
@@ -462,7 +468,130 @@ namespace
     }
   }
 
+  // Shell fragments can be arguments of a CMake command.
+  bool ScriptDownload(
+    const std::string_view text
+  )
+  {
+    static const std::regex fetches(
+      R"((^|[\s;|&(@"])(curl|wget) .*(https?:|\$|-[oO])|\bInvoke-(WebRequest|RestMethod)\b|\bStart-BitsTransfer\b)"
+      R"(|\bDownloadFile\(|\burlopen\(|\burlretrieve\(|\brequests\.get\(|\bfile\( *DOWNLOAD\b|\bFetchContent_Declare\b)"
+      R"(|\bCPMAddPackage\b|\bgit (-\S+ \S+ )*clone\b|^ADD (--\S+ )*https?:|\bdocker pull \S|\bnpx \S|\bsnap install \S)"
+      R"(|\bgh release download\b)"
+    );
+    return std::regex_search(text.begin(), text.end(), fetches);
+  }
+
+  bool MightFetch(
+    const std::string_view text
+  )
+  {
+    static const std::vector<std::string_view> downloaders{
+      "curl",
+      "wget",
+      "Invoke-",
+      "BitsTransfer",
+      "DownloadFile",
+      "urlopen",
+      "urlretrieve",
+      "requests.get",
+      "DOWNLOAD",
+      "FetchContent",
+      "CPMAdd",
+      "clone",
+      "ADD ",
+      "docker",
+      "npx",
+      "snap",
+      "gh release"
+    };
+    return std::ranges::any_of(downloaders, [&](const std::string_view word) {
+      return text.contains(word);
+    });
+  }
+
+  /** A CMake download or pin can straddle lines or use any spelling of a command name. */
+  void CMakeDownloads(
+    const std::string& file,
+    const std::string& text,
+    Declarations& all
+  )
+  {
+    bool fetched = false;
+    for (const auto& call : ReadCMake(file, text)) {
+      const bool download = (call.name == "file" && call.At(0) == "DOWNLOAD") || call.name == "fetchcontent_declare" ||
+        call.name == "cpmaddpackage" || std::ranges::any_of(call.words, [&](const Word& word) {
+        const auto value = Low(word.text);
+        if (value == "git" && IsFileOnlyGitClone(call, static_cast<std::size_t>(&word - call.words.data()))) {
+          return false;
+        }
+        if (value == "curl" || value == "wget") {
+          const auto endOfLine = text.find('\n', word.end);
+          return std::ranges::any_of(call.words, [&](const Word& argument) {
+            return argument.begin > word.end &&
+              (argument.text.starts_with("https:") || argument.text.starts_with("http:") ||
+               argument.text.starts_with("-o") || argument.text.starts_with("-O") ||
+               (argument.begin < endOfLine && argument.text.contains('$')));
+          });
+        }
+        if (!MightFetch(word.text) && value != "git" && value != "gh") {
+          return false;
+        }
+        const auto end = std::min(text.find('\n', word.begin), call.end);
+        return ScriptDownload(std::string_view(text).substr(word.begin, end - word.begin));
+      });
+      if (!fetched && download) {
+        all.push_back({call.line, kFetch, call.name + "(" + Line(call).substr(0, 80) + ")", ""});
+        fetched = true;
+      }
+      for (std::size_t at = 0; at + 1 < call.words.size(); ++at) {
+        const auto& key = call.words[at].text;
+        std::string_view value = call.words[at + 1].text;
+        if (value.starts_with('\'')) {
+          value.remove_prefix(1);
+        }
+        const auto equals = value.find('=');
+        const auto hex = equals == std::string_view::npos ? std::string_view{} : value.substr(equals + 1);
+        const bool literalHash = (key == "URL_HASH" || key == "URL_MD5") && hex.size() >= 8 &&
+          hex.substr(0, 8).find_first_not_of("0123456789abcdef") == std::string_view::npos;
+        if (literalHash || ((key == "GIT_TAG" || key == "SVN_REVISION") && !value.empty() && !value.starts_with('$'))) {
+          all.push_back({LineAt(text, call.words[at].begin), kCMakePin, key + " " + std::string(value), ""});
+        }
+        if (
+          (key.ends_with("API_LEVEL") || key.ends_with("DEPLOYMENT_TARGET")) && !value.empty() &&
+          AsciiDigit(value.front())
+        ) {
+          all.push_back({LineAt(text, call.words[at].begin), kSdk, key + " " + std::string(value), ""});
+        }
+      }
+    }
+  }
+
   /** Each declaration in a file. The names are those of the rows. */
+  std::vector<std::pair<int, int>> WorkflowSampleLines(
+    const std::string& file,
+    const std::string& text
+  )
+  {
+    std::vector<std::pair<int, int>> lines;
+    if (!file.starts_with("tools/architecture-guard/families/workflows/") || !file.ends_with(".h")) {
+      return lines;
+    }
+    const auto cpp = ReadCpp(file, text, CppDetail::Tokens);
+    for (auto word = cpp.tokens.begin(); word != cpp.tokens.end(); ++word) {
+      if (word->text != "WorkflowSample") {
+        continue;
+      }
+      const auto end = std::ranges::find(std::ranges::subrange(word, cpp.tokens.end()), ";", &rules::Name::text);
+      if (end == cpp.tokens.end()) {
+        break;
+      }
+      lines.emplace_back(word->line, end->line);
+      word = end;
+    }
+    return lines;
+  }
+
   Declarations LookAt(
     const std::string& file,
     const std::string& text,
@@ -470,15 +599,17 @@ namespace
   )
   {
     // What tells of a day that is over names the versions of that day.
-    static const std::regex past(R"((docs/(changelog|measurements)|\.plans)/.*|(.*/)?CHANGELOG[^/]*)");
+    const std::string fileName = file.substr(file.rfind('/') + 1);
+    const bool past = file.starts_with("docs/changelog/") || file.starts_with("docs/measurements/") ||
+      file.starts_with(".plans/") || fileName.starts_with("CHANGELOG");
     // Dependabot raises these lists, also where one names a tool that has a row of its own.
-    static const std::regex packages(R"((.*/)?package(-lock)?\.json)");
+    const bool raised = fileName == "package.json" || fileName == "package-lock.json";
     static const std::regex document(R"(.*\.(md|bat|cmd|ps1|command|html))");
     static const std::regex address(R"re(https?\\?://[^\s"'`<>)]*)re");
     static const std::regex download(
       R"(/releases/download/|/archive/|//codeload\.|//raw\.githubusercontent\.com|//(cdn|esm|unpkg|cdnjs)\.|\.(zip|tar|tgz|exe|msi|7z|dmg|jar|whl|deb|rpm|pkg|AppImage|nupkg)\b)"
     );
-    const bool tells = std::regex_match(file, past) || std::regex_match(file, packages);
+    const bool tells = past || raised;
     const bool isDocument = std::regex_match(file, document);
     const auto hasOneOf = [](const std::string_view where, const auto& words) {
       return std::ranges::any_of(words, [&](const auto& word) {
@@ -493,33 +624,12 @@ namespace
     }
     static const std::regex programs(kCode);
     static const std::regex strangers(kStrangers);
-    static const std::regex fetches(
-      R"((^|[\s;|&(@"])(curl|wget) .*(https?:|\$|-[oO])|\bInvoke-(WebRequest|RestMethod)\b|\bStart-BitsTransfer\b)"
-      R"(|\bDownloadFile\(|\burlopen\(|\burlretrieve\(|\brequests\.get\(|\bfile\( *DOWNLOAD\b|\bFetchContent_Declare\b)"
-      R"(|\bCPMAddPackage\b|\bgit (-\S+ \S+ )*clone\b|^ADD (--\S+ )*https?:|\bdocker pull \S|\bnpx \S|\bsnap install \S)"
-      R"(|\bgh release download\b)"
-    );
-    static const std::vector<std::string_view> downloaders{
-      "curl ",
-      "wget ",
-      "Invoke-",
-      "BitsTransfer",
-      "DownloadFile",
-      "urlopen",
-      "urlretrieve",
-      "requests.get",
-      "DOWNLOAD",
-      "FetchContent",
-      "CPMAdd",
-      "clone",
-      "ADD ",
-      "docker pull",
-      "npx ",
-      "snap install",
-      "gh release"
-    };
-    bool fetched = !std::regex_match(file, programs) || !hasOneOf(text, downloaders);
+    const bool cmake = file.ends_with(".cmake") || file.ends_with("CMakeLists.txt");
+    bool fetched = cmake || !std::regex_match(file, programs) || !MightFetch(text);
     Declarations all;
+    if (cmake) {
+      CMakeDownloads(file, text, all);
+    }
     if (std::regex_match(file, strangers)) {
       all.push_back({1, kManifest, file, ""});
     }
@@ -527,16 +637,22 @@ namespace
     if (static const std::regex docker(R"((.*/)?[^/]*Dockerfile[^/]*)"); std::regex_match(file, docker)) {
       AddedByDocker(text, all, stages);
     }
+    const auto samples = WorkflowSampleLines(file, text);
     int number = 0;
     for (std::size_t at = 0; at < text.size();) {
       const std::size_t end = std::min(text.find('\n', at), text.size());
       const std::string_view line(text.data() + at, end - at);
       at = end + 1;
       ++number;
-      if (!fetched && hasOneOf(line, downloaders)) {
+      if (std::ranges::any_of(samples, [=](const auto& span) {
+        return span.first <= number && number <= span.second;
+      })) {
+        continue;
+      }
+      if (!fetched && MightFetch(line)) {
         const std::string whole(line);
         const std::size_t first = whole.find_first_not_of(" \t");
-        if (whole[first] != '#' && !whole.substr(first).starts_with("//") && std::regex_search(whole, fetches)) {
+        if (whole[first] != '#' && !whole.substr(first).starts_with("//") && ScriptDownload(whole)) {
           fetched = true; // once for a file, which is known or not
           all.push_back({number, kFetch, whole.substr(first, 100), ""});
         }
@@ -545,7 +661,9 @@ namespace
       if (line.size() > 20000) { // a picture in letters, or a table that a program wrote
         continue;
       }
-      if (!tells) {
+      // A row of an option names the release that its proof was made with, which no raise changes.
+      const bool proof = file.starts_with("cmake/settings/") && line.starts_with("  PROOF ");
+      if (!tells && !proof) {
         std::set<std::string> said;
         for (const auto& [version, name] : SystemsIn(line, names)) {
           // A comment may tell a fact about LLVM 18, but the whole release is the one of the row.
@@ -591,7 +709,7 @@ namespace
           all.push_back({number, kDigest, version.value, ""});
           continue;
         }
-        if (tells || std::ranges::any_of(sources, [&](const auto& source) {
+        if (tells || proof || std::ranges::any_of(sources, [&](const auto& source) {
           return version.begin >= source.first && version.begin < source.second;
         })) {
           continue;
@@ -623,10 +741,14 @@ namespace
 
   // ---- The files ----
 
+  /** The text of a file; "" for a table of bytes, and for a submodule that a change moved, which is a folder. */
   std::string TextOf(
     const std::string& file
   )
   {
+    if (!std::filesystem::is_regular_file(kSource / file)) { // Linux opens a folder too, and calls it endless
+      return "";
+    }
     std::ifstream in(kSource / file, std::ios::binary | std::ios::ate);
     std::string text(static_cast<std::size_t>(std::max<std::streamoff>(in.tellg(), 0)), '\0');
     in.seekg(0);
@@ -682,6 +804,7 @@ namespace
       kTools,
       "tests/launch/VersionRules.cpp",
       "tests/launch/Versions.h",
+      "tools/architecture-guard/facts/version-words.h",
       "tests/launch/Rules.h",
       "tests/launch/changed.cmake",
       "cmake/launch/change.cmake",
@@ -855,8 +978,9 @@ namespace
           todo = std::string("Leave it out and link ") + kTools + ", or the source at that release (/blob/<release>/)";
         } else if (one.form == kFetch) {
           why = "what comes this way can come in any version, without a digest";
-          todo = "Fetch it with scfa_download and a row (cmake/ScfaDownloads.cmake), or name the file in Fetchers with "
-                 "the reason (tests/launch/VersionRules.cpp)";
+          todo =
+            "Fetch it with scfa_download and a row (cmake/cache/downloads.cmake), or name the file in Fetchers with "
+            "the reason (tests/launch/VersionRules.cpp)";
         } else if (one.form == kAdded) {
           why = "Docker takes whatever bytes the server gives that day";
           todo = "Write `ADD --checksum=sha256:<digest> <address>`, both equal to those of a row";
@@ -1005,12 +1129,17 @@ namespace
       }
       const std::vector<std::string> licences = tool.contains("TEXT") ? tool.at("TEXT") : std::vector<std::string>{};
       for (std::size_t i = 0; i < licences.size(); i += 2) {
-        static const std::regex systems("all|(windows|linux|macos|android)(,(windows|linux|macos|android))*");
+        constexpr std::string_view systems[] = {"windows", "linux", "macos", "android"};
+        const std::string_view scope = licences[i];
+        const bool knownScope =
+          scope == "all" || (!scope.empty() && std::ranges::all_of(scope | std::views::split(','), [&](auto system) {
+          return std::ranges::contains(systems, std::string_view(system));
+        }));
         const std::string file = i + 1 < licences.size() ? licences[i + 1] : "";
         const std::string folder = file.substr(0, file.find('/'));
         const std::vector<std::string> urls = tool.contains("URL") ? tool.at("URL") : std::vector<std::string>{};
         const bool ours = "LIBRARY " + folder == name || std::ranges::contains(urls, folder);
-        if (!std::regex_match(licences[i], systems) || !file.contains('/') || !ours) {
+        if (!knownScope || !file.contains('/') || !ours) {
           wrong(
             "has TEXT " + licences[i] + " " + file + ", which is no file of its own for systems we know",
             "a package would go out without its licence",
@@ -1238,11 +1367,15 @@ namespace
   )
   {
     const Tools tools = ToolsOf(Checkout());
-    const std::vector<std::string> files = ToLookAt(Tracked(), Changed());
+    auto files = ToLookAt(Tracked(), Changed());
+    const bool all = files.size() >= Tracked().size();
+    std::erase_if(files, [](const std::string& file) {
+      return file.ends_with(".md") || ClassifyWorkflow(file).has_value();
+    });
     const Facts facts = FactsOf(files, tools);
     EXPECT_EQ(looked, files.size()) << "a file is read twice, or not at all";
     Breaches breaches = Homeless(facts, tools, Dependabot());
-    if (files.size() >= Tracked().size()) { // more when the change deletes a file
+    if (all) {
       const Breaches needless = NeedlessHomes(facts, tools);
       breaches.insert(breaches.end(), needless.begin(), needless.end());
     }
@@ -1272,8 +1405,6 @@ namespace
       std::regex("<release>"),
       ValueOf(tools, "LIBRARY netlab-javafx")
     );
-    const std::string image = ValueOf(tools, "LINUX image");
-    const std::string ubuntu = image.substr(0, image.find('@'));
     for (const Plant& plant : std::vector<Plant>{
            // addresses
            {"tools/new/get.sh", "x=https://github.com/a/b/releases/download/v1.2.3/b.zip", kAddress},
@@ -1284,22 +1415,14 @@ namespace
            {"tools/desync-server/compose.yaml", "    image: golang:1.2.3", "an image: golang:1.2.3"},
            {"tools/new/Dockerfile", "FROM --platform=linux/amd64 debian", "an image: debian"},
            {"tools/new/k8s.yaml", "        - image: a.io/b/c:latest", "an image: a.io/b/c:latest"},
-           {".github/workflows/new.yml", "    container: ubuntu:99.04", "an image: ubuntu:99.04"},
            // by hand
-           {".github/workflows/new.yml", "      - run: npm install -g thing@4.5", "installed by hand"},
            {"scripts/new.ps1", "winget install --id Kitware.CMake --version 9.9.9", "installed by hand"},
-           {"docs/new.md", "Type `sdkmanager \"platforms;android-99\"`.", "installed by hand"},
            {"tools/go.mod", "go 1.2.3", "the number of an SDK or of a language: go 1.2.3"},
            // digests and texts
            {"tools/new/get.py", "SUM = '" + sum + "'", kDigest},
-           {"docs/new.md", "The window comes from SDL 2.0.1.", "sdl 2.0.1"},
-           {"docs/new.md", "It is [GoogleTest](https://a.org/x) release v9.9", "googletest 9.9"},
            {"src/new/New.h", "// SDL " + sdl + " draws it", "sdl " + sdl},
            {"src/new/New.h", "// draws with " + sdl + " of SDL3", sdl},
            {"scripts/new.bat", "rem Mbed TLS 1.2.3", "mbed tls 1.2.3"},
-           {"docs/new.md", "Type `llvm-" + llvm.substr(0, llvm.find('.')) + "`.", "a version in a text: llvm "},
-           {"docs/new.md", "Install LLVM " + llvm + ".", "llvm " + llvm},
-           {"docs/new.md", "In the `" + ubuntu + "` container.", "a version in a text: ubuntu "},
            // forms that nobody knows
            {"tools/new/vcpkg.json", "{}", kManifest},
            {"tools/new/pyproject.toml", "[project]", kManifest},
@@ -1307,15 +1430,23 @@ namespace
            {"tools/new/get.sh", "curl -fsSL -o b.zip \"$address\"", kFetch},
            {"tools/new/get.py", "    urllib.request.urlretrieve(address, name)", kFetch},
            {"cmake/New.cmake", "  file(DOWNLOAD \"${address}\" b.zip)", kFetch},
+           {"cmake/deps/tracy.cmake",
+            "FetchContent_Declare(tracy\n URL ${_scfa_tracy_URLS}"
+            "\n URL_HASH SHA256=${_scfa_tracy_SHA256})",
+            kFetch},
+           {"cmake/programs/client.cmake", "FetchContent_Declare(x GIT_TAG v1.2.3)", kCMakePin},
+           {"cmake/programs/client.cmake", "FetchContent_Declare(x\n URL_HASH SHA256=0123456789abcdef)", kCMakePin},
+           {"cmake/New.cmake", "FILE(\n DOWNLOAD \"${address}\" b.zip)", kFetch},
+           {"cmake/New.cmake", "execute_process(COMMAND curl\n https://a.b/c)", kFetch},
+           {"cmake/New.cmake", "execute_process(COMMAND sh -c \"wget https://a.b/c\")", kFetch},
+           {"cmake/New.cmake", "set(download curl -o b.zip \"${address}\")", kFetch},
+           {"cmake/New.cmake", "set(CMAKE_OSX_DEPLOYMENT_TARGET\n \"14.0\")", kSdk},
            {"tools/new/Dockerfile", "ADD https://a.org/b.jar /b", kFetch},
            {"tools/netcompare/Dockerfile", "ADD --chmod=644 \\\n  " + jar + " /b", kAdded},
            {"tools/netcompare/Dockerfile", "ADD --checksum=sha256:" + sum + " " + jar + " /b", kAdded},
            {"tools/new/Dockerfile", "FROM a AS b\nFROM alpine:3.99 AS c", "an image: alpine:3.99"},
            {"tools/new/Dockerfile", "FROM --platform=$A --x=y localhost:5000/img:1", "an image: localhost:5000/img:1"},
            {"tools/new/Dockerfile", "COPY --from=alpine:3.99 /a /b", "an image: alpine:3.99"},
-           {".github/workflows/new.yml", "    container: {image: alpine:3.99}", "an image: alpine:3.99"},
-           {".github/workflows/new.yml", "    container: {options: -t, image: alpine:3.99}", "an image: alpine:3.99"},
-           {"docs/new.md", "Built with Go " + VersionIn(ValueOf(tools, "IMAGE go")) + ".", "a version in a text: go "},
            {"cmake/New.cmake", "# as clang " + llvm + " does", "clang " + llvm},
            {"tools/new/get.ps1", "  Invoke-WebRequest $address -OutFile b", kFetch},
          }) {
@@ -1330,14 +1461,12 @@ namespace
             "ADD --checksum=sha256:" + tools.at("LIBRARY netlab-javafx").at("SHA256").at(1) + " \\\n  " + jar + " /b",
             ""},
            {"cmake/New.cmake", "# clang " + llvm.substr(0, llvm.find('.')) + " has a fault here", ""},
-           {"tools/dashboard/package.json", "    \"typescript\": \"" + ValueOf(tools, "ALL typescript") + "\",", ""},
-           {"docs/new.md", "Windows 11, clang-tidy, myllvm " + llvm + ", LLVM " + llvm + "9 and LLVM's 2 parts.", ""},
-           {"docs/new.md", "See https://github.com/libsdl-org/SDL/blob/release-2.0.1/x.c.", ""},
-           {"docs/changelog/x.md", "SDL is " + sdl + " now.", ""},
-           {"docs/new.md", "[SDL](https://libsdl.org) takes 2.5 ms of 16.6.", ""},
            {"src/new/New.cpp", "  const float zlib = 1.2f; // SDL 2.0.1 had a fault here", ""},
            {"cmake/New.cmake", "target_link_libraries(x dependencies/zlib)", ""},
            {"scripts/new.sh", "# curl -o x https://a.org/b", ""},
+           {"cmake/settings/new.cmake",
+            "  PROOF MACOS OF 0123456789ab WITH \"cmake " + VersionIn(ValueOf(tools, "ALL cmake")) + "\" ON 2026-12-25",
+            ""},
          }) {
       const Breaches said = Of(plant.file, plant.line + "\n");
       EXPECT_TRUE(said.empty()) << plant.line << "\n" << Tell(said);
@@ -1347,6 +1476,24 @@ namespace
     ExpectFoundIn(needless, "in Homes");
     ExpectFoundIn(needless, "in Fetchers");
     ExpectFoundIn(needless, "IMAGE go is used by no file");
+  }
+
+  TEST(
+    VersionRules,
+    EachVersionHasOneHome_FindsClonesWithNetworkAccess
+  )
+  {
+    const std::string file = "cmake/New.cmake";
+    const std::string prefix = "scfa_run(WHY \"copy the game's local revision\"\n"
+                               " COMMAND \"${CMAKE_COMMAND}\" -E env ";
+    const std::string clone = " git clone --quiet --local --shared --no-checkout -- \"${root}\" \"${folder}\"";
+    const std::string local = prefix + "GIT_ALLOW_PROTOCOL=file" + clone;
+    EXPECT_TRUE(Of(file, local + ")").empty());
+    ExpectFoundIn(Of(file, prefix + clone + ")"), kFetch);
+    ExpectFoundIn(Of(file, prefix + "GIT_ALLOW_PROTOCOL=file:https" + clone + ")"), kFetch);
+    ExpectFoundIn(Of(file, local + "\n COMMAND git clone https://a.b/c)"), kFetch);
+    const auto checksOut = prefix + "GIT_ALLOW_PROTOCOL=file git clone --local --shared -- \"${root}\" \"${folder}\")";
+    ExpectFoundIn(Of(file, checksOut), kFetch);
   }
 
   TEST(
@@ -1368,6 +1515,7 @@ namespace
         << file << " changes what the others are compared with";
     }
     const std::size_t before = looked;
+    EXPECT_EQ(TextOf("dependencies"), "") << "a folder, as a submodule is one";
     const Facts facts = FactsOf({"README.md"}, ToolsOf(Checkout()));
     EXPECT_EQ(looked - before, 1);
     EXPECT_EQ(facts.size(), 1);
@@ -1386,16 +1534,14 @@ namespace
         known.insert(word);
       }
     }
-    static const std::regex named(
-      R"(`([A-Z]{3,})`,?[^`\n]{0,40}(?:`[A-Za-z -]+`[^`\n]{0,20})?`?\[?`?[a-z/]*tools\.cmake|\btool [A-Z]+ [a-z0-9-]+ "?([A-Z0-9]+)\b)"
-    );
+    static const std::regex named(R"(\btool [A-Z]+ [a-z0-9-]+ "?([A-Z0-9]+)\b)");
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      if (file.starts_with("docs/changelog") || file.starts_with("tests/launch/")) {
+      if (file.ends_with(".md") || file.starts_with("tests/launch/")) {
         continue;
       }
       for (std::sregex_iterator at(text.begin(), text.end(), named), end; at != end; ++at) {
-        const std::string word = (*at)[1].matched ? (*at)[1].str() : (*at)[2].str();
+        const std::string word = (*at)[1].str();
         if (!known.contains(word)) {
           breaches.push_back(
             {file,
@@ -1425,12 +1571,6 @@ namespace
   {
     ExpectFound(
       WordsOfNoRow,
-      Planted(Checkout(), "CONTRIBUTING.md", "from `RELEASE` of", "from `FLOOR` of"),
-      "CONTRIBUTING.md",
-      "names `FLOOR`"
-    );
-    ExpectFound(
-      WordsOfNoRow,
       Planted(Checkout(), "tools/linux/toolchain.sh", "tool ALL ninja RELEASE", "tool ALL ninja FLOOR"),
       "tools/linux/toolchain.sh",
       "names `FLOOR`"
@@ -1454,12 +1594,17 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex notice(
-      R"(Permission is hereby granted|Permission to use, copy, modify|Redistribution and use in source)"
-    );
+    constexpr std::string_view notices[] = {
+      "Permission is hereby granted", "Permission to use, copy, modify", "Redistribution and use in source"
+    };
     Breaches breaches;
     for (const auto& [name, text] : texts) {
-      if (name != kPorted && std::regex_search(text, notice) && !texts.at(kPorted).contains("  in " + name + "\n")) {
+      if (
+        name != kPorted && !texts.at(kPorted).contains("  in " + name + "\n") &&
+        std::ranges::any_of(notices, [&](auto notice) {
+        return text.contains(notice);
+      })
+      ) {
         breaches.push_back(
           {name,
            1,
@@ -1477,9 +1622,14 @@ namespace
   {
     Texts texts;
     Read(texts, kPorted);
-    const std::regex sources(R"(.*(\.(h|hpp|cpp|c|inl|lua|fx|hlsl)|/LICENSE))");
-    Read(texts, "src", sources);
-    Read(texts, "data/scfa", sources);
+    const auto source = [](std::string_view path) {
+      constexpr std::string_view suffixes[] = {".h", ".hpp", ".cpp", ".c", ".inl", ".lua", ".fx", ".hlsl", "/LICENSE"};
+      return std::ranges::any_of(suffixes, [&](auto suffix) {
+        return path.ends_with(suffix);
+      });
+    };
+    ReadWhere(texts, "src", source);
+    ReadWhere(texts, "data/scfa", source);
     return texts;
   }
 

@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <array>

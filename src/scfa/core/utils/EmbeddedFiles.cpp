@@ -14,7 +14,7 @@
 #include <vector>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 
 #include <zstd.h>
 #endif

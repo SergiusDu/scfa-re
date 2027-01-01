@@ -9,6 +9,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -68,7 +69,7 @@ namespace
           end
         end
         )" +
-        FileText(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/score.lua")
+        FileText(scfa::tests::InCheckout("data/scfa/lua/ui/game/score.lua"))
       );
     }
   };

@@ -21,14 +21,18 @@
 #            --fa-lua <folder>  newer files of FAF for scfa-lua.nx2
 #            -D<name>=<value>   a setting of this build, as for `build`
 #            --list             only names the packages of every system, as JSON
+#            --inspect <check> -- <args...>  checks packages or writes metadata
+#                               as described in tools/release/inspect-release.cmake
 # Example:   scfa package --version 2026.12.004
 # Time:      As long as a first `build`: a package is made from its sources,
 #            without the compiled code of other builds.
 # Results:   In tmp/release, and the last lines name each file.
 # Exit:      0 when each package was made and is right, else not 0.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
-include("${SCFA_ROOT}/cmake/ScfaSettings.cmake")
+include("${SCFA_ROOT}/cmake/launch/profiles.cmake")
+include("${SCFA_ROOT}/cmake/options/settings.cmake")
 
 set(SCFA_NEEDS python3)
 set(SCFA_RELEASES tmp/release)
@@ -104,7 +108,7 @@ endfunction()
 
 # Sets <out> to what the name of <package> for <processor> ends with: nothing for the one that runs on every player's
 # computer. FAF, the installer and the game's updates take that one by its name. With "-unproved" nobody has played the
-# recorded games with it, and tools/release/Release.cmake lets no such package out. The program does not say so
+# recorded games with it, and tools/release/inspect-release.cmake lets no such package out. The program does not say so
 # itself: it has to stay the one that is played.
 function(scfa_release_suffix out package processor)
   scfa_release_system("${package}" system arch)
@@ -140,7 +144,7 @@ function(scfa_release_list packages processor)
     endforeach()
   endforeach()
   string(REGEX REPLACE "\n *" " " json "${json}") # GitHub reads a value up to the end of its line
-  scfa_print("${json}")
+  scfa_show_answer("${json}")
 endfunction()
 
 # Names <ARGN>, files in tmp/release, as results.
@@ -167,12 +171,13 @@ function(scfa_release_has_typeface folder archive)
   if(SCFA_DRY_RUN)
     return()
   endif()
-  include("${SCFA_ROOT}/cmake/ScfaUiFonts.cmake")
+  include("${SCFA_ROOT}/cmake/assets/ui-fonts.cmake")
   execute_process(COMMAND "${CMAKE_COMMAND}" -E tar tf "${SCFA_ROOT}/${folder}/${archive}" OUTPUT_VARIABLE names
     COMMAND_ERROR_IS_FATAL ANY)
   string(REGEX REPLACE "\r?\n" ";" names "${names}")
-  foreach(font IN LISTS SCFA_UI_FONTS)
-    get_filename_component(font "${font}" NAME)
+  scfa_ui_fonts(fonts)
+  foreach(font IN LISTS fonts)
+    cmake_path(GET font FILENAME font)
     if(NOT "fonts/${font}" IN_LIST names)
       message("The package's ${archive} has no fonts/${font}, a file of the interface's typeface.")
       scfa_exit(1)
@@ -182,7 +187,7 @@ endfunction()
 
 # Ends the script when <folder> of a package for <system> lacks a licence of the engine or of a library inside it.
 function(scfa_release_has_licences folder system)
-  include("${SCFA_ROOT}/cmake/ScfaLicences.cmake")
+  include("${SCFA_ROOT}/cmake/assets/package-licences.cmake")
   scfa_licences_of(files "${system}")
   list(TRANSFORM files REPLACE "[|].*$" "")
   scfa_release_has("${folder}" README.txt ${files})
@@ -205,13 +210,13 @@ function(scfa_release_anew out key folder preset)
   set(note "${SCFA_ROOT}/${folder}/scfa-objects.txt")
   set(was "")
   if(EXISTS "${note}")
-    file(READ "${note}" was)
+    file(STRINGS "${note}" was LIMIT_COUNT 1)
   endif()
   if(NOT now STREQUAL "" AND now STREQUAL was)
     scfa_remove("${folder}/CMakeCache.txt")
     set(${out} "" PARENT_SCOPE)
   elseif(EXISTS "${note}")
-    file(WRITE "${note}" "") # emptied, as only `clean` deletes. A configure that fails leaves none
+    scfa_write("${note}" CONTENT "" WHY "only `clean` deletes, and a configure that fails leaves no key")
   endif()
   set(${key} "${now}" PARENT_SCOPE)
 endfunction()
@@ -219,7 +224,7 @@ endfunction()
 # Keeps <key> of scfa_release_anew in the build folder <folder>, once it is configured.
 function(scfa_note_objects folder key)
   if(NOT key STREQUAL "")
-    file(WRITE "${SCFA_ROOT}/${folder}/scfa-objects.txt" "${key}")
+    scfa_write("${SCFA_ROOT}/${folder}/scfa-objects.txt" CONTENT "${key}" WHY "the next release asks whether its objects are the same")
   endif()
 endfunction()
 
@@ -234,7 +239,7 @@ function(scfa_release_package package processor version)
     list(APPEND ARGN "-DSCFA_PROCESSOR=${processor}")
   endif()
   set(refuse "")
-  scfa_refuse_unread(refuse)
+  scfa_forget_options(refuse)
   scfa_print("${package} for ${processor}:")
   if(suffix MATCHES "-unproved$")
     scfa_print("No three recorded games came out equal with this game yet, so its package is called unproved, and no release publishes it: cmake/settings/released.cmake")
@@ -251,12 +256,29 @@ function(scfa_release_package package processor version)
   scfa_run_logged("" "${preset}-build" ${command})
   set(folder "${SCFA_RELEASES}/${package}${suffix}")
   scfa_remove("${folder}")
-  scfa_run("" cmake -E make_directory "${folder}")
+  scfa_run_shown("" cmake -E make_directory "${folder}")
   scfa_release_pack("${package}" "${build}" "${folder}" "${version}" "${suffix}")
   scfa_unlock("${build}")
 endfunction()
 
+function(scfa_release_inspect)
+  scfa_try(status cmake -P tools/release/inspect-release.cmake ${ARGV})
+  if(NOT status EQUAL 0)
+    scfa_exit("${status}")
+  endif()
+endfunction()
+
 function(scfa_package)
+  if(ARGV0 STREQUAL "--inspect")
+    set(arguments ${ARGV})
+    list(POP_FRONT arguments)
+    if(NOT arguments)
+      scfa_refuse(package "--inspect needs a release check.")
+    endif()
+    scfa_release_inspect(${arguments} ${SCFA_HANDED_ON})
+    scfa_show_answer()
+    return()
+  endif()
   scfa_release_packages(all)
   set(packages "")
   set(settings "")
@@ -309,7 +331,8 @@ function(scfa_package)
     elseif(word STREQUAL "--list")
       set(only_list ON)
     elseif(word MATCHES "^-DSCFA_PROCESSOR=(.*)$")
-      scfa_refuse(package "Write --processor ${CMAKE_MATCH_1}, so that the package's name says it too.")
+      scfa_matched(matched_1 1)
+      scfa_refuse(package "Write --processor ${matched_1}, so that the package's name says it too.")
     elseif(word MATCHES "^-DSCFA_(MODE|RELEASED|COMPILER_CACHE)=")
       scfa_refuse(package "A game that people download is always built with the settings of a release.")
     elseif(word MATCHES "^-DSCFA_WARNINGS_AS_ERRORS=")
@@ -344,7 +367,7 @@ function(scfa_package)
     set(version "${tag}")
   else()
     scfa_git(version "" describe --tags --always --dirty)
-    if(version MATCHES "^[0-9][0-9][0-9][0-9][.][0-9][0-9][.][0-9]+(-nightly)?$") # cmake/ScfaBuildInfo.cmake reports it too
+    if(version MATCHES "^[0-9][0-9][0-9][0-9][.][0-9][0-9][.][0-9]+(-nightly)?$") # cmake/engine/build-info.cmake reports it too
       list(APPEND settings -DSCFA_TOOLS_OF_RELEASE=ON)
     endif()
   endif()
@@ -361,11 +384,11 @@ function(scfa_package)
     # What the program itself reports: one with a commit or "-dirty" in its version never updates itself.
     set(programs ${results})
     list(FILTER programs INCLUDE REGEX "/scfa-engine-")
-    scfa_run("" cmake -P tools/release/Release.cmake version "${tag}" ${programs})
+    scfa_release_inspect(version "${tag}" ${programs})
   elseif(NOT version MATCHES "^[0-9]+[.][0-9]+[.][0-9]+(-nightly)?$")
     scfa_print("${version} is no release: the game never updates itself, and says so. --version <tag> makes one.")
   endif()
   scfa_unlock()
   list(JOIN results "\n  " lines)
-  scfa_print("\nMade:\n  ${lines}")
+  scfa_show_answer("\nMade:\n  ${lines}")
 endfunction()

@@ -5,7 +5,7 @@
 // Added in our engine implementation: error reporting shared by the gal
 // backends added for Direct3D 11, Direct3D 12 and Vulkan.
 
-#include <Windows.h>
+#include <windows.h>
 
 namespace scfa::gal::backend
 {

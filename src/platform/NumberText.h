@@ -28,7 +28,9 @@
 #include "platform/NanSign.h"
 
 #include <algorithm>
+#include <bit>
 #include <cerrno>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -36,6 +38,11 @@
 #include <cstring>
 #include <limits>
 #include <string>
+#include <string_view>
+
+#if SCFA_PLATFORM_MACOS
+#include <xlocale.h> // strtod_l
+#endif
 
 #if SCFA_PLATFORM_LINUX // where SDL's X11 part changes the locale
 #include <clocale>
@@ -103,6 +110,112 @@ namespace platform
     return parts;
   }
 
+  // What a script's numbers are written with on every system: the pinned libc++. Reading uses it too, except on
+  // macOS, whose exported floating-point std::from_chars starts at a newer release than the engine's deployment
+  // target: there ParseMagnitude reads the magnitude with the system's strtod_l in the C locale.
+  // @see https://github.com/Draiget/scfa-re/blob/master/docs/platforms/build/windows-stack.md#lua-number-text
+  namespace number_text
+  {
+    constexpr std::uint64_t kSign = std::uint64_t{1} << 63;
+    constexpr std::uint64_t kInfinity = 0x7FF0000000000000ull;
+    constexpr std::uint64_t kQuiet = 0x0008000000000000ull;
+    constexpr int kLongestPart = 99; // two digits, the most that a form of Lua has for a width and a precision
+
+#if SCFA_PLATFORM_MACOS
+    // The magnitude with the system's strtod_l in the C locale (a null locale_t is the C locale for the *_l
+    // convenience functions). Both readers give the one correctly rounded result, and on the texts the caller passes
+    // they consume the same length: no sign and no leading blanks at `first`, and the text ends at a zero byte,
+    // which is where `last` stands. For hex the caller passes the text after "0x", so the reading starts two
+    // characters earlier, at the "0x" strtod_l expects. Out of range is as the pinned parser decides it: a number
+    // too large, or nonzero text that rounds to zero; an infinity spelled in the text and a denormal result are in
+    // range. errno is put back as it was found, except that an out-of-range result leaves ERANGE, as the caller
+    // sets it for the pinned parser's result_out_of_range.
+    inline std::from_chars_result ParseMagnitude(
+      const char* first,
+      const char* last,
+      double& value,
+      std::chars_format format
+    )
+    {
+      (void)last; // the zero byte at `last` ends the text for strtod_l
+      const bool hex = format == std::chars_format::hex;
+      const char* const start = hex ? first - 2 : first;
+      const int savedErrno = errno;
+      char* end = nullptr;
+      const double magnitude = ::strtod_l(start, &end, nullptr);
+      if (end == start || (hex && end - start < 2)) {
+        errno = savedErrno;
+        return {first, std::errc::invalid_argument};
+      }
+      const auto lower = [](const char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c; };
+      const bool spelledInfinity =
+        end - start >= 3 && lower(start[0]) == 'i' && lower(start[1]) == 'n' && lower(start[2]) == 'f';
+      bool outOfRange = false;
+      if (std::isinf(magnitude)) {
+        outOfRange = !spelledInfinity;
+      } else if (magnitude == 0.0) {
+        // Zero spelling is in range; nonzero significand that rounded to zero is not.
+        for (const char* at = start; at != end; ++at) {
+          const char c = *at;
+          if (hex ? (c == 'p' || c == 'P') : (c == 'e' || c == 'E')) {
+            break;
+          }
+          if ((c >= '1' && c <= '9') || (hex && ((c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))) {
+            outOfRange = true;
+            break;
+          }
+        }
+      }
+      errno = outOfRange ? ERANGE : savedErrno;
+      value = magnitude;
+      return {end, outOfRange ? std::errc::result_out_of_range : std::errc{}};
+    }
+#else
+    inline std::from_chars_result ParseMagnitude(
+      const char* first,
+      const char* last,
+      double& value,
+      std::chars_format format
+    )
+    {
+      return std::from_chars(first, last, value, format);
+    }
+#endif
+
+    constexpr char LowerAscii(
+      const char c
+    )
+    {
+      return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
+    }
+
+    inline char* AlternateForm(
+      char* const first,
+      char* const last,
+      const int significantDigits
+    )
+    {
+      char* const exponent = std::find(first, last, 'e');
+      char* const point = std::find(first, exponent, '.');
+      const bool addPoint = point == exponent;
+      int digits = 0;
+      for (const char* at = first; at != exponent; ++at) {
+        if (*at != '.' && (*at != '0' || digits != 0)) {
+          ++digits;
+        }
+      }
+      digits = std::max(digits, 1);
+      const int zeroes = std::max(significantDigits - digits, 0);
+      const int extra = zeroes + static_cast<int>(addPoint);
+      std::memmove(exponent + extra, exponent, static_cast<std::size_t>(last - exponent));
+      if (addPoint) {
+        *exponent = '.';
+      }
+      std::fill_n(exponent + static_cast<int>(addPoint), zeroes, '0');
+      return last + extra;
+    }
+  } // namespace number_text
+
   /**
    * GUARDED(sim-parity): a NaN reads and prints as on Windows.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#nan-in-a-text
@@ -123,42 +236,99 @@ namespace platform
     const double value
   )
   {
-#if !SCFA_PLATFORM_WINDOWS
-    std::uint64_t bits = 0;
-    std::memcpy(&bits, &value, sizeof(bits));
-    const std::uint64_t size = bits & 0x7FFFFFFFFFFFFFFFull;
-    if (size >= 0x7FF0000000000000ull) {
-      const SForm parts = ReadForm(form);
-      const bool upper = parts.conversion == 'E' || parts.conversion == 'F' || parts.conversion == 'G';
-      const bool negative = (bits >> 63) != 0;
-      std::string word = upper ? "NAN" : "nan";
-      if (size == 0x7FF0000000000000ull) {
-        word = upper ? "INF" : "inf";
-      } else if (bits == 0xFFF8000000000000ull) {
-        word = upper ? "NAN(IND)" : "nan(ind)";
-      }
-      // Windows puts the point that '#' asks for behind the first character, which the sign is, too.
-      const bool general = parts.conversion == 'g' || parts.conversion == 'G';
-      const bool withPoint = parts.alternate && parts.precision == 0 && !general;
-      if (withPoint) {
-        word.insert(negative ? 0u : 1u, 1u, '.');
-      }
-      const std::string sign = negative ? "-" : parts.sign;
-      const std::size_t length = sign.size() + word.size();
-      const auto width = static_cast<std::size_t>(parts.width);
-      const std::string spaces(width > length ? width - length : 0u, ' ');
-      std::string whole = sign + word;
-      if (parts.leftAlign) {
-        whole += spaces;
-      } else if (parts.zeros && withPoint && negative) {
-        whole = sign + std::string(spaces.size(), '0') + word; // it drops the '0' flag only where it sees a letter
-      } else {
-        whole = spaces + whole;
-      }
-      return std::snprintf(out, capacity, "%s%s", whole.c_str(), parts.rest);
+    const SForm parts = ReadForm(form);
+    const char conversion = number_text::LowerAscii(parts.conversion);
+    if (parts.width > number_text::kLongestPart || parts.precision > number_text::kLongestPart) {
+      return -1;
     }
-#endif
-    return std::snprintf(out, capacity, form, value);
+    std::chars_format notation = std::chars_format::general;
+    int precision = parts.precision < 0 ? 6 : parts.precision;
+    switch (conversion) {
+    case 'e':
+      notation = std::chars_format::scientific;
+      break;
+    case 'f':
+      notation = std::chars_format::fixed;
+      break;
+    case 'g':
+      precision = std::max(1, precision);
+      break;
+    default:
+      return -1;
+    }
+
+    const std::uint64_t bits = std::bit_cast<std::uint64_t>(value);
+    const std::uint64_t magnitude = bits & ~number_text::kSign;
+    const bool negative = (bits & number_text::kSign) != 0;
+    const bool finite = magnitude < number_text::kInfinity;
+    // Windows puts the point that '#' asks for into the word, behind the first character, which the sign is, too.
+    const bool pointInWord = !finite && parts.alternate && parts.precision == 0 && conversion != 'g';
+
+    // 309 integer digits for the largest finite double, a point and up to 99 fractional digits.
+    char digits[410];
+    char* end = digits;
+    if (finite) {
+      const auto result =
+        std::to_chars(digits, digits + sizeof(digits), std::bit_cast<double>(magnitude), notation, precision);
+      if (result.ec != std::errc{}) {
+        return -1;
+      }
+      end = result.ptr;
+      if (parts.alternate) {
+        end = number_text::AlternateForm(digits, end, conversion == 'g' ? precision : 0);
+      }
+    } else {
+      std::string_view word = "nan";
+      if (magnitude == number_text::kInfinity) {
+        word = "inf";
+      } else if (bits == (number_text::kSign | number_text::kInfinity | number_text::kQuiet)) {
+        word = "nan(ind)";
+      } else if ((magnitude & number_text::kQuiet) == 0) {
+        word = "nan(snan)";
+      }
+      const std::size_t before = !pointInWord ? word.size() : negative ? 0u : 1u;
+      end = std::copy_n(word.data(), before, digits);
+      if (pointInWord) {
+        *end++ = '.';
+        end = std::copy(word.begin() + static_cast<std::ptrdiff_t>(before), word.end(), end);
+      }
+    }
+    if (parts.conversion != conversion) {
+      for (char* at = digits; at != end; ++at) {
+        if (*at >= 'a' && *at <= 'z') {
+          *at = static_cast<char>(*at - ('a' - 'A'));
+        }
+      }
+    }
+
+    const std::string_view sign = negative ? "-" : parts.sign;
+    const int length = static_cast<int>(end - digits) + static_cast<int>(sign.size());
+    const int padding = std::max(0, parts.width - length);
+    // It drops the '0' flag only where it sees a letter.
+    const bool zeros = !parts.leftAlign && parts.zeros && (finite || (pointInWord && negative));
+    char formatted[sizeof(digits) + 1];
+    char* dest = formatted;
+    if (!parts.leftAlign && !zeros) {
+      dest = std::fill_n(dest, padding, ' ');
+    }
+    dest = std::copy(sign.begin(), sign.end(), dest);
+    if (zeros) {
+      dest = std::fill_n(dest, padding, '0');
+    }
+    dest = std::copy(digits, end, dest);
+    if (parts.leftAlign) {
+      dest = std::fill_n(dest, padding, ' ');
+    }
+    const auto number = static_cast<std::size_t>(dest - formatted);
+    const std::size_t rest = std::strlen(parts.rest);
+    if (capacity > 0) {
+      const std::size_t ofNumber = std::min(capacity - 1, number);
+      const std::size_t ofRest = std::min(capacity - 1 - ofNumber, rest);
+      std::copy_n(formatted, ofNumber, out);
+      std::copy_n(parts.rest, ofRest, out + ofNumber);
+      out[ofNumber + ofRest] = '\0';
+    }
+    return static_cast<int>(number + rest);
   }
 
   /**
@@ -256,60 +426,70 @@ namespace platform
     char** const end = nullptr
   )
   {
-#if !SCFA_PLATFORM_WINDOWS
     const char* cursor = text;
     while (*cursor == ' ' || (*cursor >= '\t' && *cursor <= '\r')) {
       ++cursor;
     }
-    bool negative = false;
-    if (*cursor == '+' || *cursor == '-') {
-      negative = *cursor == '-';
+    const bool negative = *cursor == '-';
+    if (*cursor == '+' || negative) {
       ++cursor;
     }
-    const auto lower = [](const char c) {
-      return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : c;
-    };
-    if (lower(cursor[0]) == 'n' && lower(cursor[1]) == 'a' && lower(cursor[2]) == 'n') {
+
+    using number_text::LowerAscii;
+    if (LowerAscii(cursor[0]) == 'n' && LowerAscii(cursor[1]) == 'a' && LowerAscii(cursor[2]) == 'n') {
       cursor += 3;
-      std::uint64_t bits = 0x7FFFFFFFFFFFFFFFull;
+      std::uint64_t bits = (number_text::kSign - 1) | (negative ? number_text::kSign : 0);
       if (*cursor == '(') {
         const char* close = cursor + 1;
-        while ((*close >= '0' && *close <= '9') || (*close >= 'a' && *close <= 'z') ||
-               (*close >= 'A' && *close <= 'Z') || *close == '_') {
+        while ((*close >= '0' && *close <= '9') || (LowerAscii(*close) >= 'a' && LowerAscii(*close) <= 'z') ||
+               *close == '_') {
           ++close;
         }
         if (*close == ')') {
-          const std::size_t length = static_cast<std::size_t>(close - cursor - 1);
-          const char* const inner = cursor + 1;
-          const auto is = [&](const char* word) {
-            for (std::size_t at = 0; at < length; ++at) {
-              if (word[at] == '\0' || lower(inner[at]) != word[at]) {
-                return false;
-              }
-            }
-            return word[length] == '\0';
+          const std::string_view payload(cursor + 1, static_cast<std::size_t>(close - cursor - 1));
+          const auto is = [payload](const std::string_view word) {
+            return std::ranges::equal(payload, word, {}, LowerAscii);
           };
           if (is("ind")) {
-            bits = 0xFFF8000000000000ull;
-            negative = false;
+            bits = number_text::kSign | number_text::kInfinity | number_text::kQuiet;
           } else if (is("snan")) {
-            bits = 0x7FF0000000000001ull;
+            bits = number_text::kInfinity | 1 | (negative ? number_text::kSign : 0);
           }
           cursor = close + 1;
         }
       }
-      if (negative) {
-        bits |= 0x8000000000000000ull;
-      }
       if (end != nullptr) {
         *end = const_cast<char*>(cursor);
       }
-      double value = 0.0;
-      std::memcpy(&value, &bits, sizeof(value));
-      return value;
+      return std::bit_cast<double>(bits);
     }
-#endif
-    return std::strtod(text, end);
+
+    double magnitude = 0.0;
+    std::from_chars_result result{text, std::errc::invalid_argument};
+    if (*cursor != '+' && *cursor != '-') {
+      const char* const last = cursor + std::strlen(cursor);
+      if (
+        last - cursor > 2 && cursor[0] == '0' && LowerAscii(cursor[1]) == 'x' &&
+        (cursor[2] == '.' || (cursor[2] >= '0' && cursor[2] <= '9') ||
+         (LowerAscii(cursor[2]) >= 'a' && LowerAscii(cursor[2]) <= 'f'))
+      ) {
+        result = number_text::ParseMagnitude(cursor + 2, last, magnitude, std::chars_format::hex);
+      }
+      if (result.ec == std::errc::invalid_argument) {
+        result = number_text::ParseMagnitude(cursor, last, magnitude, std::chars_format::general);
+      }
+    }
+    if (end != nullptr) {
+      *end = const_cast<char*>(result.ec == std::errc::invalid_argument ? text : result.ptr);
+    }
+    if (result.ec == std::errc::invalid_argument) {
+      return 0.0;
+    }
+    // Both parsers return the rounded magnitude on range errors.
+    if (result.ec == std::errc::result_out_of_range) {
+      errno = ERANGE;
+    }
+    return negative ? -magnitude : magnitude;
   }
 
   /// atof(text) as the engine holds it.

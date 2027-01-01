@@ -40,6 +40,8 @@ namespace scfa::replays
     long long beat = -1; ///< the last one that was heard of
     bool ended = false;  ///< the recording did
     bool over = false;   ///< somebody has won
+    /** The game alone, without start and loading: what `scfa benchmark` compares. Older programs do not say it. */
+    std::optional<double> playSeconds;
     std::optional<long long> firstDifference;
     long long differences = 0;
     std::vector<std::pair<std::string, long long>> split; ///< who differed in the live game already, and from when on

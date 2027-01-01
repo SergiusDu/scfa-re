@@ -1,17 +1,21 @@
 # The steps that the commands of scfa-re are made of. SCFA_ROOT is the checkout, SCFA_HOST this machine as
 # <os>-<arch>, SCFA_DRY_RUN is ON when nothing may run, and SCFA_SHORT is ON for the short output.
-
-include("${SCFA_ROOT}/cmake/ScfaDelete.cmake")
-include("${SCFA_ROOT}/cmake/ScfaLock.cmake")
-include("${SCFA_ROOT}/cmake/ScfaLongLists.cmake")
-include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/times.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/said.cmake")
+include("${SCFA_ROOT}/cmake/base/files/delete.cmake")
+include("${SCFA_ROOT}/cmake/base/files/lock.cmake")
+include("${SCFA_ROOT}/cmake/base/long-lists.cmake")
+include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
+include("${SCFA_ROOT}/cmake/launch/disk.cmake") # here for its variables, which would end with scfa_need_profiles
 include("${SCFA_ROOT}/cmake/launch/failures.cmake")
 include("${SCFA_ROOT}/cmake/launch/parts.cmake")
-include("${SCFA_ROOT}/cmake/launch/profiles.cmake")
 include("${SCFA_ROOT}/cmake/launch/configured.cmake")
-
+include("${SCFA_ROOT}/cmake/launch/passed-tests.cmake")
+include("${SCFA_ROOT}/cmake/launch/tests-of-a-build-folder.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 # ---- Arguments ----
-
 # A CMake list loses an empty argument, and ";", "[", "]" and "\" mean something in it. From the command line to where
 # an argument is used, a control character stands for each.
 string(ASCII 1 SCFA_EMPTY)
@@ -19,7 +23,6 @@ string(ASCII 2 SCFA_SEMICOLON)
 string(ASCII 3 SCFA_OPEN)
 string(ASCII 4 SCFA_CLOSE)
 string(ASCII 5 SCFA_BACKSLASH)
-
 # Sets <out> to <argument> as a list can hold it.
 function(scfa_pack out argument)
   if(argument STREQUAL "")
@@ -31,7 +34,6 @@ function(scfa_pack out argument)
   string(REPLACE "\\" "${SCFA_BACKSLASH}" argument "${argument}")
   set(${out} "${argument}" PARENT_SCOPE)
 endfunction()
-
 # Sets <out> to <text> as it was before scfa_pack.
 function(scfa_unpack out text)
   string(REPLACE "${SCFA_EMPTY}" "" text "${text}")
@@ -41,20 +43,14 @@ function(scfa_unpack out text)
   string(REPLACE "${SCFA_BACKSLASH}" "\\" text "${text}")
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
-
 # ---- Words and endings ----
 
-# Ends the script with <status>, or with 1 when CMake cannot choose the status or <status> is no number, but the name
-# of the signal that ended a program.
 function(scfa_exit status)
+  scfa_show_times()
   if(NOT status MATCHES "^[0-9]+$")
     set(status 1)
   endif()
-  if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
-    cmake_language(EXIT "${status}")
-  elseif(NOT status EQUAL 0)
-    message(FATAL_ERROR "exit status ${status}")
-  endif()
+  cmake_language(EXIT "${status}")
 endfunction()
 
 # Refuses the arguments of <command>: says <text> and where its arguments are explained.
@@ -73,7 +69,8 @@ set(SCFA_RUNNING_COMMANDS ps -A -ww -o args=)
 # Sets <out> to how `scfa` works in every folder, "" when it does already.
 function(scfa_path_hint out)
   set(${out} "" PARENT_SCOPE)
-  find_program(in_path NAMES ${SCFA_COMMAND_NAME}.cmd ${SCFA_COMMAND_NAME} PATHS ENV PATH NO_DEFAULT_PATH NO_CACHE)
+  scfa_command_name(command)
+  find_program(in_path NAMES ${command}.cmd ${command} PATHS ENV PATH NO_DEFAULT_PATH NO_CACHE OPTIONAL)
   if(NOT in_path)
     set(${out} "`${SCFA_COMMAND_ALONE} path` makes `scfa` work in every folder" PARENT_SCOPE)
   endif()
@@ -206,7 +203,7 @@ function(scfa_try_logged status_out log text_out)
     list(GET command 0 program)
     if(program STREQUAL "cmake" OR program STREQUAL "ctest")
       # The CMake this script runs in, whatever PATH names.
-      get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+      cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
       list(REMOVE_AT command 0)
       list(PREPEND command "${bin}/${program}")
     endif()
@@ -226,31 +223,36 @@ function(scfa_try_logged status_out log text_out)
         RESULT_VARIABLE status ${output})")
     endif()
   endif()
+  string(TIMESTAMP end "%s")
+  math(EXPR seconds "${end} - ${start}")
+  string(REGEX REPLACE "^${SCFA_HOST}-" "" result "${log}")
+  if(log AND SCFA_DRY_RUN)
+    scfa_did("${result}")
+  elseif(log AND NOT file AND status EQUAL 0) # its output, with the number of the tests, stands above
+    scfa_did("${result} (${seconds} s)")
+  endif()
   if(file)
-    string(TIMESTAMP end "%s")
-    math(EXPR seconds "${end} - ${start}")
-    set(result "${log}")
-    string(REGEX REPLACE "^${SCFA_HOST}-" "" result "${result}")
     if(EXISTS "${SCFA_ROOT}/${file}") # else somebody deleted it
       file(READ "${SCFA_ROOT}/${file}" text)
     endif()
     # A success is "100% tests passed out of 9" or "100% tests passed, 0 tests failed out of 9", by the version of ctest.
     if(text MATCHES "[0-9]+% tests passed(, ([0-9]+) tests? failed)? out of ([0-9]+)")
       if(CMAKE_MATCH_2)
-        string(APPEND result ", ${CMAKE_MATCH_2} of ${CMAKE_MATCH_3} tests")
+        scfa_matched(matched_2 2)
+        string(APPEND result ", ${matched_2} of ${CMAKE_MATCH_3} tests")
       else()
         string(APPEND result ", ${CMAKE_MATCH_3} tests")
       endif()
     endif()
     string(APPEND result " (${seconds} s)")
-    # cmake/ScfaPgoShare.cmake says it once, also in a build that fails. Else it stays in the log.
+    # cmake/engine/gates/ask-whether-profile-fits.cmake says it once, also in a build that fails. Else it stays in the log.
     foreach(note IN ITEMS "NOTE: The game's profile: " "::warning title=The game's profile::")
       if(text MATCHES "(^|[\r\n])(${note}[^\r\n]*)")
         scfa_print("${CMAKE_MATCH_2}")
       endif()
     endforeach()
     if(status EQUAL 0)
-      set_property(GLOBAL APPEND PROPERTY SCFA_DONE "${result}") # scfa.cmake says it once, at the end
+      scfa_did("${result}")
     else()
       set(SCFA_FAILURES_BRIEF 10)
       if(DEFINED ENV{GITHUB_ACTIONS})
@@ -300,7 +302,7 @@ function(scfa_failed status hint)
 endfunction()
 
 # Runs a command that must succeed. <hint>, which may be "", tells what to do when it fails.
-function(scfa_run hint)
+function(scfa_run_shown hint)
   scfa_run_logged("${hint}" "" ${ARGN})
 endfunction()
 
@@ -323,14 +325,14 @@ endfunction()
 
 # ---- Deleting ----
 
-# Prints and deletes the paths <...> of the checkout, and sets <kept> like scfa_delete.
+# Prints and deletes the paths <...> of the checkout, and sets <kept> like scfa_delete_made.
 function(scfa_remove_or_tell kept)
   set(lines "")
   scfa_command_line(line cmake -E rm -rf ${ARGN})
   scfa_print("> ${line}")
   set(index 1)
   while(index LESS ARGC AND NOT SCFA_DRY_RUN) # not a list, which a `;` in a path would cut
-    scfa_delete(line "${SCFA_ROOT}" "${SCFA_ROOT}/${ARGV${index}}")
+    scfa_delete_made(line "${SCFA_ROOT}" "${SCFA_ROOT}/${ARGV${index}}")
     string(APPEND lines "\n${line}")
     math(EXPR index "${index} + 1")
   endwhile()
@@ -525,7 +527,7 @@ endfunction()
 
 # Takes the lock of the game's settings: `update` changes them together with the mods, and a game that starts reads both.
 function(scfa_lock_settings)
-  get_filename_component(folder "${SCFA_GAME_SETTINGS}" DIRECTORY)
+  cmake_path(GET SCFA_GAME_SETTINGS PARENT_PATH folder)
   file(MAKE_DIRECTORY "${folder}")
   set(lock "${SCFA_GAME_SETTINGS}.scfa-re-lock")
   scfa_try_lock(other "${lock}" "${SCFA_COMMAND_LINE}")
@@ -580,8 +582,8 @@ endfunction()
 
 # ---- Building ----
 
-# Sets <out> to what the folder of play keeps about this machine, as -D arguments for scfa_run: the settings that its
-# toolchain file reads, such as another compiler, and the folders of the dependencies and of the shared cache. Given
+# Sets <out> to what the folder of play keeps about this machine, as -D arguments for scfa_run_shown: the settings that
+# its toolchain file reads, such as another compiler, and the folders of the dependencies and of the shared cache. Given
 # once to `build release`, they are true for every profile, also what is off or empty: that takes an earlier value back.
 function(scfa_machine_settings out)
   scfa_build_folder(play folder)
@@ -619,18 +621,12 @@ function(scfa_space_in_path out)
   endif()
 endfunction()
 
-# Adds to the list <out> what stops a configure at an option -D<NAME>=<VALUE> of <...> that no file reads, such as a
-# misspelt one, which else changes nothing and only gets a warning. No preset of version 6 can say this, and no CMake
-# before 4.4.
-#
-# CMake names such an option only when its value is new to the folder, and a configure that was refused has kept it: the
-# same command given again would pass. So it forgets each before it reads them again. The compiler and its toolchain stay:
-# a change of them asks for another folder.
-function(scfa_refuse_unread out)
-  if(CMAKE_VERSION VERSION_LESS 4.4)
-    return()
-  endif()
-  set(all "${${out}}" -Werror=unused-cli)
+# Each preset stops a configure at an option -D<NAME>=<VALUE> that no file reads, such as a misspelt one ("unusedCli"). CMake
+# names it only when its value is new to the folder, and a configure that was refused has kept it: the same command given
+# again would pass. So this adds to the list <out> what makes CMake forget each option of <...> before it reads them again.
+# The compiler and its toolchain stay: a change of them asks for another folder.
+function(scfa_forget_options out)
+  set(all ${${out}})
   foreach(argument IN LISTS ARGN)
     if(argument MATCHES "^-D([^:=]+)")
       set(name "${CMAKE_MATCH_1}")
@@ -653,7 +649,7 @@ function(scfa_other_ninja out folder)
   endif()
   scfa_ninja_too_old(wrong "${before}" "")
   if(wrong)
-    find_program(ninja ninja NO_CACHE)
+    find_program(ninja ninja NO_CACHE OPTIONAL)
     if(ninja)
       set(${out} "-DCMAKE_MAKE_PROGRAM=${ninja}" PARENT_SCOPE)
     endif()
@@ -664,16 +660,29 @@ endfunction()
 # checkout, else to "". CMake keeps the compiler of a build folder, and that one can be too old by now, or gone.
 function(scfa_other_compiler out folder)
   set(${out} "" PARENT_SCOPE)
-  file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}" now)
+  scfa_environment(env_llvm_root LLVM_ROOT)
+  file(TO_CMAKE_PATH "${env_llvm_root}" now)
   scfa_glob_pattern(pattern "${SCFA_ROOT}/${folder}")
-  file(GLOB files "${pattern}/CMakeFiles/*/CMakeCXXCompiler.cmake")
+  # A configure that ended early can have made only some of them anew
+  file(GLOB files "${pattern}/CMakeFiles/*/CMakeCCompiler.cmake" "${pattern}/CMakeFiles/*/CMakeCXXCompiler.cmake"
+    "${pattern}/CMakeFiles/*/CMakeOBJCCompiler.cmake")
   foreach(file IN LISTS files)
-    file(STRINGS "${file}" before REGEX "^set\\(CMAKE_CXX_COMPILER \"" ENCODING UTF-8)
+    file(STRINGS "${file}" before REGEX "^set\\(CMAKE_(C|CXX|OBJC)_COMPILER \"" ENCODING UTF-8)
     string(FIND "${before}" "\"${now}/bin/" at)
     if(at EQUAL -1 AND "${before};${now}" MATCHES "/(tool-llvm-|XcodeDefault|CommandLineTools)")
       set(${out} --fresh PARENT_SCOPE)
     endif()
   endforeach()
+endfunction()
+
+# Brings the functions of profiles.cmake, for a game that people play. Not above, at the start of every command: with
+# them each row of cmake/settings is read and looked at, which was more than half of the time of `help`, `clean` and
+# `with`.
+# Guard: tests/launch/with/base/reads.cmake, a checkout without those files
+function(scfa_need_profiles)
+  if(NOT COMMAND scfa_profile_place) # `package` and others have them already, and a test brings its own
+    include("${SCFA_ROOT}/cmake/launch/profiles.cmake")
+  endif()
 endfunction()
 
 # Configures <profile> with the other arguments and sets <out> to the command that builds it. Configure runs every time,
@@ -688,11 +697,12 @@ function(scfa_configure profile out)
   endif()
   scfa_build_folder("${profile}" folder)
   scfa_lock("${folder}")
+  scfa_times_in("${SCFA_ROOT}/${folder}")
   # The lock ends with the command. When only that was killed, its Ninja goes on, and a second one beside it would write
-  # the same files. A dry run writes none, and `test release` asks for one in the folder where ctest runs it.
-  if(NOT SCFA_DRY_RUN AND NOT CMAKE_HOST_WIN32 AND EXISTS "${SCFA_ROOT}/${folder}")
+  # the same files. A dry run writes none, and `test dev` asks for one in the folder where ctest runs it.
+  if(NOT SCFA_DRY_RUN AND EXISTS "${SCFA_ROOT}/${folder}")
     scfa_program_in("${SCFA_ROOT}/${folder}" who BUILDS)
-    if(who MATCHES "^(ninja|make|ctest) ")
+    if(who MATCHES "^(ninja|make|ctest|cmake) ")
       scfa_print("${folder} is still in use by ${who}, whose command was ended. Wait for it, or stop it.")
       scfa_exit(1)
     endif()
@@ -703,13 +713,16 @@ function(scfa_configure profile out)
   if(NOT folder STREQUAL play)
     scfa_machine_settings(settings)
   endif()
-  scfa_refuse_unread(settings ${ARGN})
+  scfa_forget_options(settings ${ARGN})
   scfa_lock(dependencies) # configure fills it, whatever the profile
   # The game takes this computer's own profile, or the stored one, while it fits the code and the compiler. That is only
   # known after a configure, and then the next one is taken. Somebody who names a profile gets that one.
   set(chosen FALSE)
-  if(configure MATCHES "-play$" AND NOT "${ARGN}" MATCHES "-DSCFA_(PGO_)?PROFILE=")
-    set(chosen TRUE)
+  if(configure MATCHES "-play$")
+    scfa_need_profiles()
+    if(NOT "${ARGN}" MATCHES "-DSCFA_(PGO_)?PROFILE=")
+      set(chosen TRUE)
+    endif()
   endif()
   if(configure MATCHES "-play$" AND NOT "${ARGN}" MATCHES "-DSCFA_PROCESSOR=")
     scfa_profile_place(system arch row)
@@ -719,6 +732,9 @@ function(scfa_configure profile out)
     endif()
     list(APPEND settings "-DSCFA_PROCESSOR=${processor}")
   endif()
+  if(DEFINED ENV{SCFA_CHECK_SETTINGS}) # where GitHub's computer finds what master compiled: .github/actions/compiled
+    list(APPEND settings -C "$ENV{SCFA_CHECK_SETTINGS}")
+  endif()
   scfa_other_compiler(fresh "${folder}")
   scfa_other_ninja(other_ninja "${folder}")
   set(keyed OFF)
@@ -726,21 +742,21 @@ function(scfa_configure profile out)
   if(configure MATCHES "-(dev|debug)$" AND NOT SCFA_DRY_RUN)
     set(keyed ON)
     scfa_checkout_digest(checkout)
+    # A folder with a compiler or a Ninja that is not to build any more is configured in any case.
     if(NOT SCFA_CONFIGURE_ANYWAY AND NOT fresh AND NOT other_ninja)
       scfa_configure_key(key "${folder}" "${configure}" "${checkout}" ${settings} ${ARGN})
       scfa_is_configured(configured "${folder}" "${key}")
     endif()
     # A configure that fails or is stopped leaves no key. Emptied, as only `clean` deletes.
     if(NOT configured AND EXISTS "${SCFA_ROOT}/${folder}/scfa-configured.txt")
-      file(WRITE "${SCFA_ROOT}/${folder}/scfa-configured.txt" "")
+      scfa_write("${SCFA_ROOT}/${folder}/scfa-configured.txt" CONTENT "" WHY "no configure that has ended is to be found")
     endif()
   endif()
   if(configured)
     # "dev" or "debug": `test` comes here with a profile such as dev-tests, which `build` does not have.
     string(REGEX REPLACE "^.*-" "" how "${configure}")
-    if(SCFA_SHORT)
-      set_property(GLOBAL APPEND PROPERTY SCFA_DONE "${how}-configure (nothing changed)")
-    else()
+    scfa_did("${how}-configure (nothing changed)")
+    if(NOT SCFA_SHORT)
       scfa_print("CMake left out: nothing that it reads has changed. To run it: ${SCFA_COMMAND} build ${how} --configure")
     endif()
   endif()
@@ -852,100 +868,6 @@ endfunction()
 
 # ---- Tests ----
 
-# The program that ctest starts a GoogleTest program through (tools/testwatch/TestEnd.cpp).
-set(_SCFA_TEST_END "[/\\\\]scfa_test_end([.]exe)?")
-
-# Sets <out> to "<test>;<its program>;..." by the files that ctest reads in <folder> and in the folders that they name.
-function(_scfa_programs_of_tests out folder)
-  set(all "")
-  if(EXISTS "${folder}/CTestTestfile.cmake")
-    file(STRINGS "${folder}/CTestTestfile.cmake" lines ENCODING UTF-8 REGEX "^(add_test|subdirs)\\(")
-    foreach(line IN LISTS lines)
-      string(REGEX REPLACE "\"[^\"]*${_SCFA_TEST_END}\" +" "" line "${line}")
-      if(line MATCHES "^add_test\\((\\[=*\\[|\")?([^]\" ]+)(\\]=*\\]|\")? +\"([^\"]+)\"") # [=[name]=], "name" or name
-        list(APPEND all "${CMAKE_MATCH_2}" "${CMAKE_MATCH_4}")
-      elseif(line MATCHES "^subdirs\\(\"?([^\")]+)")
-        cmake_path(ABSOLUTE_PATH CMAKE_MATCH_1 BASE_DIRECTORY "${folder}" OUTPUT_VARIABLE below)
-        _scfa_programs_of_tests(more "${below}")
-        list(APPEND all ${more})
-      endif()
-    endforeach()
-  endif()
-  set(${out} "${all}" PARENT_SCOPE)
-endfunction()
-
-# Sets <names> to the tests in the build folder <folder> and <programs> to the program of each, which is no file when it
-# is not built.
-function(scfa_tests folder names programs)
-  get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
-  execute_process(COMMAND "${bin}/ctest" --test-dir "${SCFA_ROOT}/${folder}" --show-only=json-v1
-    OUTPUT_VARIABLE json ERROR_QUIET)
-  string(JSON tests ERROR_VARIABLE missing GET "${json}" tests)
-  string(JSON count ERROR_VARIABLE missing LENGTH "${tests}")
-  set(_names "")
-  set(_programs "")
-  if(count GREATER 0)
-    math(EXPR last "${count} - 1")
-    foreach(index RANGE ${last})
-      string(JSON test GET "${tests}" ${index})
-      string(JSON name GET "${test}" name)
-      string(JSON program ERROR_VARIABLE missing GET "${test}" command 0)
-      if(program MATCHES "${_SCFA_TEST_END}$")
-        string(JSON program ERROR_VARIABLE missing GET "${test}" command 1)
-      endif()
-      if(missing) # it is not built, and ctest leaves its name out
-        if(NOT DEFINED unbuilt)
-          _scfa_programs_of_tests(unbuilt "${SCFA_ROOT}/${folder}")
-        endif()
-        set(program "")
-        list(FIND unbuilt "${name}" at)
-        if(at GREATER_EQUAL 0)
-          math(EXPR at "${at} + 1")
-          list(GET unbuilt ${at} program)
-        endif()
-      endif()
-      list(APPEND _names "${name}")
-      list(APPEND _programs "${program}")
-    endforeach()
-  endif()
-  set(${names} "${_names}" PARENT_SCOPE)
-  set(${programs} "${_programs}" PARENT_SCOPE)
-endfunction()
-
-# Removes the test programs in the build folder <folder> that need the other arguments, files that did not build. An
-# earlier build made them: their tests would pass for code that is no longer there.
-function(scfa_remove_outdated_tests folder)
-  # Ninja knows what is made of a file; from there on upwards.
-  set(outdated ${ARGN})
-  set(files ${ARGN})
-  while(files)
-    scfa_take_part(some files)
-    execute_process(COMMAND "${CMAKE_COMMAND}" --build "${SCFA_ROOT}/${folder}" -- -t query ${some}
-      OUTPUT_VARIABLE graph COMMAND_ERROR_IS_FATAL ANY)
-    string(REGEX REPLACE "\n  input:[^\n]*(\n    [^\n]*)*" "" graph "\n${graph}")
-    string(REGEX MATCHALL "\n    [^\n]+" lines "${graph}")
-    foreach(line IN LISTS lines)
-      string(STRIP "${line}" file)
-      if(NOT file IN_LIST outdated)
-        list(APPEND outdated "${file}")
-        list(APPEND files "${file}")
-      endif()
-    endforeach()
-  endwhile()
-
-  scfa_full_build_folder("${folder}" top)
-  scfa_tests("${folder}" names programs)
-  foreach(program IN LISTS programs)
-    string(REPLACE "${top}/" "" file "${program}")
-    if(file IN_LIST outdated AND EXISTS "${program}")
-      scfa_delete(kept "${top}" "${program}")
-      if(kept)
-        message(FATAL_ERROR "${kept}")
-      endif()
-    endif()
-  endforeach()
-endfunction()
-
 # Ends the script when ctest refuses one of the other arguments, which are options for it behind `scfa <command>`. ctest
 # itself is asked, in an empty folder, as it reads them only after everything was built. A dry run starts nothing.
 function(scfa_check_test_options command)
@@ -957,7 +879,7 @@ function(scfa_check_test_options command)
   # Not locked: ctest only makes an empty folder of its own there, so that two commands may ask at once.
   set(folder "${SCFA_ROOT}/tmp/ctest-options")
   file(MAKE_DIRECTORY "${folder}")
-  get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+  cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
   set(arguments "")
   set(count 0)
   foreach(argument IN LISTS ARGN)
@@ -995,30 +917,6 @@ function(scfa_build_tests command profile failure)
   set(${failure} "${_failure}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the pattern that finds the tests named in <file>, one in a line, and no other: for a ctest before 3.29,
-# which does not read names from a file. Without a name it finds none. ctest takes one -R, so one among the options <...>
-# chooses from the names here; <rest> is set to the options without it.
-function(scfa_names_pattern out rest file)
-  file(STRINGS "${file}" names)
-  set(options "")
-  set(chooses OFF)
-  foreach(option IN LISTS ARGN)
-    if(chooses)
-      scfa_unpack(pattern "${option}")
-      list(FILTER names INCLUDE REGEX "${pattern}")
-      set(chooses OFF)
-    elseif(option MATCHES "^(-R|--tests-regex)$")
-      set(chooses ON)
-    else()
-      list(APPEND options "${option}")
-    endif()
-  endforeach()
-  set(${rest} "${options}" PARENT_SCOPE)
-  list(TRANSFORM names REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1")
-  list(JOIN names "|" names)
-  set(${out} "^(${names})$" PARENT_SCOPE)
-endfunction()
-
 # Sets <out> to the ctest that runs the tests of <profile>, of the parts in SCFA_TEST_PARTS_ASKED alone when it names
 # some, with the other arguments behind it.
 function(scfa_test_command out profile)
@@ -1034,20 +932,23 @@ function(scfa_test_command out profile)
     scfa_build_folder("${profile}" folder)
     scfa_only_failed(file "${file}" "${folder}")
   endif()
-  if(file AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
+  if(file)
     list(APPEND tests --tests-from-file "${file}")
-  elseif(file)
-    scfa_names_pattern(pattern options "${file}" ${options})
-    list(APPEND tests -R "${pattern}")
   endif()
   set(${out} ${tests} ${options} PARENT_SCOPE)
 endfunction()
 
 # Runs the tests of the built <profile> with ctest and the other arguments. The test preset of the same name holds their
 # environment. <command> is the command that does this, <failure> what scfa_build_tests set. Says what failed and sets
-# <out> to the status of ctest, or to 1 when the build before it failed.
+# <out> to the status of ctest, or to 1 when the build before it failed. Without other arguments, or with SCFA_ONLY_CHANGED,
+# a test that passed is left out until something that it reads changes (cmake/launch/passed-tests.cmake).
 function(scfa_try_tests out profile command failure)
   scfa_test_command(tests "${profile}" ${ARGN})
+  set(only_changed OFF)
+  if(NOT ARGN OR SCFA_ONLY_CHANGED)
+    set(only_changed ON)
+  endif()
+  set(asked ${tests})
   if(NOT SCFA_DRY_RUN) # which has no build folder to look into
     # Starts ctest, and names a test that stands and where. It ends nothing (tools/testwatch/TestWatch.cpp).
     scfa_build_folder("${profile}" folder)
@@ -1057,7 +958,7 @@ function(scfa_try_tests out profile command failure)
       string(APPEND watch ".exe")
     endif()
     if(EXISTS "${watch}") # else it did not build, and the tests run without it
-      get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+      cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
       scfa_pack(watch "${watch}")
       scfa_pack(ctest "${bin}/ctest")
       list(REMOVE_AT tests 0)
@@ -1066,14 +967,14 @@ function(scfa_try_tests out profile command failure)
   endif()
   set(SCFA_FAILURES_OF_BUILD "${failure}")
   set(list "")
-  if(NOT SCFA_DRY_RUN AND NOT "-N" IN_LIST ARGN)
+  if(NOT SCFA_DRY_RUN AND NOT ";${ARGN};" MATCHES ";(-N|--show-only[^;]*);")
     set(list "${full}/Testing/Temporary/LastTestsFailed.log")
     file(TIMESTAMP "${list}" before "%s%f")
   endif()
-  scfa_try_logged(status "${SCFA_HOST}-${profile}-test" "" ${tests})
-  # ctest writes the list after a failure, and leaves an old one there after a success. Empty, it names none.
-  if(list AND status EQUAL 0)
-    file(WRITE "${list}" "")
+  if(NOT list) # nothing runs, or ctest only tells: what is known of the tests stays
+    scfa_try_logged(status "${SCFA_HOST}-${profile}-test" "" ${tests})
+  else()
+    scfa_try_chosen_tests(status "${SCFA_HOST}-${profile}-test" "${full}" ${only_changed} "${command}" ASKED ${asked} RUN ${tests})
   endif()
   if(failure AND NOT SCFA_SHORT)
     message("${failure}")
@@ -1121,9 +1022,10 @@ endfunction()
 function(scfa_start_game profile launcher debugger)
   scfa_build_folder("${profile}" folder)
   set(game "${folder}/${SCFA_GAME}")
-  scfa_run("" ${SCFA_LAUNCHER} --show --program "${game}")
+  scfa_run_shown("" ${SCFA_LAUNCHER} --show --program "${game}")
   scfa_build_profile("${profile}")
   if(profile STREQUAL "play")
+    scfa_need_profiles()
     scfa_tell_of_profile("${folder}")
   endif()
 
@@ -1178,7 +1080,7 @@ function(scfa_start_game profile launcher debugger)
 
   # The newest crash report stays beside the program: it is this game's only if it changed. A program inside a Mac app
   # writes to the folder it runs in (ReportFolderOf in src/scfa/core/diagnostics/CrashReport.h).
-  get_filename_component(beside "${game}" DIRECTORY)
+  cmake_path(GET game PARENT_PATH beside)
   set(reports "${beside}/scfa_crash_latest.txt" scfa_crash_latest.txt)
   set(before "")
   foreach(report IN LISTS reports)
@@ -1213,4 +1115,5 @@ function(scfa_start_game profile launcher debugger)
   elseif(files)
     scfa_print("${files}")
   endif()
+  scfa_did("the game")
 endfunction()

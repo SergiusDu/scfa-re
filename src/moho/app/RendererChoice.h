@@ -26,7 +26,7 @@ namespace moho
     {"vulkan", scfa::gal::DeviceApi::Vulkan},
   };
 
-  /** The clients of the other systems hold Vulkan alone (cmake/ScfaPosixClient.cmake). */
+  /** The clients of the other systems hold Vulkan alone (cmake/engine/objects/client.cmake). */
   inline constexpr Renderer kPosixRenderers[] = {{"vulkan", scfa::gal::DeviceApi::Vulkan}};
 
 #if SCFA_PLATFORM_POSIX

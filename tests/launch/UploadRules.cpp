@@ -5,6 +5,9 @@
 // writes.
 
 #include "Rules.h"
+#include <array>
+#include <optional>
+#include <string_view>
 
 using namespace rules;
 
@@ -18,16 +21,96 @@ namespace
     return file.starts_with(".github/") && file.ends_with(".yml");
   }
 
+  /** The text behind the spaces at the start of `line`. */
+  std::string_view WithoutIndent(
+    std::string_view line
+  )
+  {
+    line.remove_prefix(std::min(line.find_first_not_of(' '), line.size()));
+    return line;
+  }
+
+  /** Whether `line` uses the action that uploads files, with or without a quote before its name. */
+  bool UsesTheUpload(
+    std::string_view line
+  )
+  {
+    constexpr std::string_view kUses = "uses:";
+    for (std::size_t at = line.find(kUses); at != std::string_view::npos; at = line.find(kUses, at + kUses.size())) {
+      std::string_view action = WithoutIndent(line.substr(at + kUses.size()));
+      if (action.starts_with('"') || action.starts_with('\'')) {
+        action.remove_prefix(1);
+      }
+      if (action.starts_with("actions/upload-artifact@")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Whether `line` ends the step before it: the next step begins, or a key of a job or of the whole file. */
+  bool EndsAStep(
+    std::string_view line
+  )
+  {
+    const std::string_view text = WithoutIndent(line);
+    const std::size_t indent = line.size() - text.size();
+    return (indent > 0 && text.starts_with("- ")) || (indent <= 2 && !text.empty() && text[0] != '#');
+  }
+
+  /** What `retention-days: 1 # a hand-over: <who takes it>` says. */
+  struct UploadRetention
+  {
+    std::string_view days;
+    std::string_view kind;
+  };
+
+  /** Reads `line`, when it names the days, one of the four kinds, and a reader in ten characters or more. */
+  std::optional<UploadRetention> ReadUploadRetention(
+    std::string_view line
+  )
+  {
+    constexpr std::string_view kKey = "retention-days: ";
+    constexpr std::array<std::string_view, 4> kKinds{"a trace", "a hand-over", "a record", "for the checks"};
+    std::string_view text = WithoutIndent(line);
+    if (text.size() == line.size() || !text.starts_with(kKey)) {
+      return std::nullopt;
+    }
+    text.remove_prefix(kKey.size());
+    const std::string_view days = text.substr(0, text.find_first_not_of("0123456789"));
+    text.remove_prefix(days.size());
+    if (days.empty() || !text.starts_with(" # ")) {
+      return std::nullopt;
+    }
+    text.remove_prefix(3);
+    for (const std::string_view kind : kKinds) {
+      if (text.starts_with(kind) && text.substr(kind.size()).starts_with(": ")) {
+        const std::string_view reader = text.substr(kind.size() + 2);
+        return reader.size() >= 10 ? std::optional(UploadRetention{days, kind}) : std::nullopt;
+      }
+    }
+    return std::nullopt;
+  }
+
+  /** The name of the job that begins in `line`, `  build-and-test: # a comment`, else nothing. */
+  std::string_view JobThatBegins(
+    std::string_view line
+  )
+  {
+    const std::string_view text = WithoutIndent(line);
+    const std::string_view name = text.substr(0, text.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-"));
+    if (line.size() - text.size() != 2 || name.empty() || !text.substr(name.size()).starts_with(':')) {
+      return {};
+    }
+    const std::string_view behind = WithoutIndent(text.substr(name.size() + 1));
+    return behind.empty() || behind[0] == '#' ? name : std::string_view{};
+  }
+
   /** Each upload without its days and its reader behind them: `retention-days: 1 # a hand-over: <who takes it>`. */
   Breaches UploadsWithoutAReader(
     const Texts& texts
   )
   {
-    static const std::regex upload(R"(uses: *["']?actions/upload-artifact@)");
-    static const std::regex step(R"(^ +- |^ {0,2}[^ #])");
-    static const std::regex days(
-      R"(^ +retention-days: (\d+) # (a trace|a hand-over|a record|for the checks): .{10,}$)"
-    );
     constexpr const char* kWhy = "80 GB of files were kept that nobody came back for";
     Breaches breaches;
     int uploads = 0;
@@ -37,17 +120,13 @@ namespace
       }
       const auto lines = Lines(text);
       for (std::size_t at = 0; at < lines.size(); ++at) {
-        if (!std::regex_search(lines[at].second, upload)) {
+        if (!UsesTheUpload(lines[at].second)) {
           continue;
         }
         ++uploads;
-        std::smatch found;
-        bool said = false;
-        for (std::size_t next = at + 1; next < lines.size() && !std::regex_search(lines[next].second, step); ++next) {
-          said = said || std::regex_match(lines[next].second, found, days);
-          if (said) {
-            break;
-          }
+        std::optional<UploadRetention> said;
+        for (std::size_t next = at + 1; next < lines.size() && !said && !EndsAStep(lines[next].second); ++next) {
+          said = ReadUploadRetention(lines[next].second);
         }
         if (!said) {
           breaches.push_back(
@@ -59,7 +138,7 @@ namespace
              "a "
              "hand-over (to a later job of the run), a record, for the checks"}
           );
-        } else if (found[2] == "a hand-over" && found[1] != "1") {
+        } else if (said->kind == "a hand-over" && said->days != "1") {
           breaches.push_back(
             {file, lines[at].first, "a hand-over is kept for more than one day", kWhy, "Write retention-days: 1"}
           );
@@ -77,8 +156,7 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex head(R"(^  ([a-z0-9-]+): *(#.*)?$)");
-    static const std::regex step(R"(^      - (.*)$)");
+    constexpr std::string_view kStep = "      - ";
     Breaches breaches;
     for (const char* const file :
          {".github/workflows/linux-client.yml",
@@ -101,15 +179,14 @@ namespace
         last.clear();
       };
       for (const auto& [number, line] : Lines(texts.at(file))) {
-        std::smatch found;
         if (!line.starts_with(' ') && !line.empty()) {
           jobs = line.starts_with("jobs:");
-        } else if (jobs && std::regex_match(line, found, head)) {
+        } else if (const std::string_view next = JobThatBegins(line); jobs && !next.empty()) {
           end();
-          job = found[1];
+          job = next;
           line_of_job = number;
-        } else if (jobs && std::regex_match(line, found, step)) {
-          last = found[1].str() + '\n';
+        } else if (jobs && line.starts_with(kStep)) {
+          last = line.substr(kStep.size()) + '\n';
         } else {
           last += line + '\n';
         }

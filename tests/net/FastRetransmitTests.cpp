@@ -18,7 +18,7 @@
 //   3. Copies only after a resend (the default gate): none before the first resend, one for every packet after it.
 //
 // Build: cmake --build --preset clang-x64-release --target scfa_fast_retransmit_tests
-// Run:   build\clang-x64-release\tests\scfa_fast_retransmit_tests.exe   (exit code = failures)
+// Run:   build\clang-x64-release\scfa_fast_retransmit_tests.exe   (exit code = failures)
 
 #include "NetTestSupport.h"
 

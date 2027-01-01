@@ -1,5 +1,5 @@
 # What only a real Windows shows about the commands of scfa-re: names that cmd and PowerShell read in their own
-# way, programs that hold a folder, the registry, junctions, lld-link. The tests beside this file give the commands
+# way, programs that hold a folder, the registry, junctions, the link cache. The tests beside this file give the commands
 # made-up answers of Windows; here Windows itself answers. .github/workflows/windows-commands.yml runs it:
 #
 #   cmake -P tests/launch/on-windows.cmake
@@ -9,9 +9,10 @@
 #
 # It is for a machine of its own, not for a developer's: it starts and ends programs. on-each-system.cmake beside it types
 # the command itself, after `path`.
-cmake_minimum_required(VERSION 3.29) # an older one cannot hand on the exit status of the game
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 
-get_filename_component(SOURCE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SOURCE)
+cmake_path(GET SOURCE PARENT_PATH SOURCE)
 if(NOT CMAKE_HOST_WIN32)
   message(FATAL_ERROR "This runs on Windows only.")
 endif()
@@ -19,6 +20,13 @@ file(TO_CMAKE_PATH "$ENV{TEMP}/scfa-re-on-windows" WORK)
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
 file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}/bin" LLVM)
+# scfa starts this, and the commands below are to see what a person's terminal has: none of its marks.
+execute_process(COMMAND "${CMAKE_COMMAND}" -E environment OUTPUT_VARIABLE marks COMMAND_ERROR_IS_FATAL ANY)
+string(REGEX MATCHALL "(^|\n)SCFA_[A-Z_]+=" marks "${marks}")
+foreach(mark IN LISTS marks)
+  string(REGEX REPLACE "[=\n]" "" mark "${mark}")
+  unset(ENV{${mark}})
+endforeach()
 set(WRONG 0)
 
 # Says whether <what> holds: <text> has to match <pattern>.
@@ -27,6 +35,7 @@ function(expect what text pattern)
     message("ok: ${what}")
   else()
     message("WRONG: ${what}\n  expected: ${pattern}\n  got: ${text}")
+    set_property(GLOBAL APPEND_STRING PROPERTY SCFA_WRONG_WINDOWS_LINES "\n${what}\n  expected: ${pattern}\n  got: ${text}")
     math(EXPR number "${WRONG} + 1")
     set(WRONG ${number} PARENT_SCOPE)
   endif()
@@ -71,7 +80,7 @@ file(COPY "${WORK}/else/logs" DESTINATION "${WORK}/else/marked")
 file(WRITE "${WORK}/else/logs/.scfa-re-made" "of another checkout")
 file(WRITE "${CHECKOUT}/tmp/perf/mine" "mine")
 set(SCFA_ROOT "${CHECKOUT}")
-include("${SOURCE}/cmake/ScfaDelete.cmake")
+include("${SOURCE}/cmake/base/files/delete.cmake")
 file(WRITE "${CHECKOUT}/tmp/release/made" "by a command")
 scfa_mark(failed "${CHECKOUT}/tmp/release")
 file(COPY "${CHECKOUT}/tmp/release/" DESTINATION "${CHECKOUT}/tmp/coverage")
@@ -116,7 +125,7 @@ expect("a folder with a semicolon gets its reason" "${status} ${text}" "^1 .*sem
 function(health out)
   execute_process(COMMAND cmd /d /c "scfa.cmd health --verbose" WORKING_DIRECTORY "${SOURCE}"
     RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE text)
-  set(${out} "${text}" PARENT_SCOPE)
+  set(${out} "${status} ${text}" PARENT_SCOPE)
 endfunction()
 health(text)
 expect("health finds that the shared cache can be written" "${text}" "ok: the cache that all checkouts share")
@@ -144,8 +153,9 @@ function(start out command)
   set(${out} "${id}" PARENT_SCOPE)
 endfunction()
 function(stop id)
-  execute_process(COMMAND powershell -NoProfile -NonInteractive -Command
-    "Stop-Process -Force -Id ${id}; Wait-Process -Id ${id} -ErrorAction SilentlyContinue" OUTPUT_QUIET ERROR_QUIET)
+  scfa_ask(_ WHY "the program of the test is to end" EACH_END_BECAUSE "it may have ended by itself"
+    COMMAND powershell -NoProfile -NonInteractive -Command
+    "Stop-Process -Force -Id ${id}; Wait-Process -Id ${id} -ErrorAction SilentlyContinue" ERROR_QUIET)
 endfunction()
 
 set(folder "${WORK}/${name}/build")
@@ -157,7 +167,26 @@ expect("nobody works in a free folder" "[${who}]" "^\\[\\]$")
 start(id "ping -ArgumentList '-t','127.0.0.1' -WorkingDirectory ([WildcardPattern]::Escape($env:SCFA_TRIAL))")
 scfa_program_in("${folder}" who)
 expect("a program that works in the folder is seen" "[${who}]" "a program that works in it")
+scfa_program_in("${folder}" who BUILDS)
+expect("one that does not build there stops no build, as a terminal" "[${who}]" "^\\[\\]$")
 stop(${id})
+# A Ninja whose command was ended: PowerShell, which starts it, has ended before anybody looks.
+file(COPY_FILE "${CMAKE_COMMAND}" "${WORK}/ninja.exe")
+file(TO_NATIVE_PATH "${WORK}/ninja.exe" native)
+set(ENV{SCFA_NINJA} "${native}")
+start(id "$env:SCFA_NINJA -ArgumentList '-E','sleep','100000' -WorkingDirectory ([WildcardPattern]::Escape($env:SCFA_TRIAL))")
+scfa_program_in("${folder}" who BUILDS)
+expect("a Ninja that outlived its command stops the next build" "[${who}]" "^\\[ninja [(]process ${id}[)]\\]$")
+stop(${id})
+scfa_program_in("${folder}" who BUILDS)
+expect("and no longer after its end" "[${who}]" "^\\[\\]$")
+set(left "")
+foreach(variable SCFA_FROM SCFA_TO SCFA_FOLDER)
+  if(DEFINED ENV{${variable}})
+    list(APPEND left ${variable})
+  endif()
+endforeach()
+expect("and leaves no variable to the configure behind it" "[${left}]" "^\\[\\]$")
 scfa_program_in("${folder}" who)
 expect("and is seen no longer after its end" "[${who}]" "^\\[\\]$")
 
@@ -203,7 +232,8 @@ expect("the game data of a folder with such a name is linked" "${linked}" "lua\\
 string(REGEX REPLACE "^([A-Za-z]):/" "//localhost/\\1$/" shared "${data}/fa")
 string(REPLACE "/" "\\\\" folder "${shared}")
 file(WRITE "${data}/fa_path.lua" "fa_path = \"${folder}\"\n")
-execute_process(COMMAND "${CMAKE_COMMAND}" -P "${launcher}" -- --show OUTPUT_VARIABLE text ERROR_VARIABLE text)
+execute_process(COMMAND "${CMAKE_COMMAND}" -P "${launcher}" -- --show OUTPUT_VARIABLE text ERROR_VARIABLE text
+  COMMAND_ERROR_IS_FATAL ANY)
 expect("Forged Alliance on another computer is found" "${text}" "Forged Alliance: //localhost/")
 set(ENV{LOCALAPPDATA} "${local}")
 
@@ -213,17 +243,24 @@ set(ENV{LOCALAPPDATA} "${local}")
 set(folder "${WORK}/lto")
 file(WRITE "${folder}/one.cpp" "int two(int); int one(int n) { int s = 0; for (int i = 0; i < n; ++i) s += two(i); return s; }\n")
 file(WRITE "${folder}/two.cpp" "int two(int n) { return n * n + 7; }\n")
-file(WRITE "${folder}/main.cpp" "int one(int); volatile int in = 9; extern \"C\" int start() { return one(in); }\n")
-execute_process(COMMAND "${LLVM}/clang-cl.exe" /nologo /O2 -flto=thin /c one.cpp two.cpp main.cpp
-  WORKING_DIRECTORY "${folder}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
-set(link "${LLVM}/lld-link.exe" /nologo /Brepro /nodefaultlib /entry:start /subsystem:console /out:game.exe
-  one.obj two.obj main.obj)
-execute_process(COMMAND ${link} WORKING_DIRECTORY "${folder}" COMMAND_ERROR_IS_FATAL ANY)
+file(WRITE "${folder}/main.cpp" "#include <string>\nint one(int); int main(int argc, char**) { return one(argc) + static_cast<int>(std::to_string(argc).size()); }\n")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/deps/cxx-library/make-once-for-windows.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/toolchains/windows-clang-common.cmake")
+scfa_prepare_windows_stack_of_the_game(x64)
+scfa_windows_toolchain(x64)
+separate_arguments(cxx UNIX_COMMAND "${CMAKE_CXX_FLAGS_INIT}")
+separate_arguments(linker UNIX_COMMAND "${CMAKE_EXE_LINKER_FLAGS_INIT}")
+set(driver ${CMAKE_CXX_COMPILER} "--target=${CMAKE_CXX_COMPILER_TARGET}" "--sysroot=${CMAKE_SYSROOT}" -O2 -flto=thin)
+scfa_run(WHY "make the link-cache probe with the game's Windows compiler and headers"
+  COMMAND ${driver} ${cxx} -c one.cpp two.cpp main.cpp WORKING_DIRECTORY "${folder}")
+set(link ${driver} ${linker} -Wl,--no-insert-timestamp -o game.exe one.o two.o main.o)
+scfa_run(WHY "make the reference image without the link cache" COMMAND ${link} WORKING_DIRECTORY "${folder}")
 file(SHA256 "${folder}/game.exe" plain)
 set(cache "${folder}/the cache")
 function(link_cached what pattern)
   file(REMOVE "${folder}/game.exe")
-  execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_LINK_CACHE=${cache}" -DSCFA_LINK_SYSTEM=Windows -P "${SOURCE}/cmake/ScfaLinkCached.cmake" --
+  execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_LINK_CACHE=${cache}" -DSCFA_LINK_SYSTEM=Windows
+    -DSCFA_STARTS_ELSEWHERE=paths-of-the-link -P "${SOURCE}/cmake/cache/link-cached.cmake" --
     ${link} ${ARGN} WORKING_DIRECTORY "${folder}" RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE text)
   set(game "no program")
   if(EXISTS "${folder}/game.exe")
@@ -246,7 +283,12 @@ file(REMOVE_RECURSE "${cache}")
 file(WRITE "${cache}" "a file where the cache should be")
 link_cached("a cache that cannot be made does not stop a link" "^0, the same, Linked without ")
 file(REMOVE "${cache}")
-link_cached("a mistake in the source does, with the linker's words" "^1, no program, .*nowhere\\.obj" nowhere.obj)
+link_cached("a missing object stops the link, with the linker's words" "^1, no program, .*nowhere\\.obj" nowhere.obj)
+scfa_write("${folder}/broken.cpp" WHY "prove that a source error still fails the link when the cache is empty"
+  CONTENT "int missing_game_fixture(); __declspec(dllexport) int game_fixture() { return missing_game_fixture(); }")
+scfa_run(WHY "compile the source with an undefined reference for the link-cache test"
+  COMMAND ${driver} ${cxx} -c broken.cpp WORKING_DIRECTORY "${folder}")
+link_cached("an undefined reference in the source stops the link" "^1, no program, .*missing_game_fixture" broken.o)
 
 # ---- The sampler ----
 
@@ -261,5 +303,6 @@ file(READ "${WORK}/report.txt" report)
 expect("the sampler ends with the program, with its status and its samples" "${status} ${report}" "^7 == frames")
 
 if(WRONG GREATER 0)
-  message(FATAL_ERROR "${WRONG} of these do not hold.")
+  get_property(lines GLOBAL PROPERTY SCFA_WRONG_WINDOWS_LINES)
+  message(FATAL_ERROR "${WRONG} of these do not hold:${lines}")
 endif()

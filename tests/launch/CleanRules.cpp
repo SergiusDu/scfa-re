@@ -10,14 +10,14 @@ namespace
   using namespace rules;
 
   constexpr const char* kDisk = "cmake/launch/disk.cmake";
+  constexpr const char* kWithFolder = "cmake/launch/with-folder.cmake";
+  constexpr const char* kCrashReports = "cmake/launch/crash-reports.cmake";
   constexpr const char* kClean = "cmake/launch/commands/clean.cmake";
   constexpr const char* kReplays = "cmake/launch/replays.cmake";
-  constexpr const char* kDelete = "cmake/ScfaDelete.cmake";
-  constexpr const char* kCommands =
-    R"(cmake/(launch/.*|Scfa(Cache|CacheStore|Delete|Downloads|Lock))\.cmake|tools/release/windows/scfa-launch\.cmake)";
-  constexpr const char* kOnePlace = R"(cmake/ScfaDelete\.cmake .*)";
+  constexpr const char* kDelete = "cmake/base/files/delete.cmake";
   constexpr const char* kNoProof = "a name proves nothing: the file can be somebody's own, or behind a link";
-  constexpr const char* kGoThere = "Delete with scfa_delete (cmake/ScfaDelete.cmake), or in a command with scfa_remove";
+  constexpr const char* kGoThere =
+    "Delete with scfa_delete_made (cmake/base/files/delete.cmake), or in a command with scfa_remove";
 
   const std::vector<Need> kNeeds{
     // ---- Only what is ours ----
@@ -56,12 +56,12 @@ namespace
     {kDisk,
      "scfa_list_compiled",
      "execute_process",
-     {"--dry-run", "--evict-namespace", "scfa-re"},
+     {"--dir", "${folder}", "--dry-run", "--evict-namespace", "scfa-re"},
      "the compiler cache also holds what the user's other projects compiled"},
     {kDisk,
      "scfa_clean_listed",
-     "scfa_run",
-     {"${ccache}", "--evict-namespace", "scfa-re"},
+     "scfa_run_shown",
+     {"${ccache}", "--dir", "${folder}", "--evict-namespace", "scfa-re"},
      "the compiler cache also holds what the user's other projects compiled"},
 
     // ---- Nothing that is in use ----
@@ -125,7 +125,7 @@ namespace
      {"IS_SYMLINK", "${place}"},
      "through a link on the way, files of another folder would be deleted"},
     {kDelete,
-     "scfa_delete",
+     "scfa_delete_made",
      "scfa_why_it_stays",
      {"why", "${folder}", "${path}"},
      "a name proves nothing: somebody's own files would be deleted"},
@@ -161,7 +161,7 @@ namespace
      "nobody would know of what was put aside, and it would stay for good"},
 
     // ---- What nobody can make again ----
-    {kDisk,
+    {kCrashReports,
      "scfa_keep_crash_reports",
      "set",
      {"place", "${folder}/${SCFA_GAME}"},
@@ -187,7 +187,7 @@ namespace
     {kDisk,
      "scfa_clean_listed",
      "set",
-     {"ask", "$ENV{SCFA_DOUBLE_CLICK}"},
+     {"ask", "${double_click}"},
      "after a double click nobody has seen yet what would be deleted"},
     {"cmake/launch/commands/clean/all.cmake",
      "scfa_clean_all",
@@ -224,65 +224,118 @@ namespace
     ExpectEveryWordCounts(kNeeds);
   }
 
-  const std::vector<Order> kOrders{
+  struct Call
+  {
+    std::string_view name;
+    std::string_view first = {};
+    std::string_view word = {};
+  };
+
+  struct CleanOrder
+  {
+    const char* file;
+    std::string_view function;
+    Call first;
+    Call then;
+    const char* why;
+  };
+
+  const std::vector<CleanOrder> kOrders{
     {"cmake/launch/stretch.cmake",
      "scfa_store_points",
-     "^scfa_try_lock other",
-     "^_scfa_drop_old_points",
+     {"scfa_try_lock", "other"},
+     {"_scfa_drop_old_points"},
      "two checkouts that count the saved points at once would each delete one for the same new point"},
     {"cmake/launch/stretch.cmake",
      "scfa_store_points",
-     "^_scfa_drop_old_points",
-     R"(^scfa_release_locks \$\{lock\})",
+     {"_scfa_drop_old_points"},
+     {"scfa_release_locks", "${lock}"},
      "another checkout would count the saved points while this one still deletes"},
     {"cmake/launch/commands/test/replays.cmake",
      "scfa_test_replays",
-     "^scfa_stretch_fits",
-     "^scfa_build_target",
+     {"scfa_stretch_fits"},
+     {"scfa_build_target"},
      "somebody would wait for a whole build to learn that the game ends before the stretch"},
     {"cmake/launch/replays.cmake",
      "scfa_play_replays",
-     R"(^scfa_run_logged .*--name-points)",
-     R"(^scfa_fetch_points)",
+     {"scfa_run_logged", {}, "--name-points"},
+     {"scfa_fetch_points"},
      "the points would be looked for by the digests of the run before"},
     {"cmake/launch/commands/check.cmake",
      "scfa_check_part",
-     R"(^include \$\{SCFA_CHECKS\}/)",
-     "^scfa_unlock",
+     {"include", "${SCFA_CHECKS}/"},
+     {"scfa_unlock"},
      "two checks whose parts have another order would wait for each other for good"},
     {"cmake/launch/steps.cmake",
      "scfa_start_game",
-     R"(^scfa_try_lock other \$\{playing\})",
-     R"(^scfa_release_locks \$\{others\})",
+     {"scfa_try_lock", "other", "${playing}"},
+     {"scfa_release_locks", "${others}"},
      "`clean` could delete the program between the end of its build and its start"},
     {kDisk,
      "scfa_list_cache",
-     "^scfa_lock_holder who",
-     "^set_property .*SCFA_LISTED_ENTRIES",
+     {"scfa_lock_holder", "who"},
+     {"scfa_listed_cache_entries", "${which}", "${entry}"},
      "an entry that another checkout uses would be on the list"},
     {kDisk,
      "scfa_look_at_build",
-     "^scfa_claim who",
-     "^scfa_program_in",
+     {"scfa_claim", "who"},
+     {"scfa_program_in"},
      "a build could begin after the look for programs and before the lock"},
-    {kDisk, "scfa_clean_listed", "^scfa_confirm_list", "^scfa_remove_or_tell", "it would ask after it has deleted"},
-    {kDisk, "scfa_clean_listed", "^scfa_confirm_list", "^scfa_delete_entries", "it would ask after it has deleted"},
+    {kDisk, "scfa_clean_listed", {"scfa_confirm_list"}, {"scfa_remove_or_tell"}, "it would ask after it has deleted"},
+    {kDisk, "scfa_clean_listed", {"scfa_confirm_list"}, {"scfa_delete_entries"}, "it would ask after it has deleted"},
     {kDisk,
      "scfa_delete_entries",
-     "^scfa_claim who",
-     "^scfa_cache_delete",
+     {"scfa_claim", "who"},
+     {"scfa_cache_delete"},
      "a build that takes the entry at this moment would lose it"},
     {kDisk,
      "scfa_delete_entries",
-     "^scfa_cache_is_noted noted",
-     "^scfa_cache_delete",
+     {"scfa_cache_is_noted", "noted"},
+     {"scfa_cache_delete"},
      "a checkout that needs the entry by now would lose it"},
     {kDisk,
      "scfa_clean_listed",
-     "^scfa_keep_crash_reports",
-     "^scfa_remove_or_tell",
+     {"scfa_keep_crash_reports"},
+     {"scfa_remove_or_tell"},
      "the crash reports beside the game would go with its build, and they are all that is known about a crash"},
   };
+
+  const Command* FindCleanCall(
+    const Commands& commands,
+    const std::string_view function,
+    const Call& call
+  )
+  {
+    const auto found = std::ranges::find_if(commands, [&](const Command& command) {
+      return command.function == function && command.name == call.name &&
+        (call.first.empty() ||
+         (call.name == "include" ? command.At(0).starts_with(call.first) : command.At(0) == call.first)) &&
+        (call.word.empty() || std::ranges::find(command.words, call.word, &Word::text) != command.words.end());
+    });
+    return found == commands.end() ? nullptr : &*found;
+  }
+
+  Breaches CleanOrderFaults(
+    const Commands& commands,
+    const CleanOrder& order
+  )
+  {
+    const auto* first = FindCleanCall(commands, order.function, order.first);
+    const auto* then = FindCleanCall(commands, order.function, order.then);
+    if (first != nullptr && then != nullptr && first->begin < then->begin) {
+      return {};
+    }
+    return {
+      {order.file,
+       then != nullptr      ? then->line
+         : first != nullptr ? first->line
+                            : 1,
+       std::string(order.function) + ": " + std::string(order.first.name) + " must precede " +
+         std::string(order.then.name),
+       order.why,
+       "Keep both calls in that order"}
+    };
+  }
 
   TEST(
     CleanRules,
@@ -290,7 +343,14 @@ namespace
   )
   {
     ExpectKept([](const Texts& texts) {
-      return OutOfOrder(texts, kOrders);
+      Breaches breaches;
+      for (const auto& order : kOrders) {
+        const auto text = texts.find(order.file);
+        const auto commands = text == texts.end() ? Commands{} : ReadCommands(text->first, text->second);
+        auto faults = CleanOrderFaults(commands, order);
+        breaches.insert(breaches.end(), faults.begin(), faults.end());
+      }
+      return breaches;
     });
   }
 
@@ -299,7 +359,30 @@ namespace
     ItLooksAndAsksBeforeItDeletes_FindsEachSwap
   )
   {
-    ExpectEveryOrderCounts(kOrders);
+    for (const auto& order : kOrders) {
+      SCOPED_TRACE(std::string(order.function) + ": " + std::string(order.first.name));
+      const std::string& text = Checkout().at(order.file);
+      const auto commands = ReadCommands(order.file, text);
+      const auto* first = FindCleanCall(commands, order.function, order.first);
+      const auto* then = FindCleanCall(commands, order.function, order.then);
+      ASSERT_NE(first, nullptr);
+      ASSERT_NE(then, nullptr);
+      ASSERT_LT(first->begin, then->begin);
+      const auto judge = [&](const Texts& texts) {
+        return CleanOrderFaults(CMakeCommands(texts, order.file), order);
+      };
+      const std::string expected = std::string(order.first.name) + " must precede";
+      const std::string moved = text.substr(first->begin, first->end - first->begin);
+      std::string later = text;
+      later.insert(then->end, "\n" + moved + "\n").erase(first->begin, moved.size());
+      ExpectFound(judge, {{order.file, later}}, order.file, expected);
+      std::string without = text;
+      for (auto left = commands; const auto* one = FindCleanCall(left, order.function, order.first);) {
+        without.erase(one->begin, one->end - one->begin);
+        left = ReadCommands(order.file, without);
+      }
+      ExpectFound(judge, {{order.file, without}}, order.file, expected);
+    }
   }
 
   const std::vector<Never> kStartFileNevers{
@@ -312,22 +395,7 @@ namespace
      "file(WRITE \"${file}\" \"${rest}\")"},
   };
 
-  const std::vector<Never> kNevers{
-    {kCommands, "file", "^(REMOVE|REMOVE_RECURSE) ", kOnePlace, kNoProof, kGoThere, "file(REMOVE \"${SCFA_ROOT}/a\")"},
-    {kCommands,
-     "file",
-     "^RENAME ",
-     kOnePlace,
-     kNoProof,
-     "Use scfa_move, which replaces nothing, or scfa_replace",
-     "file(RENAME \"${new}\" \"${SCFA_ROOT}/a\")"},
-    {kCommands,
-     "scfa_run\\w*|scfa_try\\w*|execute_process",
-     R"((^| )(rm|mv|remove|remove_directory|rename|rmdir|unlink|-delete)( |$))",
-     "",
-     kNoProof,
-     kGoThere,
-     "scfa_run(\"\" cmake -E rm -rf build)"},
+  const std::vector<Never> kStarterNevers{
     {R"(launch/.*|scfa(\.cmd)?)",
      "sh",
      "(^| )(rm|rmdir|unlink)( |$)",
@@ -335,35 +403,122 @@ namespace
      "the starters only start: `clean` alone deletes",
      "Write it as a command, which can show what it deletes",
      "rm -rf build"},
-    {R"(cmake/launch/.*\.cmake)",
-     ".*",
-     R"((ccache\}? |^)(-C|-c|--clear|--cleanup|--evict-older-than)( |$)|--evict-namespace (?!scfa-re))",
-     "",
-     "the compiler cache also holds what the user's other projects compiled",
-     "Delete with `--evict-namespace scfa-re`",
-     "scfa_run(\"\" \"${ccache}\" --clear)"},
-    {R"(cmake/launch/.*\.cmake)",
-     "set_property",
-     "SCFA_LISTED_FILES",
-     R"(cmake/launch/disk\.cmake scfa_list_file)",
-     "scfa_list_file leaves out what somebody uses and shows what it adds. Anything else would go unseen",
-     "Call scfa_list_file",
-     "set_property(GLOBAL APPEND PROPERTY SCFA_LISTED_FILES src)"},
-    {R"(cmake/launch/.*\.cmake)",
-     "set_property",
-     "SCFA_LISTED_ENTRIES",
-     R"(cmake/launch/disk\.cmake scfa_list_cache)",
-     "scfa_list_cache leaves out what another checkout uses and shows what it adds. Anything else would go unseen",
-     "Let scfa_list_cache add it",
-     "set_property(GLOBAL APPEND PROPERTY SCFA_LISTED_ENTRIES built)"},
-    {R"((cmake/launch|launch)/.*)",
-     ".*",
+    {"launch/.*",
+     "sh",
      "macos-client",
      "",
      "build/macos-client is a build folder that developers make by hand and play from",
      "Work in the folder of a preset of the commands",
      "scfa_list_file(build/macos-client \"\")"},
   };
+
+  Breaches CMakeDeletionFaults(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      const bool launch = file.starts_with("cmake/launch/") || file.starts_with("launch/");
+      const bool fromCommands = launch || file == kDelete || file == "cmake/base/files/lock.cmake" ||
+        file == "cmake/cache/cache.cmake" || file == "cmake/cache/store.cmake" ||
+        file == "cmake/cache/downloads.cmake" || file == "tools/release/windows/scfa-launch.cmake";
+      if (!fromCommands || !file.ends_with(".cmake")) {
+        continue;
+      }
+      for (const Command& call : ReadCommands(file, text)) {
+        const auto report = [&](const std::string_view found, const char* why, const char* todo) {
+          breaches.push_back({file, call.line, call.name + "(... " + std::string(found) + " ...)", why, todo});
+        };
+        const auto action = call.At(0);
+        if (file != kDelete && call.name == "file") {
+          if (action == "REMOVE" || action == "REMOVE_RECURSE") {
+            report(action, kNoProof, kGoThere);
+          } else if (action == "RENAME") {
+            report(action, kNoProof, "Use scfa_move, which replaces nothing, or scfa_replace");
+          }
+        }
+        if (
+          call.name == "execute_process" || call.name.starts_with("scfa_run_shown") || call.name.starts_with("scfa_try")
+        ) {
+          static constexpr std::array words{
+            "rm", "mv", "remove", "remove_directory", "rename", "rmdir", "unlink", "-delete"
+          };
+          for (const Word& word : call.words) {
+            if (std::ranges::find(words, word.text) != words.end()) {
+              report(word.text, kNoProof, kGoThere);
+            }
+          }
+        }
+        if (!launch) {
+          continue;
+        }
+        bool inListedFolder = false; // `--dir "${folder}"`: the folder that scfa_list_compiled listed
+        for (std::size_t at = 0; at + 1 < call.words.size(); ++at) {
+          if (call.words[at].text == "--dir" && call.words[at + 1].text == "${folder}") {
+            inListedFolder = true;
+          }
+        }
+        for (std::size_t at = 0; at < call.words.size(); ++at) {
+          const auto& word = call.words[at].text;
+          const std::string before = at == 0 ? "" : call.At(at - 1);
+          const bool ccache = at == 0 || before.ends_with("ccache") || before.ends_with("ccache}");
+          static constexpr std::array clears{"-C", "-c", "--clear", "--cleanup", "--evict-older-than"};
+          if (
+            (ccache && std::ranges::find(clears, word) != clears.end()) ||
+            (word == "--evict-namespace" && call.At(at + 1) != "scfa-re")
+          ) {
+            report(
+              word,
+              "the compiler cache also holds what the user's other projects compiled",
+              "Delete with `--evict-namespace scfa-re`"
+            );
+          } else if (word == "--evict-namespace" && !inListedFolder) {
+            report(
+              word,
+              "the compiled code that was listed lies in the folder of its kind of build: without `--dir` "
+              "ccache would empty the folder it has by itself, and the listed code would stay",
+              "Delete with `--dir \"${folder}\" --evict-namespace scfa-re`"
+            );
+          }
+          if (word.contains("macos-client")) {
+            report(
+              word,
+              "build/macos-client is a build folder that developers make by hand and play from",
+              "Work in the folder of a preset of the commands"
+            );
+          }
+          if (
+            call.name == "set_property" && word.contains("SCFA_LISTED_FILES") &&
+            !(file == kDisk && call.function == "scfa_list_file")
+          ) {
+            report(word, "scfa_list_file leaves out what somebody uses and shows what it adds", "Call scfa_list_file");
+          }
+          if (
+            call.name == "set_property" && word.contains("SCFA_LISTED_ENTRIES") &&
+            !(file == kDisk && call.function == "scfa_listed_cache_entries")
+          ) {
+            report(
+              word,
+              "scfa_list_cache leaves out what another checkout uses and shows what it adds",
+              "Let scfa_list_cache add it"
+            );
+          }
+        }
+        if (
+          call.name == "scfa_listed_cache_entries" &&
+          !(file == kDisk && call.function == "scfa_list_cache" && call.At(0) == "${which}" &&
+            (call.words.size() == 1 || (call.words.size() == 2 && call.At(1) == "${entry}")))
+        ) {
+          report(
+            call.name,
+            "calling the helper directly would add entries that scfa_list_cache did not check",
+            "Let scfa_list_cache add it"
+          );
+        }
+      }
+    }
+    return breaches;
+  }
 
   // It runs without the commands' own files. What it deletes has a name that it has just made up, or that says so
   // itself.
@@ -382,8 +537,9 @@ namespace
     NothingElseDeletes
   )
   {
+    ExpectKept(CMakeDeletionFaults);
     ExpectKept([](const Texts& texts) {
-      return Found(texts, kNevers);
+      return Found(texts, kStarterNevers);
     });
     ExpectKept([](const Texts& texts) {
       return Found(texts, kLinuxLauncher);
@@ -413,14 +569,23 @@ namespace
     NothingElseDeletes_FindsEachWay
   )
   {
-    std::vector<Never> cmake = kNevers;
-    std::erase_if(cmake, [](const Never& never) {
-      return std::string(never.command) == "sh";
-    });
-    ExpectEachIsFound(cmake, "cmake/launch/change.cmake");
+    const char* const file = "cmake/launch/change.cmake";
+    for (const auto& [plant, part] : std::initializer_list<std::pair<const char*, const char*>>{
+           {"file(REMOVE \"${SCFA_ROOT}/a\")", "REMOVE"},
+           {"file(RENAME \"${new}\" \"${SCFA_ROOT}/a\")", "RENAME"},
+           {"scfa_run_shown(\"\" cmake -E rm -rf build)", "rm"},
+           {"scfa_run_shown(\"\" \"${ccache}\" --clear)", "--clear"},
+           {"scfa_run_shown(\"\" \"${ccache}\" --evict-namespace scfa-re)", "--evict-namespace"},
+           {"set_property(GLOBAL APPEND PROPERTY SCFA_LISTED_FILES src)", "SCFA_LISTED_FILES"},
+           {"set_property(GLOBAL APPEND PROPERTY SCFA_LISTED_ENTRIES built)", "SCFA_LISTED_ENTRIES"},
+           {"scfa_list_file(build/macos-client \"\")", "macos-client"},
+           {"scfa_listed_cache_entries(unused built)", "scfa_listed_cache_entries"},
+         }) {
+      ExpectFound(CMakeDeletionFaults, {{file, plant}}, file, part);
+    }
     ExpectEachIsFound(kLinuxLauncher, "tools/release/linux/scfa-launch");
     ExpectFound([](const Texts& texts) {
-      return Found(texts, kNevers);
+      return Found(texts, kStarterNevers);
     }, Planted(Checkout(), "scfa", "", "\nrm -rf build\n"), "scfa", "rm");
   }
 

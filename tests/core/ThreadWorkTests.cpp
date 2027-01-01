@@ -25,7 +25,7 @@
 #include <thread>
 #include <utility>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <gtest/gtest.h>
 #include <sys/wait.h>

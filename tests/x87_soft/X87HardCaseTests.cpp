@@ -22,7 +22,7 @@ using namespace x87_reference;
 
 namespace
 {
-  // tests/x87_reference/hard-cases.txt as a string literal: cmake/ScfaX87.cmake writes the header.
+  // tests/x87_reference/hard-cases.txt as a string literal: cmake/engine/x87.cmake writes the header.
   constexpr std::string_view kHardCases =
 #include <x87-hard-cases.inc>
     ;

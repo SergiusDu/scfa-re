@@ -154,6 +154,7 @@ def pick(refs, players, ai, map_size, count=10):
     """The count references most like the game as (index, weight), nearest first. References as far away as the last one
     that fits share the places left, each with the same part of a weight: the weights sum to count (or to all there
     are) and the file's order decides nothing."""
+
     def distance(r):
         size = abs(math.log2(map_size / r.map_size)) if map_size > 0 and r.map_size > 0 else 1.0
         return size + 0.25 * abs(players - r.players) + (1.0 if ai != r.ai else 0.0)

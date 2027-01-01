@@ -58,6 +58,7 @@ def lua_value(buf, pos):
 def replay_header(data):
     """Reads the header as VCR_SetupReplaySession does: the command source (client) names, the armies' tables (None
     where one can't be read) and the offset where the command stream starts."""
+
     def cstring(pos):
         return data.index(0, pos) + 1
 

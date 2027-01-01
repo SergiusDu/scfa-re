@@ -2,16 +2,17 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Engine addition (#262): .github/workflows/x87-reference.yml compares every result with Intel's, and must start on
 // each change that can alter one, and on no other. These hold its path filter equal to what the x87 targets are
-// built from (the sources cmake/ScfaX87.cmake lists, what the compiler read for them, and the toolchain files CMake
+// built from (the sources cmake/engine/x87.cmake lists, what the compiler read for them, and the toolchain files CMake
 // read), its jobs to all parts of all sets, the stored digests to the sets there are, and the compared object to the
-// one the simulation links. The object's compile options: cmake/ScfaCheckX87Commands.cmake.
+// one the simulation links. The object's compile options: cmake/engine/gates/check-x87-commands.cmake.
 //
 // The workflow runs them too, with SCFA_X87_CHECKED_BUILD naming the build whose checks it compares with Intel. The
-// test of the whole path filter runs only there, and needs `ninja -t deps > x87-deps.txt` in that
-// build and of the one these tests are from. The others run with every build's tests.
+// test of the whole path filter runs only there, by tests/x87_soft/workflow.cmake, which has Ninja say what the
+// compiler read in both builds. The others run with every build's tests.
 
 #include "X87Cases.h"
 #include "X87Parts.h"
+#include "Checkout.h"
 
 #include <gtest/gtest-spi.h>
 #include <gtest/gtest.h>
@@ -36,10 +37,9 @@ namespace fs = std::filesystem;
 
 namespace
 {
-  const fs::path kSource = SCFA_SOURCE_DIR;
+  const fs::path kBuild = scfa::tests::PathFromBuild("build-folder");
+  const fs::path kSource = scfa::tests::InCheckout("");
   constexpr std::string_view kWorkflow = ".github/workflows/x87-reference.yml";
-  /// The workflow that builds and runs all tests, these too.
-  constexpr std::string_view kAllTestsWorkflow = ".github/workflows/linux-client.yml";
 
   std::string Read(
     const fs::path& path
@@ -84,10 +84,11 @@ namespace
   fs::path CheckedBuild()
   {
     const char* const other = std::getenv("SCFA_X87_CHECKED_BUILD");
-    return other != nullptr ? fs::absolute(other).lexically_normal() : fs::path(SCFA_BUILD_DIR);
+    return other != nullptr ? fs::absolute(other).lexically_normal() : kBuild;
   }
 
-  /// The files of cmake/toolchains a build was configured with. Ninja's rule for build.ninja names all that CMake read.
+  /// The files of cmake/base/toolchains a build was configured with. Ninja's rule for build.ninja names all that CMake
+  /// read.
   std::set<std::string> ToolchainFiles(
     const fs::path& build
   )
@@ -101,7 +102,7 @@ namespace
       std::istringstream names(line.substr(rule));
       for (std::string name; names >> name;) {
         const std::string path = Relative(build / name);
-        if (path.starts_with("cmake/toolchains/")) {
+        if (path.starts_with("cmake/base/toolchains/")) {
           files.insert(path);
         }
       }
@@ -110,19 +111,21 @@ namespace
     return files;
   }
 
-  /// The project's files the checks are built from: those cmake/ScfaX87.cmake names, all the compiler read for them,
+  /// The project's files the checks are built from: those cmake/engine/x87.cmake names, all the compiler read for them,
   /// and the toolchain files.
   std::set<std::string> BuildInputs()
   {
     std::set<std::string> read;
     // These tests are built for the machine they run on, in a build of their own.
-    for (const fs::path& build : {CheckedBuild(), fs::path(SCFA_BUILD_DIR)}) {
+    for (const fs::path& build : {CheckedBuild(), kBuild}) {
       const std::string generated = Relative(build) + "/";
       bool ofTheChecks = false;
       // `ninja -t deps`: a line for each object, and below it the files the compiler read, each behind four spaces.
       for (const std::string& line : Lines(Read(build / "x87-deps.txt"))) {
         if (!line.starts_with("    ")) {
-          ofTheChecks = line.starts_with("CMakeFiles/scfa_x87_") && line.ends_with("(VALID)");
+          ofTheChecks =
+            (line.starts_with("CMakeFiles/scfa_x87_") || line.starts_with("CMakeFiles/scfa_checkout_for_tests")) &&
+            line.ends_with("(VALID)");
         } else if (ofTheChecks) {
           const std::string path = Relative(build / line.substr(4));
           // Not the compiler's headers, what the build generated, or the test framework.
@@ -135,10 +138,10 @@ namespace
       }
     }
     std::set<std::string> inputs = read;
-    for (const fs::path& build : {CheckedBuild(), fs::path(SCFA_BUILD_DIR)}) {
+    for (const fs::path& build : {CheckedBuild(), kBuild}) {
       inputs.merge(ToolchainFiles(build));
     }
-    for (const std::string& line : Lines(Read(fs::path(SCFA_BUILD_DIR) / "x87-inputs.txt"))) {
+    for (const std::string& line : Lines(Read(kBuild / "x87-inputs.txt"))) {
       const std::string path = Relative(line);
       inputs.insert(path);
       if (path.ends_with(".cpp")) {
@@ -408,19 +411,17 @@ namespace
     }
   }
 
-  /// A change that takes the workflow's own file out of its list does not start it, so the workflow of all tests must
-  /// start on that file, and this must run there: in every build.
+  /// A change that takes the workflow's own file out of its list does not start it. This runs all the same: it needs no
+  /// engine, and the job of those tests, `rules` in check-files.yml, runs for each pull request, whatever it changes.
   TEST(
     X87Workflow,
     AChangeOfItsOwnFileIsChecked
   )
   {
-    for (const std::string_view file : {kWorkflow, kAllTestsWorkflow}) {
-      const Node on = Triggers(file);
-      for (const std::string event : {"push", "pull_request"}) {
-        EXPECT_EQ(std::ranges::count(on[event]["paths"].Values(), kWorkflow), 1)
-          << "add to " << file << ", " << event << ": " << kWorkflow;
-      }
+    const Node on = Triggers(kWorkflow);
+    for (const std::string event : {"push", "pull_request"}) {
+      EXPECT_EQ(std::ranges::count(on[event]["paths"].Values(), kWorkflow), 1)
+        << "add to " << event << ": " << kWorkflow;
     }
   }
 
@@ -453,10 +454,10 @@ namespace
     const Node& jobs = Workflow()["jobs"];
     EXPECT_EQ(jobs.Keys(), (Keys{"build", "compare"}));
     EXPECT_EQ(jobs["build"].Keys(), (Keys{"if", "runs-on", "env", "outputs", "steps"}));
-    // The folders that `scfa check x87-reference` builds in, and nothing else that every step would see.
+    // The folders that `scfa check x87-reference --job build` builds in, and nothing else that every step would see.
     EXPECT_EQ(jobs["build"]["env"].Keys(), (Keys{"X64", "ARM64"}));
-    EXPECT_EQ(jobs["build"]["env"]["X64"].value, "build/check-x87-reference");
-    EXPECT_EQ(jobs["build"]["env"]["ARM64"].value, "build/check-x87-reference-android-arm64-release");
+    EXPECT_EQ(jobs["build"]["env"]["X64"].value, "build/check-x87-reference-build");
+    EXPECT_EQ(jobs["build"]["env"]["ARM64"].value, "build/check-x87-reference-build-android-arm64-release");
     EXPECT_EQ(jobs["compare"].Keys(), (Keys{"if", "needs", "runs-on", "strategy", "steps"}));
     EXPECT_EQ(jobs["compare"]["strategy"].Keys(), (Keys{"fail-fast", "matrix"}));
     EXPECT_EQ(jobs["compare"]["strategy"]["matrix"].Keys(), Keys{"part"});
@@ -511,8 +512,7 @@ namespace
     EXPECT_EQ(steps.back()["env"]["BEFORE"].value, "${{ github.event.before }}");
     EXPECT_EQ(steps.back()["run"].value, R"sh(parts=$("$X64/scfa_x87_soft_digest" --parts)
 ndk() {
-cmake "-DTOOL=ANDROID ndk RELEASE" -P cmake/ScfaTools.cmake
-cmake "-DTOOL=ANDROID ndk SHA256 linux-x64" -P cmake/ScfaTools.cmake
+grep "^scfa_tool(ANDROID ndk " cmake/settings/tools.cmake
 }
 ours=$(ndk)
 base=
@@ -525,7 +525,7 @@ git show "$base:tests/x87_reference/digests.txt" | cmp - tests/x87_reference/dig
 mv "$ARM64" build/head &&
 git checkout --force --detach "$base" &&
 [ "$(ndk)" = "$ours" ] &&
-./scfa check x87-reference &&
+./scfa check x87-reference --job build &&
 cmp "$ARM64/scfa_x87_soft_digest" build/head/scfa_x87_soft_digest
 then
 parts='[]'
@@ -554,13 +554,15 @@ echo "parts=$parts" | tee -a "$GITHUB_OUTPUT")sh");
     BuildsTheChecksAndRunsTheseGuards
   )
   {
-    const std::vector<std::string> commands = Commands("build");
-    for (const std::string_view command :
-         {"./scfa check x87-reference",
-          "(cd \"$ARM64\" && ninja -t deps > x87-deps.txt)\n"
-          "(cd \"$X64\" && ninja -t deps > x87-deps.txt)\n"
-          "SCFA_X87_CHECKED_BUILD=\"$ARM64\" \"$X64/scfa_x87_workflow_tests\""}) {
-      EXPECT_EQ(std::ranges::count(commands, command), 1) << command;
+    EXPECT_EQ(std::ranges::count(Commands("build"), "./scfa check x87-reference --job build"), 1);
+    // The part of `check` has the commands. No `if` can stand in it: cmake/launch/check-files.cmake.
+    const std::vector<std::string> lines = Lines(Read(kSource / "cmake/launch/checks/x87-reference.cmake"));
+    for (const std::string_view line :
+         {"scfa_check_build(android-x64-release --target scfa_x87_workflow_tests scfa_x87_soft_digest)",
+          "scfa_check_build(android-arm64-release --target scfa_x87_soft_tests scfa_x87_soft_digest)",
+          "scfa_check_run(cmake \"-DX64=${SCFA_CHECK_FOLDER}\" \"-DARM64=${SCFA_CHECK_BUILD}\""
+          " -P tests/x87_soft/workflow.cmake)"}) {
+      EXPECT_EQ(std::ranges::count(lines, line), 1) << line;
     }
   }
 

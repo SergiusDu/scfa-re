@@ -24,7 +24,7 @@
 
 #include <SDL3/SDL.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/core/utils/Logging.h"
 #include "platform/DisplayModes.h"

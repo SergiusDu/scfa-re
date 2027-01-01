@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -39,7 +40,7 @@ namespace
       function LOG() end
       function WARN() end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local function Fake(hosted)
           local built = {}
           local menu = setmetatable({ hosted = hosted, preloadDelay = 0, pendingPages = { chat = 'chatpage' } },

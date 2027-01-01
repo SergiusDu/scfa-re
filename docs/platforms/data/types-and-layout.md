@@ -7,7 +7,7 @@
 - **Use:** types with their size in the name, such as `std::int32_t`, and the [names of our own](../../../src/platform/PlatformDefines.h) for systems and processors.
 - **Never:** `long`, `size_t` or a pointer in what is stored, sent or hashed; a macro of one compiler.
 - **Why:** `long` has 4 bytes on Windows and 8 elsewhere, and a pointer 4 or 8. `char` has a sign everywhere by [a setting](../../../cmake/settings/exact.cmake).
-- **Check:** [`PlatformMacros.h`](../../../cmake/gates/PlatformMacros.h) refuses a compiler's macro, and [`platforms.py check`](../../../tools/docs/platforms.py) a new `long` without a mark.
+- **Check:** [`platform-macro-check.h`](../../../cmake/engine/gates/platform-macro-check.h) refuses a compiler's macro, and [`platforms.py check`](../../../tools/docs/platforms.py) a new `long` without a mark.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
@@ -51,7 +51,7 @@ One set of names says for which system and processor the engine is built.
 | **Right** | the names of this file. |
 | **Use** | SCFA\_PLATFORM\_WINDOWS, SCFA\_ARCH\_ARM64 and their neighbours. |
 | **Never** | \_WIN32, \_\_linux\_\_, \_\_APPLE\_\_ or \_\_aarch64\_\_ elsewhere. |
-| **Test** | [`PlatformMacros.TheCompilersMacrosAreRefused`](../../../tests/launch/SourceGateTests.cpp). GitHub runs it on Linux x64, Windows x64 |
+| **Test** | [`PlatformMacros.TheCompilersMacrosAreRefused`](../../../tests/launch/SourceGateTests.cpp). GitHub runs it on Linux x64, Windows x64, macOS ARM64 |
 
 ### Size of a scripts object
 

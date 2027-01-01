@@ -9,10 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "remote/SyncRouting.h"
-
-#ifndef SCFA_SYNC_POLICY_DIR
-#error "SCFA_SYNC_POLICY_DIR names tools/sync-routing/policy"
-#endif
+#include "Checkout.h"
 
 namespace
 {
@@ -100,7 +97,7 @@ TEST(
 )
 {
   for (const int version : scfa::remote::kSyncPolicyGameVersions) {
-    const std::string path = std::string(SCFA_SYNC_POLICY_DIR) + "/" + std::to_string(version) + ".tsv";
+    const std::string path = scfa::tests::InCheckout("tools/sync-routing/policy/") + std::to_string(version) + ".tsv";
     const std::string text = ReadFile(path);
     if (text.empty()) {
       continue; // a version validated before policy files: the compiled table alone

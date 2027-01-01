@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// scfa_pack_zip: writes scfa-lua.nx2 (cmake/ScfaLuaArchive.cmake) and scfa.nx2 (cmake/ScfaDataArchive.cmake).
+// scfa_pack_zip: writes scfa-lua.nx2 (cmake/assets/lua-archive.cmake) and scfa.nx2 (cmake/assets/data-archive.cmake).
 //
 // The engine's zip reader, like the shipped game's, skips every entry whose local header leaves the
 // sizes to a data descriptor (moho/misc/CZipFile.cpp), and that is what CMake's own zip writer
@@ -10,7 +10,7 @@
 //
 // usage: scfa_pack_zip <archive> <folder> <entry>...   (entries are '/'-separated paths in <folder>)
 //        scfa_pack_zip <archive> --tree <folder>...    (every file under each folder; scfa.nx2,
-//        cmake/ScfaDataArchive.cmake)
+//        cmake/assets/data-archive.cmake)
 
 #include <algorithm>
 #include <cstdint>

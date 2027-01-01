@@ -4,6 +4,7 @@
 // Linux and on macOS.
 
 #include "platform/posix/SystemPosix.h"
+#include "platform/posix/ThreadList.h"
 
 #if SCFA_PLATFORM_POSIX
 
@@ -36,6 +37,7 @@
 #include <malloc.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
@@ -59,7 +61,7 @@ extern "C" char __executable_start; // the GNU linkers' symbol for the image's f
 
 #if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
 // The Objective-C runtime, for the one call in MoveToSystemTrash. Its own headers cannot be included: their BOOL is a
-// bool, and that of our <Windows.h>, which each file of the engine gets (platform/PosixCompat.h), an int.
+// bool, and that of our <windows.h>, which each file of the engine gets (platform/PosixCompat.h), an int.
 // https://developer.apple.com/documentation/objectivec/objective-c_runtime
 extern "C" {
 void* objc_getClass(const char* name);
@@ -205,9 +207,15 @@ namespace platform::posix
     }
 
     /**
-     * The ids of the process's threads.
+     * How many threads the process has, as the kernel counts them; 0 when it does not say so.
      */
-    [[nodiscard]] std::vector<pid_t> ThreadIds()
+    [[nodiscard]] std::size_t ThreadCount() noexcept
+    {
+      struct stat folder{};
+      return ::stat("/proc/self/task", &folder) == 0 && folder.st_nlink > 2 ? folder.st_nlink - 2 : 0;
+    }
+
+    [[nodiscard]] std::vector<pid_t> ReadThreadIds()
     {
       std::vector<pid_t> ids;
       DIR* const threads = ::opendir("/proc/self/task");
@@ -221,6 +229,17 @@ namespace platform::posix
       }
       (void)::closedir(threads);
       return ids;
+    }
+
+    /**
+     * The ids of the process's threads.
+     */
+    [[nodiscard]] platform::posix::ThreadList<pid_t> ThreadIds()
+    {
+      const auto lives = [process = ::getpid()](const pid_t thread) {
+        return ::syscall(SYS_tgkill, process, thread, 0) == 0;
+      };
+      return platform::posix::WholeThreadList<pid_t>(ThreadCount, ReadThreadIds, lives);
     }
   } // namespace
 
@@ -311,9 +330,12 @@ namespace platform::posix
     // Only a thread that a shared library started does not, so the list is read until it has no thread that was not
     // given the set. Each is given it once: the kernel may keep less of it for one.
     std::vector<pid_t> done;
+    bool whole = false;
     for (bool found = true; found;) {
       found = false;
-      for (const pid_t thread : ThreadIds()) {
+      const platform::posix::ThreadList<pid_t> threads = ThreadIds();
+      whole = threads.whole;
+      for (const pid_t thread : threads.ids) {
         const cpu_set_t has = SetOfThread(thread);
         if (CPU_EQUAL(&has, &process.recorded) || std::ranges::find(done, thread) != done.end()) {
           continue;
@@ -324,7 +346,10 @@ namespace platform::posix
       }
     }
     process.given.fetch_add(1, std::memory_order_release);
-    return true;
+    if (!whole) {
+      errno = EAGAIN;
+    }
+    return whole;
   }
 
   std::uint32_t CpusForNewThread() noexcept
@@ -373,7 +398,7 @@ namespace platform::posix
   )
   {
     std::vector<std::pair<pid_t, cpu_set_t>> sets; // asked for before the lock, which no caller's code runs under
-    for (const pid_t thread : ThreadIds()) {
+    for (const pid_t thread : ThreadIds().ids) {   // one that is missing gets its set at the next call, a second later
       sets.emplace_back(thread, SetOf(maskOf(static_cast<std::uint32_t>(thread))));
     }
     ProcessSet& process = Process();

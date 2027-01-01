@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -67,7 +68,7 @@ namespace
         function Unit(row, faction) return { row = row, GetBlueprint = function()
           return { General = { FactionName = faction } } end } end
       )");
-      Give("source", LuaFile(SCFA_GAME_UI_LUA_DIR "/hotbuildsets.lua"));
+      Give("source", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/hotbuildsets.lua")));
       Run(R"(
         Sets = setmetatable({}, { __index = _G })
         local module = assert(loadstring(source))
@@ -267,7 +268,7 @@ namespace
   )
   {
     Run(kTechs);
-    Give("source", LuaFile(SCFA_HOOK_LUA_DIR "/keymap/hotbuild.lua"));
+    Give("source", LuaFile(scfa::tests::InCheckout("data/scfa/lua/keymap/hotbuild.lua")));
     Run(R"(
       modules['/scfa/modules/lua/ui/game/hotbuildsets.lua'] = Sets
       local engineer = {}

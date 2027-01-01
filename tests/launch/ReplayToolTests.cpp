@@ -5,6 +5,7 @@
 // saved points and of a plan. No game is played. It writes some kB into the folder for temporary files.
 
 // Engine addition: https://github.com/Draiget/scfa-re/issues/908
+#include "Checkout.h"
 #include "tools/replays/Api.h"
 #include "ReplayFakes.h"
 
@@ -45,6 +46,9 @@
 
 namespace
 {
+  /** The program that stands for headless. */
+  const std::string kHeadless = scfa::tests::PathFromBuild("stand-in-headless");
+
   using namespace scfa::replays;
   using namespace scfa::replays::fakes;
 
@@ -444,7 +448,7 @@ namespace
   )
   {
     const auto limits = [] {
-      const auto said = platform::process::Run(SCFA_TEST_HEADLESS, {"limits"}, std::chrono::seconds(60));
+      const auto said = platform::process::Run(kHeadless, {"limits"}, std::chrono::seconds(60));
       return said ? said->out : said.error();
     };
 #if SCFA_PLATFORM_POSIX
@@ -557,7 +561,7 @@ namespace
     Save(folder / "pack/bin/init_ci.lua", kInit);
     PreparerWithoutMaps preparer({folder / "pack", cache, folder / "maps", folder / "m28", folder / "work", 3841}, faf);
     Playing how;
-    how.headless = PathOf(SCFA_TEST_HEADLESS);
+    how.headless = PathOf(kHeadless);
     how.out = folder / "results";
     how.slots = 2;
     Shard(how, items, preparer, nullptr).Run();
@@ -590,7 +594,7 @@ namespace
   {
     for (int n = 0; n < 5; ++n) {
       const fs::path said = folder / std::format("said{}.txt", n);
-      auto child = platform::process::Child::Spawn(SCFA_TEST_HEADLESS, {"differs"}, TextOf(folder / ""), TextOf(said));
+      auto child = platform::process::Child::Spawn(kHeadless, {"differs"}, TextOf(folder / ""), TextOf(said));
       ASSERT_TRUE(child) << child.error();
       while ((*child)->Running() && LoadIfThere(said).value_or("").empty()) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -616,7 +620,7 @@ namespace
       {folder / "pack", folder / "cache", folder / "maps", folder / "m28", folder / "work", 3841}, faf
     );
     Playing how;
-    how.headless = PathOf(SCFA_TEST_HEADLESS);
+    how.headless = PathOf(kHeadless);
     how.out = folder / "results";
     how.engineArgs = "differs";
     const auto began = std::chrono::steady_clock::now();
@@ -628,6 +632,29 @@ namespace
     EXPECT_TRUE(fs::exists(folder / "results/logs/1.out"));
     EXPECT_EQ(Join(NamesIn(folder / "work/run"), " "), "");
     EXPECT_EQ(Join(NamesIn(folder / "pack/bin"), " "), "init_ci.lua");
+  }
+
+  // cmake/launch/benchmark/pairs.cmake reads these three of each game, and a build is judged by the last of them.
+  TEST_F(
+    ReplayTool,
+    AWholeGameTellsTheBenchmarkHowLongItWasPlayed
+  )
+  {
+    StandInFaf faf;
+    Save(folder / "cache/1.fafreplay", Recording());
+    Save(folder / "pack/bin/init_ci.lua", kInit);
+    PreparerWithoutMaps preparer(
+      {folder / "pack", folder / "cache", folder / "maps", folder / "m28", folder / "work", 3841}, faf
+    );
+    Playing how;
+    how.headless = PathOf(kHeadless);
+    how.out = folder / "results";
+    Shard(how, {{.id = 1, .ticks = 1000, .players = 2, .seconds = 1}}, preparer, nullptr).Run();
+    const JsonNode game = LoadJson(folder / "results/results.jsonl");
+    EXPECT_EQ(game.String("verdict"), "pass");
+    EXPECT_EQ(WholeIn(game, "last_beat"), 1000);
+    ASSERT_NE(game.Get("play_s"), nullptr) << "Without it `scfa benchmark <game>` has no time to compare.";
+    EXPECT_EQ(Written(*game.Get("play_s")), "2.345");
   }
 
   // ---- Recordings ----
@@ -753,7 +780,8 @@ namespace
       EXPECT_THROW((void)judge(wrong, at500), Failure) << wrong;
     }
     for (const char* const version : {"3835", "3840", "3841"}) {
-      const fs::path list = fs::path(SCFA_SOURCE_DIR) / "tools/parity-data/expected" / (std::string(version) + ".json");
+      const fs::path list =
+        fs::path(scfa::tests::InCheckout("")) / "tools/parity-data/expected" / (std::string(version) + ".json");
       EXPECT_NO_THROW((void)Judge(plan, {}, LoadJson(list), "Title")) << version;
     }
   }

@@ -7,7 +7,7 @@
 #include <chrono>
 #include <thread>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/misc/StartupHelpers.h"
 #include "platform/PlatformDefines.h"

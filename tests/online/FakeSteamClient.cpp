@@ -16,7 +16,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #define FAKE_STEAM_EXPORT extern "C" __declspec(dllexport)
 #else
 #define FAKE_STEAM_EXPORT extern "C" __attribute__((visibility("default")))

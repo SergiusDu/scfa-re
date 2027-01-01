@@ -1,0 +1,50 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Verifies the game's benchmark receipts and reporting for each build case fixture.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/proof/benchmarking-two-builds.md#states-and-events
+
+function(_scfa_verify_benchmark_case_result CASE WORK receipt REPORT VERIFY failed_case run_log_END run_log run_error)
+  if((CASE MATCHES "${failed_case}" AND NOT run_log_END EQUAL 1) OR
+      (NOT CASE MATCHES "${failed_case}" AND NOT run_log_END EQUAL 0))
+    _scfa_require_build_fixture("the benchmark did not measure ${CASE}: ${run_error}")
+  elseif(CASE STREQUAL "sheet-difference")
+    if(NOT run_log MATCHES "build argument [|] candidate [|] -DPLANTED_OPTION=1 " OR EXISTS "${receipt}")
+      _scfa_require_build_fixture("the sheet left out an effective option or recorded a measurement")
+    endif()
+  elseif(CASE MATCHES "^instrumented-(plan|build-gate)$")
+    if(NOT run_log MATCHES "products: fixture" OR EXISTS "${receipt}")
+      _scfa_require_build_fixture("the instrumented compile, link and custom plan did not produce a sheet")
+    endif()
+    if(CASE STREQUAL "instrumented-plan" AND NOT run_log MATCHES "C[+][+] [^;\n]+ [(]")
+      _scfa_require_build_fixture("the sheet lost the compiler selected outside the CMake cache")
+    endif()
+  elseif(NOT VERIFY STREQUAL "")
+    scfa_run(WHY "the records prove every fixture case and the compile delta"
+      COMMAND "${VERIFY}" "${receipt}" "${CASE}")
+    scfa_ask(answer WHY "the full human report renders from the same receipt" ENDS 0 1
+      COMMAND "${REPORT}" "${receipt}")
+    if((CASE STREQUAL "equal" OR CASE MATCHES "${failed_case}") AND NOT answer_END EQUAL 1)
+      _scfa_require_build_fixture("the reporter accepted an incomplete build result for ${CASE}")
+    elseif(NOT CASE STREQUAL "equal" AND NOT CASE MATCHES "${failed_case}" AND NOT answer_END EQUAL 0)
+      _scfa_require_build_fixture("the reporter refused a complete build result for ${CASE}")
+    endif()
+    if(CASE STREQUAL "equal" AND (NOT answer MATCHES "machine 2: missing" OR NOT answer MATCHES "incomplete"))
+      _scfa_require_build_fixture("the report hid the lost machine or gave a verdict with one survivor")
+    endif()
+    if(CASE STREQUAL "repeats")
+      file(STRINGS "${WORK}/study/configure-order" order)
+      list(LENGTH order count)
+      if(NOT count EQUAL 8)
+        _scfa_require_build_fixture("the two CONFIGURE pairs did not each start four commands")
+      endif()
+      foreach(at IN ITEMS 0 4)
+        list(SUBLIST order ${at} 4 pair_order)
+        if(NOT pair_order STREQUAL "baseline;candidate;candidate;baseline" AND
+            NOT pair_order STREQUAL "candidate;baseline;baseline;candidate")
+          _scfa_require_build_fixture("the repeated CONFIGURE commands did not alternate: ${pair_order}")
+        endif()
+      endforeach()
+    endif()
+  endif()
+endfunction()

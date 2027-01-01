@@ -6,6 +6,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -67,7 +68,7 @@ namespace
         }
         function import(path) modules[path] = modules[path] or Any() return modules[path] end
       )LUA");
-      LoadModule("Page", std::string(SCFA_LAUNCHER_LUA_DIR) + "/keyspage.lua");
+      LoadModule("Page", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/keyspage.lua"));
       Run(R"LUA(
         local options = Any()
         Page.Build({ root = {} }, {}, options)

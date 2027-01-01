@@ -2,9 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "server/RoomScriptData.h"
 
-#include <cstddef>
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <cstddef>
 #include <cstring>
 #include <span>
 #include <string>
@@ -250,15 +251,13 @@ namespace scfa::server
       }
       SLuaBytesValue* const owner = options->Field("OwnerID");
       if (owner != nullptr && owner->kind == SLuaBytesValue::EKind::String) {
-        if (
-          owner->text.empty() || owner->text.size() > 10u ||
-          owner->text.find_first_not_of("0123456789") != std::string::npos
-        ) {
+        if (owner->text.size() > 10u) {
           return std::nullopt;
         }
-        const long long uid = std::stoll(owner->text);
-        return uid > 0 && uid <= 0x7fffffffLL ? std::optional<std::int32_t>(static_cast<std::int32_t>(uid))
-                                              : std::nullopt;
+        std::int32_t uid = 0;
+        const char* const end = owner->text.data() + owner->text.size();
+        const auto parsed = std::from_chars(owner->text.data(), end, uid);
+        return parsed.ec == std::errc{} && parsed.ptr == end && uid > 0 ? std::optional(uid) : std::nullopt;
       }
       if (const std::optional<int> uid = WholeNumber(owner); uid && *uid > 0) {
         return *uid;

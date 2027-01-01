@@ -7,11 +7,11 @@
 
 #if SCFA_PLATFORM_WINDOWS
 
-#include <Windows.h>
-#include <ShlObj.h>
+#include <windows.h>
+#include <shlobj.h>
 #include <shobjidl.h>
 #include <objbase.h>
-#include <TlHelp32.h>
+#include <tlhelp32.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -267,7 +267,7 @@ namespace scfa::setup
         continue;
       }
       IShellLinkW* link = nullptr;
-      HRESULT hr = ::CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link));
+      HRESULT hr = ::CoCreateInstance(__uuidof(ShellLink), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link));
       if (SUCCEEDED(hr)) {
         const std::filesystem::path target = s.installDir / moho::PathFromUtf8(s.exeName);
         link->SetPath(target.c_str());

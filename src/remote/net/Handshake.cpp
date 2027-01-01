@@ -17,7 +17,7 @@
 #define NOMINMAX
 #endif
 // clang-format off
-#include <Windows.h>
+#include <windows.h>
 #include <bcrypt.h>
 // clang-format on
 #elif SCFA_PLATFORM_ANDROID // arc4random_buf; bionic declares getentropy from API level 28 only

@@ -211,6 +211,16 @@ namespace
 
   TEST_F(
     LuaLanguage,
+    StringComparisonUsesUnsignedBytesThroughEmbeddedNuls
+  )
+  {
+    EXPECT_TRUE(Bool("return 'a' < 'a\\000' and 'a\\000a' < 'a\\000b'"));
+    EXPECT_TRUE(Bool("return 'a\\000b' < 'ab' and '\\127' < '\\128' and '\\128' < '\\255'"));
+    EXPECT_TRUE(Bool("return 'a\\000b' <= 'a\\000b' and not ('a\\000b' < 'a\\000b')"));
+  }
+
+  TEST_F(
+    LuaLanguage,
     Comparison
   )
   {

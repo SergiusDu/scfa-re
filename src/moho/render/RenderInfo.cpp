@@ -13,7 +13,7 @@
 #include <system_error>
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 #include <psapi.h>
 
 #include "scfa/core/utils/Global.h"

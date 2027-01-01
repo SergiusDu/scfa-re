@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <sstream>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "imgui.h"
 

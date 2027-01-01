@@ -16,7 +16,7 @@
 #endif
 #include "legacy/containers/AutoPtr.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <new>
 
 namespace scfa::gal

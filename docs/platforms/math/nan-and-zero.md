@@ -7,7 +7,7 @@
 - **Use:** the functions of [`NanSign.h`](../../../src/platform/NanSign.h): `NanToPc` and `NanFromPc` where a number leaves or enters the engine, `Minus`, `Abs`, `SignBit` and `CopySign` inside.
 - **Never:** `std::fabs`, `std::signbit`, `std::copysign`, `quiet_NaN`, or a minus before a product.
 - **Why:** the sign is part of the bits that players compare. ARM64 gives the other one ([#978](https://github.com/Draiget/scfa-re/issues/978)).
-- **Check:** [`NanSignTests.cpp`](../../../tests/platform/NanSignTests.cpp) reads the simulation's sources for these forms, and [`ScfaCheckNanSign.cmake`](../../../cmake/ScfaCheckNanSign.cmake) its ARM64 machine code.
+- **Check:** [`NanSignTests.cpp`](../../../tests/platform/NanSignTests.cpp) reads the simulation's sources for these forms, and [`cmake/engine/gates/check-nan-sign.cmake`](../../../cmake/engine/gates/check-nan-sign.cmake) its ARM64 machine code.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
@@ -24,7 +24,7 @@ A minus beside a product keeps the sign of a NaN.
 | **Right** | a NaN keeps its sign. |
 | **Use** | platform::Minus(a) \* b |
 | **Never** | -a \* b, or -(a \* b) |
-| **Test** | [`NanSign.MinusTurnsEveryNumber`](../../../tests/platform/NanSignTests.cpp), and [`ScfaCheckNanSign.cmake`](../../../cmake/ScfaCheckNanSign.cmake) at each link. GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+| **Test** | [`NanSign.MinusTurnsEveryNumber`](../../../tests/platform/NanSignTests.cpp), and [`check-nan-sign.cmake`](../../../cmake/engine/gates/check-nan-sign.cmake) at each link. GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ### Remainder of zero
 

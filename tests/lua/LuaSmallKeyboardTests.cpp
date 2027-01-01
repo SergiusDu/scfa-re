@@ -14,13 +14,14 @@
 #include <string>
 #include <vector>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
 {
   constexpr const char* kPresets[] = {"defaultKeyMap.lua", "hotbuildKeyMap.lua", "alternativeKeyMap.lua"};
 
-  constexpr const char* kPage = SCFA_TEST_LUA_DIR "/../../docs/playing/KEYBOARD.md";
+  const std::string kPage = scfa::tests::InCheckout("docs/playing/KEYBOARD.md");
 
   constexpr const char* kHowTo = R"(
 Whatever has a default key works on a small keyboard, too: laptops and small keyboards have no number pad, function row,
@@ -80,10 +81,10 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
           SetToCurrentProfile = function(key, value) profile[key] = value end,
         }
         modules['/lua/keymap/keydescriptions.lua'] = { keyDescriptions = {} })");
-      Give("source", LuaFile(SCFA_GAME_UI_LUA_DIR "/smallkeyboard.lua"));
+      Give("source", LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/smallkeyboard.lua")));
       Run("small = Module(source); modules['/scfa/modules/lua/ui/game/smallkeyboard.lua'] = small");
       for (const char* const preset : kPresets) {
-        Give("source", LuaFile(SCFA_TEST_LUA_DIR "/faf-keymap/" + std::string(preset)));
+        Give("source", LuaFile(scfa::tests::InCheckout("tests/lua/faf-keymap/") + std::string(preset)));
         Give("preset", preset);
         Run("modules[preset] = Module(source)");
       }
@@ -100,8 +101,8 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
         end
         modules['/lua/keymap/keyactions.lua'] = { keyActions = actions }
         modules['/lua/keymap/debugkeyactions.lua'] = { debugKeyActions = debug })");
-      Give("faf_mapper", LuaFile(SCFA_TEST_LUA_DIR "/faf-keymap/keymapper.lua"));
-      Give("hook", LuaFile(SCFA_HOOK_LUA_DIR "/keymap/keymapper.lua"));
+      Give("faf_mapper", LuaFile(scfa::tests::InCheckout("tests/lua/faf-keymap/keymapper.lua")));
+      Give("hook", LuaFile(scfa::tests::InCheckout("data/scfa/lua/keymap/keymapper.lua")));
       Run("mapper = Module(faf_mapper, hook)");
     }
 
@@ -117,7 +118,7 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
     /** The names of all keys, as the set `names`, and the eight ways to hold the modifiers. */
     void Names()
     {
-      Give("source", LuaFile(SCFA_TEST_LUA_DIR "/faf-keymap/keyNames.lua"));
+      Give("source", LuaFile(scfa::tests::InCheckout("tests/lua/faf-keymap/keyNames.lua")));
       Run(R"(names = {}; for _, name in Module(source).keyNames do names[name] = true end
              function Modifiers() return { '', 'Ctrl-', 'Shift-', 'Alt-', 'Ctrl-Shift-', 'Ctrl-Alt-', 'Shift-Alt-',
                'Ctrl-Shift-Alt-' } end)");
@@ -369,7 +370,7 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
   )
   {
     // The key that the replay bar takes for itself, from its own file.
-    const std::string bar = LuaFile(SCFA_GAME_UI_LUA_DIR "/replay_timeline.lua");
+    const std::string bar = LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/replay_timeline.lua"));
     const std::string set = "K.ToggleKey = '";
     const std::size_t at = bar.find(set);
     ASSERT_NE(at, std::string::npos);

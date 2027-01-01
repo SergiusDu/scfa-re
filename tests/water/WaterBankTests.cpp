@@ -8,7 +8,7 @@
 // engine objects.
 
 #include <algorithm>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -21,6 +21,7 @@
 
 #include "moho/terrain/water/RiverFlow.h"
 #include "moho/terrain/water/WaterBanks.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -435,6 +436,6 @@ TEST(
 )
 {
   std::string text;
-  ASSERT_TRUE(ReadFile(SCFA_WATER_HD_FX, text));
+  ASSERT_TRUE(ReadFile(scfa::tests::InCheckout("data/scfa/effects/water_hd.fx"), text));
   EXPECT_TRUE(PatchWaterDetailBanks(text).patched);
 }

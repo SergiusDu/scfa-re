@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #255): the GDI text calls CD3DFont makes (declared in
-// platform/posix/win32/Windows.h), answered with FreeType for the Linux client.
+// platform/posix/win32/windows.h), answered with FreeType for the Linux client.
 //
 // CD3DFont asks GDI for a font by family name and size, selects it and a 32-bit scratch bitmap
 // into a memory DC, reads the text metrics, the 'head' table and the kerning pairs, and draws one
@@ -26,7 +26,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H

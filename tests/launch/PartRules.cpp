@@ -107,7 +107,14 @@ TEST(
 )
 {
   const std::string said = rules::Prints(Script("table.cmake"));
-  EXPECT_TRUE(std::regex_match(said, std::regex(R"(\n?[1-9][0-9]{3} combinations\n)")))
+  auto result = std::string_view(said);
+  if (result.starts_with('\n')) {
+    result.remove_prefix(1);
+  }
+  EXPECT_TRUE(
+    result.size() == std::string_view("1234 combinations\n").size() && result[0] != '0' &&
+    std::ranges::all_of(result.substr(0, 4), rules::AsciiDigit) && result.substr(4) == " combinations\n"
+  )
     << said
     << "\nGive each a row in cmake/settings/parts.cmake: what is built, `yes`, or \"-- <reason>\". Why: "
        "docs/rules/a-command-says-what-it-does-and-guesses-nothing.md";
@@ -125,6 +132,8 @@ TEST(
   EXPECT_TRUE(planted("scfa_how(slow x)").contains("no cell: test slow game"));
   EXPECT_TRUE(planted("scfa_cells(build game HOW dev ELSE yes)").contains("two cells: build dev game"));
   EXPECT_TRUE(planted("scfa_cells(build moon HOW dev ELSE yes)").contains("no part moon"));
+  EXPECT_TRUE(planted("list(REMOVE_ITEM SCFA_PARTS editor)").contains("gone: `scfa build dev editor` on WINDOWS"));
+  EXPECT_TRUE(planted("list(REMOVE_ITEM SCFA_HOWS races)").contains("gone: `scfa test races "));
 }
 
 TEST(
@@ -243,6 +252,9 @@ TEST(
        {std::pair{"coverage", "test coverage"},
         std::pair{"test replays dev", "test dev replays"},
         std::pair{"build test", "test dev -N"},
+        std::pair{"test release", "test dev"},
+        std::pair{"test release changed", "test dev changed"},
+        std::pair{"test release server", "test dev server"},
         std::pair{"build headless", "build dev headless"},
         std::pair{"package linux-x64", "package game --target linux-x64"},
         std::pair{"debug", "debug debug game"},
@@ -301,18 +313,6 @@ TEST(
     );
     EXPECT_TRUE(said.contains("(it ended with a failure)") && !said.contains("> ")) << words << ": " << said;
   }
-}
-
-// ctest before 3.29 reads no names from a file, so it gets them as a pattern.
-TEST(
-  PartRules,
-  AnOlderCtestGetsTheSameTests
-)
-{
-  EXPECT_EQ(
-    rules::Prints("\"-DWORK=" + Work("pattern") + "\" " + Script("pattern.cmake")),
-    "^(lua|net\\+core)$ -V\n^(lua|net\\+core|a\\.b)$\nlua a.b \n"
-  );
 }
 
 // ctest's own --rerun-failed passes over the parts and over -R, and runs every test when none failed.
@@ -404,17 +404,45 @@ namespace
 {
   /** What makes ctest fail a program of GoogleTest that ran nothing. */
   const std::vector<rules::Need> kEmptyFails{
-    {"cmake/ScfaTests.cmake",
+    {"cmake/programs/test-programs.cmake",
      "_scfa_tests_fail_when_empty",
      "file",
      {"CONFIGURE", "*GTEST_FAIL_IF_NO_TEST_LINKED} 1*", "*GTEST_FAIL_IF_NO_TEST_SELECTED} 1*"},
      "a test whose file is no longer linked, or that a filter no longer finds by its name, passes without having run"},
-    {"cmake/ScfaTests.cmake",
+    {"cmake/programs/test-programs.cmake",
      "_scfa_tests_fail_when_empty",
      "set_property",
-     {"DIRECTORY", "${CMAKE_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
+     {"DIRECTORY", "${PROJECT_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
      "ctest never reads the file"},
-    {"cmake/ScfaTests.cmake", "scfa_add_tests_target", "_scfa_tests_fail_when_empty", {}, "nobody writes the file"},
+    {"cmake/programs/test-programs.cmake",
+     "scfa_add_tests_target",
+     "_scfa_tests_fail_when_empty",
+     {},
+     "nobody writes the file"},
+  };
+
+  /** What gives the runtime of a sanitizer the program that turns an address into a function and a line. */
+  const std::vector<rules::Need> kReportsWithNames{
+    {"cmake/programs/test-programs.cmake",
+     "_scfa_reports_name_functions",
+     "find_program",
+     {"SCFA_LLVM_SYMBOLIZER", "llvm-symbolizer", "${beside}", "REQUIRED"},
+     "a report on Linux has addresses alone, and nobody can tell the fault from another one"},
+    {"cmake/programs/test-programs.cmake",
+     "_scfa_reports_name_functions",
+     "scfa_write",
+     {"${file}", "*ASAN_SYMBOLIZER_PATH}*", "*TSAN_SYMBOLIZER_PATH}*", "*${SCFA_LLVM_SYMBOLIZER}*"},
+     "the runtime does not know where the program is"},
+    {"cmake/programs/test-programs.cmake",
+     "_scfa_reports_name_functions",
+     "set_property",
+     {"DIRECTORY", "${PROJECT_SOURCE_DIR}", "TEST_INCLUDE_FILES", "${file}"},
+     "ctest never reads the file"},
+    {"cmake/programs/test-programs.cmake",
+     "scfa_add_tests_target",
+     "_scfa_reports_name_functions",
+     {},
+     "nobody writes the file"},
   };
 } // namespace
 
@@ -427,4 +455,259 @@ TEST(
     return rules::Missing(texts, kEmptyFails);
   });
   rules::ExpectEveryWordCounts(kEmptyFails);
+}
+
+TEST(
+  PartRules,
+  AReportNamesFunctions
+)
+{
+  rules::ExpectKept([](const rules::Texts& texts) {
+    return rules::Missing(texts, kReportsWithNames);
+  });
+  rules::ExpectEveryWordCounts(kReportsWithNames);
+}
+
+namespace
+{
+  /** The rows of the tests, and the files that they are built from. */
+  const rules::Texts& RowsAndSources()
+  {
+    static const rules::Texts texts = [] {
+      rules::Texts all = rules::Checkout();
+      rules::ReadWhere(all, "tests", [](const std::string& file) {
+        return !file.starts_with("tests/launch/") &&
+          (file.ends_with(".c") || file.ends_with(".cpp") || file.ends_with(".h") || file.ends_with(".mm"));
+      });
+      return all;
+    }();
+    return texts;
+  }
+
+  rules::Commands TestRows(const rules::Texts& texts)
+  {
+    rules::Commands rows;
+    constexpr std::string_view prefix = "cmake/tests/";
+    for (const auto& [file, text] : texts) {
+      if (!file.starts_with(prefix) || !file.ends_with(".cmake") || file.find('/', prefix.size()) != std::string::npos) {
+        continue;
+      }
+      for (auto& command : rules::ReadCMake(file, text)) {
+        if (command.name == "scfa_test" && !std::ranges::contains(command.words, "EACH_RUN", &rules::Word::text)) {
+          rows.push_back(std::move(command));
+        }
+      }
+    }
+    return rows;
+  }
+
+  /**
+   * A test that asks this computer for something and does not say EACH_RUN. `scfa test` leaves a test out while all
+   * that it reads is the same, and nobody reads there that a driver, a font or another program has changed.
+   */
+  rules::Breaches TestsThatAskAndAreLeftOut(
+    const rules::Texts& texts
+  )
+  {
+    constexpr std::string_view names[]{
+      "D3D11CreateDevice", "D3D12CreateDevice", "SDL_Vulkan_LoadLibrary", "MTLCreateSystemDefaultDevice"
+    };
+    constexpr std::string_view calls[]{"vkCreateInstance", "popen", "SCFA_POPEN", "getaddrinfo"};
+    rules::Breaches breaches;
+    for (const rules::Command& command : TestRows(texts)) {
+      for (const rules::Word& each : command.words) {
+        const std::string& word = each.text;
+        const auto source = texts.find(word);
+        if (source == texts.end()) {
+          continue;
+        }
+        const auto cpp = rules::ReadCpp(source->first, source->second, rules::CppDetail::Tokens);
+        const auto& tokens = cpp.tokens;
+        const auto asksHost = [&](const std::size_t at) {
+          const auto token = tokens[at].text;
+          const bool call = at + 1 < tokens.size() && tokens[at + 1].text == "(";
+          const bool system = token == "system" && at >= 3 && tokens[at - 1].text == ":" &&
+            tokens[at - 2].text == ":" && tokens[at - 3].text == "std";
+          return std::ranges::contains(names, token) || (call && (system || std::ranges::contains(calls, token))) ||
+            token.starts_with("\"C:/Windows/Fonts/") || token.starts_with("\"/usr/share/");
+        };
+        std::size_t at = 0;
+        while (at < tokens.size() && !asksHost(at)) {
+          ++at;
+        }
+        if (at < tokens.size()) {
+          breaches.push_back(
+            {command.file,
+             command.line,
+             "the test " + command.At(0) + " asks this computer (" + std::string(tokens[at].text) + " in " + word +
+               ") and has no EACH_RUN",
+             "it is left out while nothing that it reads changes, so nobody sees that it fails with a new driver or "
+             "font",
+             "Say EACH_RUN with the reason in its row. If it is a long one, give the cases that ask a test of their "
+             "own: "
+             "LEAVES, scfa_test_cases"}
+          );
+          break;
+        }
+      }
+    }
+    return breaches;
+  }
+} // namespace
+
+TEST(
+  PartRules,
+  ATestThatAsksTheComputerRunsEachTime
+)
+{
+  const rules::Texts& texts = RowsAndSources();
+  const rules::Breaches breaches = TestsThatAskAndAreLeftOut(texts);
+  EXPECT_TRUE(breaches.empty()) << rules::Tell(breaches);
+  rules::ExpectFound(
+    TestsThatAskAndAreLeftOut,
+    rules::Planted(
+      texts, "cmake/tests/render.cmake", "  EACH_RUN \"the driver of the graphics card draws", "  FIRST \"the driver of"
+    ),
+    "cmake/tests/render.cmake",
+    "asks this computer"
+  );
+  rules::ExpectFound(
+    TestsThatAskAndAreLeftOut,
+    {{"cmake/tests/probe.cmake", "scfa_test(probe tests/Probe.cpp)"},
+     {"tests/Probe.cpp", "void probe() { getaddrinfo /* system */ (nullptr, nullptr, nullptr, nullptr); }"}},
+    "cmake/tests/probe.cmake",
+    "getaddrinfo"
+  );
+}
+
+namespace
+{
+  /**
+   * A test that asks tests/checkout/Checkout.h for a path that its row does not name behind READS. The path stands in
+   * no command, so `scfa test` would leave the test out although that file has changed.
+   */
+  rules::Breaches TestsThatReadUnsaid(
+    const rules::Texts& texts
+  )
+  {
+    // What each header of the tests asks for, by its name: whoever includes it asks for the same.
+    std::map<std::string, std::set<std::string>> ofHeader;
+    const auto askedIn = [](const rules::CppFile& cpp) {
+      std::set<std::string> paths;
+      const auto& tokens = cpp.tokens;
+      for (std::size_t at = 0; at + 2 < tokens.size(); ++at) {
+        if (tokens[at].text != "InCheckout" || tokens[at + 1].text != "(") {
+          continue;
+        }
+        // The whole checkout is "", and so is a path that is no text here.
+        const auto arg = tokens[at + 2].text;
+        std::string path;
+        if (arg.size() >= 2 && arg.starts_with('"') && arg.ends_with('"')) {
+          path = arg.substr(1, arg.size() - 2);
+        }
+        while (path.ends_with('/')) {
+          path.pop_back();
+        }
+        paths.insert(path);
+      }
+      return paths;
+    };
+    for (const auto& [file, text] : texts) {
+      if (
+        file.starts_with("tests/") && file.ends_with(".h") && !file.starts_with("tests/checkout/") &&
+        text.contains("InCheckout")
+      ) {
+        const auto paths = askedIn(rules::ReadCpp(file, text, rules::CppDetail::Tokens));
+        auto& found = ofHeader[file.substr(file.rfind('/') + 1)];
+        found.insert(paths.begin(), paths.end());
+      }
+    }
+    rules::Breaches breaches;
+    for (const rules::Command& command : TestRows(texts)) {
+      std::set<std::string> asked;
+      for (const rules::Word& word : command.words) {
+        const auto source = texts.find(word.text);
+        if (source == texts.end() || !word.text.starts_with("tests/")) {
+          continue;
+        }
+        const auto cpp = rules::ReadCpp(source->first, source->second, rules::CppDetail::Tokens);
+        asked.merge(askedIn(cpp));
+        for (const auto& include : cpp.includes) {
+          if (!include.quoted || !include.path.ends_with(".h")) {
+            continue;
+          }
+          const auto name = include.path.substr(include.path.rfind('/') + 1);
+          if (const auto header = ofHeader.find(std::string(name)); header != ofHeader.end()) {
+            asked.insert(header->second.begin(), header->second.end());
+          }
+        }
+      }
+      std::set<std::string> named;
+      bool reads = false;
+      for (const rules::Word& each : command.words) {
+        const auto upper = [](char c) { return 'A' <= c && c <= 'Z'; };
+        if (!each.quoted && each.text.size() > 1 && upper(each.text.front()) &&
+            std::ranges::all_of(each.text, [&](char c) { return upper(c) || c == '_'; })) {
+          reads = each.text == "READS";
+        } else if (reads) {
+          named.insert(each.text);
+        }
+      }
+      for (const std::string& path : asked) {
+        const bool said = std::ranges::any_of(named, [&](const std::string& one) {
+          return one == "." || one == path || path.starts_with(one + "/");
+        });
+        if (!said) {
+          breaches.push_back(
+            {command.file,
+             command.line,
+             "the test " + command.At(0) + " reads " + (path.empty() ? "the checkout" : path) + " and does not say so",
+             "it is left out although that file has changed, and passes with a fault",
+             "Name it, or a folder above it, behind READS in the row. For the whole checkout: READS ."}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+} // namespace
+
+TEST(
+  PartRules,
+  ATestNamesWhatItReadsOfTheCheckout
+)
+{
+  const rules::Texts& texts = RowsAndSources();
+  const rules::Breaches breaches = TestsThatReadUnsaid(texts);
+  EXPECT_TRUE(breaches.empty()) << rules::Tell(breaches);
+  const std::string golden = "  READS tests/sim_math/golden.txt\n";
+  for (const std::string other : {"", "  READS tests/sim_math/other.txt\n", "  READS tests/sim\n"}) {
+    rules::ExpectFound(
+      TestsThatReadUnsaid,
+      rules::Planted(texts, "cmake/tests/core.cmake", golden, other),
+      "cmake/tests/core.cmake",
+      "the test sim_math reads tests/sim_math/golden.txt"
+    );
+  }
+  // By way of a header, and the whole checkout.
+  rules::ExpectFound(
+    TestsThatReadUnsaid,
+    rules::Planted(texts, "tests/lua/LuaLobbyHookSupport.h", "InCheckout(\"data", "InCheckout(\"src"),
+    "cmake/tests/core.cmake",
+    "the test lua reads src"
+  );
+  rules::ExpectFound(
+    TestsThatReadUnsaid,
+    rules::Planted(texts, "cmake/tests/core.cmake", "  READS .\n", "  READS src\n"),
+    "cmake/tests/core.cmake",
+    "the test nan_sign reads the checkout"
+  );
+  rules::ExpectFound(
+    TestsThatReadUnsaid,
+    {{"cmake/tests/probe.cmake", "scfa_test(probe tests/Probe.cpp)"},
+     {"tests/Probe.cpp", "# include \"Probe.h\"\n"},
+     {"tests/Probe.h", "auto path = InCheckout /* fixture */ (\"fixtures/input\");"}},
+    "cmake/tests/probe.cmake",
+    "the test probe reads fixtures/input"
+  );
 }

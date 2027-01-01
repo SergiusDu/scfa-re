@@ -5,7 +5,6 @@
 // buffer of ground and boxes placed by hand. That device traces no rays, so a light known at every place of the world
 // stands in for them, and what the composite gives each pixel is compared with that pixel's own light.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

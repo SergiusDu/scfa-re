@@ -208,7 +208,11 @@ namespace scfa::editor
     m.stages[0].ready.push_back(
       Node("trg_timer", {{"seconds", "30"}}, {Node("raw", {{"code", "local t = { \"}\" }\nLOG('a \\\\ b')"}})})
     );
-    m.dialogues.push_back({"Intro", {{"Commander, \"welcome\" {", "HQ", 4}}});
+    scfa::editor::MissionDialogueLine line;
+    line.text = "Commander, \"welcome\" {";
+    line.speaker = "HQ";
+    line.seconds = 4;
+    m.dialogues.push_back({"Intro", {line}});
     const std::string text = SaveMission(m);
     const auto loaded = LoadMission(text);
     ASSERT_TRUE(loaded) << loaded.error();

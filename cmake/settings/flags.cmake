@@ -8,19 +8,21 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
 # scfa_flags(<command>... FLAGS <flag>...): `=<what>` stands behind a flag that takes the next word.
-scfa_flags(every FLAGS --dry-run --quiet --verbose --help -h)
+scfa_flags(every FLAGS --dry-run --quiet --verbose --times --help -h)
 scfa_flags(build play debug perf test package FLAGS --target=<system>)
 scfa_flags(play package FLAGS --processor=<row>)
-scfa_flags(play FLAGS --map=<map> --ais=<number>)
-scfa_flags(package FLAGS --version=<tag> --fa-lua=<folder> --list)
+scfa_flags(package FLAGS --version=<tag> --fa-lua=<folder> --list --inspect=<check>)
 scfa_flags(build FLAGS --configure)
 scfa_flags(test FLAGS --rerun-failed --no-cpp --plan --all --from=<point> --to=<point> --around=<point> --for=<length>)
 # ctest's own that choose tests or show more, which these commands look at themselves.
 scfa_flags(test FLAGS -R=<regex> -E=<regex> -L=<regex> -LE=<regex> -j=<number> -N -V -VV)
-scfa_flags(check FLAGS --body=<file> --kinds --plan --json --base=<commit> --head=<commit>
+scfa_flags(check FLAGS --body=<file> --job=<job> --kinds --plan --json --base=<commit> --head=<commit>
   --graph=<configuration>=<folder> --same=<folder>=<folder> --quick --full)
 scfa_flags(format FLAGS --check)
-scfa_flags(profile FLAGS --compare --store --released)
+scfa_flags(profile FLAGS --store)
+scfa_flags(benchmark FLAGS --option=<row> --runner=<where> --subject=<what> --form=<word> --game=<number> --pairs=<number>
+  --same --differs=<kind>... --sheet-only --build-only=<folder> --measure=<folder> --asked-by-commit --report=<folder>
+  --admit-runner --resume-run=<number>)
 scfa_flags(clean FLAGS --delete=<size>)
 scfa_flags(path FLAGS --remove)
 scfa_flags(update FLAGS --latest)
@@ -31,15 +33,16 @@ scfa_flags(help FLAGS --json)
 # and what to type; LineRules.EachCommandTakesPullRequestsOrSaysWhyNot asks for one of the two.
 set(SCFA_TAKE_WITH build play debug perf test package check profile)
 scfa_flags(${SCFA_TAKE_WITH} FLAGS --trust=<name>)
-set(SCFA_WITHOUT_update "it moves this checkout, and pull requests go to a folder beside it, always on the newest master. \
+scfa_takes_no_pull_requests(benchmark "it takes commits and pull requests itself. Write `benchmark master #947`")
+scfa_takes_no_pull_requests(update "it moves this checkout, and pull requests go to a folder beside it, always on the newest master. \
 Write the command that you want to run, such as `play release with 947`")
-set(SCFA_WITHOUT_fetch "it is about this computer, not about the code. Leave them out")
-set(SCFA_WITHOUT_path "it is about the terminal, not about the code. Leave them out")
-set(SCFA_WITHOUT_setup "it is about this computer, not about the code. Leave them out")
-set(SCFA_WITHOUT_health "it is about this computer, not about the code. Leave them out")
-set(SCFA_WITHOUT_hooks "it is about what you push from this checkout, not about their code. Leave them out")
-set(SCFA_WITHOUT_format "it changes your own files. To look at those of pull requests: `check with 947`")
-set(SCFA_WITHOUT_clean "by itself it removes the folder of the pull requests too. For one build of it, use the `scfa` in \
+scfa_takes_no_pull_requests(fetch "it is about this computer, not about the code. Leave them out")
+scfa_takes_no_pull_requests(path "it is about the terminal, not about the code. Leave them out")
+scfa_takes_no_pull_requests(setup "it is about this computer, not about the code. Leave them out")
+scfa_takes_no_pull_requests(health "it is about this computer, not about the code. Leave them out")
+scfa_takes_no_pull_requests(hooks "it is about what you push from this checkout, not about their code. Leave them out")
+scfa_takes_no_pull_requests(format "it changes your own files. To look at those of pull requests: `check with 947`")
+scfa_takes_no_pull_requests(clean "by itself it removes the folder of the pull requests too. For one build of it, use the `scfa` in \
 that folder")
 
 # The commands that start another program, and which: it gets each other option, and all that stands behind a lone `--`,

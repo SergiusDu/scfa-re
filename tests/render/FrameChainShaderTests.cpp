@@ -7,7 +7,6 @@
 // ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect,
 // ren_ShadingRate, ren_FxaaQuads, and what ren_AoProbe measures with.
 
-#define NOMINMAX
 #include <d3d11.h>
 #include <d3d11shader.h>
 #include <d3dcompiler.h>

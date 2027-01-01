@@ -26,7 +26,7 @@ scfa_released(PROFILE "optimized for what recorded games ran"
 
 ## Guard
 
-- [`ScfaCheckSettings.cmake`](../../cmake/ScfaCheckSettings.cmake) stops a game for players that lacks one.
+- [`cmake/options/check-settings.cmake`](../../cmake/options/check-settings.cmake) stops a game for players that lacks one.
 - [`OptimizeRules.NothingThatMakesTheGameFastIsLeftOut`](../../tests/launch/OptimizeRules.cpp) guards the way there.
 
 ## Exception

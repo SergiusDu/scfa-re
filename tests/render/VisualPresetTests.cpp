@@ -185,7 +185,7 @@ namespace
     const char* enhanced
   )
   {
-    return PresetMatchEntry{held, original, balanced, enhanced};
+    return PresetMatchEntry{held, original, balanced, enhanced, ""};
   }
 
   TEST(

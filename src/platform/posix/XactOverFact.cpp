@@ -10,7 +10,7 @@
 //    engine sees is wrapped once, and notifications get the wrappers in place of FACT's objects
 //    (and descriptors the engine registers get FACT's objects back).
 //  - The engine opens streaming wave banks itself and passes a Win32 file handle, which on Linux
-//    is the POSIX <Windows.h>'s. FACT reads through file callbacks; these read that handle at the
+//    is the POSIX <windows.h>'s. FACT reads through file callbacks; these read that handle at the
 //    requested offset with SetFilePointerEx and ReadFile, one read at a time.
 //  - The renderer ID is a wchar_t string, 32-bit on Linux; FACT wants UTF-16.
 //  - A sound bank play its instance limit refuses fails and hands back no cue, as XACT's does;
@@ -28,7 +28,7 @@
 
 #include <FACT.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/audio/AudioEngine.h"
 
@@ -518,7 +518,7 @@ namespace
       fact.globalSettingsBufferSize = params->globalSettingsBufferSize;
       fact.globalSettingsFlags = params->globalSettingsFlags;
       fact.globalSettingsAllocAttributes = params->globalSettingsAllocAttributes;
-      // The engine's file handles are the POSIX <Windows.h>'s (see the file comment).
+      // The engine's file handles are the POSIX <windows.h>'s (see the file comment).
       fact.fileIOCallbacks.readFileCallback = &ReadFileAt;
       fact.fileIOCallbacks.getOverlappedResultCallback = &ReadResult;
       gEngineCallback.store(params->fnNotificationCallback);

@@ -196,41 +196,15 @@ void luaF_freeproto(
 }
 
 /**
- * Orders two Lua strings by their bytes. They may contain embedded NULs, so a single strcmp is not enough: when the
- * compared runs tie, whichever string ends at that NUL sorts first, and if neither does the comparison resumes past it.
+ * Orders the complete byte strings as C-locale collation does, including bytes after embedded NULs.
+ * @see https://github.com/Draiget/scfa-re/blob/master/docs/platforms/build/windows-stack.md#lua-random-and-string-order
  */
 static int luaV_strcmp(
   const TString* const ls,
   const TString* const rs
 )
 {
-  const char* left = ls->str;
-  const char* right = rs->str;
-  size_t leftRemaining = ls->len;
-  size_t rightRemaining = rs->len;
-
-  for (;;) {
-    const int ordering = std::strcmp(left, right);
-    if (ordering != 0) {
-      return ordering;
-    }
-
-    // Equal up to a NUL: whoever ran out is the smaller string.
-    const size_t run = std::strlen(left);
-    if (run == rightRemaining) {
-      return (run == leftRemaining) ? 0 : 1;
-    }
-
-    if (run == leftRemaining) {
-      return -1;
-    }
-
-    const size_t consumed = run + 1u;
-    left += consumed;
-    right += consumed;
-    leftRemaining -= consumed;
-    rightRemaining -= consumed;
-  }
+  return std::string_view(ls->str, ls->len).compare(std::string_view(rs->str, rs->len));
 }
 
 /**

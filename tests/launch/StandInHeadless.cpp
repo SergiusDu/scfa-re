@@ -59,7 +59,8 @@ int main(
       return memory.back();
     }
   }
-  std::printf("[r1] loaded in 0.1s\n[r1] GAME-ENDED beat 1000\n[r1] beats=1000 last-beat=1000 game-over=True\n");
+  std::printf("[r1] loaded in 0.1s\n[r1] GAME-ENDED beat 1000\n[r1] beats=1000 last-beat=1000 game-over=True ");
+  std::printf("desync-reports=0 digests=0 load=0.1s play=2.345s\n");
   std::printf("[r1] VERDICT ended=True crash=False\n");
   return 0;
 }

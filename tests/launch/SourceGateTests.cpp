@@ -3,11 +3,11 @@
 //
 // The checks of a pull request that read the sources (cmake/gates/Check.cmake): what each refuses, what it lets pass,
 // and that it looks at every file and every added line that it is asked about.
-#include "cmake/gates/FafGameVersion.h"
-#include "cmake/gates/LicenseLine.h"
-#include "cmake/gates/PlatformMacros.h"
-#include "cmake/gates/SharedFields.h"
-#include "cmake/gates/SourceLines.h"
+#include "cmake/engine/gates/faf-game-version-check.h"
+#include "cmake/engine/gates/license-line-check.h"
+#include "cmake/engine/gates/platform-macro-check.h"
+#include "cmake/engine/gates/shared-field-check.h"
+#include "cmake/engine/gates/source-file-lines.h"
 
 #include <algorithm>
 #include <cstddef>

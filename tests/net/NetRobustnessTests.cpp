@@ -8,7 +8,7 @@
 // the matching well-formed input still goes through.
 //
 // Build: cmake --build --preset clang-x64-release --target scfa_net_tests
-// Run:   build\clang-x64-release\tests\scfa_net_tests.exe   (exit code = failures)
+// Run:   build\clang-x64-release\scfa_net_tests.exe   (exit code = failures)
 
 #include <algorithm>
 #include <chrono>
@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <filesystem>
@@ -72,6 +73,21 @@
 #include "remote/client/ServerConnect.h"
 #include "remote/net/GameLinks.h"
 #include "remote/net/RoomSignals.h"
+#endif
+
+#if SCFA_SERVER_MODE
+/** Sets the variable that names the address of this computer in a game on a server; an empty one takes it away. */
+static bool SetServerLocalAddress(
+  const char* const address
+)
+{
+#if SCFA_PLATFORM_WINDOWS
+  return ::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", address) == 0;
+#else
+  return *address == 0 ? ::unsetenv("SCFA_SERVER_LOCAL_ADDRESS") == 0
+                       : ::setenv("SCFA_SERVER_LOCAL_ADDRESS", address, 1) == 0;
+#endif
+}
 #endif
 
 using namespace moho;
@@ -2350,9 +2366,7 @@ namespace
     const std::string goodArmy = LuaTable(LuaString("PlayerName") + LuaString("p"));
     const std::string header = makeHeader(goodMods, goodScenario, goodArmy);
 
-    char directory[MAX_PATH]{};
-    GetTempPathA(MAX_PATH, directory);
-    const std::string path = std::string(directory) + "scfa_net_tests_replay.scfareplay";
+    const std::string path = (std::filesystem::temp_directory_path() / "scfa_net_tests_replay.scfareplay").string();
 
     int refused = 0;
     int tried = 0;

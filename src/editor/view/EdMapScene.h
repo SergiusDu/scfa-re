@@ -13,7 +13,7 @@
 #include <map>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "editor/tools/EdSelectModes.h"
 #include "editor/graph/EdTerrainGraph.h"

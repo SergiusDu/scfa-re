@@ -26,31 +26,29 @@ All new and existing tests must use **GoogleTest**. Do not write self-made test 
 
 ### CMake & CTest Registration
 
-In `tests/CMakeLists.txt`:
+One row for all systems, in the file of its part in [`cmake/tests/`](../cmake/tests):
 ```cmake
-add_executable(scfa_my_tests EXCLUDE_FROM_ALL my_subsystem/MyTests.cpp)
-target_link_libraries(scfa_my_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_my_tests PROPERTIES FOLDER "Tests")
-add_test(NAME my_subsystem_test COMMAND scfa_my_tests)
-set_tests_properties(my_subsystem_test PROPERTIES LABELS "MySubsystem")
+scfa_test(my_subsystem LABEL MySubsystem ENGINE simulation
+  BREAKS "what a player has when this fails"
+  SOURCES tests/my_subsystem/MyTests.cpp)
 ```
+It makes the program `scfa_my_subsystem_tests` and the test `my_subsystem`. What each word means, and how a row says that something differs on one system: [the design](../docs/development/build/MARKS_AND_RECORD.md#tests).
 
 ### Existing Test Group
 
 Existing test suites that were converted from legacy custom runners are grouped together across several layers:
 - **Suite Prefix:** Suite names begin with `Existing_` (e.g. `Existing_ProfilerFacade`, `Existing_NetRobustness`, `Existing_SimMath`).
-- **CMake Folder:** Set to `FOLDER "Tests/Existing"`.
-- **CTest Label:** Tagged with `LABELS "Existing"`.
+- **Label:** `LABEL Existing` in their row, which gives the CTest label and the folder `Tests/Existing`.
 - **Custom Build Target:** `existing_tests` builds all existing test targets.
 
 ## Running Tests
 
-`scfa test release` builds every test and runs them all. On macOS and Linux it runs them again after a change to the code, to find data races and memory errors. `scfa test release -R <regex>` runs only the tests whose name matches ([all commands](../README.md#one-command-for-each-task)).
+`scfa test dev` builds every test and runs them all. On macOS and Linux it runs them again after a change to the code, to find data races and memory errors. `scfa test dev -R <regex>` runs only the tests whose name matches ([all commands](../README.md#one-command-for-each-task)).
 
-The command builds the target `scfa_tests`, which collects each executable that links gtest (see `cmake/ScfaTests.cmake`). What follows `test` goes to ctest, so a label chooses a group:
+The command builds the target `scfa_tests`, which collects each executable that links gtest (see `cmake/programs/test-programs.cmake`). What follows `test` goes to ctest, so a label chooses a group:
 
 ```sh
-scfa test release -L Existing
+scfa test dev -L Existing
 ```
 
 Programs that need data or a server are not run by ctest: `scfa_terrain_check --maps <list> /init <init.lua>` (its test is skipped without `--maps`), and the tools `scfa_registration_dump`, `scfa_juice_gather` and `scfa_datachannel_test`, which print rather than pass or fail.
@@ -62,7 +60,7 @@ Programs that need data or a server are not run by ctest: `scfa_terrain_check --
 `replay_playback` (`tests/replay/ReplayPlaybackTests.cpp`) plays recorded games through headless and fails on any checksum mismatch, crash, or a playback that stops before the game-over beat. Each of its cases is a test of its own, and `ctest` lists it as skipped without the game data:
 
 ```bash
-SCFA_REPLAY_DATA=<folder with replays/ and faf/bin/> SCFA_REPLAY_INIT=init_replay.lua SCFA_REPLAY_IDS=26930624,26902315 scfa test release -R replay_playback
+SCFA_REPLAY_DATA=<folder with replays/ and faf/bin/> SCFA_REPLAY_INIT=init_replay.lua SCFA_REPLAY_IDS=26930624,26902315 scfa test dev -R replay_playback
 ```
 
 A replay that needs its own init file (the M28AI ones) is written `id:init`, for example `26943656:init_replay_noaff_m28_v0294.lua`.
@@ -94,5 +92,5 @@ With it, a replay played by the client selects the first army's units and calls 
 
 Run a specific test executable with GTest filter:
 ```powershell
-.\build\clang-x64-release\tests\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.*
+.\build\clang-x64-release\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.*
 ```

@@ -5,6 +5,10 @@
 // setting takes away a check that finds hidden failures. What they find is their own matter: `scfa check`
 // and .github/workflows/script-lint.yml run them.
 #include "Rules.h"
+#include "tools/architecture-guard/families/inputs/workflows/workflow-input.h"
+
+#include <optional>
+#include <string_view>
 
 namespace
 {
@@ -12,8 +16,8 @@ namespace
 
   constexpr const char* kLint = "cmake/launch/lint.cmake";
   constexpr const char* kCheck = "cmake/launch/commands/check.cmake";
+  constexpr const char* kCheckPart = "cmake/launch/check-part.cmake";
   constexpr const char* kPins = "cmake/launch/linters/requirements.txt";
-  constexpr const char* kWorkflow = ".github/workflows/script-lint.yml";
   constexpr const char* kSection = "docs/rules/every-script-passes-its-linter.md says how a check is switched off";
 
   const std::vector<Need> kNeeds{
@@ -54,8 +58,8 @@ namespace
      "_scfa_lint_has_no_empty_word",
      {"${of_LIST};${of_TEXT}"},
      "a formatter would miss a word"},
-    {kCheck, "scfa_check_lint", "scfa_check_left_out", {"${left_out}"}, "`check` would say that all of it ran"},
-    {kCheck, "scfa_check_lint", "if", {"NOT", "right"}, "`check` would say \"passed\" with findings"},
+    {kCheckPart, "scfa_check_lint", "scfa_check_left_out", {"${left_out}"}, "`check` would say that all of it ran"},
+    {kCheckPart, "scfa_check_lint", "if", {"NOT", "right"}, "`check` would say \"passed\" with findings"},
     {"cmake/launch/commands/test/scripts.cmake",
      "scfa_test_scripts",
      "if",
@@ -164,19 +168,59 @@ namespace
     );
   }
 
+  /** What follows the first words in <line> that switch a check off for one place; nothing: there are none. */
+  std::optional<std::string_view> AfterSwitchingOff(
+    const std::string_view line
+  )
+  {
+    const auto withoutSpaces = [](const std::string_view text) {
+      return text.substr(std::min(text.find_first_not_of(' '), text.size()));
+    };
+    for (auto at = line.find_first_of("#@"); at != line.npos; at = line.find_first_of("#@", at + 1)) {
+      auto rest = line.substr(at);
+      if (rest.starts_with("@ts-")) {
+        rest.remove_prefix(4);
+        for (const std::string_view word : {"nocheck", "ignore", "expect-error"}) {
+          const auto after = rest.substr(std::min(word.size(), rest.size()));
+          if (
+            rest.starts_with(word) &&
+            (after.empty() || (std::isalnum(static_cast<unsigned char>(after[0])) == 0 && after[0] != '_'))
+          ) {
+            return after;
+          }
+        }
+      } else if (rest[0] == '#') {
+        rest = withoutSpaces(rest.substr(1));
+        for (const std::string_view word : {"shellcheck disable=", "noqa"}) {
+          if (rest.starts_with(word)) {
+            return rest.substr(word.size());
+          }
+        }
+        if (
+          constexpr std::string_view linter = "zizmor:";
+          rest.starts_with(linter) && withoutSpaces(rest.substr(linter.size())).starts_with("ignore")
+        ) {
+          return rest.substr(linter.size());
+        }
+      }
+    }
+    return std::nullopt;
+  }
+
   /** Checks that are switched off at one place without a word why. */
   Breaches ChecksThatAreOffWithoutAReason(
     const Texts& texts
   )
   {
-    static const std::regex off(
-      R"((?:# *(?:shellcheck disable=|noqa|zizmor: *ignore)[^#]*|@ts-(?:nocheck|ignore|expect-error)\b[^#]*)(#.*)?$)"
-    );
+    constexpr std::size_t kShortestReason = 10; // with its #
     Breaches breaches;
     for (const auto& [file, text] : texts) {
+      if (ClassifyWorkflow(file)) {
+        continue;
+      }
       for (const auto& [number, line] : Lines(text)) {
-        std::smatch found;
-        if (std::regex_search(line, found, off) && found[1].length() < 10) {
+        const auto after = AfterSwitchingOff(line);
+        if (after && after->size() - std::min(after->find('#'), after->size()) < kShortestReason) {
           breaches.push_back(
             {file,
              number,
@@ -209,18 +253,39 @@ namespace
       "tools/perf/perf.sh",
       "without the reason"
     );
-    ExpectFound(
-      ChecksThatAreOffWithoutAReason,
-      Planted(Checkout(), kWorkflow, "", "      # zizmor: ignore[unpinned-uses]\n"),
-      kWorkflow,
-      "without the reason"
-    );
-    ExpectFound(
-      ChecksThatAreOffWithoutAReason,
-      Planted(Checkout(), ".github/scripts/pr-labels.js", "", "// @ts-nocheck\n"),
-      ".github/scripts/pr-labels.js",
-      "without the reason"
-    );
+    for (const std::string off :
+         {"#shellcheck disable=SC2086",
+          "call # noqa",
+          "# a word # noqa: E501 # short",
+          "uses: x # zizmor:  ignore[unpinned-uses]",
+          "// @ts-ignore",
+          "@ts-ignored @ts-expect-error: x",
+          "// @ts-nocheck # short"}) {
+      EXPECT_EQ(ChecksThatAreOffWithoutAReason({{"tools/planted.sh", off + "\n"}}).size(), 1U) << off;
+    }
+    for (const std::string right :
+         {"# shellcheck disable=SC2086 # the words are split on purpose",
+          "// @ts-ignore # the page has no types",
+          "@ts-ignored",
+          "# zizmor: a linter",
+          "# noq"}) {
+      EXPECT_TRUE(ChecksThatAreOffWithoutAReason({{"tools/planted.sh", right + "\n"}}).empty()) << right;
+    }
+  }
+
+  /** Whether a line names one release, perhaps for some systems alone, and goes on in the next line with its digests.
+   */
+  bool NamesItsRelease(
+    const std::string& line
+  )
+  {
+    const auto equal = line.find("==");
+    if (equal == std::string::npos || !line.ends_with(" \\")) {
+      return false;
+    }
+    const auto end = line.find(' ', equal);
+    const std::string systems = line.substr(end, line.size() - 1 - end);
+    return end > equal + 2 && (systems == " " || (systems.starts_with(" ; ") && !systems.contains('\\')));
   }
 
   /** Programs that are fetched without a digest, so that somebody else decides what runs here. */
@@ -230,13 +295,9 @@ namespace
   {
     static const std::string why = "whoever changes the file at its source then runs code on each developer's computer";
     Breaches breaches;
-    const std::string& tools = texts.at("cmake/settings/tools.cmake");
     for (const char* const pins : {kPins}) {
       for (const auto& [number, line] : Lines(texts.at(pins))) {
-        if (
-          !line.empty() && line[0] != '#' && line[0] != ' ' &&
-          !std::regex_search(line, std::regex(R"(==\S+ (; [^\\]+ )?\\$)"))
-        ) {
+        if (!line.empty() && line[0] != '#' && line[0] != ' ' && !NamesItsRelease(line)) {
           breaches.push_back(
             {pins, number, line + " has no digest", why, "Make the file again as its first lines say"}
           );
@@ -247,23 +308,34 @@ namespace
       if (!file.starts_with("cmake/launch/linters/") || !file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "scfa_lint_archive") {
           continue;
         }
-        const std::size_t begin = tools.find("scfa_tool(ALL " + command.At(0) + " ");
-        const std::string own =
-          begin == std::string::npos ? "" : tools.substr(begin, tools.find("\n\n", begin) - begin);
-        const std::string row = own.substr(0, own.find("\nscfa_tool(", 1));
+        std::map<std::string, std::string> addresses; // of its row, by their systems
+        std::set<std::string> digests;                // the systems that have a whole one
+        for (const Command& row : CMakeCommands(texts, "cmake/settings/tools.cmake")) {
+          if (row.name != "scfa_tool" || row.At(0) != "ALL" || row.At(1) != command.At(0)) {
+            continue;
+          }
+          for (std::size_t i = 2; i + 2 < row.words.size(); ++i) {
+            const std::string& digest = row.At(i + 2);
+            if (row.At(i) == "URL") {
+              addresses[row.At(i + 1)] = digest;
+            } else if (
+              row.At(i) == "SHA256" && digest.size() == 64 &&
+              digest.find_first_not_of("0123456789abcdef") == std::string::npos
+            ) {
+              digests.insert(row.At(i + 1));
+            }
+          }
+        }
         std::map<std::string, std::string> archives;                // by their systems
         for (std::size_t i = 3; i < command.words.size(); i += 2) { // <name> URL <url>, then <system> <file>
           archives[command.At(i)] = command.At(i + 1);
         }
         if (archives.empty()) { // <name> alone: the row has the address for each system
-          static const std::regex address(R"(\n +URL (\S+) (\S+))");
-          for (std::sregex_iterator it(row.begin(), row.end(), address), none; it != none; ++it) {
-            archives[(*it)[1]] = (*it)[2];
-          }
+          archives = addresses;
         }
         if (archives.empty()) {
           breaches.push_back(
@@ -271,7 +343,7 @@ namespace
           );
         }
         for (const auto& [system, archive] : archives) {
-          if (!std::regex_search(row, std::regex("SHA256 " + system + " [0-9a-f]{64}"))) {
+          if (!digests.contains(system)) {
             breaches.push_back(
               {file,
                command.line,
@@ -321,67 +393,6 @@ namespace
       Planted(Checkout(), scripts, "scfa_lint_archive(typescript)", "scfa_lint_archive(tsgo)"),
       scripts,
       "has no address"
-    );
-  }
-
-  /** What would let the workflow look at other files than `check` does. */
-  Breaches SecondLists(
-    const Texts& texts
-  )
-  {
-    Breaches breaches;
-    const std::string text = std::regex_replace(texts.at(kWorkflow), std::regex(R"((^|\n) *#[^\n]*)"), "$1");
-    for (const auto& [number, line] : Lines(text)) {
-      if (std::regex_search(line, std::regex(R"(^ +paths(-ignore)?:)"))) {
-        breaches.push_back(
-          {kWorkflow,
-           number,
-           "`paths` is a second list of the files that linters look at",
-           "a new kind of file would be missing in one of the two, and a script without an ending in both",
-           "Leave it out: the first job asks `scfa check --kinds`. "
-           "docs/rules/every-fact-has-one-source-of-truth.md"}
-        );
-      }
-    }
-    for (const char* command : {"scfa check --kinds", "scfa check script-lint"}) {
-      if (!text.contains(command)) {
-        breaches.push_back(
-          {kWorkflow,
-           1,
-           std::string("does not run `") + command + "`",
-           "GitHub would look at other files, or in another way, than a developer's `check`",
-           "Run the command; what it does belongs into cmake/launch/lint.cmake"}
-        );
-      }
-    }
-    return breaches;
-  }
-
-  TEST(
-    LintRules,
-    TheWorkflowHasNoListOfItsOwn
-  )
-  {
-    ExpectKept(SecondLists);
-  }
-
-  TEST(
-    LintRules,
-    TheWorkflowHasNoListOfItsOwn_FindsEachMistake
-  )
-  {
-    ExpectFound(
-      SecondLists,
-      Planted(Checkout(), kWorkflow, "  pull_request:\n", "  pull_request:\n    paths: ['**.sh']\n"),
-      kWorkflow,
-      "second list"
-    );
-    ExpectFound(SecondLists, Planted(Checkout(), kWorkflow, "check --kinds", "check"), kWorkflow, "--kinds");
-    ExpectFound(
-      SecondLists,
-      Planted(Checkout(), kWorkflow, "run: sh ./scfa check script-lint", "run: true"),
-      kWorkflow,
-      "script-lint"
     );
   }
 } // namespace
