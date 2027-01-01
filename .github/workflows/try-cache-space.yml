@@ -1,0 +1,60 @@
+name: Compiler cache on Windows, both folders with a blank (trial, #1076)
+
+# Whoever builds the game waits only for what has changed, and never gets a wrong object. The Mac has shown it; this
+# shows the same for Windows x64, by the same script,
+# .github/trials/two-checkouts.cmake: two checkouts of one commit, of other names and depths, both with spaces, with
+# one empty cache of their own.  Passed: the second checkout compiles nothing anew, a word in the comment of a
+# header compiles only the files that include it, a word in the comment of a recipe compiles nothing, and every
+# object is the one that the compiler makes without a cache. Refuted by any other miss, or by one object that
+# differs; the table in the summary names it.  It needs no secret and no file of the game, writes no entry of the
+# repository's cache, and is never merged.
+on:
+  push:
+    branches: ["try/claude-cache-space"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-cache-space
+  cancel-in-progress: true
+
+cache-mode: read
+jobs:
+  windows:
+    name: windows-x64-${{ matrix.mode }}
+    if: github.repository != 'Draiget/scfa-re'
+    runs-on: windows-2025
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [dev]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/windows-build
+        with:
+          ccache: "true"
+      - run: |
+          $env:SCFA_CACHE_DIR = "$env:RUNNER_TEMP/scfa-cache"
+          cmake "-DSOURCE=$PWD" "-DCOMMIT=$(git rev-parse HEAD~1)" "-DPRESET=windows-x64-${{ matrix.mode }}" `
+            "-DTARGETS=scfa_main,server" "-DWORK=$PWD/build/trial" -P .github/trials/two-checkouts.cmake
+          exit $LASTEXITCODE
+      - if: always()
+        run: Get-Content build/trial/result.md | Add-Content $env:GITHUB_STEP_SUMMARY
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cache-windows-x64-${{ matrix.mode }}
+          path: |
+            build/trial/result.md
+            build/trial/logs
+          retention-days: 7
+
+  # Android has no play preset of its own: its dev preset is the one with the cache.
