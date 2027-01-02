@@ -1,24 +1,42 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1066
+#
 # What decides the result of a configure, so that scfa_configure (cmake/launch/steps.cmake) can leave CMake out when
 # nothing of it changed. In doubt CMake runs: what cannot be read or asked gives no key.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#phases
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/write.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/change.cmake")
 
-include_guard()
-
-include("${SCFA_ROOT}/cmake/ScfaGlob.cmake")
-include("${SCFA_ROOT}/cmake/launch/change.cmake")
-
-# What configure does not read, or only lists by name, as git's pathspecs. Not cmake/: configure hashes
-# cmake/ScfaCompile.cpp. Everything else counts, docs too: a kind of file nobody thought of must count.
-set(SCFA_NOT_READ ":(exclude)data")
-foreach(_folder src tests tools)
-  foreach(_end c cc cpp h hpp inl inc)
-    list(APPEND SCFA_NOT_READ ":(exclude,glob)${_folder}/**/*.${_end}")
+# Sets <out> to what configure does not read, or only lists by name, as git's pathspecs. Not cmake/: configure hashes
+# every file there, a .cpp included. Not tests/launch: the rules of the build, which each configure asks first, read their tests.
+# Everything else counts, docs too: a kind of file nobody thought of must count.
+function(_scfa_not_read out)
+  scfa_glob_pattern(pattern "${SCFA_ROOT}")
+  file(GLOB folders RELATIVE "${SCFA_ROOT}" "${pattern}/tests/*")
+  list(REMOVE_ITEM folders tests/launch)
+  set(paths ":(exclude)data")
+  foreach(end IN ITEMS c cc cpp h hpp inl inc)
+    foreach(folder IN LISTS folders ITEMS src tools)
+      if(IS_DIRECTORY "${SCFA_ROOT}/${folder}")
+        list(APPEND paths ":(exclude,glob)${folder}/**/*.${end}")
+      endif()
+    endforeach()
   endforeach()
-endforeach()
+  set(${out} "${paths}" PARENT_SCOPE)
+endfunction()
 
-# Sets <out> to a digest of the checkout, "" when git cannot tell: the names of the files that are there, and the content
-# of those that configure may read. It depends on the files on the disk alone, so `git add` and a commit leave it as it is.
-function(scfa_checkout_digest out)
-  set(${out} "" PARENT_SCOPE)
+# Sets <all> to the files of the checkout that are there, and <contents> to "<name><tab><git's digest>" of those that the
+# pathspecs <...> choose; both to "" when git cannot tell. They depend on the files on the disk alone, so `git add` and a commit
+# leave them as they are. <list> is a file that no other command writes meanwhile.
+function(scfa_checkout_files all contents list)
+  set(${all} "" PARENT_SCOPE)
+  set(${contents} "" PARENT_SCOPE)
   set(SCFA_GIT_STDOUT_ONLY ON) # git prints some of its warnings only at times
   # A folder inside another repository has a prefix: git would answer for that one.
   scfa_ask_git(status prefix rev-parse --show-prefix)
@@ -31,11 +49,11 @@ function(scfa_checkout_digest out)
   scfa_ask_git(status1 tracked ${files})
   scfa_ask_git(status2 new ${untracked})
   scfa_ask_git(status3 deleted ${files} -d)
-  scfa_ask_git(status4 staged ${files} -s -- ${SCFA_NOT_READ})
-  scfa_ask_git(status5 modified ${files} -m -- ${SCFA_NOT_READ})
-  scfa_ask_git(status6 added ${untracked} -- ${SCFA_NOT_READ})
+  scfa_ask_git(status4 staged ${files} -s -- ${ARGN})
+  scfa_ask_git(status5 modified ${files} -m -- ${ARGN})
+  scfa_ask_git(status6 added ${untracked} -- ${ARGN})
   # A file marked assume-unchanged (a lower-case tag) or skip-worktree (S): `ls-files -m` does not show its edits.
-  scfa_ask_git(status7 tags ${files} -v -- ${SCFA_NOT_READ})
+  scfa_ask_git(status7 tags ${files} -v -- ${ARGN})
   if(NOT "${status1}${status2}${status3}${status4}${status5}${status6}${status7}" STREQUAL "0000000"
       OR tags MATCHES "(^|\n)[a-zS] ")
     return()
@@ -79,12 +97,11 @@ function(scfa_checkout_digest out)
     endif()
   endforeach()
   if(there)
-    # A command line does not hold them all. The caller's lock of dependencies/ keeps the file to one command.
-    set(list "${SCFA_ROOT}/tmp/locks/configure-paths")
-    file(WRITE "${list}" "${paths}")
-    execute_process(COMMAND git hash-object --stdin-paths WORKING_DIRECTORY "${SCFA_ROOT}" INPUT_FILE "${list}"
-      RESULT_VARIABLE status OUTPUT_VARIABLE said ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(NOT status STREQUAL "0")
+    # A command line does not hold them all.
+    scfa_write("${list}" CONTENT "${paths}" WHY "git reads the names of the files from it")
+    scfa_ask(said WHY "the digests of the files that differ from git's index" ENDS 0 1 128
+      COMMAND git hash-object --stdin-paths WORKING_DIRECTORY "${SCFA_ROOT}" INPUT_FILE "${list}" ERROR_QUIET)
+    if(NOT said_END EQUAL 0)
       return()
     endif()
     string(REPLACE "\n" ";" said "${said}")
@@ -94,29 +111,42 @@ function(scfa_checkout_digest out)
   endif()
   list(REMOVE_ITEM blobs "")
   list(SORT blobs)
-  string(SHA256 digest "${names}\n${blobs}")
-  set(${out} "${digest}" PARENT_SCOPE)
+  set(${all} "${names}" PARENT_SCOPE)
+  set(${contents} "${blobs}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to one line for each environment variable that is set and that configure may read: those behind ENV, and each
-# word SCFA_... of a build file, as some are read through a function that is given the name (cmake/ScfaLibraryFolder.cmake).
+# Sets <out> to a digest of the checkout, "" when git cannot tell: the names of the files that are there, and the content
+# of those that configure may read. The caller has the lock of dependencies/.
+function(scfa_checkout_digest out)
+  _scfa_not_read(not_read)
+  scfa_checkout_files(names blobs "${SCFA_ROOT}/tmp/locks/configure-paths" ${not_read})
+  set(${out} "" PARENT_SCOPE)
+  if(NOT names STREQUAL "")
+    string(SHA256 digest "${names}\n${blobs}")
+    set(${out} "${digest}" PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Sets <out> to one line for each environment variable that is set and that configure may read: those behind ENV, those
+# that scfa_environment is asked for, and each word SCFA_... of a build file, as some are read through another function that is
+# given the name (cmake/deps/library-folder.cmake).
 function(_scfa_key_environment out)
   set(${out} "" PARENT_SCOPE)
   # git ends with 1 when it finds none, which here only a broken checkout does.
   set(SCFA_GIT_STDOUT_ONLY ON)
-  scfa_ask_git(status said grep --untracked -hoE "ENV\\{[^}$]+\\}|SCFA_[A-Z0-9_]+" --
+  scfa_ask_git(status said grep --untracked -hoE "ENV\\{[^}$]+\\}|scfa_environment\\([a-z_]+ \"?[A-Za-z_]+([(][^)]*[)])?|SCFA_[A-Z0-9_]+" --
     "*.cmake" "*CMakeLists.txt" CMakePresets.json
     ":(exclude)cmake/launch" ":(exclude)tests" ":(exclude)tools")
   if(NOT status STREQUAL "0")
     return()
   endif()
   string(REGEX MATCHALL "[^\n]+" found "${said}")
-  list(TRANSFORM found REPLACE "^ENV{|}$|\\\\" "")
+  list(TRANSFORM found REPLACE "^ENV{|}$|\\\\|^scfa_environment[(][a-z_]+ \"?" "")
   list(APPEND found PATH CMAKE_PREFIX_PATH PKG_CONFIG_PATH PYTHONPATH)
   # The compiler and CMake read these themselves, so no build file has to name them.
   list(APPEND found CC CXX CFLAGS CXXFLAGS OBJCFLAGS LDFLAGS CL _CL_ INCLUDE LIB CPATH C_INCLUDE_PATH
     CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH LIBRARY_PATH COMPILER_PATH CCC_OVERRIDE_OPTIONS SDKROOT MACOSX_DEPLOYMENT_TARGET)
-  # cmake/ScfaLegacyNames.cmake still takes the old spelling.
+  # cmake/base/legacy-names.cmake still takes the old spelling.
   set(old ${found})
   list(FILTER old INCLUDE REGEX "^SCFA_")
   list(TRANSFORM old REPLACE "^SCFA_" "FAF_")
@@ -138,7 +168,7 @@ function(_scfa_key_programs out)
   set(text "")
   foreach(name ccache git ninja pkg-config python3 python)
     unset(program)
-    find_program(program NAMES ${name} NO_CACHE)
+    find_program(program NAMES ${name} NO_CACHE OPTIONAL)
     if(NOT program)
       string(APPEND text "program ${name} missing\n")
       continue()
@@ -160,11 +190,12 @@ function(scfa_run_toolchain status output error suffix toolchain)
     string(APPEND arguments " \"\${argument_${count}}\"")
     math(EXPR count "${count} + 1")
   endforeach()
-  # A toolchain file may write its probes into the build folder, which for a script is the current one.
+  # A toolchain file may write its probes into the build folder.
   set(scratch "/tmp")
-  foreach(variable TEMP TMPDIR)
-    if(NOT "$ENV{${variable}}" STREQUAL "")
-      file(TO_CMAKE_PATH "$ENV{${variable}}" scratch)
+  foreach(variable IN ITEMS TEMP TMPDIR)
+    scfa_environment(folder ${variable})
+    if(NOT folder STREQUAL "")
+      file(TO_CMAKE_PATH "${folder}" scratch)
     endif()
   endforeach()
   string(RANDOM LENGTH 12 end)
@@ -172,10 +203,10 @@ function(scfa_run_toolchain status output error suffix toolchain)
   scfa_made("${scratch}")
   file(MAKE_DIRECTORY "${scratch}")
   cmake_language(EVAL CODE "execute_process(COMMAND \"\${CMAKE_COMMAND}\" ${arguments}
-    \"-DTOOLCHAIN=\${SCFA_ROOT}/\${toolchain}\" -P \"\${SCFA_ROOT}/cmake/launch/toolchain.cmake\"
-    WORKING_DIRECTORY \"\${scratch}\" RESULT_VARIABLE result OUTPUT_VARIABLE said ERROR_VARIABLE complained)")
-  get_filename_component(folder "${scratch}" DIRECTORY)
-  scfa_delete(kept "${folder}" "${scratch}")
+    \"-DTOOLCHAIN=\${SCFA_ROOT}/\${toolchain}\" \"-DBUILD=\${scratch}\" -P \"\${SCFA_ROOT}/cmake/launch/toolchain.cmake\"
+    WORKING_DIRECTORY \"\${SCFA_ROOT}\" RESULT_VARIABLE result OUTPUT_VARIABLE said ERROR_VARIABLE complained)")
+  cmake_path(GET scratch PARENT_PATH folder)
+  scfa_delete("${scratch}" WHY "only this run of the toolchain file writes into it" IN "${folder}")
   set(${status} "${result}" PARENT_SCOPE)
   set(${output} "${said}" PARENT_SCOPE)
   set(${error} "${complained}" PARENT_SCOPE)
@@ -240,6 +271,11 @@ function(scfa_configure_key out folder preset checkout)
     return()
   endif()
   _scfa_key_programs(programs)
+  # A configure by hand that fails leaves build.ninja as it was, and another number: cmake/base/plan/plan.cmake.
+  set(plan "none")
+  if(EXISTS "${SCFA_ROOT}/${folder}/plan-wanted")
+    file(STRINGS "${SCFA_ROOT}/${folder}/plan-wanted" plan LIMIT_COUNT 1)
+  endif()
   set(generated "none")
   set(ninja "${SCFA_ROOT}/${folder}/build.ninja")
   if(EXISTS "${ninja}") # each configure writes it, also one by hand or by Ninja
@@ -247,8 +283,10 @@ function(scfa_configure_key out folder preset checkout)
     file(SIZE "${ninja}" size)
     set(generated "${time} ${size}")
   endif()
-  set(${out} "checkout ${checkout}\npreset ${preset}\narguments ${ARGN}\ncmake ${CMAKE_COMMAND} ${CMAKE_VERSION}\n\
-build.ninja ${generated}\ntoolchain ${toolchain}\n${environment}${programs}${dependencies}" PARENT_SCOPE)
+  string(CONCAT key "checkout ${checkout}\npreset ${preset}\narguments ${ARGN}\ncmake ${CMAKE_COMMAND} ${CMAKE_VERSION}\n\
+build.ninja ${generated}\nplan ${plan}\ntoolchain ${toolchain}\n${environment}${programs}${dependencies}")
+  string(STRIP "${key}" key) # the file of it ends with one line end
+  set(${out} "${key}" PARENT_SCOPE)
 endfunction()
 
 # Sets <out> to what the object files of <preset> are made with, beside what their commands and their sources say: the
@@ -277,7 +315,7 @@ function(scfa_is_configured out folder key)
   endforeach()
   file(READ "${top}/scfa-configured.txt" was)
   file(READ "${top}/scfa-watched.txt" text)
-  if(NOT was STREQUAL key OR text STREQUAL "")
+  if(NOT was STREQUAL "${key}\n" OR text STREQUAL "")
     return()
   endif()
   # Ninja would else start CMake itself, without the lock of dependencies/.
@@ -301,9 +339,9 @@ function(scfa_note_configured folder key)
     return()
   endif()
   file(READ "${top}/build.ninja" text)
-  # cmake/ScfaFafUidKey.cmake: the next configure tries the download again.
+  # cmake/deps/faf-uid-key.cmake: the next configure tries the download again.
   scfa_cached("${folder}" SCFA_FAF_UID_DOWNLOAD_FAILED offline)
-  # cmake/ScfaFindCcache.cmake: the next configure tries the cache again.
+  # cmake/cache/find-ccache.cmake: the next configure tries the cache again.
   scfa_cached("${folder}" SCFA_COMPILER_CACHE cache)
   scfa_cached("${folder}" SCFA_CCACHE_FAILED failed)
   if(offline OR (cache AND failed))
@@ -312,7 +350,8 @@ function(scfa_note_configured folder key)
   if(NOT text MATCHES "\nbuild build\\.ninja[^\n]*: RERUN_CMAKE ([^\n]*)")
     return()
   endif()
-  scfa_pack(line "${CMAKE_MATCH_1}")
+  scfa_matched(matched_1 1)
+  scfa_pack(line "${matched_1}")
   # Ninja's escapes: $$, $ and $:
   string(ASCII 6 dollar)
   string(ASCII 7 space)
@@ -333,7 +372,7 @@ function(scfa_note_configured folder key)
     string(APPEND files "${file}\n")
   endforeach()
   if(NOT files STREQUAL "")
-    file(WRITE "${top}/scfa-watched.txt" "${files}")
-    file(WRITE "${top}/scfa-configured.txt" "${key}")
+    scfa_write("${top}/scfa-watched.txt" CONTENT "${files}" WHY "Ninja configures again when one of them is newer")
+    scfa_write("${top}/scfa-configured.txt" CONTENT "${key}" WHY "the next command leaves CMake out while it is the same")
   endif()
 endfunction()

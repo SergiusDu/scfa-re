@@ -7,6 +7,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -37,8 +38,8 @@ namespace
           return {}
         end
       )LUA");
-      LoadModule("gamecards", std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua");
-      LoadModule("gamefilters", std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamefilters.lua");
+      LoadModule("gamecards", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/gamecards.lua"));
+      LoadModule("gamefilters", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/gamefilters.lua"));
       Run(R"LUA(
         changes, displayOnly = 0, nil
         filters = gamefilters.State(function(only) changes, displayOnly = changes + 1, only end)

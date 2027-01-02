@@ -8,6 +8,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -23,7 +24,7 @@ namespace
       const std::string& items
     )
     {
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       const std::string hook{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(

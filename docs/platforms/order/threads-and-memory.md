@@ -7,7 +7,7 @@
 - **Use:** [`CSimWorkerPool`](../../../src/moho/sim/SimWorkerPool.h) and [`CSimJobStream`](../../../src/moho/sim/SimJobStream.h): each job writes what is its own, and the results are taken in the order of the items.
 - **Never:** a thread of its own for the simulation, or a comparison with the address of an object that may be gone.
 - **Why:** every computer has other cores and other memory, and each run another timing.
-- **Check:** [`SharedFields.h`](../../../cmake/gates/SharedFields.h) refuses a direct write to a field that several threads read.
+- **Check:** [`shared-field-check.h`](../../../cmake/engine/gates/shared-field-check.h) refuses a direct write to a field that several threads read.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 

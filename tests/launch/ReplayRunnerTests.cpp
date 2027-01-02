@@ -6,6 +6,7 @@
 // temporary files.
 
 // Engine addition: https://github.com/Draiget/scfa-re/issues/908
+#include "Checkout.h"
 #include "ReplayFakes.h"
 
 #include "tools/replays/Corpus.h"
@@ -44,7 +45,7 @@ namespace
     ReplayRunner()
     {
       home.Make();
-      const fs::path program = PathOf(SCFA_TEST_HEADLESS);
+      const fs::path program = PathOf(scfa::tests::PathFromBuild("stand-in-headless"));
       headless = folder / "bin" / ("headless" + TextOf(program.extension()));
       Save(folder / "bin/init_faf.lua", kInit);
       fs::copy_file(program, headless);
@@ -133,7 +134,7 @@ namespace
     }
 
     TemporaryFolder folder{"tests"};
-    Home home{folder / "data", PathOf(SCFA_SOURCE_DIR)};
+    Home home{folder / "data", PathOf(scfa::tests::InCheckout(""))};
     fs::path headless;
   };
 
@@ -172,7 +173,7 @@ namespace
     AProgramReadsWhatAnotherWrites
   )
   {
-    Home other(folder / "data", PathOf(SCFA_SOURCE_DIR));
+    Home other(folder / "data", PathOf(scfa::tests::InCheckout("")));
     Pool(1);
     Append(folder / "data/pool.jsonl", "{\"id\": 2, \"mo"); // it is being written
     other.Refresh();

@@ -1,0 +1,3 @@
+LIBRARY msvcp140_atomic_wait.dll
+EXPORTS
+    ScfaCrtProviderFixture

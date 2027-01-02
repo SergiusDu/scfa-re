@@ -6,7 +6,7 @@
 // Called from main() in LightCollectorTests.cpp.
 
 #include <cstdint>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>

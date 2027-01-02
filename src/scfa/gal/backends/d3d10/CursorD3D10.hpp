@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include <Windows.h>
+#include <windows.h>
 
 namespace scfa::gal
 {

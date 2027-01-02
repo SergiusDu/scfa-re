@@ -3,7 +3,7 @@
 # braces:  the same, and an opening brace stands behind the line before it
 # sorted:  lines next to each other that begin with #include are sorted
 # strings: each two spaces in a line become one, also inside quotes
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 # CMake cannot read its input itself; as a difference to nothing git writes each line behind a plus.
 file(WRITE "${WORK}/nothing" "")
 # With FILE it opens that file instead, as the formatter of PowerShell does.
@@ -12,7 +12,10 @@ if(NOT FILE)
 endif()
 execute_process(
   COMMAND git -c core.autocrlf=false diff --no-index --text --no-color --unified=0 -- "${WORK}/nothing" "${FILE}"
-  OUTPUT_FILE "${WORK}/input")
+  OUTPUT_FILE "${WORK}/input" RESULT_VARIABLE differs)
+if(NOT differs EQUAL 1) # as any file does from an empty one
+  message(FATAL_ERROR "git did not read ${FILE}: ${differs}")
+endif()
 file(READ "${WORK}/input" text)
 string(FIND "${text}" "@@\n" start)
 math(EXPR start "${start} + 2")
@@ -68,4 +71,4 @@ endif()
 scfa_unpack(text "${text}")
 string(REPLACE "\n" "${end}" text "${text}")
 file(WRITE "${WORK}/formatted" "${text}")
-execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${WORK}/formatted")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${WORK}/formatted" COMMAND_ERROR_IS_FATAL ANY)

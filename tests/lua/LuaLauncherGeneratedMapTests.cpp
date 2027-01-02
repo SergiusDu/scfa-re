@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -44,8 +45,8 @@ namespace
       function FafLibrary_Job(id) return { state = 'done' } end
       function ScfaLibrary_HasMap(folder) return true end
     )LUA");
-    LoadModule("mapfetch", std::string(SCFA_LAUNCHER_LUA_DIR) + "/mapfetch.lua");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    LoadModule("mapfetch", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/mapfetch.lua"));
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local launcher = setmetatable({}, { __index = Launcher })
       -- A game on another featured mod should fail before fetching even its generated map.
       local view = { tab = 'live', liveList = {}, selected = { map = 'missing' },

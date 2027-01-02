@@ -11,7 +11,7 @@
 
 // DirectSound requires the multimedia types even with WIN32_LEAN_AND_MEAN.
 // clang-format off
-#include <Windows.h>
+#include <windows.h>
 #include <mmsystem.h>
 #include <dsound.h>
 // clang-format on

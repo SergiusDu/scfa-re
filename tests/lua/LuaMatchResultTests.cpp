@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -93,11 +94,11 @@ namespace
           return title .. ': ' .. table.concat(rows, ', ')
         end
       )");
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/gameresult.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/ui/game/gameresult.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
       Run("modules['/lua/ui/game/gameresult.lua'] = { ScfaResultOf = ScfaResultOf }");
-      LoadModule("endglass", std::string(SCFA_LAUNCHER_LUA_DIR) + "/../game/endglass.lua");
+      LoadModule("endglass", scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/endglass.lua"));
     }
   };
 

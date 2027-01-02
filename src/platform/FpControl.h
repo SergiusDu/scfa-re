@@ -10,7 +10,13 @@
 #include <xmmintrin.h>
 #endif
 #if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
-#include <cmath> // _set_FMA3_enable (the UCRT declares it for x64 only)
+#if defined(__MINGW32__)
+/** Windows' C library has it for x64 alone, and the headers of the system layer do not name it. */
+extern "C" int __cdecl _set_FMA3_enable(int enable);
+extern "C" int __cdecl _get_FMA3_enable();
+#else
+#include <cmath>
+#endif
 #endif
 
 /**

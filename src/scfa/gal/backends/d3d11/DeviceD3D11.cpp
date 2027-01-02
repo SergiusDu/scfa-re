@@ -16,12 +16,12 @@
 #include <d3d11.h>
 #include <d3d11_4.h> // ID3D11Multithread
 #include <d3dcompiler.h>
-#include <d3d11shader.h>
 #include <d3dx11effect.h>
 // D3DX11 (DirectX SDK, June 2010) loads and saves texture files, as D3DX10
 // does for the D3D10 backend. Its exports are linked at run time from
 // d3dx11_43.dll; only the declarations come from the header.
-#include <d3dx11tex.h>
+#include "platform/windows/directx-sdk/D3dx11Tex.h"
+#include "platform/windows/directx-sdk/D3d11Shader.h"
 
 #include "BufferD3D11.h"
 #include "D3D11Common.h"

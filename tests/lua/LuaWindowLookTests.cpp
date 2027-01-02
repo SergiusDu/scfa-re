@@ -16,10 +16,11 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
-  const std::string kUi = std::string(SCFA_LAUNCHER_LUA_DIR) + "/..";
+  const std::string kUi = scfa::tests::InCheckout("data/scfa/modules/lua/ui");
 
   [[nodiscard]] std::string LuaFile(
     const std::string& name
@@ -133,7 +134,7 @@ namespace
       )");
       Give("lookSource", LuaFile(kUi + "/windowlook.lua"));
       Run("WindowLook = Load(lookSource) modules['/scfa/modules/lua/ui/windowlook.lua'] = WindowLook hooks = {}");
-      const std::string hooks = SCFA_HOOK_LUA_DIR "/ui/";
+      const std::string hooks = scfa::tests::InCheckout("data/scfa/lua/ui/");
       Hook(
         "saves",
         "local CreateDialog = Original function Open() CreateDialog(over, true) end",
@@ -265,7 +266,7 @@ namespace
     TheMenusOpenTheOriginalWindowsNowhereElse
   )
   {
-    std::vector<std::filesystem::path> files{SCFA_HOOK_LUA_DIR "/ui/lobby/lobby.lua"};
+    std::vector<std::filesystem::path> files{scfa::tests::InCheckout("data/scfa/lua/ui/lobby/lobby.lua")};
     for (const char* const folder : {"/launcher", "/room"}) {
       for (const auto& entry : std::filesystem::recursive_directory_iterator(kUi + folder)) {
         if (entry.path().extension() == ".lua") {
@@ -514,7 +515,7 @@ namespace
       QuickDialog = function() return 'the original' end
       answers = {}
     )");
-    Give("hookSource", LuaFile(SCFA_HOOK_LUA_DIR "/ui/uiutil.lua"));
+    Give("hookSource", LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/uiutil.lua")));
     Run(R"(
       SetCurrentSkin, SetCurrentLayout = function() end, function() end
       assert(loadstring(hookSource))()

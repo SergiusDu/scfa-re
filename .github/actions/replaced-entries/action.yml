@@ -1,25 +1,42 @@
 name: Delete the entries of the cache that a newer one replaced
 description: >-
-  Deletes what a newer entry of GitHub's cache replaced, by the rows of cmake/settings/cache.cmake, and says in the summary how
-  full it is. Behind the checkout, in a job with `actions: write` that runs nothing of a pull request.
+  Deletes what a newer entry of GitHub's cache replaced, by the rows of cmake/settings/github-cache-entries.cmake, and says in the
+  summary how full it is. Behind the checkout, in a job with `actions: write` that runs nothing of a pull request. Several runs of it
+  at once do no harm: each deletes only what has a newer one in its own list.
 inputs:
   token:
     description: The token of the job
     required: true
+  key-about-to-be-saved:
+    description: >-
+      The key of an entry that the next step saves, where the old and the new one have no room together. Then what it replaces goes
+      before it is there
+    default: ""
 runs:
   using: composite
   steps:
     - uses: $/.github/actions/tools
+    # The oldest ones first: what others save meanwhile comes behind them, and moves no entry to a page that is still to be read.
     - shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
+        KEY_ABOUT_TO_BE_SAVED: ${{ inputs.key-about-to-be-saved }}
       run: |-
         caches="repos/$GITHUB_REPOSITORY/actions/caches"
-        gh api --paginate "$caches?ref=$GITHUB_REF&per_page=100" \
+        gh api --paginate "$caches?ref=$GITHUB_REF&sort=created_at&direction=asc&per_page=100" \
           --jq '.actions_caches[] | "\(.created_at) \(.id) \(.size_in_bytes) \(.key)"' > "$RUNNER_TEMP/entries.txt"
+        cd "$GITHUB_ACTION_PATH/../../.."
         cmake "-DENTRIES=$RUNNER_TEMP/entries.txt" "-DDELETE=$RUNNER_TEMP/delete.txt" "-DSUMMARY=$GITHUB_STEP_SUMMARY" \
-          -P cmake/ScfaCacheEntries.cmake
+          "-DKEY_ABOUT_TO_BE_SAVED=$KEY_ABOUT_TO_BE_SAVED" -P cmake/launch/github/replaced-cache-entries.cmake
+        refused=0
         while read -r id key; do
-          # Another run may have deleted it meanwhile.
-          if gh api --method DELETE "$caches/$id" > /dev/null; then echo "deleted $key"; else echo "$key stays"; fi
+          if gh api --method DELETE "$caches/$id" > /dev/null; then
+            echo "deleted $key"
+          elif [ "$(gh api --method GET "$caches" -f "key=$key" --jq ".actions_caches | any(.id == $id)")" = false ]; then
+            echo "another run has deleted $key"
+          else
+            echo "::error::GitHub did not delete $key, and it is still there: look at the job's right actions: write"
+            refused=1
+          fi
         done < "$RUNNER_TEMP/delete.txt"
+        exit "$refused"

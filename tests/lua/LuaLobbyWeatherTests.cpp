@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaLobbyHookSupport.h"
 
 namespace
@@ -35,10 +36,10 @@ namespace
     {
       LuaLobbyHookFixture::SetUp();
       Run("globalOpts = {}");
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/ui/lobby/lobbyoptions.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/ui/lobby/lobbyoptions.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
-      LoadModule("weather", std::string(SCFA_HOOK_LUA_DIR) + "/../modules/lua/ui/lobby/lobbyweather.lua");
+      LoadModule("weather", scfa::tests::InCheckout("data/scfa/modules/lua/ui/lobby/lobbyweather.lua"));
       Run(R"(
         function Option(key)
           for _, option in globalOpts do if option.key == key then return option end end

@@ -12,7 +12,7 @@
 #error "platform/posix/win32/io.h is for builds without the Windows SDK"
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <cstdint>
 

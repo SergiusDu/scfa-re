@@ -7,11 +7,11 @@
  * engine's window code is written against, over the window system (platform/Window.h, SDL3)
  * on every platform.
  *
- * <windows.h> first: the engine's window code calls the Win32 API (the POSIX <Windows.h> on
+ * <windows.h> first: the engine's window code calls the Win32 API (the POSIX <windows.h> on
  * other systems) next to the shell.
  */
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/shell/app.h"
 #include "platform/shell/bitmap.h"

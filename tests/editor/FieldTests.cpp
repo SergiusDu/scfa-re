@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "editor/terrain/EdFieldCore.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -596,7 +597,8 @@ namespace
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
   }
 
-  static void Bench()
+  /** For a developer who measures the operations: no test calls it. */
+  [[maybe_unused]] static void Bench()
   {
     for (const int tc : {1, gDefaultThreads}) {
       SetThreads(tc);
@@ -649,7 +651,8 @@ namespace
   )
   {
     gDefaultThreads = Threads();
-    ASSERT_TRUE(LoadCases(SCFA_FIELD_CASES)) << "unreadable: " << SCFA_FIELD_CASES;
+    ASSERT_TRUE(LoadCases(scfa::tests::InCheckout("tests/editor/data/field_cases.lua")))
+      << "unreadable: " << scfa::tests::InCheckout("tests/editor/data/field_cases.lua");
     int skipped = 0;
     KeepKnownCases(skipped);
     std::println("field goldens: {} cases, {} skipped (op not built)", gCases.size(), skipped);

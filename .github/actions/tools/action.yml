@@ -1,7 +1,7 @@
 name: Versions of the tools
 description: >-
   Installs the CMake and Ninja of cmake/settings/tools.cmake, whatever the computer brings, and gives the other versions
-  there to the steps after this one. It chooses no Xcode: the configure does, by cmake/ScfaXcode.cmake.
+  there to the steps after this one. It chooses no Xcode: the configure does, by cmake/base/xcode.cmake.
   docs/development/TOOLCHAINS.md
 inputs:
   commit:
@@ -15,8 +15,11 @@ outputs:
     description: The LLVM that builds for Windows
     value: ${{ steps.read.outputs.windows-llvm }}
   windows-msvc:
-    description: The MSVC whose headers and libraries a build for Windows takes, empty for a commit from before its row
+    description: The MSVC toolset for older builds and the clang-cl command fixture
     value: ${{ steps.read.outputs.windows-msvc }}
+  windows-mingw-w64:
+    description: The MinGW-w64 system layer, empty for older Windows builds
+    value: ${{ steps.read.outputs.windows-mingw-w64 }}
   linux-image:
     description: The container that builds for Linux
     value: ${{ steps.read.outputs.linux-image }}
@@ -35,6 +38,9 @@ outputs:
   python:
     description: The Python of the scripts
     value: ${{ steps.read.outputs.python }}
+  rust:
+    description: The Rust of tools/netmodel
+    value: ${{ steps.read.outputs.rust }}
   faf-game:
     description: The version of FAF's game whose replays are played
     value: ${{ steps.read.outputs.faf-game }}
@@ -44,20 +50,29 @@ outputs:
 runs:
   using: composite
   steps:
+    # Each script of ours starts in the checkout that it lies in, here the action's own: CMake looks for variables that nobody
+    # has set only below the folder where it starts (cmake/base/least.cmake). By `cd`, as github.action_path is the folder of
+    # the host inside a container: https://github.com/actions/runner/issues/2185
+    #
     # The CMake of the computer runs this one step. https://github.com/Draiget/scfa-re/issues/1103
     - shell: bash
       env:
         TOOLS: cmake ninja ${{ inputs.more }}
-      run: >-
-        cmake "-DTOOLS=$TOOLS" "-DFOLDER=$RUNNER_TEMP/build-tools" "-DPATHS=$GITHUB_PATH"
-        "-DVARIABLES=$GITHUB_ENV"
-        -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaJobTools.cmake"
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DTOOLS=$TOOLS" "-DFOLDER=$RUNNER_TEMP/build-tools" "-DPATHS=$GITHUB_PATH" "-DVARIABLES=$GITHUB_ENV" \
+          -P cmake/launch/job-tools.cmake
     - shell: bash
       env:
         USED: cmake ninja ${{ inputs.more }}
-      run: cmake "-DUSED=$USED" -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaJobTools.cmake"
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DUSED=$USED" -P cmake/launch/job-tools.cmake
     - id: read
       shell: bash
       env:
         COMMIT: ${{ inputs.commit }}
-      run: cmake "-DCOMMIT=$COMMIT" "-DOUTPUTS=$GITHUB_OUTPUT" -P "$GITHUB_ACTION_PATH/../../../cmake/ScfaTools.cmake"
+      # The commit is asked of the job's checkout, as the action's own is no repository.
+      run: |-
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DCOMMIT=$COMMIT" "-DCHECKOUT=$GITHUB_WORKSPACE" "-DOUTPUTS=$GITHUB_OUTPUT" -P cmake/base/tools/tool-of.cmake

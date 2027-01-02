@@ -6,7 +6,7 @@
 #include "platform/Net.h"
 
 #include <ws2tcpip.h>
-#include <Windows.h>
+#include <windows.h>
 
 namespace platform::net
 {

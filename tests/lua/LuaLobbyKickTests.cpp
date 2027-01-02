@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaLobbyHookSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -68,7 +69,7 @@ namespace
         gameInfo.PlayerOptions = setmetatable({}, { __index = { pairs = function(self) return pairs(self) end } })
         gameInfo.PlayerOptions[2] = alice
       )");
-      const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/ui/lobby/lobby.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/lobby/lobby.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(kFafFile + std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});

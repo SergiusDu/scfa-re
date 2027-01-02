@@ -1,5 +1,5 @@
 // The game client's app. The engine isn't built here: the Android build of the engine
-// (cmake/toolchains/android-*.cmake, SCFA_POSIX_CLIENT) makes libscfa_client.so, libdxcompiler.so,
+// (cmake/base/toolchains/android-*.cmake, SCFA_POSIX_CLIENT) makes libscfa_client.so, libdxcompiler.so,
 // the scfa folder, scfa-lua.nx2 and scfa-ui.nx2 in one build folder (gradle.properties scfaBuildDir), and this
 // packages them: the libraries as the app's native libraries, the rest as assets, which the app
 // copies next to the program path it names (GameFiles.java). SDL's Java half comes from the SDL
@@ -37,7 +37,7 @@ val engineNdkRevision: String = engineNdk.resolve("source.properties").useLines 
     lines.first { it.startsWith("Pkg.Revision") }.substringAfter("=").trim()
 }
 
-// 37.2 is the second minor release of Android 17. An app targets the whole number alone.
+// The Android SDK row supplies both compile levels. Android targets the major API level.
 val androidSdk: List<Int> = releaseOf("ANDROID sdk").split(".").map { it.toInt() }
 
 android {
@@ -101,10 +101,10 @@ android {
 }
 
 // Keep the runtime out of engine/ so only a player who needs a generated map unpacks it.
-val mapJava = layout.buildDirectory.dir("mapJava/$scfaAbi")
+val mapJava = layout.buildDirectory.dir("map-java/$scfaAbi")
 val ndk = androidComponents.sdkComponents.ndkDirectory
 val prepareMapJava by tasks.registering(Exec::class) {
-    val script = repoRoot.resolve("cmake/ScfaMapJava.cmake")
+    val script = repoRoot.resolve("cmake/assets/map-java.cmake")
     inputs.file(script)
     inputs.file(repoRoot.resolve("cmake/settings/tools.cmake")) // names the archives
     inputs.property("abi", scfaAbi)
@@ -155,12 +155,12 @@ val stageScfaAssets by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("scfaAssets/engine"))
     from(scfaBuildDir.resolve("scfa")) { into("scfa") }
     from(scfaBuildDir.resolve("scfa-lua.nx2"))
-    from(scfaBuildDir.resolve("scfa-ui.nx2")) // the interface's typeface and logo (cmake/ScfaUiArchive.cmake)
+    from(scfaBuildDir.resolve("scfa-ui.nx2")) // the interface's typeface and logo (cmake/assets/ui-archive.cmake)
     doFirst { requireBuilt(scfaEngineFiles) }
 }
 
 val stageScfaLicences by tasks.registering(Sync::class) {
-    description = "Copies the licences of the engine and its libraries (cmake/ScfaLicences.cmake) into the app's assets."
+    description = "Copies the licences of the engine and its libraries (cmake/assets/package-licences.cmake) into the app's assets."
     into(layout.buildDirectory.dir("scfaAssets/licenses"))
     from(scfaBuildDir.resolve("licenses"))
     doFirst { requireBuilt(listOf("licenses")) }

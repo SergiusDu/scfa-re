@@ -10,7 +10,7 @@
 #include <string_view>
 
 #if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
-#include <Windows.h>
+#include <windows.h>
 #endif
 using namespace scfa;
 

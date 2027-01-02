@@ -17,16 +17,17 @@ export SCFA_COMMAND="${SCFA_COMMAND:-$0}"
 if [ -n "$HOME" ]; then
   PATH=${PATH:+$PATH:}$HOME/Library/Caches/scfa-re/build-tools/bin
 fi
-if ! command -v cmake > /dev/null; then
-  case $(uname -s) in
-    Darwin) install="With Homebrew (https://brew.sh): brew install cmake ninja" ;;
-    *) install="On Ubuntu 22.04: bash tools/linux/toolchain.sh --client" ;;
-  esac
-  echo "CMake is not installed. $install" >&2
-  exit 1
-fi
 # A macOS before 12.3 has no readlink -f: there only a link fails.
 file=$(readlink -f "$0" 2> /dev/null) || file=$0
+# An older CMake brings the right one by itself (cmake/launch/scfa.cmake). One that is too old for that cannot say so.
+if ! command -v cmake > /dev/null || ! cmake -P "$(dirname "$file")/cmake/base/any-cmake.cmake" >&2; then
+  case $(uname -s) in
+    Darwin) install="With Homebrew (https://brew.sh): brew install cmake ninja, or brew upgrade cmake" ;;
+    *) install="On Ubuntu 22.04: bash tools/linux/toolchain.sh --client" ;;
+  esac
+  echo "This needs a CMake that is new enough. $install" >&2
+  exit 1
+fi
 # Without a terminal a script or an agent reads the output, which is short then (--quiet). CMake cannot tell: it reads
 # what its programs write itself.
 [ -t 1 ] || export SCFA_OUTPUT="${SCFA_OUTPUT:-quiet}"

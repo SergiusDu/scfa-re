@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "Checkout.h"
 #include "headless/SimSpeedCompact.h"
 
 namespace
@@ -30,7 +31,7 @@ namespace
     const std::string& name
   )
   {
-    std::ifstream in(std::string(SCFA_SIMSPEED_DATA) + "/" + name, std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/simspeed/" + name), std::ios::binary);
     return {std::istreambuf_iterator<char>(in), {}};
   }
 
@@ -863,7 +864,7 @@ TEST(
   const std::string made = SIMSPEED_MakeCompact(ShippedText());
   ASSERT_FALSE(made.empty());
   if (std::getenv("SCFA_SIMSPEED_WRITE") != nullptr) {
-    std::ofstream(std::string(SCFA_SIMSPEED_DATA) + "/reference.bin", std::ios::binary) << made;
+    std::ofstream(scfa::tests::InCheckout("data/scfa/simspeed/reference.bin"), std::ios::binary) << made;
   }
   const std::string shipped = FileBytes("reference.bin");
   SSimSpeedCompact ours;

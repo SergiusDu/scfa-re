@@ -1,0 +1,38 @@
+name: What of the joined tree does not compile (trial, 32 bit)
+
+# The new build with master joined into it: does it configure, and does everything of the game and its tests compile and link?
+# Each job goes on behind a fault (-k 0), so one run names all of them. No secret, no file of the game; never merged.
+on:
+  push:
+    branches: ["try/claude-joined-rules"]
+permissions:
+  contents: read
+concurrency:
+  group: try-joined-x86
+  cancel-in-progress: true
+cache-mode: read
+jobs:
+  windows:
+    if: github.repository != 'Draiget/scfa-re'
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        processor: [x86]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/windows-build
+        with:
+          ccache: true
+      # This trial asks only what does not compile. The 790 breaches of the rules are known from the run before and are cured
+      # beside it; nothing of this line leaves the trial.
+      - shell: bash
+        run: sed -i.before "s|if(NOT EXISTS .*CMAKE_CURRENT_SOURCE_DIR}/.git.*|if(ON)|" cmake/launch/rules.cmake && grep -n "if(ON)" cmake/launch/rules.cmake
+      - run: cmake --preset windows-${{ matrix.processor }}-dev
+      - run: cmake --build build/windows-${{ matrix.processor }}-dev --target scfa_main server scfa_launch_tests -- -k 0

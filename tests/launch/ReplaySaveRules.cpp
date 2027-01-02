@@ -13,6 +13,9 @@
 
 #include "Rules.h"
 
+#include <initializer_list>
+#include <span>
+
 using namespace rules;
 
 namespace
@@ -22,6 +25,29 @@ namespace
   constexpr const char* kKeepsEarly = "sEarlySim.matchStart = std::move(matchStart);";
   constexpr const char* kHandsOver = "matchStart = std::move(sEarlySim.matchStart);";
   constexpr const char* kOpens = "src/moho/misc/SessionStartup.cpp";
+
+  // Whether the tokens at <at> are <words> in order.
+  bool SequenceAt(
+    const std::vector<Token>& tokens, const std::size_t at, const std::initializer_list<std::string_view> words
+  )
+  {
+    return at + words.size() <= tokens.size() &&
+      std::ranges::equal(words, std::span(tokens).subspan(at, words.size()), {}, {}, &Token::text);
+  }
+
+  // The first place in [begin, limit) where the tokens are <words> in order, or tokens.size() without one.
+  std::size_t FindSequence(
+    const std::vector<Token>& tokens, const std::initializer_list<std::string_view> words, const std::size_t begin,
+    const std::size_t limit
+  )
+  {
+    for (std::size_t at = begin; at + words.size() <= limit && at + words.size() <= tokens.size(); ++at) {
+      if (SequenceAt(tokens, at, words)) {
+        return at;
+      }
+    }
+    return tokens.size();
+  }
 
   Breaches SaveReplayAsksForTheMatchsOwnFile(
     const Texts& texts
@@ -69,8 +95,13 @@ namespace
     const std::string& session = texts.at(kSession);
     const std::string take = ".Take();";
     const std::size_t at = session.find(take);
-    static const std::regex kTaken(R"(sSimDriver\.reset\(driver\);\s+matchStart\.Take\(\);)");
-    if (!std::regex_search(session, kTaken) || session.find(take, at + 1) != std::string::npos) {
+    const std::vector<Token> tokens = Tokens(session);
+    const bool taken =
+      FindSequence(
+        tokens, {"sSimDriver", ".", "reset", "(", "driver", ")", ";", "matchStart", ".", "Take", "(", ")", ";"}, 0,
+        tokens.size()
+      ) != tokens.size();
+    if (!taken || session.find(take, at + 1) != std::string::npos) {
       breaches.push_back({kSession, 1, "a match is taken somewhere else than with its driver", kWhy, kWhatToDo});
     }
     for (const char* const move : {kKeepsEarly, kHandsOver}) {
@@ -94,10 +125,27 @@ namespace
     constexpr const char* kWhy = "a replay that never loaded resets the next saved match's first beat";
     Breaches breaches;
     const std::string& session = texts.at(kSession);
-    static const std::regex kDropped(
-      R"(WLD_TeardownAndStartFrontEnd\(\)\s*\{[^{}]*abandoned\(gPendingWldSessionInfo\.release\(\)\);\s+WLD_Teardown\(\);)"
-    );
-    if (!std::regex_search(session, kDropped)) {
+    const std::vector<Token> tokens = Tokens(session);
+    bool dropped = false;
+    if (const std::size_t at = FindSequence(tokens, {"WLD_TeardownAndStartFrontEnd", "(", ")", "{"}, 0, tokens.size());
+        at != tokens.size()) {
+      const std::size_t body = at + 3;
+      const std::size_t end = MatchPair(tokens, body, "{", "}");
+      std::size_t limit = end;
+      for (std::size_t inside = body + 1; inside < end && inside < tokens.size(); ++inside) {
+        if (tokens[inside].text == "{") {
+          limit = inside;
+          break;
+        }
+      }
+      dropped = FindSequence(
+                  tokens,
+                  {"abandoned", "(", "gPendingWldSessionInfo", ".", "release", "(", ")", ")", ";", "WLD_Teardown",
+                   "(", ")", ";"},
+                  body + 1, limit
+                ) != tokens.size();
+    }
+    if (!dropped) {
       breaches.push_back(
         {kSession,
          1,
@@ -106,11 +154,16 @@ namespace
          "Take the launch out of gPendingWldSessionInfo before WLD_Teardown"}
       );
     }
-    static const std::regex kHandedOn(R"(void WLD_Teardown\(\)\s*\{[\s\S]*?\n  \})");
-    std::smatch teardown;
-    if (
-      !std::regex_search(session, teardown, kHandedOn) || !teardown.str().contains("REPLAY_StartNext(NextReplay());")
-    ) {
+    bool handedOn = false;
+    if (const std::size_t at = FindSequence(tokens, {"void", "WLD_Teardown", "(", ")", "{"}, 0, tokens.size());
+        at != tokens.size()) {
+      const std::size_t body = at + 4;
+      handedOn = FindSequence(
+                   tokens, {"REPLAY_StartNext", "(", "NextReplay", "(", ")", ")", ";"}, body + 1,
+                   MatchPair(tokens, body, "{", "}")
+                 ) != tokens.size();
+    }
+    if (!handedOn) {
       breaches.push_back(
         {kSession,
          1,
@@ -119,8 +172,17 @@ namespace
          "Call REPLAY_StartNext(NextReplay()) in WLD_Teardown"}
       );
     }
-    static const std::regex kForgotten(R"(delete driver;[^{}]*\{\s*loader->ForgetScenarios\(\);)");
-    if (!std::regex_search(session, kForgotten)) {
+    bool forgotten = false;
+    if (const std::size_t at = FindSequence(tokens, {"delete", "driver", ";"}, 0, tokens.size());
+        at != tokens.size()) {
+      for (std::size_t after = at + 3; after < tokens.size() && tokens[after].text != "}"; ++after) {
+        if (tokens[after].text == "{") {
+          forgotten = SequenceAt(tokens, after + 1, {"loader", "-", ">", "ForgetScenarios", "(", ")", ";"});
+          break;
+        }
+      }
+    }
+    if (!forgotten) {
       breaches.push_back(
         {kSession,
          1,
@@ -136,8 +198,13 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "src/moho/sim", std::regex(R"(.*/(UserLuaFiles|WldSessionControl)\.cpp)"));
-      Read(all, "src/moho/misc", std::regex(R"(.*/SessionStartup\.cpp)"));
+      ReadWhere(all, "src/moho/sim", [](const std::string_view file) {
+        return file.ends_with("src/moho/sim/UserLuaFiles.cpp") ||
+          file.ends_with("src/moho/sim/WldSessionControl.cpp");
+      });
+      ReadWhere(all, "src/moho/misc", [](const std::string_view file) {
+        return file.ends_with("src/moho/misc/SessionStartup.cpp");
+      });
       return all;
     }();
     return texts;

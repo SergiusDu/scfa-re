@@ -8,7 +8,7 @@
 #include <thread>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 
 #define VK_USE_PLATFORM_WIN32_KHR
 #include "VulkanSurface.h"

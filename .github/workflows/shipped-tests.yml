@@ -37,12 +37,12 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      # Not ours, so they stay out of the repository (tests/StockEffects.h).
-      - run: |
-          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
-          echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
+      # Not ours, so they stay in the build folder, out of the repository (tests/StockEffects.h).
+      - run: ./scfa check shipped-tests --job effects
       - run: ./scfa test shipped
         timeout-minutes: 330 # below GitHub's own six hours, which end a job as cancelled: this one is a failure, and told
+        env:
+          SCFA_STOCK_FX_DIR: ${{ github.workspace }}/build/check-shipped-tests-effects/effects
 
   windows:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
@@ -56,9 +56,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/windows-build
-      - run: |
-          cmake "-DFOLDER=$env:RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
-          "SCFA_STOCK_FX_DIR=$env:RUNNER_TEMP/effects" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - run: ./scfa.cmd check shipped-tests --job effects
         shell: pwsh
       - run: ./scfa.cmd test shipped --target $env:TARGET
         timeout-minutes: 330
@@ -66,10 +64,11 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           SCFA_WARP12_NEEDED: 1 # Windows' software device is there, so its tests have to run
+          SCFA_STOCK_FX_DIR: ${{ github.workspace }}/build/check-shipped-tests-effects/effects
 
   macos:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
-    # Its Xcode has the SDK that cmake/toolchains/macos-clang-arm64.cmake asks for.
+    # Its Xcode has the SDK that cmake/base/toolchains/macos-clang-arm64.cmake asks for.
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,8 +83,8 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: |
-          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
-          echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
+      - run: ./scfa check shipped-tests --job effects
       - run: ./scfa test shipped
         timeout-minutes: 330
+        env:
+          SCFA_STOCK_FX_DIR: ${{ github.workspace }}/build/check-shipped-tests-effects/effects

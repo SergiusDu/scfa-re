@@ -2,15 +2,18 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Each configure tries the options of cmake/settings with its compiler and linker, and looks whether they have their
-// effect (cmake/ScfaTrySettings.cmake). It plants an option that is missing at each run; here is that nobody switches
-// the look off, nor the check of the math functions that the simulation calls (cmake/gates/MathCalls.h).
+// effect (cmake/options/try-settings.cmake). It plants an option that is missing at each run; here is that nobody
+// switches the look off, nor the check of the math functions that the simulation calls
+// (cmake/engine/gates/MathCalls.h).
 #include "Rules.h"
 
 namespace
 {
   using namespace rules;
 
-  constexpr const char* kTry = "cmake/ScfaTrySettings.cmake";
+  constexpr const char* kTry = "cmake/options/try-settings.cmake";
+  constexpr const char* kEntry = "CMakeLists.txt";
+  constexpr const char* kLibm = "cmake/engine/gates/libm.cmake";
   constexpr const char* kSlow = "an option that does nothing is seen by nobody: the game runs as before, only slower";
 
   constexpr const char* kOrder =
@@ -33,48 +36,67 @@ namespace
     "slower";
 
   const std::vector<Need> kNeeds{
-    {"cmake/ScfaHandlerSizes.cmake",
-     "scfa_check_handler_sizes",
-     "add_custom_command",
-     {"TARGET", "${program}", "POST_BUILD"},
+    {"cmake/engine/lua-handler-sizes.cmake",
+     "scfa_check_lua_handler_sizes",
+     "scfa_step",
+     {"AFTER", "${program}"},
      kHandlers},
-    {"cmake/ScfaHandlerSizes.cmake",
-     "scfa_check_handler_sizes",
+    {"cmake/engine/lua-handler-sizes.cmake",
+     "scfa_check_lua_handler_sizes",
      "set_property",
      {"LINK_DEPENDS", "${script}"},
      "after an edit there a program that is linked already would not be looked at again"},
-    {"cmake/ScfaHandlerSizes.cmake", "", "if", {"size", "GREATER", "most"}, kHandlers},
-    {"cmake/ScfaPosix.cmake", "", "scfa_check_handler_sizes", {"headless"}, kHandlers},
-    {"cmake/ScfaPosix.cmake", "", "scfa_check_handler_sizes", {"server"}, kHandlers},
-    {"cmake/ScfaPosixClient.cmake", "", "scfa_check_handler_sizes", {"scfa_client"}, kHandlers},
-    {"cmake/ScfaX87Registers.cmake",
+    {"cmake/engine/lua-handler-sizes.cmake", "", "if", {"size", "GREATER", "most"}, kHandlers},
+    {"cmake/programs/headless.cmake", "scfa_add_headless", "scfa_check_lua_handler_sizes", {"headless"}, kHandlers},
+    {"cmake/programs/server.cmake", "scfa_add_server", "scfa_check_lua_handler_sizes", {"server"}, kHandlers},
+    {"cmake/programs/client.cmake", "scfa_add_client", "scfa_check_lua_handler_sizes", {"scfa_client"}, kHandlers},
+    {"cmake/engine/gates/x87-registers.cmake",
      "scfa_check_x87_registers",
      "add_custom_command",
      {"TARGET", "${program}", "POST_BUILD"},
      kRegisters},
-    {"cmake/ScfaX87Registers.cmake",
+    {"cmake/engine/gates/x87-registers.cmake",
      "scfa_check_x87_registers",
      "set_property",
-     {"LINK_DEPENDS", "${script}", "$<TARGET_FILE:scfa_x87_registers>"},
+     {"LINK_DEPENDS", "${script}", "${reader}"},
      "after an edit there a program that is linked already would not be looked at again"},
-    {"cmake/ScfaX87Registers.cmake", "", "if", {"NOT", "results", "STREQUAL", "0;1"}, kRegisters},
-    {"cmake/ScfaX87Registers.cmake", "", "message", {"FATAL_ERROR", "*SCFA_X87*"}, kRegisters},
-    {"src/CMakeLists.txt", "", "scfa_check_x87_registers", {"headless"}, kRegisters},
-    {"src/CMakeLists.txt", "", "scfa_check_x87_registers", {"scfa_main"}, kRegisters},
-    {"tests/CMakeLists.txt", "", "scfa_check_x87_registers", {"scfa_x87_block_tests"}, kRegisters},
-    {"cmake/ScfaMemoryFunctions.cmake",
+    {"cmake/engine/gates/x87-registers.cmake", "", "if", {"NOT", "results", "STREQUAL", "0;1"}, kRegisters},
+    {"cmake/engine/gates/x87-registers.cmake", "", "message", {"FATAL_ERROR", "*SCFA_X87*"}, kRegisters},
+    {"cmake/programs/headless.cmake",
+     "_scfa_finish_headless_on_windows",
+     "scfa_check_x87_registers",
+     {"headless"},
+     kRegisters},
+    {"cmake/programs/windows-client.cmake",
+     "scfa_add_windows_client",
+     "scfa_check_x87_registers",
+     {"scfa_main"},
+     kRegisters},
+    {kEntry, "", "scfa_check_x87_registers", {"scfa_x87_block_tests"}, kRegisters},
+    {"cmake/engine/memory-functions.cmake",
      "scfa_check_memory_functions",
      "add_custom_command",
      {"TARGET", "${program}", "POST_BUILD"},
      kMemory},
-    {"cmake/ScfaMemoryFunctions.cmake",
+    {"cmake/engine/memory-functions.cmake",
      "scfa_check_memory_functions",
      "set_property",
      {"LINK_DEPENDS", "${script}"},
      "after an edit there a program that is linked already would not be looked at again"},
-    {"cmake/ScfaMemoryFunctions.cmake", "", "if", {"NOT", "shown", "STREQUAL", "defined"}, kMemory},
-    {"cmake/ScfaPosix.cmake", "", "scfa_check_memory_functions", {"scfa_registration_dump_sim"}, kMemory},
-    {"cmake/ScfaPosix.cmake", "", "scfa_check_memory_functions", {"scfa_library_memory_tests"}, kMemory},
+    {"cmake/engine/memory-functions.cmake",
+     "scfa_check_memory_functions",
+     "set",
+     {"object", "*$<TARGET_OBJECTS:scfa_sim>*"},
+     "a test has the engine as one archive, so a look among the inputs of its link finds nothing and stops each "
+     "release "
+     "for a Mac"},
+    {"cmake/engine/memory-functions.cmake", "", "if", {"NOT", "shown", "STREQUAL", "defined"}, kMemory},
+    {"cmake/programs/tools.cmake",
+     "scfa_add_simulation_tools",
+     "scfa_check_memory_functions",
+     {"scfa_registration_dump_sim"},
+     kMemory},
+    {kEntry, "", "scfa_check_memory_functions", {"scfa_library_memory_tests"}, kMemory},
     {"cmake/launch/release/macos.cmake",
      "scfa_release_pack",
      "scfa_run_logged",
@@ -85,13 +107,15 @@ namespace
      "scfa_run_logged",
      {"${build}/scfa_library_memory_tests"},
      kMemory},
-    {"cmake/ScfaPosix.cmake", "", "foreach", {"_scfa_program", "headless", "scfa_client", "server"}, kMath},
-    {"cmake/ScfaPosix.cmake", "", "list", {"APPEND", "_scfa_programs", "${_scfa_program}"}, kMath},
-    {"cmake/ScfaPosix.cmake", "", "scfa_need_math_check", {"scfa_sim_libm_gate", "${_scfa_programs}"}, kMath},
-    {"src/CMakeLists.txt", "", "foreach", {"_scfa_program", "headless", "scfa_main", "server", "headless_live"}, kMath},
-    {"src/CMakeLists.txt", "", "list", {"APPEND", "_scfa_programs", "${_scfa_program}"}, kMath},
-    {"src/CMakeLists.txt", "", "scfa_need_math_check", {"scfa_sim_libm_gate", "${_scfa_programs}"}, kMath},
-    {"cmake/ScfaApplySettings.cmake", "", "include", {"${CMAKE_CURRENT_LIST_DIR}/ScfaTrySettings.cmake"}, kSlow},
+    {kEntry, "", "scfa_add_libm_gate", {"headless", "scfa_client", "server"}, kMath},
+    {kLibm, "scfa_add_libm_gate", "foreach", {"program", "IN", "LISTS", "ARGN"}, kMath},
+    {kLibm, "scfa_add_libm_gate", "list", {"APPEND", "programs", "${program}"}, kMath},
+    {kLibm, "scfa_add_libm_gate", "scfa_need_math_check", {"scfa_sim_libm_gate", "${programs}"}, kMath},
+    {"cmake/options/apply-settings.cmake",
+     "scfa_apply_compiler_and_linker_settings",
+     "include",
+     {"${CMAKE_CURRENT_FUNCTION_LIST_DIR}/try-settings.cmake"},
+     kSlow},
     {kTry, "", "_scfa_try_settings", {}, kSlow},
     {kTry,
      "_scfa_try_settings",
@@ -104,27 +128,67 @@ namespace
      {"wrong", "link", "link_without", "link_order", "link_turned"},
      "an option that the linker does not know would be left out without a word"},
     {kTry, "_scfa_try_settings", "if", {"NOT", "found", "STREQUAL", "direct"}, kSlow},
-    {"cmake/ScfaPosix.cmake", "", "scfa_check_start_order", {"headless"}, kOrder},
-    {"cmake/ScfaPosixClient.cmake", "", "scfa_check_start_order", {"scfa_client"}, kOrder},
-    {"src/CMakeLists.txt", "", "scfa_check_start_order", {"headless"}, kOrder},
-    {"src/CMakeLists.txt", "", "scfa_check_start_order", {"scfa_main"}, kOrder},
-    {"cmake/ScfaStartOrder.cmake",
+    {kTry,
+     "_scfa_try_settings",
+     "scfa_library_is_a_part_of_the_game",
+     {"${with_the_row}", "${without_the_row}"},
+     "the C++ library could be left out of what the linker optimizes: the game runs as before, only slower"},
+    {kTry,
+     "_scfa_try_settings",
+     "scfa_library_has_the_processor_of_the_game",
+     {"${SCFA_PROCESSOR_USED}"},
+     "the C++ library could be made for another processor than the game"},
+    {"cmake/deps/cxx-library/make-once-for-windows.cmake",
+     "_scfa_make_llvm_project",
+     "scfa_judge_configure_of_the_cxx_library",
+     {"${what}", "${answers}"},
+     "in a folder with a blank in its name LLVM would take each answer for a no, and make other math functions"},
+    {"cmake/deps/cxx-library/windows-runtime-sources.cmake",
+     "scfa_windows_runtime_patches",
+     "set",
+     {"patches", "*/windows-runtime.patch", "*/folder-with-a-blank.patch"},
+     "the library is made without a patch as well, only slower, or not in a folder with a blank in its name"},
+    {"cmake/deps/cxx-library/make-once-for-windows.cmake",
+     "_scfa_make_cxx_library",
+     "scfa_look_at_finished_cxx_library",
+     {"${made}", "${layer}", "${work}"},
+     "a library that differs from computer to computer, or traces each throw, would go into every game"},
+    {"cmake/programs/headless.cmake", "scfa_add_headless", "scfa_check_start_order", {"headless"}, kOrder},
+    {"cmake/programs/server.cmake", "scfa_add_server", "scfa_check_start_order", {"server"}, kOrder},
+    {"cmake/programs/client.cmake", "scfa_add_client", "scfa_check_start_order", {"scfa_client"}, kOrder},
+    {"cmake/programs/live-headless.cmake",
+     "scfa_add_headless_live",
+     "scfa_check_start_order",
+     {"headless_live"},
+     kOrder},
+    {"cmake/programs/windows-client.cmake", "scfa_add_windows_client", "scfa_check_start_order", {"scfa_main"}, kOrder},
+    {"cmake/engine/start-order.cmake",
      "scfa_check_start_order",
      "add_custom_command",
      {"TARGET", "${program}", "POST_BUILD"},
      kOrder},
-    {"cmake/ScfaStartOrder.cmake", "", "elseif", {"wrong"}, kOrder},
-    {"cmake/ScfaStartOrder.cmake", "", "foreach", {"phase", "early", "ordinary"}, kOrder},
-    {"cmake/ScfaStartOrder.cmake",
+    {"cmake/engine/start-order.cmake", "", "elseif", {"wrong"}, kOrder},
+    {"cmake/engine/start-order.cmake", "", "foreach", {"phase", "early", "ordinary"}, kOrder},
+    {"cmake/engine/start-order.cmake",
      "scfa_check_start_order",
      "set_property",
-     {"LINK_DEPENDS", "*ScfaStartOrder.cmake"},
+     {"LINK_DEPENDS", "*cmake/engine/start-order.cmake"},
      "after an edit there a program that is linked already would not be looked at again"},
     {kTry,
      "_scfa_try_settings",
      "elseif",
      {"NOT", "without", "STREQUAL", "indirect"},
      "the look could be blind, and would find every option right"},
+    {kTry,
+     "_scfa_try_settings",
+     "elseif",
+     {"NOT", "${control_call};unused", "STREQUAL", "kept_unused"},
+     "the unused code could disappear from the fixture before the linker checks it"},
+    {kTry,
+     "_scfa_try_settings",
+     "if",
+     {"dropped", "AND", "NOT", "row|drop-unused", "IN_LIST", "exchanged"},
+     "Apple's linker drops unused code by itself beside bitcode, so that the row could lose its effect unseen"},
     {kTry,
      "_scfa_try_settings",
      "if",
@@ -149,6 +213,38 @@ namespace
     R"(scfa_\w+_tests|scfa-sim-link|scfa_(server_probe|netbench|registration_dump(_sim)?|terrain_check)|\$\{\w+\})";
 
   /**
+   * The programs that players and servers run, each with the file that describes it.
+   */
+  const std::vector<std::pair<const char*, const char*>> kGames{
+    {"cmake/programs/server.cmake", "server"},
+    {"cmake/programs/headless.cmake", "headless"},
+    {"cmake/programs/client.cmake", "scfa_client"},
+    {"cmake/programs/live-headless.cmake", "headless_live"},
+    {"cmake/programs/windows-client.cmake", "scfa_main"},
+  };
+
+  /**
+   * Windows executables that do not link the macOS allocation wrappers.
+   */
+  const std::set<std::string> kOnWindowsAlone{"scfa_main", "headless_live"};
+
+  /**
+   * Whether `command` links the simulation: by its name, or by a list that a function scfa_<name>_engine has given.
+   */
+  bool LinksSimulation(
+    const Commands& commands,
+    const Command& command
+  )
+  {
+    static const std::regex byName("scfa_(sim|engine)");
+    static const std::regex list(R"(scfa_\w+_engine)");
+    return Has(command, byName) || std::ranges::any_of(commands, [&](const Command& other) {
+      return other.function == command.function && std::regex_match(other.name, list) &&
+        Line(command).contains("${" + other.At(0) + "}");
+    });
+  }
+
+  /**
    * The programs that players or servers run and that go without the look at their order or their math functions.
    */
   Breaches GamesWithoutAnEffectCheck(
@@ -156,26 +252,27 @@ namespace
   )
   {
     Breaches breaches;
-    const std::string posix = "cmake/ScfaPosix.cmake";
-    const std::string windows = "src/CMakeLists.txt";
-    const std::vector<std::string> files{posix, "cmake/ScfaPosixClient.cmake", windows};
-    const Commands inPosix = CommandsOf({*texts.find(posix)}, ".*");
-    const Commands inWindows = CommandsOf({*texts.find(windows)}, ".*");
-    const Command* const mathInPosix = FindCommand(inPosix, "", "^foreach _scfa_program ");
-    const Command* const mathInWindows = FindCommand(inWindows, "", "^foreach _scfa_program ");
+    const Commands inEntry = CommandsOf({*texts.find(kEntry)}, ".*");
+    const Command* const math = FindCommand(inEntry, "", "^scfa_add_libm_gate ");
     std::set<std::string> games;
-    for (const std::string& file : files) {
-      const Commands commands = CommandsOf({*texts.find(file)}, ".*");
+    for (const auto& [file, text] : texts) {
+      if (!std::regex_match(file, std::regex(R"(cmake/programs/[\w-]+\.cmake|src/CMakeLists\.txt)"))) {
+        continue;
+      }
+      const Commands commands = CommandsOf({{file, text}}, ".*");
       for (const Command& command : commands) {
         const std::string name = command.At(0);
         if (
-          command.name != "target_link_libraries" || !command.Has(std::regex("scfa_(sim|engine)")) ||
+          command.name != "target_link_libraries" || !LinksSimulation(commands, command) ||
           std::regex_match(name, std::regex(kForUsAlone)) ||
-          FindCommand(commands, "", "^add_executable " + name + "( |$)") == nullptr || !games.insert(file + name).second
+          FindCommand(
+            commands, command.function, "^(add_executable|scfa_target|scfa_shipped_program) " + name + "( |$)"
+          ) == nullptr ||
+          !games.insert(file + name).second
         ) {
           continue;
         }
-        if (FindCommand(commands, "", "^scfa_check_start_order " + name + "$") == nullptr) {
+        if (FindCommand(commands, command.function, "^scfa_check_start_order " + name + "$") == nullptr) {
           breaches.push_back(
             {file,
              command.line,
@@ -185,8 +282,8 @@ namespace
           );
         }
         if (
-          file.starts_with("cmake/") &&
-          FindCommand(commands, "", "^scfa_check_memory_functions " + name + "$") == nullptr
+          file.starts_with("cmake/") && !kOnWindowsAlone.contains(name) &&
+          FindCommand(commands, command.function, "^scfa_check_memory_functions " + name + "$") == nullptr
         ) {
           breaches.push_back(
             {file,
@@ -196,20 +293,21 @@ namespace
              "Write scfa_check_memory_functions(" + name + ") below it"}
           );
         }
-        const Command* const math = file == windows ? mathInWindows : mathInPosix;
-        if (math == nullptr || !(Line(*math) + " ").contains(" " + name + " ")) {
+        if (file.starts_with("cmake/") && (math == nullptr || !(" " + Line(*math) + " ").contains(" " + name + " "))) {
           breaches.push_back(
             {file,
              command.line,
              name + " links the simulation without the check of its math functions",
              kMath,
-             "Add it to the programs before scfa_need_math_check in " + (file == windows ? windows : posix)}
+             "Add it to the programs of scfa_add_libm_gate in CMakeLists.txt"}
           );
         }
       }
     }
-    if (games.size() < 6) { // headless and the server for two kinds of systems, the client, and the game of Windows
-      breaches.push_back({posix, 0, "the programs of the game are no longer found", kOrder, "Read them anew here"});
+    for (const auto& [file, name] : kGames) {
+      if (!games.contains(std::string(file) + name)) {
+        breaches.push_back({file, 0, std::string(name) + " is no longer found", kOrder, "Read it anew here"});
+      }
     }
     return breaches;
   }
@@ -227,36 +325,49 @@ namespace
     EachGameIsLookedAt_FindsEachWithout
   )
   {
-    const char* const posix = "cmake/ScfaPosix.cmake";
-    const char* const client = "cmake/ScfaPosixClient.cmake";
-    const char* const windows = "src/CMakeLists.txt";
-    for (const auto& [file, name] :
-         {std::pair{posix, "server"},
-          std::pair{posix, "headless"},
-          std::pair{client, "scfa_client"},
-          std::pair{windows, "server"},
-          std::pair{windows, "headless"},
-          std::pair{windows, "scfa_main"}}) {
+    const char* const headless = "cmake/programs/headless.cmake";
+    const char* const server = "cmake/programs/server.cmake";
+    const char* const client = "cmake/programs/client.cmake";
+    for (const auto& [file, name] : kGames) {
       const std::string call = "scfa_check_start_order(" + std::string(name) + ")";
-      ExpectFound(GamesWithoutAnEffectCheck, Planted(Checkout(), file, call, ""), file, name);
+      ExpectFound(GamesWithoutAnEffectCheck, Planted(Checkout(), file, call, ""), file, "without a look at its order");
     }
+    ExpectFound(
+      GamesWithoutAnEffectCheck,
+      Planted(Checkout(), client, "scfa_client PRIVATE ${engine}", "scfa_client PRIVATE ${objects}"),
+      client,
+      "scfa_client is no longer found"
+    );
     for (const auto& [file, name] :
-         {std::pair{posix, "server"}, std::pair{posix, "headless"}, std::pair{client, "scfa_client"}}) {
+         {std::pair{server, "server"}, std::pair{headless, "headless"}, std::pair{client, "scfa_client"}}) {
       const std::string call = "scfa_check_memory_functions(" + std::string(name) + ")";
       ExpectFound(GamesWithoutAnEffectCheck, Planted(Checkout(), file, call, ""), file, "operator new");
     }
     ExpectFound(
-      GamesWithoutAnEffectCheck, Planted(Checkout(), posix, " scfa_client server)", " scfa_client)"), posix, "server"
+      GamesWithoutAnEffectCheck,
+      Planted(Checkout(), kEntry, " scfa_client server headless_live)", " scfa_client headless_live)"),
+      server,
+      "math functions"
     );
     ExpectFound(
       GamesWithoutAnEffectCheck,
-      Planted(Checkout(), windows, "headless scfa_main server", "headless server"),
-      windows,
+      Planted(Checkout(), kEntry, " server headless_live)", " server)"),
+      "cmake/programs/live-headless.cmake",
+      "math functions"
+    );
+    ExpectFound(
+      GamesWithoutAnEffectCheck,
+      Planted(Checkout(), kEntry, "headless scfa_main scfa_client", "headless scfa_client"),
+      "cmake/programs/windows-client.cmake",
       "scfa_main links the simulation without the check of its math"
     );
     Texts more = Checkout();
-    more[posix] += "\nadd_executable(scfa_new a.cpp)\ntarget_link_libraries(scfa_new PRIVATE scfa_sim)\n";
-    ExpectFound(GamesWithoutAnEffectCheck, more, posix, "scfa_new");
+    more[headless] += "\nadd_executable(scfa_new a.cpp)\ntarget_link_libraries(scfa_new PRIVATE scfa_sim)\n";
+    ExpectFound(GamesWithoutAnEffectCheck, more, headless, "scfa_new");
+    more = Checkout();
+    more[headless] += "\nscfa_shipped_program(scfa_shipped FOR \"a\" SOURCES "
+                      "a.cpp)\ntarget_link_libraries(scfa_shipped PRIVATE scfa_sim)\n";
+    ExpectFound(GamesWithoutAnEffectCheck, more, headless, "scfa_shipped");
   }
 
   TEST(

@@ -3,7 +3,7 @@
 #include "lua/LuaGcEventLog.h"
 #include "platform/EnvNames.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <array>

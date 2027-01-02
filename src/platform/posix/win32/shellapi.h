@@ -3,6 +3,6 @@
 #pragma once
 
 // Added in our engine implementation (dedicated-server plan WPL.5): <shellapi.h> for the Linux
-// build. What the shared code uses from it is declared in platform/posix/win32/Windows.h.
+// build. What the shared code uses from it is declared in platform/posix/win32/windows.h.
 
-#include <Windows.h>
+#include <windows.h>

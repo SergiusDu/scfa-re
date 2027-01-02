@@ -4,8 +4,10 @@
 //
 // The options of the compiler and the linker: that they stand in cmake/settings alone and reach each build, that a
 // preset names what it is for and decides nothing else, and that a direct virtual call cannot reach the wrong class.
-// That the commands of a build really hold the options is looked at in each build, by cmake/ScfaCheckSettings.cmake.
+// That the commands of a build really hold the options is looked at in each build, by
+// cmake/options/check-settings.cmake.
 #include "Rules.h"
+#include "tools/project-rules/adapters/rules.h"
 
 #include <array>
 
@@ -13,8 +15,8 @@ namespace
 {
   using namespace rules;
 
-  constexpr const char* kApply = "cmake/ScfaApplySettings.cmake";
-  constexpr const char* kCheck = "cmake/ScfaCheckSettings.cmake";
+  constexpr const char* kApply = "cmake/options/apply-settings.cmake";
+  constexpr const char* kCheck = "cmake/options/check-settings.cmake";
 
   const std::vector<Need> kNeeds{
     {"CMakeLists.txt",
@@ -22,8 +24,16 @@ namespace
      "scfa_choose_mode",
      {},
      "each preset would be built without a mode, so without its switches"},
-    {kApply, "", "add_compile_options", {"${_scfa_options}"}, "no option of cmake/settings would reach the compiler"},
-    {kApply, "", "add_link_options", {"${_scfa_options}"}, "no option of cmake/settings would reach the linker"},
+    {kApply,
+     "",
+     "scfa_every_target",
+     {"COMPILE_OPTIONS", "${_scfa_options}"},
+     "no option of cmake/settings would reach the compiler"},
+    {kApply,
+     "",
+     "scfa_every_target",
+     {"LINK_OPTIONS", "${_scfa_options}"},
+     "no option of cmake/settings would reach the linker"},
     {kApply,
      "",
      "if",
@@ -38,41 +48,41 @@ namespace
      "a new profile would leave every object as it was"},
     {kApply,
      "",
-     "add_compile_definitions",
-     {"SCFA_PGO_PROFILE_ID=*"},
+     "scfa_every_target",
+     {"COMPILE_DEFINITIONS", "SCFA_PGO_PROFILE_ID=*"},
      "a new profile would leave every object as it was"},
-    {"cmake/ScfaCodegen.cmake",
-     "",
+    {"cmake/options/codegen.cmake",
+     "scfa_add_codegen",
      "target_compile_options",
      {"scfa_codegen", "${_scfa_options}"},
      "the engine's libraries would lose the options for equal results"},
-    {"cmake/ScfaCodegen.cmake",
+    {"cmake/options/judge-settings.cmake",
      "scfa_check_settings",
      "add_dependencies",
      {"engine_check"},
      "a build with other options would go through unseen"},
-    {"cmake/ScfaCodegen.cmake",
-     "scfa_check_settings",
-     "_scfa_check_profile",
-     {},
-     "a profile that no longer fits would be noticed on some ways to build and not on others"},
-    {"cmake/ScfaCodegen.cmake",
-     "_scfa_check_profile",
-     "add_dependencies",
-     {"profile_check"},
-     "a profile that no longer fits would be noticed on some ways to build and not on others"},
-    {"cmake/ScfaApplySettings.cmake",
-     "",
-     "message",
-     {"FATAL_ERROR", "*cannot read*"},
-     "a profile that LLVM cannot read would stop the configure with the bare words of a tool"},
-    {"CMakeLists.txt", "", "scfa_check_settings", {}, "a build with other options would go through unseen"},
     {"CMakeLists.txt",
      "",
-     "add_compile_definitions",
-     {"$<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>"},
-     "GoogleTest would have another size of each container than the engine, so no test program of a debug build would "
-     "link"},
+     "scfa_add_profile_still_fits",
+     {"scfa_main", "scfa_client", "headless", "server", "headless_live"},
+     "a profile that no longer fits would be noticed on some ways to build and not on others"},
+    {"cmake/engine/gates/profile-still-fits.cmake",
+     "scfa_add_profile_still_fits",
+     "add_dependencies",
+     {"profile_still_fits"},
+     "a profile that no longer fits would be noticed on some ways to build and not on others"},
+    {"cmake/options/pgo-names.cmake",
+     "scfa_pgo_profile",
+     "scfa_stop_unless_profile_is_readable",
+     {},
+     "a profile that LLVM cannot read would stop the configure with the bare words of a tool"},
+    {"cmake/options/stored-profile-is-readable.cmake",
+     "scfa_stop_unless_profile_is_readable",
+     "scfa_fault",
+     {"program-end", "*cannot read*"},
+     "a profile that LLVM cannot read would stop the configure with the bare words of a tool"},
+    {"CMakeLists.txt", "", "scfa_check_settings", {}, "a build with other options would go through unseen"},
+    {"CMakeLists.txt", "", "scfa_add_codegen", {}, "the compiler options would stay in a module nobody calls"},
   };
 
   // ---- Which presets have them ----
@@ -88,37 +98,38 @@ namespace
   };
 
   /**
-   * CMake only prints its warnings, in the middle of hundreds of lines, unless the preset makes errors of them.
+   * Only a preset, or the line that starts CMake, can stop an option that no file reads. The other warnings of CMake
+   * are errors by cmake/base/least.cmake (BuildRules.WhatCMakeWarnsOfEndsTheRun).
    */
-  Breaches PresetsThatPassWarningsOfCMake(
+  Breaches PresetsThatPassUnreadOptions(
     const Texts& texts
   )
   {
     const Presets presets(texts);
     Breaches breaches;
     for (const auto& [name, preset] : presets.byName) {
-      std::vector<std::string> all = presets.MadeOf(name);
-      all.push_back(name);
-      for (const char* const kind : {"dev", "deprecated"}) {
-        if (!std::ranges::any_of(all, [&](const std::string& one) {
-          const auto* const errors = presets.byName.at(one).Get("errors");
-          return errors != nullptr && errors->Bool(kind);
-        })) {
-          breaches.push_back(
-            {kPresets,
-             presets.LineOf(name),
-             name + " lets a warning of CMake pass (" + kind + ")",
-             "nobody would read it (docs/rules/a-warning-stops-the-build.md)",
-             "Inherit a preset with \"errors\", or give it \"errors\": { \"dev\": true, \"deprecated\": true }"}
-          );
-        }
+      // A preset can take back what it inherits: the nearest one that says it decides, as for CMake.
+      const std::vector<std::string> all = presets.MadeOf(name);
+      const auto decides = std::ranges::find_if(all, [&](const std::string& one) {
+        const auto* const errors = presets.byName.at(one).Get("errors");
+        return errors != nullptr && errors->Get("unusedCli") != nullptr;
+      });
+      if (decides == all.end() || !presets.byName.at(*decides).Get("errors")->Bool("unusedCli")) {
+        breaches.push_back(
+          {kPresets,
+           presets.LineOf(name),
+           name + " passes over a misspelt -D option",
+           "the build would be another one than somebody asked for, without a word "
+           "(docs/rules/a-warning-stops-the-build.md)",
+           "Inherit a preset with \"errors\", or give it \"errors\": { \"unusedCli\": true }"}
+        );
       }
     }
     return breaches;
   }
 
   /**
-   * Each preset <system>-release builds what people get, has a twin -plain for comparing, and no preset decides alone.
+   * Each preset <system>-release builds what people get, has a daily build made from it, and no preset decides alone.
    */
   Breaches PresetsThatDecideAlone(
     const Texts& texts
@@ -156,12 +167,16 @@ namespace
             "Set \"SCFA_MODE\": \"RELEASE\""
           );
         }
-        if (const std::string plain = name + "-plain"; presets.Value(plain, "SCFA_MODE") != "PLAIN") {
+        const bool daily = std::ranges::any_of(presets.byName, [&](const auto& other) {
+          return presets.Value(other.first, "SCFA_MODE") == "DEV" &&
+            std::ranges::contains(presets.MadeOf(other.first), name);
+        });
+        if (!daily) {
           wrong(
             name,
-            " has no twin " + plain,
-            "nobody could measure what the settings bring",
-            "Add " + plain + " with \"SCFA_MODE\": \"PLAIN\""
+            " has no daily build",
+            "a change for this system would be tried in the slow released form alone, or in none",
+            "Add a preset <system>-<architecture>-dev that inherits it, with \"SCFA_MODE\": \"DEV\""
           );
         }
       }
@@ -185,32 +200,40 @@ namespace
   {
     static const std::vector<Elsewhere> all = [] {
       const std::vector<std::array<const char*, 3>> rows{
-        {R"(cmake/toolchains/.*)",
+        {R"(cmake/base/toolchains/.*)",
          R"(.*)",
          "CMake asks for the system, its libraries and the linker before the first setting"},
-        {R"(cmake/deps/.*|cmake/ScfaDependencies\.cmake)",
+        {R"(cmake/deps/.*|cmake/deps/dependencies\.cmake)",
          R"(.*)",
          "third-party code is compiled as its own project does"},
-        {R"(cmake/Scfa(Compiler|Link)Cached?\.cmake)", R"(.*)", "for the cache alone: they change no code"},
-        {R"(cmake/ScfaPgo(Names|Share)\.cmake)", R"(.*)", "looks what the compiler writes, and builds nothing"},
-        {R"(cmake/ScfaPrecompiledHeaders\.cmake)", R"(.*)", "for the precompiled header alone: they change no code"},
-        {R"(cmake/Scfa(Settings|(Apply|Check|Try)Settings)\.cmake)", R"(.*)", "reads, tries and compares the rows"},
-        {R"(cmake/ScfaAddressSanitizer\.cmake)",
-         R"(/WHOLEARCHIVE:.*)",
-         "a library of the compiler, by its path on this computer"},
-        {R"(cmake/ScfaStartOrder\.cmake)",
+        {R"(cmake/(cache/link-cache\.cmake|cache/link-cached\.cmake|options/compile/compiler-cache\.cmake))",
+         R"(.*)",
+         "for the cache alone: they change no code"},
+        {R"(cmake/options/known-options\.cmake)",
+         R"(.*)",
+         "asks the compiler which inner switches it has, and compiles nothing"},
+        {R"(cmake/(options/pgo-names\.cmake|options/pgo-share\.cmake))",
+         R"(.*)",
+         "looks what the compiler writes, and builds nothing"},
+        {R"(cmake/engine/precompiled-headers\.cmake)",
+         R"(.*)",
+         "for the precompiled header alone: they change no code"},
+        {R"(cmake/(options/apply-settings\.cmake|options/check-settings\.cmake|options/settings\.cmake|options/try-settings\.cmake|options/try-warnings\.cmake))",
+         R"(.*)",
+         "reads, tries and compares the rows"},
+        {R"(cmake/engine/start-order\.cmake)",
          R"(-Wl,-Map=.*)",
          "the linker's own list of what it did, which changes no code"},
-        {R"(cmake/ScfaLock\.cmake)", R"(-w)", "a word of lockf, not of a compiler"},
-        {R"(cmake/ScfaPosix(Client)?\.cmake)", R"(-Wl,--(wrap|exclude-libs)[=,].*)", "names symbols of one program"},
-        {R"(cmake/ScfaPosixClient\.cmake)",
+        {R"(cmake/base/files/lock\.cmake)", R"(-w)", "a word of lockf, not of a compiler"},
+        {R"(cmake/(engine/objects/simulation|deps/dxc/build|programs/client|tests/render)\.cmake)",
+         R"((-Wl,|LINKER:)--(wrap|exclude-libs)[=,].*)",
+         "names symbols of one program"},
+        {R"(cmake/deps/((dxc|directxtex)/\w+|ffmpeg/configured)\.cmake)",
          R"(-w|-mmacosx-version-min=.*|-ffile-(prefix-map|compilation-dir)=.*)",
          "for the third-party code that is built there, by its own project"},
-        {R"(cmake/ScfaPosixClient\.cmake)",
-         R"(-Wall|-W(undef-prefix|error=undef-prefix).*|-Wno-nonportable-include-path)",
-         "for the two libraries that read Microsoft's headers, which the strict rows stop at"},
-        {R"(src/CMakeLists\.txt)", R"(-Wno-everything)", "one file reads FFmpeg's headers, which are full of warnings"},
-        {R"(cmake/ScfaGates\.cmake)", R"(/EHsc)", "a program for the build alone, which reports by exceptions"},
+        {R"(cmake/programs/tools\.cmake)",
+         R"(-fsanitize=address|-fno-omit-frame-pointer|-g)",
+         "programs that try a library, which nobody plays"},
         {R"(tests/.*)", R"(.*)", "a test names what it looks for, and nobody plays it"},
       };
       std::vector<Elsewhere> made;
@@ -232,7 +255,9 @@ namespace
     const std::string& text
   )
   {
-    static const std::regex check(R"(cmake/ScfaCheck[A-Za-z0-9]+\.cmake)");
+    static const std::regex check(
+      R"(cmake/(options/check-settings\.cmake|engine/gates/check-nan-sign\.cmake|engine/gates/check-object-calls\.cmake|engine/gates/check-x87-commands\.cmake|engine/gates/check-x87-layers\.cmake|engine/gates/check-x87-shape\.cmake|launch/check-presets\.cmake))"
+    );
     static const std::regex gives(
       R"(\b(target_|add_)(compile|link)_(options|definitions)\b|\badd_(executable|library|definitions)\b|\b(COMPILE|LINK)_(OPTIONS|FLAGS)\b|\bset\s*\(\s*CMAKE_\w*FLAGS)"
     );
@@ -247,7 +272,7 @@ namespace
   )
   {
     static const std::regex options(
-      R"((^|[ (";:>=])((/clang:)?-(f(no-)?[a-z][a-z0-9-]+|m[a-z][a-z0-9.-]+|O[0-3sz]|W[a-z][a-z0-9-]+|Wl,[^ ";)>]+|w)(=[^ ";)>]*)?|/(O[a-z0-9]+|G[a-zA-Z]|W[0-4X]|fp:[a-z]+|arch:[A-Z0-9]+|EH[a-z]+|OPT:[A-Z]+|opt:[a-z=0-9]+|FI[^ ";)>]+|DEBUG|permissive-?|Zc:[^ ";)>]+|volatile:[a-z]+|std:[^ ";)>]+))(?=$|[ ";)>]))"
+      R"((^|[ (";:>=])((?:(?:/clang:|-Xclang[ =;]|-Xlinker[ =;]|-Xlink=))?(-(f(no-)?[a-z][a-z0-9-]+|m[a-z][a-z0-9.-]+|O[0-3sz]|W[a-z][a-z0-9-]+|Wl,[^ ";)>]+|w|-(icf|gc-sections|no-gc-sections))(=[^ ";)>]*)?|/(O[a-z0-9]+|G[a-zA-Z]|W[0-4X]|fp:[a-z]+|arch:[A-Z0-9]+|EH[a-z]+|OPT:[A-Z]+|opt:[a-z=0-9]+|FI[^ ";)>]+|DEBUG|permissive-?|Zc:[^ ";)>]+|volatile:[a-z]+|std:[^ ";)>]+|WHOLEARCHIVE:[^ ";)>]+|INCREMENTAL(:NO)?)))(?=$|[ ";)>]))"
     );
     Breaches breaches;
     for (const auto& [file, text] : texts) {
@@ -289,22 +314,20 @@ namespace
     return breaches;
   }
 
-  /**
-   * Others build a release tag of this repository for their players with
-   *   cmake --preset clang-x64-release -DSCFA_EXPECT_VERSION=<tag>
-   *   cmake --build --preset clang-x64-release --target scfa_main
-   * on a clean Windows with LLVM, Visual Studio's libraries and ninja. They learn of a new name only
-   * when their release fails, and of a setting that moved out of the preset never.
-   */
+  // Others build a release tag of this repository for their players with
+  //   cmake --preset clang-x64-release -DSCFA_EXPECT_VERSION=<tag>
+  //   cmake --build --preset clang-x64-release --target scfa_main
+  // on a clean Windows with LLVM, MinGW-w64, ninja, pillow and numpy. They learn of a new name only
+  // when their release fails, and of a setting that moved out of the preset never.
   const std::vector<Need> kCallOfOthers{
-    {"cmake/ScfaBuildInfo.cmake",
+    {"cmake/engine/build-info.cmake",
      "",
      "if",
      {"SCFA_EXPECT_VERSION", "NOT"},
      "a build of a tag could not say which one it has to be"},
-    {"src/CMakeLists.txt",
-     "",
-     "add_executable",
+    {"cmake/programs/windows-client.cmake",
+     "scfa_add_windows_client",
+     "scfa_shipped_program",
      {"scfa_main"},
      "whoever builds the Windows game by this name gets none"},
   };
@@ -764,7 +787,11 @@ namespace
   )
   {
     ExpectKept([](const Texts& texts) {
-      return Missing(texts, kNeeds);
+      Breaches breaches = Missing(texts, kNeeds);
+      for (auto& breach : breaches) {
+        breach.todo += ". See docs/rules/the-fastest-right-way-is-taken.md";
+      }
+      return breaches;
     });
     ExpectEveryWordCounts(kNeeds);
   }
@@ -786,8 +813,6 @@ namespace
     "only emulators run it",
     "part of -O3",
     "the compiler does it for ELF programs only",
-    "the interpreter is one large function there",
-    "the next row, a Debug build links with /INCREMENTAL, which excludes it",
     "the profile is its own",
     "the row before does it",
   };
@@ -803,7 +828,8 @@ namespace
     static const std::regex link(R"re( \([^()]*\)$)re");
     static const std::regex issue(R"re(https://github\.com/Draiget/scfa-re/issues/\d+)re");
     Breaches breaches;
-    for (const std::string file : {"cmake/settings/fast.cmake", "cmake/settings/released.cmake"}) {
+    for (const std::string file :
+         {"cmake/settings/fast.cmake", "cmake/settings/profile.cmake", "cmake/settings/released.cmake"}) {
       const auto found = texts.find(file);
       if (found == texts.end()) {
         breaches.push_back(
@@ -849,9 +875,10 @@ namespace
     const auto finds = [](const std::string& file, const std::string& from, const std::string& to) {
       ExpectFound(FaultsWithoutAnIssue, Planted(Checkout(), file, from, to), file, "no issue is named");
     };
-    const std::string profile = "scfa_released(PROFILE \"optimized for what recorded games ran\"\n";
-    finds(released, profile, profile + "  WINDOWS+X86 \"-- recorded games go out of step\"\n");
-    finds(released, profile, profile + "  WINDOWS+X86 \"-- it crashes (docs/reference/SWITCHES.md)\"\n");
+    const std::string unrecorded =
+      "\"-- a profile for this architecture has yet to be recorded (https://github.com/Draiget/scfa-re/issues/1076)\"";
+    finds(released, unrecorded, "\"-- recorded games go out of step\"");
+    finds(released, unrecorded, "\"-- it crashes (docs/reference/SWITCHES.md)\"");
     finds(
       released,
       "THINLTO \"optimized across files\"\n",
@@ -859,10 +886,7 @@ namespace
     );
     finds(fast, "  WINDOWS -flto=thin\n", "  WINDOWS+X86 \"-- other results\"\n  WINDOWS -flto=thin\n");
     const Texts named = Planted(
-      Checkout(),
-      released,
-      profile,
-      profile + "  WINDOWS+X86 \"-- its games go out of step (https://github.com/Draiget/scfa-re/issues/1)\"\n"
+      Checkout(), released, unrecorded, "\"-- its games go out of step (https://github.com/Draiget/scfa-re/issues/1)\""
     );
     EXPECT_TRUE(FaultsWithoutAnIssue(named).empty());
   }
@@ -876,7 +900,7 @@ namespace
   {
     Breaches breaches;
     const std::string file = "cmake/settings/released.cmake";
-    for (const Command& command : ReadCMake(file, texts.at(file))) {
+    for (const Command& command : ReadCommands(file, texts.at(file))) {
       if (command.name != "scfa_played") {
         continue;
       }
@@ -925,7 +949,7 @@ namespace
   {
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      if (file == "cmake/ScfaPlatform.cmake" || (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt"))) {
+      if (file == "cmake/base/platform.cmake" || (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt"))) {
         continue;
       }
       for (std::size_t at = text.find("SCFA_PLATFORM_LINUX"); at != std::string::npos;
@@ -954,30 +978,113 @@ namespace
   )
   {
     ExpectKept(LinuxThatForgetsAndroid);
-    const char* const posix = "cmake/ScfaPosix.cmake";
+    const char* const file = "cmake/programs/client.cmake";
     ExpectFound(
-      LinuxThatForgetsAndroid, Planted(Checkout(), posix, "", "if(SCFA_PLATFORM_LINUX)\nendif()\n"), posix, "Android"
+      LinuxThatForgetsAndroid, Planted(Checkout(), file, "", "if(SCFA_PLATFORM_LINUX)\nendif()\n"), file, "Android"
     );
   }
 
   TEST(
     OptimizeRules,
-    EachPresetStopsAtAWarningOfCMake
+    EachPresetStopsAtAnOptionThatNoFileReads
   )
   {
-    ExpectKept(PresetsThatPassWarningsOfCMake);
-    const std::string errors = R"("errors": { "dev": true, "deprecated": true })";
+    ExpectKept(PresetsThatPassUnreadOptions);
     ExpectFound(
-      PresetsThatPassWarningsOfCMake,
-      Planted(Checkout(), kPresets, errors, R"("errors": { "dev": true })"),
+      PresetsThatPassUnreadOptions,
+      Planted(Checkout(), kPresets, R"("errors": { "unusedCli": true })", R"("errors": { "unusedCli": false })"),
       kPresets,
-      "(deprecated)"
+      "misspelt -D option"
     );
+    const std::string child = "\"name\": \"macos-arm64-dev\",";
     ExpectFound(
-      PresetsThatPassWarningsOfCMake,
-      Planted(Checkout(), kPresets, errors, R"("errors": { "deprecated": true })"),
+      PresetsThatPassUnreadOptions,
+      Planted(Checkout(), kPresets, child, child + " \"errors\": { \"unusedCli\": false },"),
       kPresets,
-      "(dev)"
+      "macos-arm64-dev passes over a misspelt -D option"
+    );
+  }
+
+  TEST(
+    OptimizeRules,
+    EachFormStopsAtAWarning
+  )
+  {
+    const auto samples = rules::CheckRuleSamples();
+    const auto clean = std::ranges::find_if(samples, [](const SampleResult& sample) {
+      return sample.rule == "mode-warnings" && sample.expected.empty();
+    });
+    ASSERT_NE(clean, samples.end());
+    for (const auto& fault : clean->found) {
+      ADD_FAILURE() << fault.file << ':' << fault.line << ": " << fault.found
+                    << " (docs/rules/every-stage-is-as-strict-as-it-can-be.md)";
+    }
+  }
+
+  /**
+   * Checks of pull requests that build another form than people work with or get: its objects serve nobody else.
+   */
+  Breaches ChecksOfAnotherForm(
+    const Texts& texts
+  )
+  {
+    const Presets presets(texts);
+    Breaches breaches;
+    int found = 0;
+    for (const auto& [file, text] : texts) {
+      if (!file.starts_with("cmake/launch/checks/")) {
+        continue;
+      }
+      for (const auto& command : ReadCMake(file, text)) {
+        if (command.name != "scfa_check_configure") {
+          continue;
+        }
+        ++found;
+        const std::string preset = command.At(0);
+        const std::string mode = presets.Value(preset, "SCFA_MODE");
+        if (mode == "DEV" || mode == "RELEASE") {
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           command.line,
+           preset + (mode.empty() ? " is no preset with a mode" : " is of the mode " + mode),
+           "what is green in another form says little about the daily build and the game, and shares no object with "
+           "them",
+           "Take <system>-<architecture>-dev, or a preset -release when the check is about the game that people get"}
+        );
+      }
+    }
+    if (found == 0) {
+      breaches.push_back(
+        {"cmake/launch/checks", 1, "no configure was found", "this rule would find nothing", "Correct the pattern here"}
+      );
+    }
+    return breaches;
+  }
+
+  TEST(
+    OptimizeRules,
+    ChecksBuildTheDailyOrTheReleasedForm
+  )
+  {
+    ExpectKept(ChecksOfAnotherForm);
+    const char* const check = "cmake/launch/checks/linux-client.cmake";
+    const auto plant = [&](const char* preset, const char* part) {
+      ExpectFound(
+        ChecksOfAnotherForm,
+        Planted(Checkout(), check, "scfa_check_configure(linux-x64-dev", std::string("scfa_check_configure(") + preset),
+        check,
+        part
+      );
+    };
+    plant("linux-x64-play", "linux-x64-play is of the mode PLAY");
+    plant("linux-clang-x64-release-plain", "is no preset with a mode");
+    ExpectFound(
+      ChecksOfAnotherForm,
+      Planted(Checkout(), check, "scfa_check_configure(linux-x64-dev", "scfa_check_configure(\n  linux-x64-play"),
+      check,
+      "linux-x64-play is of the mode PLAY"
     );
   }
 
@@ -990,14 +1097,18 @@ namespace
     const auto plant = [](const std::string& from, const std::string& to, const char* part) {
       ExpectFound(PresetsThatDecideAlone, Planted(Checkout(), kPresets, from, to), kPresets, part);
     };
-    plant("\"SCFA_MODE\": \"RELEASE\"", "\"SCFA_MODE\": \"TEST\"", "is not of the mode RELEASE");
+    plant("\"SCFA_MODE\": \"RELEASE\"", "\"SCFA_MODE\": \"DEV\"", "is not of the mode RELEASE");
     plant("\"SCFA_MODE\": \"RELEASE\"", "\"SCFA_MODE\": \"RELEASE\", \"SCFA_THINLTO\": \"OFF\"", "sets SCFA_THINLTO");
     plant(
       "\"SCFA_MODE\": \"RELEASE\"",
       "\"SCFA_MODE\": \"RELEASE\", \"CMAKE_BUILD_TYPE\": \"Debug\"",
       "sets CMAKE_BUILD_TYPE"
     );
-    plant("\"macos-clang-arm64-release-plain\"", "\"macos-plain\"", "macos-clang-arm64-release has no twin");
+    plant(
+      "\"inherits\": [\"launch-base\", \"clang-x86-release\"]",
+      "\"inherits\": [\"launch-base\", \"clang-x64-release\"]",
+      "clang-x86-release has no daily build"
+    );
   }
 
   TEST(
@@ -1008,19 +1119,28 @@ namespace
     Texts texts = Checkout();
     const Breaches breaches = OptionsInOtherPlaces(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
-    const char* const engine = "src/CMakeLists.txt";
+    const char* const engine = "cmake/engine/objects/whole-engine-on-windows.cmake";
     for (const std::string option :
-         {"-O2", "/clang:-ffast-math", "/fp:fast", "-march=native", "-Wl,--icf=all", "/OPT:NOICF"}) {
+         {"-O2",
+          "/clang:-ffast-math",
+          "/fp:fast",
+          "-march=native",
+          "-Wl,--icf=all",
+          "/OPT:NOICF",
+          "-Xclang;-ffast-math",
+          "-Xlinker=--icf=all",
+          "-Xlink=/OPT:NOICF",
+          "/WHOLEARCHIVE:archive.lib"}) {
       Texts planted = texts;
       planted[engine] += "target_compile_options(scfa_engine PRIVATE " + option + ")\n";
       ExpectFound(OptionsInOtherPlaces, planted, engine, option);
     }
     // A check that looks for an option names it. One that gives an option is no such check, whatever its name.
-    const char* const check = "cmake/ScfaCheckX87Commands.cmake";
+    const char* const check = "cmake/engine/gates/check-x87-commands.cmake";
     ASSERT_TRUE(OnlyLooks(check, texts.at(check)));
     for (const char* const line :
          {"target_compile_options(scfa_sim PRIVATE -O2)\n",
-          "add_link_options(-O2)\n",
+          "scfa_every_target(LINK_OPTIONS -O2)\n",
           "set_property(SOURCE a.cpp PROPERTY COMPILE_OPTIONS -O2)\n",
           "set(CMAKE_CXX_FLAGS -O2)\n"}) {
       Texts planted = texts;
@@ -1042,7 +1162,7 @@ namespace
   }
 
   /**
-   * Each profile in cmake/pgo without the file that says what the compiler found in it when it was recorded.
+   * Each profile in cmake/options/pgo without the file that says what the compiler found in it when it was recorded.
    */
   Breaches ProfilesNobodyCanCompare(
     const Texts& texts
@@ -1075,11 +1195,11 @@ namespace
   )
   {
     Texts texts;
-    Read(texts, "cmake/pgo");
+    Read(texts, "cmake/options/pgo");
     const Breaches breaches = ProfilesNobodyCanCompare(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
-    const std::string profile = "cmake/pgo/headless-linux-x64.profdata";
-    const std::string beside = "cmake/pgo/headless-linux-x64.matches";
+    const std::string profile = "cmake/options/pgo/headless-linux-x64.profdata";
+    const std::string beside = "cmake/options/pgo/headless-linux-x64.matches";
     texts[beside] = "# Recorded\n";
     ExpectFound(ProfilesNobodyCanCompare, texts, profile, beside);
     texts.erase(beside);
@@ -1089,40 +1209,54 @@ namespace
   constexpr const char* kTools = "cmake/settings/tools.cmake";
 
   /**
+   * The number that stands in <text> behind <words> and before a dot, or "".
+   */
+  std::string NumberBehind(
+    const std::string& text,
+    const std::string_view words
+  )
+  {
+    const std::size_t at = text.find(words);
+    if (at == std::string::npos) {
+      return "";
+    }
+    const std::size_t from = at + words.size();
+    const std::size_t end = text.find_first_not_of("0123456789", from);
+    return end != std::string::npos && text[end] == '.' ? text.substr(from, end - from) : "";
+  }
+
+  /**
    * Each profile that a release takes and that another major version of LLVM recorded than the one that builds it.
    */
   Breaches ProfilesOfAnotherCompiler(
     const Texts& texts
   )
   {
-    static const std::regex row(R"(\nscfa_tool\(([A-Z]+) llvm RELEASE ([0-9]+)\.)");
-    static const std::regex system(R"(-(windows|linux|macos)[-.])");
-    static const std::regex other(R"(clang-[0-9]+\.matches$)");
-    static const std::regex recorded(R"(LLVM version ([0-9]+)\.)");
     std::map<std::string, std::string, std::less<>> compilers;
-    const std::string& tools = texts.at(kTools);
-    for (std::sregex_iterator it(tools.begin(), tools.end(), row), end; it != end; ++it) {
-      compilers.emplace((*it)[1], (*it)[2]);
+    for (const Command& row : CMakeCommands(texts, kTools)) {
+      if (row.name == "scfa_tool" && row.At(1) == "llvm" && row.At(2) == "RELEASE") {
+        std::string system = "-" + row.At(0);
+        std::ranges::transform(system, system.begin(), [](const unsigned char letter) {
+          return static_cast<char>(std::tolower(letter));
+        });
+        compilers.emplace(system, row.At(3).substr(0, row.At(3).find('.')));
+      }
     }
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       // one for another compiler has that one in its name (scfa_processor_profile_name)
-      if (!file.starts_with("cmake/pgo/") || !file.ends_with(".matches") || std::regex_search(file, other)) {
+      if (
+        !file.starts_with("cmake/options/pgo/") || !file.ends_with(".matches") || !NumberBehind(file, "clang-").empty()
+      ) {
         continue;
       }
-      std::smatch named;
-      std::smatch by;
       std::string wanted;
-      if (std::regex_search(file, named, system)) {
-        std::string upper = named[1];
-        std::ranges::transform(upper, upper.begin(), [](const unsigned char letter) {
-          return static_cast<char>(std::toupper(letter));
-        });
-        if (const auto compiler = compilers.find(upper); compiler != compilers.end()) {
-          wanted = compiler->second;
+      for (const auto& [system, release] : compilers) {
+        if (file.contains(system + "-") || file.contains(system + ".")) {
+          wanted = release;
         }
       }
-      if (wanted.empty() || !std::regex_search(text, by, recorded) || by[1] != wanted) {
+      if (wanted.empty() || NumberBehind(text, "LLVM version ") != wanted) {
         breaches.push_back(
           {file,
            1,
@@ -1146,15 +1280,15 @@ namespace
   )
   {
     Texts texts;
-    Read(texts, "cmake/pgo");
+    Read(texts, "cmake/options/pgo");
     Read(texts, "cmake/settings");
     const Breaches breaches = ProfilesOfAnotherCompiler(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
     // a raised compiler, for each system by itself
     for (const auto& [system, profile] : std::map<std::string, std::string>{
-           {"WINDOWS", "cmake/pgo/headless-windows-x64.matches"},
-           {"LINUX", "cmake/pgo/headless-linux-x64.matches"},
-           {"MACOS", "cmake/pgo/headless-macos-arm64.matches"}
+           {"WINDOWS", "cmake/options/pgo/headless-windows-x64.matches"},
+           {"LINUX", "cmake/options/pgo/headless-linux-x64.matches"},
+           {"MACOS", "cmake/options/pgo/headless-macos-arm64.matches"}
          }) {
       Texts planted = texts;
       std::string& tools = planted[kTools];
@@ -1165,45 +1299,59 @@ namespace
       EXPECT_EQ(ProfilesOfAnotherCompiler(planted).size(), system == "WINDOWS" ? 2u : 1u) << system;
     }
     Texts planted = texts;
-    planted["cmake/pgo/headless-linux-x64.matches"] = "1 src/a.cpp\n";
-    ExpectFound(ProfilesOfAnotherCompiler, planted, "cmake/pgo/headless-linux-x64.matches", "not recorded by LLVM");
+    planted["cmake/options/pgo/headless-linux-x64.matches"] = "1 src/a.cpp\n";
+    ExpectFound(
+      ProfilesOfAnotherCompiler, planted, "cmake/options/pgo/headless-linux-x64.matches", "not recorded by LLVM"
+    );
     planted = texts;
-    planted["cmake/pgo/headless-macos-apple-m4-appleclang-21.matches"] = "# LLVM version 21.0.0.\n";
+    planted["cmake/options/pgo/headless-macos-apple-m4-appleclang-21.matches"] = "# LLVM version 21.0.0.\n";
     EXPECT_TRUE(ProfilesOfAnotherCompiler(planted).empty()) << "one that is only for another compiler";
-    planted["cmake/pgo/headless-beos-x64.matches"] = "# LLVM version 23.1.7.\n";
-    ExpectFound(ProfilesOfAnotherCompiler, planted, "cmake/pgo/headless-beos-x64.matches", "does not name");
+    planted["cmake/options/pgo/headless-beos-x64.matches"] = "# LLVM version 23.1.7.\n";
+    ExpectFound(ProfilesOfAnotherCompiler, planted, "cmake/options/pgo/headless-beos-x64.matches", "does not name");
   }
 
   constexpr const char* kKnownFaults = "cmake/settings/memory-ignored.txt";
   constexpr const char* kPassesOver = "-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt";
 
   /**
-   * What AddressSanitizer passes over without an issue that says why, or with a wider entry than one object, and each
-   * build but that of the memory tests that takes the list.
+   * What the memory tests pass over without an issue that says why, or with a wider entry than one object for
+   * AddressSanitizer and one file for one kind of undefined behaviour, and each other build that takes the list.
    */
   Breaches FaultsPassedOverUnsaid(
     const Texts& texts
   )
   {
-    static const std::regex entry(R"(global:[A-Za-z0-9_]+=init)");
+    static const std::regex object(R"(global:[A-Za-z0-9_]+=init)");
+    static const std::regex kind(R"(\[(?!address\]|undefined\])[a-z]+(-[a-z]+)*\])");
+    // One function, or in braces its two names: for macOS and Linux, and for Windows.
+    static const std::regex function(
+      R"(fun:(\*?[A-Za-z_][A-Za-z0-9_]{4,}\*?|\{\*[A-Z0-9][A-Za-z0-9_]{5,}(\[12\]|\*)?[A-Za-z0-9_]*\*,\*[A-Za-z0-9_@?$]{6,}\*\}))"
+    );
     static const std::regex issue(R"(https://github\.com/Draiget/scfa-re/issues/[0-9]+$)");
     Breaches breaches;
-    bool said = false; // by the comment right above
+    bool said = false;    // by the comment right above, for the functions of a kind up to the next empty line
+    bool section = false; // whether a kind is named: what stands behind it is a function
     for (const auto& [line, text] : Lines(texts.at(kKnownFaults))) {
       if (text.starts_with('#')) {
         said = said || std::regex_search(text, issue);
         continue;
       }
-      if (!text.empty() && (!said || !std::regex_match(text, entry))) {
+      const bool begins = std::regex_match(text, kind);
+      section = section || begins;
+      if (!text.empty() && (!said || !(begins || std::regex_match(text, section ? function : object)))) {
         breaches.push_back(
           {kKnownFaults,
            line,
-           text + (said ? " is more than the start of one object" : " has no issue above it"),
+           text +
+             (said ? " is more than the start of one object, or one function for one kind" : " has no issue above it"),
            "a fault that nobody is told about stays, and `scfa test memory` says that all is well",
-           "Name one object, `global:<its mangled name>=init`, and above it the open issue that cures it"}
+           "Name one object, `global:<its mangled name>=init`, or below `[<kind>]` one function, `fun:<its mangled "
+           "name>`, and "
+           "above it the open issue that cures it. A file, `src:`, does nothing: the cache hands the compiler a text "
+           "without one"}
         );
       }
-      said = false;
+      said = said && section && !text.empty();
     }
     int rows = 0;
     for (const Command& command :
@@ -1255,8 +1403,6 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex said(R"rx("([^"\\]*)(\\n)?")rx");
-    static const std::regex narrow(R"(interceptor_via_fun:\w+)");
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       if (file != kFaultsOfMacOs && file.ends_with(".cpp") && text.contains("__asan_default_suppressions()")) {
@@ -1281,10 +1427,35 @@ namespace
       );
       return breaches;
     }
-    for (std::sregex_iterator it(list.begin() + static_cast<std::ptrdiff_t>(begin), list.end(), said), end; it != end;
-         ++it) {
-      const std::string entry = (*it)[1].str();
-      if (!std::regex_match(entry, narrow)) {
+    const auto is_word = [](const char letter) {
+      return (letter >= 'A' && letter <= 'Z') || (letter >= 'a' && letter <= 'z') ||
+        (letter >= '0' && letter <= '9') || letter == '_';
+    };
+    // Each string of the list as the source writes it: its text before a closing quote, with a `\n` at its end allowed.
+    std::string_view rest = std::string_view(list).substr(begin);
+    while (!rest.empty()) {
+      const std::size_t open = rest.find('"');
+      if (open == std::string_view::npos) {
+        break;
+      }
+      std::size_t at = open + 1;
+      const std::size_t entry_begin = at;
+      while (at < rest.size() && rest[at] != '"' && rest[at] != '\\') {
+        ++at;
+      }
+      std::size_t after = at;
+      if (at < rest.size() && rest[at] == '\\') {
+        after = at + 1 < rest.size() && rest[at + 1] == 'n' ? at + 2 : rest.size();
+      }
+      if (after >= rest.size() || rest[after] != '"') {
+        rest = rest.substr(open + 1);
+        continue;
+      }
+      const std::string entry(rest.substr(entry_begin, at - entry_begin));
+      rest = rest.substr(after + 1);
+      constexpr std::string_view prefix = "interceptor_via_fun:";
+      if (!entry.starts_with(prefix) || entry.size() == prefix.size() ||
+          !std::ranges::all_of(entry.substr(prefix.size()), is_word)) {
         breaches.push_back(
           {kFaultsOfMacOs,
            1,
@@ -1390,10 +1561,34 @@ namespace
       planted[file] += text;
       ExpectFound(FaultsPassedOverUnsaid, planted, file, what);
     };
-    plant(kKnownFaults, "global:_ZN4moho1aE=init\n", "has no issue above it");
-    plant(kKnownFaults, "\n# Later.\nglobal:_ZN4moho1aE=init\n", "has no issue above it");
-    for (const std::string wide : {"global:*=init", "global:_ZN4moho1aE", "src:*", "fun:main"}) {
-      plant(kKnownFaults, "# https://github.com/Draiget/scfa-re/issues/900\n" + wide + "\n", "more than the start");
+    const std::string known = "\n# https://github.com/Draiget/scfa-re/issues/900\n";
+    plant(kKnownFaults, "\nfun:*ReadsAll*\n", "has no issue above it");
+    plant(kKnownFaults, "\n# Later.\n[null]\nfun:*ReadsAll*\n", "has no issue above it");
+    for (const std::string wide :
+         {"src:*",
+          "src:*/src/*",
+          "src:*/src/a.cpp",
+          "fun:*",
+          "fun:*main*",
+          "fun:{*,*Reset@LuaObject@*}",
+          "global:_ZN4moho1aE=init",
+          "[*]",
+          "[address]",
+          "[undefined]",
+          "[{null,enum}]"}) {
+      plant(kKnownFaults, known + wide + "\n", "more than the start");
+    }
+    const std::string all = texts.at(kKnownFaults);
+    const std::string objects = all.substr(0, all.find("\n[")); // up to the comment of the first kind
+    for (const auto& [entry, what] : std::initializer_list<std::pair<std::string, std::string>>{
+           {"\nglobal:_ZN4moho1aE=init\n", "has no issue above it"},
+           {known + "global:*=init\n", "more than the start"},
+           {known + "global:_ZN4moho1aE\n", "more than the start"},
+           {known + "fun:*ReadsAll*\n", "more than the start"}
+         }) {
+      Texts planted = texts;
+      planted[kKnownFaults] = objects + "\n" + entry;
+      ExpectFound(FaultsPassedOverUnsaid, planted, kKnownFaults, what);
     }
     const std::string row =
       std::string("scfa_setting(more compile \"x\" FOR everything WHEN OPTIMIZED LINUX ") + kPassesOver + ")\n";
@@ -1406,7 +1601,7 @@ namespace
     ExpectFound(FaultsPassedOverUnsaid, blind, kPresets, "check_initialization_order=1");
   }
 
-  constexpr const char* kEngineBlocks = "/DSCFA_BLOCKS_FROM_MALLOC";
+  constexpr const char* kEngineBlocks = "-DSCFA_BLOCKS_FROM_MALLOC";
 
   /**
    * What would let `test memory` pass on Windows without a look at the engine's own blocks, or give another build the
@@ -1424,7 +1619,8 @@ namespace
         continue;
       }
       const bool row = command.name == "scfa_setting" && command.file == "cmake/settings/diagnose.cmake" &&
-        words.contains(" FOR engine WHEN ASAN WINDOWS " + std::string(kEngineBlocks) + " LINUX ");
+        words.contains(" FOR engine WHEN ASAN ") &&
+        words.contains(" WINDOWS " + std::string(kEngineBlocks) + " LINUX ");
       rows += row ? 1 : 100;
     }
     Breaches breaches;
@@ -1460,7 +1656,8 @@ namespace
         continue;
       }
       const bool row = command.name == "scfa_setting" && command.file == "cmake/settings/diagnose.cmake" &&
-        words.contains(" FOR everything WHEN ASAN WINDOWS " + std::string(kReturnedOff) + " LINUX --");
+        words.contains(" FOR everything WHEN ASAN ") &&
+        words.contains(" WINDOWS " + std::string(kReturnedOff) + " LINUX --");
       rows += row ? 1 : 100;
     }
     Breaches breaches;
@@ -1495,35 +1692,40 @@ namespace
   }
 
   /**
-   * What gives the linker the runtime of AddressSanitizer on Windows in an order in which no program links.
+   * Checks that the memory preset tests Clang's actual placement of the Windows runtime libraries.
    */
   Breaches RuntimeInTheWrongPlace(
     const Texts& texts
   )
   {
-    constexpr const char* kRuntime = "cmake/ScfaAddressSanitizer.cmake";
-    std::string all;
-    for (const Command& command : ReadCMake(kRuntime, texts.at(kRuntime))) {
-      all += command.name + "(" + Line(command) + ")\n";
-    }
-    Breaches breaches;
-    for (const char* const need :
-         {"foreach(rule IN ITEMS LINK_EXECUTABLE CREATE_SHARED_LIBRARY CREATE_SHARED_MODULE)\n"
-          "foreach(language IN ITEMS C CXX)\nstring(REPLACE <OBJECTS> ",
-          "/WHOLEARCHIVE:${_scfa_asan_thunk}\\\" <OBJECTS> CMAKE_${language}_${rule} ${CMAKE_${language}_${rule}})",
-          "\nadd_link_options(${_scfa_asan_import})\n"}) {
-      if (!all.contains(need)) {
-        breaches.push_back(
-          {kRuntime,
-           1,
-           std::string("no longer ") + need,
-           "the linker takes malloc from libucrt.lib, or operator new from the runtime, and then finds a second one: "
-           "duplicate symbol",
-           "Keep malloc before the objects in the rules of the linker, and the import library in add_link_options"}
-        );
-      }
-    }
-    return breaches;
+    const std::vector<Need> required{
+      {"cmake/options/try-settings.cmake",
+       "_scfa_try_settings",
+       "scfa_check_windows_asan_link_order",
+       {"${link}"},
+       "a memory build would skip the check of Clang's actual link"},
+      {"cmake/options/address-sanitizer.cmake",
+       "scfa_check_windows_asan_link_order",
+       "set",
+       {"remaining", "${ARGN}", "-###"},
+       "the check would run the linker instead of reading the driver command"},
+      {"cmake/options/address-sanitizer.cmake",
+       "scfa_check_windows_asan_link_order",
+       "scfa_take_part",
+       {"driver", "remaining"},
+       "the invocation must fit on a Windows command line"},
+      {"cmake/options/address-sanitizer.cmake",
+       "scfa_check_windows_asan_link_order",
+       "scfa_ask",
+       {"COMMAND", "${driver}", "ERROR_VARIABLE", "trace"},
+       "the check would lose the command which the Clang driver sends to LLD"},
+      {"cmake/options/address-sanitizer.cmake",
+       "scfa_check_windows_asan_link_order",
+       "scfa_fault",
+       {"option-effect", "the DLL before startup, the import library after C++ and the entire runtime thunk"},
+       "an incorrect runtime initialization order would pass configure"},
+    };
+    return Missing(texts, required);
   }
 
   TEST(
@@ -1534,14 +1736,40 @@ namespace
     const Texts texts = Checkout();
     const Breaches breaches = RuntimeInTheWrongPlace(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
-    const char* const file = "cmake/ScfaAddressSanitizer.cmake";
-    for (const auto& [from, to] : std::initializer_list<std::pair<const char*, const char*>>{
-           {"IN ITEMS LINK_EXECUTABLE ", "IN ITEMS "},
-           {"${_scfa_asan_thunk}\\\" <OBJECTS>", "${_scfa_asan_import}\\\" <OBJECTS>"},
-           {"add_link_options(\"${_scfa_asan_import}\")", "link_libraries(\"${_scfa_asan_import}\")"},
-         }) {
-      ExpectFound(RuntimeInTheWrongPlace, Planted(texts, file, from, to), file, "no longer");
-    }
+    const char* const trial = "cmake/options/try-settings.cmake";
+    const char* const runtime = "cmake/options/address-sanitizer.cmake";
+    ExpectFound(
+      RuntimeInTheWrongPlace,
+      Planted(texts, trial, "scfa_check_windows_asan_link_order(${link})", ""),
+      trial,
+      "scfa_check_windows_asan_link_order"
+    );
+    ExpectFound(
+      RuntimeInTheWrongPlace,
+      Planted(texts, runtime, "COMMAND ${driver}", "COMMAND ${CMAKE_CXX_COMPILER}"),
+      runtime,
+      "${driver}"
+    );
+    ExpectFound(
+      RuntimeInTheWrongPlace,
+      Planted(texts, runtime, "set(remaining ${ARGN} \"-###\")", "set(remaining ${ARGN})"),
+      runtime,
+      "-###"
+    );
+    ExpectFound(
+      RuntimeInTheWrongPlace, Planted(texts, runtime, "scfa_take_part(driver remaining)", ""), runtime, "scfa_take_part"
+    );
+    ExpectFound(
+      RuntimeInTheWrongPlace,
+      Planted(
+        texts,
+        runtime,
+        "scfa_fault(option-effect FOUND \"the Windows AddressSanitizer link has this sequence",
+        "scfa_note(option-effect FOUND \"the Windows AddressSanitizer link has this sequence"
+      ),
+      runtime,
+      "scfa_fault"
+    );
   }
 
   TEST(
@@ -1617,8 +1845,10 @@ namespace
     );
     ExpectFound(
       CallsOfOthersThatFail,
-      Planted(texts, "src/CMakeLists.txt", "add_executable(scfa_main ", "add_executable(game "),
-      "src/CMakeLists.txt",
+      Planted(
+        texts, "cmake/programs/windows-client.cmake", "scfa_shipped_program(scfa_main ", "scfa_shipped_program(game "
+      ),
+      "cmake/programs/windows-client.cmake",
       "scfa_main"
     );
   }
@@ -1758,7 +1988,9 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "tests/launch", std::regex(R"(.*(\.cpp|CMakeLists\.txt))"));
+      ReadWhere(all, "tests/launch", [](const std::string& path) {
+        return path.ends_with(".cpp") || path == "tests/launch/launch-sanitizer-cases.cmake";
+      });
       return all;
     }();
     return texts;
@@ -1771,32 +2003,39 @@ namespace
     const Texts& tests
   )
   {
-    constexpr const char* kList = "tests/launch/CMakeLists.txt";
+    constexpr const char* kList = "tests/launch/launch-sanitizer-cases.cmake";
     constexpr const char* kUnseen = "the memory job no longer runs it, and stays green";
-    static const std::regex native(
-      R"(/(CompileProgramTests|GateTests|ReleaseCheckTests|ReleaseNotesTests|SourceGateTests|X87RegistersTests)\.cpp$)"
+    constexpr auto native = std::to_array<std::string_view>(
+      {"GateTests.cpp",
+       "ReleaseCheckTests.cpp",
+       "ReleaseNotesTests.cpp",
+       "SourceGateTests.cpp",
+       "X87RegistersTests.cpp"}
     );
     static const std::regex test(R"(\bTEST(?:_F)?\(\s*(\w+),\s*(\w+)\s*\))");
-    static const std::regex name(R"(\n  (\w+\.\w+)(?=\n))");
     Breaches breaches;
-    std::set<std::string> wanted{"OptimizeRules.EachPresetStopsAtAWarningOfCMake"}; // it reads CMakePresets.json
+    std::set<std::string> wanted{
+      "OptimizeRules.EachPresetStopsAtAnOptionThatNoFileReads"
+    }; // it reads CMakePresets.json
     std::set<std::string> all;
     std::set<std::string> listed;
     for (const auto& [file, text] : tests) {
       for (std::sregex_iterator it(text.begin(), text.end(), test), end; it != end; ++it) {
         const std::string one = (*it)[1].str() + "." + (*it)[2].str();
         all.insert(one);
-        if (std::regex_search(file, native)) {
+        if (std::ranges::contains(native, std::filesystem::path(file).filename().string())) {
           wanted.insert(one);
         }
       }
     }
     if (const auto list = tests.find(kList); list != tests.end()) {
-      const std::size_t from = list->second.find("set(_scfa_native\n");
-      const std::string names =
-        from == std::string::npos ? "" : list->second.substr(from, list->second.find(")", from) - from);
-      for (std::sregex_iterator it(names.begin(), names.end(), name), end; it != end; ++it) {
-        listed.insert((*it)[1]);
+      for (const Command& command : ReadCommands(kList, list->second)) {
+        if (command.name != "set" || command.At(0) != "_scfa_native") {
+          continue;
+        }
+        for (std::size_t word = 1; word < command.words.size(); ++word) {
+          listed.insert(command.At(word));
+        }
       }
     }
     for (const std::string& one : wanted) {
@@ -1824,17 +2063,14 @@ namespace
   {
     const Breaches now = NativeCasesWithoutTheirNames(LaunchTests());
     EXPECT_TRUE(now.empty()) << Tell(now);
-    constexpr const char* kList = "tests/launch/CMakeLists.txt";
+    constexpr const char* kList = "tests/launch/launch-sanitizer-cases.cmake";
     const auto expect = [&](const char* file, const std::string& from, const std::string& to, const std::string& part) {
       ExpectFound(NativeCasesWithoutTheirNames, Planted(LaunchTests(), file, from, to), kList, part);
     };
-    expect(kList, "  X87Registers.AreRightOnceWritten\n", "", "leaves out X87Registers.AreRightOnceWritten");
+    expect(kList, "    X87Registers.AreRightOnceWritten\n", "", "leaves out X87Registers.AreRightOnceWritten");
+    expect("tests/launch/GateTests.cpp", "LooksAtNothingTwice", "LooksAtNothingOnce", "leaves out MathGate.LooksAt");
     expect(
-      "tests/launch/CompileProgramTests.cpp",
-      "AnotherCheckoutFindsTheObject",
-      "AnotherOne",
-      "leaves out CompileProgram.An"
+      kList, "    OptimizeRules.EachPresetStopsAtAnOptionThatNoFileReads\n", "", "leaves out OptimizeRules.EachPreset"
     );
-    expect(kList, "  OptimizeRules.EachPresetStopsAtAWarningOfCMake\n", "", "leaves out OptimizeRules.EachPreset");
   }
 } // namespace

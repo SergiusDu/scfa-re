@@ -18,7 +18,7 @@
 #include <vector>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #else
 #include "platform/posix/Backtrace.h"
 #include "platform/posix/FatalSignals.h"

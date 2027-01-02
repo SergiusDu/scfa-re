@@ -15,7 +15,7 @@ namespace scfa::gal
       std::string_view text;
     };
     constexpr File kFiles[] = {
-#include "fsr3-shaders.inc" // cmake/ScfaFsr3.cmake writes it
+#include "fsr3-shaders.inc" // cmake/deps/fsr3/shaders-as-a-header.cmake writes it
     };
 
     /**

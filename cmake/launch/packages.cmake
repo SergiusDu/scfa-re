@@ -6,6 +6,7 @@
 # Sets <out> to the folder tmp/<place>/<name> with what <maker> puts there, and <lacks> to "" or to why there is none.
 # <maker> is called with a variable for its status, the folder and the other arguments. The name holds the digest of
 # what decides the content.
+include("${CMAKE_CURRENT_LIST_DIR}/../base/rows/owners.cmake")
 function(scfa_made_folder out lacks place name maker)
   set(folder "${SCFA_ROOT}/tmp/${place}/${name}")
   set(${out} "${folder}" PARENT_SCOPE)
@@ -14,12 +15,13 @@ function(scfa_made_folder out lacks place name maker)
     return()
   endif()
   # Whole at once: what a stopped run left has another name.
-  scfa_delete(kept "${SCFA_ROOT}/tmp/${place}" "${folder}.new")
+  scfa_delete_made(kept "${SCFA_ROOT}/tmp/${place}" "${folder}.new")
   if(kept)
     set(${lacks} "${kept}" PARENT_SCOPE)
     return()
   endif()
   file(MAKE_DIRECTORY "${folder}.new")
+  scfa_allow_dispatch("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "${maker}")
   cmake_language(CALL ${maker} status "${folder}.new" ${ARGN})
   if(NOT status EQUAL 0)
     set(${lacks} "${name} could not be fetched (${status}); the lines above say why" PARENT_SCOPE)
@@ -35,7 +37,7 @@ endfunction()
 # pip keep what they fetched for the next checkout. With one more argument they are those for that version of Python:
 # programs of their own, which any Python can install.
 function(scfa_install_packages status folder python pins)
-  find_program(uv uv NO_CACHE)
+  find_program(uv uv NO_CACHE OPTIONAL)
   if(uv)
     set(installer "${uv}" pip install --quiet --python "${python}")
   else()

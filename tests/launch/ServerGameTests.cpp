@@ -6,6 +6,7 @@
 
 // Engine addition: https://github.com/Draiget/scfa-re/issues/940
 #include "tools/replays/ServerGame.h"
+#include "Checkout.h"
 #include "ReplayFakes.h"
 
 #include "tools/replays/Commands.h"
@@ -89,7 +90,7 @@ namespace
         {"--folder",
          TextOf(folder / "game"),
          "--headless",
-         SCFA_TEST_HEADLESS,
+         scfa::tests::PathFromBuild("stand-in-headless"),
          "--init",
          "init.lua",
          "--engine-args=" + args}

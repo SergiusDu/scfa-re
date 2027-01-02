@@ -8,7 +8,7 @@
 #include "moho/misc/SessionStartup.h"
 
 #include <utility>
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <array>

@@ -6,7 +6,7 @@
 #include "scfa/core/algorithms/AStarSearch.h"
 #include "platform/EnvNames.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <cwchar>
 

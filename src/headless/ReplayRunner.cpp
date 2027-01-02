@@ -14,9 +14,9 @@
 #include "remote/client/LoopbackLink.h"
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 #if SCFA_PLATFORM_WINDOWS
-#include <Psapi.h>
+#include <psapi.h>
 #endif
 
 #include <algorithm>
@@ -127,7 +127,7 @@ namespace scfa::headless
 
     /**
      * Added in our engine implementation: the system timer at one millisecond while a paced game runs. The call is
-     * looked up when it is needed: headless links no multimedia library (cmake/HeadlessImports.cmake).
+     * looked up when it is needed: headless links no multimedia library (cmake/programs/headless-imports.cmake).
      */
     void SetFineTimer(
       const bool fine

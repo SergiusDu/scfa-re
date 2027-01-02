@@ -7,7 +7,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 
 std::expected<bool, std::error_code> platform::RenameToFree(
   const std::filesystem::path& from,

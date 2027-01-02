@@ -352,8 +352,8 @@ namespace
     const std::map<double, std::pair<double, double>>& mode0React
   )
   {
-    std::FILE* f = nullptr;
-    if (fopen_s(&f, path.c_str(), "wb") != 0 || f == nullptr) {
+    std::FILE* f = std::fopen(path.c_str(), "wb");
+    if (f == nullptr) {
       return false;
     }
     std::fprintf(f, "{\n  \"trace\": ");

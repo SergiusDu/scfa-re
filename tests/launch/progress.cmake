@@ -2,7 +2,9 @@
 # the test Programs.AWorkflowTellsAStepThatStandsFromOneThatWorks.
 #
 # The step stays at each number until the reader has said it, as nobody knows when a busy computer lets it look again.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/launcher.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/run/run.cmake")
 
 # Ends the step when the reader has not said <text> after two minutes.
 function(wait_until_said text)
@@ -12,9 +14,10 @@ function(wait_until_said text)
     if(NOT at EQUAL -1)
       return()
     endif()
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 0.1)
+    scfa_run(WHY "wait for the workflow progress reader" COMMAND "${CMAKE_COMMAND}" -E sleep 0.1)
   endforeach()
-  message(FATAL_ERROR "The reader never said '${text}'")
+  scfa_fault(test-inputs FOUND "The reader never said '${text}'" NEEDED "the progress message of the step"
+    NEXT "Check the workflow progress reader")
 endfunction()
 
 if(STEP)
@@ -34,15 +37,14 @@ endif()
 
 if(NOT SAID) # what is said goes through a file, for the step to read
   file(MAKE_DIRECTORY "${WORK}/tmp/logs")
-  execute_process(COMMAND "${CMAKE_COMMAND}" "-DWORK=${WORK}" "-DWORKS=${WORKS}" "-DSAID=${WORK}/said"
-    -P "${CMAKE_CURRENT_LIST_FILE}" OUTPUT_FILE "${WORK}/said" ERROR_FILE "${WORK}/said")
+  scfa_run(WHY "start the workflow progress fixture" COMMAND "${CMAKE_COMMAND}" "-DWORK=${WORK}" "-DWORKS=${WORKS}" "-DSAID=${WORK}/said"
+    -P "${CMAKE_CURRENT_LIST_DIR}/progress.cmake" OUTPUT_FILE "${WORK}/said" ERROR_FILE "${WORK}/said")
   file(READ "${WORK}/said" said)
   message("${said}")
   return()
 endif()
 
 cmake_path(SET checkout NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(SCFA_COMMAND scfa)
 set(SCFA_HOST linux-x64)
 set(SCFA_ROOT "${checkout}")
 include("${checkout}/cmake/launch/steps.cmake")
@@ -50,6 +52,6 @@ set(SCFA_PROGRESS_SECONDS 1)
 set(SCFA_ROOT "${WORK}")
 scfa_pack(odd "-DODD=a b;c]") # an argument that a list would break
 string(REPEAT "clang x " 2000 long) # a command line in which one pattern for all of it looks for hours
-scfa_run_with_progress(status tmp/logs/step.log step "${CMAKE_COMMAND}" -DSTEP=ON "-DWORKS=${WORKS}" "-DSAID=${SAID}"
+scfa_run_with_progress(status tmp/logs/step.log step "${CMAKE_COMMAND}" -DSTEP=ON -DSCFA_STARTS_ELSEWHERE=the-folder-of-the-test "-DWORKS=${WORKS}" "-DSAID=${SAID}"
   "${odd}" "-DLONG=${long}" -P "${CMAKE_CURRENT_LIST_FILE}")
 message("status ${status}")

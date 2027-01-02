@@ -7,7 +7,7 @@
 // balanced, no stacking.
 
 #include <cmath>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
