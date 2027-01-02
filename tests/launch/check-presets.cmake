@@ -30,7 +30,7 @@ if(NOT system STREQUAL "macos") # its presets are for one processor each, and on
   endif()
   set(mine x64)
   set(theirs arm64)
-  if(processor MATCHES "^(aarch64|ARM64)")
+  if(processor MATCHES "^(aarch64|arm64|ARM64)")
     set(mine arm64)
     set(theirs x64)
   endif()

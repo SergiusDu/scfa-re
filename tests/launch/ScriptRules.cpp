@@ -193,7 +193,7 @@ namespace
      "one function decides how many jobs run, from the threads and the memory. A second one forgets one of them",
      "Take the number of scfa_jobs (cmake/launch/steps.cmake)",
      "cmake_host_system_information(RESULT n QUERY NUMBER_OF_LOGICAL_CORES)"},
-    {kOurScripts.c_str(),
+    {R"(cmake/.*)",
      "cmake_host_system_information",
      "QUERY OS_PLATFORM( |$)",
      R"(cmake/ScfaHostProcessor\.cmake .*)",

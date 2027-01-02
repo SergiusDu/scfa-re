@@ -30,7 +30,11 @@ cache-mode: read
 jobs:
   windows:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [windows-2025, windows-11-arm] # a computer checks the presets of its own processor
+    runs-on: ${{ matrix.computer }}
     defaults:
       run:
         shell: pwsh
@@ -43,7 +47,11 @@ jobs:
 
   linux:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [ubuntu-26.04, ubuntu-26.04-arm] # as above
+    runs-on: ${{ matrix.computer }}
     container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
     steps:
       - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
