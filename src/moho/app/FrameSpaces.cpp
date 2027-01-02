@@ -7,7 +7,7 @@
 #include <optional>
 #include <utility>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/CScApp.h"

@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaLobbyHookSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -146,7 +147,7 @@ namespace
       const std::string& relative
     )
     {
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + relative, std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua") + relative, std::ios::binary);
       EXPECT_TRUE(in.good()) << relative;
       return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     }

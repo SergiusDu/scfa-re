@@ -3,9 +3,11 @@
 #
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
-# Sets <out> to the comment at the head of <file>, without its "# ".
+# Sets <out> to the comment at the head of <file>, without its "# ". What each module begins with, its guard, the licence and
+# the links, is not for who asks for help.
 function(scfa_documentation file out)
   file(READ "${file}" text)
+  string(REGEX REPLACE "^include_guard\\(GLOBAL\\)\n((# (scfa-re: |Copyright |Engine addition: |https://)[^\n]*|#)\n)+" "" text "${text}")
   string(REGEX MATCH "^(#[^\n]*\n)+" text "${text}")
   string(REGEX REPLACE "\n# ?" "\n" text "\n${text}")
   string(STRIP "${text}" text)

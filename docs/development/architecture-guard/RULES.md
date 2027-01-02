@@ -1,6 +1,6 @@
 # The rules and the words of a declaration
 
-What a file `architecture.module` can say, and everything that is refused, with its cause and its cure. The checker writes this page from its own rules: `cmake -P tools/architecture-guard/Check.cmake page`. How a module joins: [Architecture guard: draw the border once](README.md).
+What a file `architecture.module` can say, and everything that is refused, with its cause and its cure. The checker writes this page from its own rules: `cmake -P tools/architecture-guard/check-declared-architecture.cmake page`. How a module joins: [Architecture guard: draw the border once](README.md).
 
 In the texts, `{subject}` and `{object}` stand for what a finding names.
 

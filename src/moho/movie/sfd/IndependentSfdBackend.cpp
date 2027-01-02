@@ -18,7 +18,7 @@
 #include <set>
 #include <stdexcept>
 #include <thread>
-#include <Windows.h>
+#include <windows.h>
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/NativePath.h"
 #endif

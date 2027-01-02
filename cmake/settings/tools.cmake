@@ -1,36 +1,12 @@
 # The tools, libraries and images that the engine is built, checked, released and served with. A version stands here and
 # nowhere else: the build, the commands, the workflows, the Android app and the scripts take it from this file.
-# docs/development/TOOLCHAINS.md says who reads which row, and how a version is raised.
-#
-# The rows: tools first, then the libraries (scfa_library), then the images of the servers (scfa_image).
-#
-# scfa_tool(<system, or ALL> <name> RELEASE <what the workflows download and a release is built with>
-#   NEWEST <where tool-updates.yml asks for the newest one each night: cmake/ScfaToolUpdates.cmake has the kinds>
-#   NOTES <where its maker tells what each release brings, when that is not the page of releases on GitHub>
-#   HELD "<why RELEASE is not the newest one, or why nobody asks>"
-#   SHA256 <the platform, pypi-<platform> for a package of Python> <the digest of what is
-#     downloaded>
-#   SIGNED <the fingerprint of the key that signs what is downloaded, in place of a digest>
-#   FREE "<why a raise cannot change what the simulation computes, nor what is read of the original game>"
-#   PROOF "<what a raise has to show before a merge: that all still works with the original game>"
-#     One of the two stands in each row. The condition, and what is behind it: docs/development/TOOLCHAINS.md
-#   TAG <owner>/<name> <its tag, with <release>, <release-> for one with dashes, or <version> for the number in the name
-#     of an image: where OSV finds the release, when neither URL nor SUBMODULE is the project itself>
-#   UNASKED "<why nobody asks OSV about it>", in each row that has no question for it
-#   JUDGED <id>[,<id>...] "<why these known vulnerabilities do not reach us>"
-#   UNCHECKED "<why there is neither: what is it that nobody here can compare>")
-#
-# Each row has a digest (an image has it in RELEASE), SIGNED or UNCHECKED.
-# scfa_workflow_writes, at the end, is for the tests alone.
-#
+# The words of a row, and what each stands for: cmake/base/tools/versions.cmake.
+# Each row has a digest (in RELEASE for images), SIGNED or UNCHECKED. What a workflow writes itself: workflow-writes.cmake.
 # This form is also read as text, a line at a time: a workflow must not run the file of somebody's commit, and Gradle and
 # a computer without CMake cannot. So RELEASE stands in the first line of a row, and each other word begins its own line.
-
 # ---- What decides the simulation's bits ----
 # A release has one for all players of a system. Raising it is a pull request of its own, with recorded games.
-
-# LLVM's release of a version brings the files of each system on its own day, so Windows and Linux take the newest one that
-# has both.
+# LLVM releases platform files separately. Windows and Linux take the newest LLVM release with both.
 scfa_tool(WINDOWS llvm RELEASE 23.1.7
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
   NEWEST github:llvm/llvm-project
@@ -43,10 +19,7 @@ scfa_tool(WINDOWS llvm RELEASE 23.1.7
   FOLDER windows-x64 clang+llvm-<release>-x86_64-pc-windows-msvc/bin
   FOLDER windows-arm64 clang+llvm-<release>-aarch64-pc-windows-msvc/bin
   SHA256 windows-x64 3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0
-  SHA256 zst-windows-x64 525654af41500b4ead89a02f1657d23fc1351ffb3950a936155fd19bf77c5322
-  SHA256 windows-arm64 68c706884a3f12f1946affcb70f1b35563324a35c0a1c4b8daf1d50f2cb8fd9c
-  SHA256 zst-windows-arm64 2e4f02678e1c895e9fcc86b2da544fb35b3622d8b2dc46a591b54980ed462d7b)
-
+  SHA256 zst-windows-x64 525654af41500b4ead89a02f1657d23fc1351ffb3950a936155fd19bf77c5322)
 scfa_tool(LINUX llvm RELEASE 23.1.7
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
   NEWEST github:llvm/llvm-project
@@ -64,11 +37,9 @@ scfa_tool(LINUX llvm RELEASE 23.1.7
   SHA256 zst-linux-arm64 c857d14fc85529a275f37299592886b6e15054200c33694527a07f34fc216260
   # On another system: the packages of apt.llvm.org, only from an archive with this signature.
   SIGNED 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421)
-
-# A program starts only where the C library is at least as new as the functions that it takes from it. This is the oldest
-# one that the released game starts with, that of RHEL 9; Ubuntu 22.04, Mint 21 and Debian 12 have newer ones
-# (https://github.com/Draiget/scfa-re/issues/394). tools/release/Release.cmake stops a build and a package that
-# need a newer one.
+# A program starts only where the C library is as new as the functions that it takes from it. The released game starts with
+# this one, of RHEL 9; Ubuntu 22.04, Mint 21 and Debian 12 have newer ones (https://github.com/Draiget/scfa-re/issues/394).
+# tools/release/inspect-release.cmake stops a build and a package that need a newer one.
 scfa_tool(LINUX oldest-glibc RELEASE 2.34
   FREE "the simulation takes its math from our own code, not from the system"
   HELD "the oldest system that the players' computers have decides it"
@@ -85,7 +56,6 @@ scfa_tool(LINUX glibc RELEASE 2.35
   UNASKED "Ubuntu's, with repairs of its own, which this number does not show"
   # no older one has built it yet
   UNCHECKED "it is a part of LINUX image, which has its digest")
-
 scfa_tool(ANDROID ndk RELEASE 30.0.16248370
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
   NEWEST ndk
@@ -93,35 +63,55 @@ scfa_tool(ANDROID ndk RELEASE 30.0.16248370
   UNASKED "Google's, which OSV does not have. Its clang is LLVM's"
   # android-ndk-<release>-linux.zip, which .github/actions/android-build fetches
   SHA256 linux-x64 753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2)
-
 # LLVM's, as on the other systems, and not Apple's clang, which comes with Xcode and has numbers of its own. Xcode gives
-# the rest, the row below, and cmake/ScfaXcode.cmake finds one whose SDK is new enough.
+# the rest, the row below, and cmake/base/xcode.cmake finds one whose SDK is new enough.
 scfa_tool(MACOS llvm RELEASE 23.1.7
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
   NEWEST github:llvm/llvm-project
   HELD "23.1.8 came without a compiler for Windows x64, and all systems take the same release"
   TAG llvm/llvm-project llvmorg-<release>
   # LLVM has no archive for macOS of each release, and none of this one, so it is Homebrew's, by its digest: nobody needs
-  # Homebrew for it. The one for macOS 15 runs on the newer ones too. Two libraries that it loads come from the archives of
-  # their own packages.
+  # Homebrew for it. The one for macOS 15 runs on the newer ones too. Two libraries that it loads, and LLVM's linker for the
+  # programs of other systems, come from the archives of their own packages.
   URL macos-arm64 https://ghcr.io/v2/homebrew/core/llvm/blobs/sha256:<sha256>
   URL macos-arm64-zstd https://ghcr.io/v2/homebrew/core/zstd/blobs/sha256:<sha256>
+  URL macos-arm64-lld https://ghcr.io/v2/homebrew/core/lld/blobs/sha256:<sha256>
   URL macos-arm64-z3 https://ghcr.io/v2/homebrew/core/z3/blobs/sha256:<sha256>
   FOLDER macos-arm64 llvm/<release>_1/bin
   SHA256 macos-arm64 797b440e00bcd040be72a7df7cc42c438e014740f2f89cef6ba385d149ebcfcc
+  SHA256 macos-arm64-lld e3583b85234f2f099ca2664ed32b45cecb90babd4de86d9512aced43b3ac0d91
   SHA256 macos-arm64-zstd 7c49194de54641895c5c965446472552d4619e30170eb8fd9d10eef223919730
   SHA256 macos-arm64-z3 9d81b4530fdd9a5c98cd0874f992f960fecc1408c2f367784b6ac513706d2326)
+# The C++ library of the programs for Windows, and what the compiler calls by itself: libc++, libc++abi, libunwind and the
+# builtins of compiler-rt, made from the source of the compiler's own release (cmake/deps/cxx-library/make-once-for-windows.cmake).
+scfa_tool(ALL llvm-source RELEASE 23.1.7
+  PROOF "it is a part of the simulation's programs: recorded games on every system, bit for bit"
+  NEWEST github:llvm/llvm-project
+  HELD "the release of the compiler, the rows llvm"
+  TAG llvm/llvm-project llvmorg-<release>
+  URL any https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/llvm-project-<release>.src.tar.xz
+  FOLDER any llvm-project-<release>.src
+  SHA256 any dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c)
+# What a program needs to be started by Windows and to call it: the headers, the first instructions, the C functions and the
+# names of the functions in Windows' own libraries. mingw-w64 publishes its source alone. llvm-mingw builds it with LLVM, for
+# x64 and x86, and brings each month's state. All its archives hold the same layer beside another compiler, which nobody here
+# starts: this is the smallest one, and every computer takes the same.
+scfa_tool(WINDOWS mingw-w64 RELEASE 20261215
+  PROOF "its C functions are a part of the simulation's programs: recorded games on Windows x64 and x86, bit for bit"
+  NEWEST github:mstorsjo/llvm-mingw
+  TAG mstorsjo/llvm-mingw <release>
+  URL any https://github.com/mstorsjo/llvm-mingw/releases/download/<release>/llvm-mingw-<release>-ucrt-ubuntu-22.04-aarch64.tar.xz
+  FOLDER any llvm-mingw-<release>-ucrt-ubuntu-22.04-aarch64
+  SHA256 any 8285046ceb5fb848bcdb8db2bdaef075725453b128ab339f8d4498140dd62eb5)
 scfa_tool(MACOS sdk RELEASE 27.3
   FREE "Xcode gives the SDK, the linker and the signing. LLVM compiles"
   NEWEST macos-sdk
   NOTES https://developer.apple.com/documentation/xcode-release-notes
   UNASKED "Apple's, which OSV does not have"
   UNCHECKED "it comes with Xcode, which Apple signs; configure compares the version")
-
-# ---- What only does the work ----
-# Newer ones give the same game.
-
+# ---- What only does the work: newer ones give the same game ----
 scfa_tool(ALL cmake RELEASE 4.5.2
+  # No file asks which CMake runs: cmake/base/least.cmake. CMakePresets.json repeats the release.
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:Kitware/CMake
   URL linux-x64 https://github.com/Kitware/CMake/releases/download/v<release>/cmake-<release>-linux-x86_64.tar.gz
@@ -153,7 +143,7 @@ scfa_tool(ALL ninja RELEASE 1.13.2
   SHA256 windows-x64 07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65
   SHA256 windows-arm64 e52f0bdef9dfb1003229dbd6508a508c4073fd017247002adc66e5e806cb0391)
 # An older ccache ignores a setting that it does not know, and says nothing. Before RELEASE is lowered, its source has to
-# show that it knows all that cmake/ScfaCompilerCache.cmake, cmake/ScfaCompile.sh and cmake/ScfaCompile.h set.
+# show that it knows all that cmake/options/compile/compiler-cache.cmake sets.
 scfa_tool(ALL ccache RELEASE 4.14.4
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:ccache/ccache
@@ -170,8 +160,16 @@ scfa_tool(ALL ccache RELEASE 4.14.4
   SHA256 linux-x64 fd8e69ccb112308b60e4d2af96dab4f862f92118d115a10510bd6bfd8f52285b
   SHA256 linux-arm64 d8b20d0a43eba8c22b83c6a22ab5f752493f9daf510fc5c1439231ec622b36fb
   SHA256 macos-arm64 de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
-  SHA256 windows-x64 e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e
-  SHA256 windows-arm64 e69a95ddc9772eb14dda60fd1e0cbb7b4b16f8a92f130654139f7f3edebc2b15)
+  SHA256 windows-x64 e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e)
+# `scfa ... with <pull requests>` merges with it. Ubuntu 22.04 has 2.34, which cannot do that, so the job that tests it
+# builds this one (tools/linux/toolchain.sh --git). Xcode and the images of Windows bring one that is new enough.
+scfa_tool(LINUX git RELEASE 2.98.0
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST tags:git/git:v
+  NOTES https://github.com/git/git/tree/master/Documentation/RelNotes
+  TAG git/git v<release>
+  URL linux-x64 https://www.kernel.org/pub/software/scm/git/git-<release>.tar.xz
+  SHA256 linux-x64 e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725)
 scfa_tool(ALL python RELEASE 3.15.3
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST python-standalone
@@ -181,8 +179,7 @@ scfa_tool(ALL python RELEASE 3.15.3
   JUDGED PSF-2026-56 "in ssl.get_server_certificate, which nothing here calls"
   JUDGED CVE-2026-159501 "in asyncio, which no script here uses"
   JUDGED PSF-2026-57 "in asyncio, which no script here uses"
-  # The builds of Python that uv installs. The jobs take theirs with actions/setup-python, which compares no digest: it only
-  # runs scripts there.
+  # The builds of Python that uv installs. actions/setup-python, for the scripts of the jobs, compares no digest.
   URL linux-x64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
   URL linux-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz
   URL macos-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
@@ -256,9 +253,7 @@ scfa_tool(ALL redis RELEASE redis:7.4.12@sha256:19f8c410eb398a34e767a57c9fd37cb9
   FREE "the servers beside the game, which reach no simulation"
   HELD "the servers run this major release"
   TAG redis/redis <version>)
-
 # ---- The systems of the players, and what the Android app is made for ----
-
 # For Gradle and what else is written in Java. The computers of GitHub have it.
 scfa_tool(ALL java RELEASE 17
   FREE "builds or checks, and is in nothing that a player gets"
@@ -279,9 +274,8 @@ scfa_tool(ANDROID oldest-android RELEASE 33
   HELD "the oldest system that the players' phones have decides it"
   UNASKED "a version that players have, not a program"
   UNCHECKED "a version that players have, not a program")
-# Android 8.0: the programs call no function of bionic that is newer. A higher level would let the code call the ones it
-# goes without now (platform/posix/Backtrace.h, SystemPosix.cpp's thread affinity, remote/net/Handshake.cpp's random
-# bytes).
+# Android 8.0: the programs call no newer function of bionic. A higher level would let the code call those that it goes without
+# now (platform/posix/Backtrace.h, SystemPosix.cpp's thread affinity, remote/net/Handshake.cpp's random bytes).
 scfa_tool(ANDROID oldest-bionic RELEASE 26
   FREE "which phones the app starts on, nothing that it computes"
   HELD "the oldest functions of the system that the code is written for decide it"
@@ -292,10 +286,8 @@ scfa_tool(MACOS oldest-macos RELEASE 14.0
   HELD "the oldest libc++ of the system with all of C++23 that the engine uses (to_chars of floating point, format)"
   UNASKED "a version that players have, not a program"
   UNCHECKED "a version that players have, not a program")
-
 # ---- The game whose replays the workflows play ----
 # Inputs of a workflow cannot read a file, so the workflows write these too, and the tests compare them.
-
 scfa_tool(ALL faf-game RELEASE 3841
   PROOF "its replays have to play with the original checksums"
   HELD "faf-game-version.yml asks each day"
@@ -307,16 +299,13 @@ scfa_tool(ALL faf-game-of-call-hashes RELEASE 3835
   HELD "the stored hashes were recorded with it"
   UNASKED "a number of recorded games, not a program"
   UNCHECKED "a number of recorded games, not a program")
-
 # ---- The computers of GitHub that the workflows run on ----
 # GitHub chooses the computer and its image before it reads any file, so a workflow writes these itself, as it does with
 # LINUX image and ALL redis. The tests hold each such copy to the row here (tests/launch/ToolRules.cpp).
-
-# The headers and static libraries of the release builds. A build of your own takes the toolset of its prompt.
-# All three numbers: a package with the version of a release takes this very one, and is refused for each other.
+# The libraries for the native clang-cl command fixture and builds from before the GNU Windows toolchain.
 scfa_tool(WINDOWS msvc RELEASE 14.44.35207
-  PROOF "it compiles the simulation: recorded games on every system, bit for bit"
-  HELD "a newer one compiles the simulation anew; the image of the row runner has this one too"
+  PROOF "the Windows commands workflow uses it for the clang-cl fixture, and older Windows builds still use it"
+  HELD "the command fixture and older builds keep their pinned toolset"
   UNASKED "Microsoft's, which OSV does not have"
   UNCHECKED "Microsoft's installer fetches it and compares its own digests")
 scfa_tool(WINDOWS runner RELEASE windows-2025
@@ -355,25 +344,9 @@ scfa_tool(MACOS runner RELEASE xcode-27
   NOTES https://github.com/actions/runner-images/releases
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
-
 # ---- The libraries, and what else a build downloads ----
-# scfa_library(<name> RELEASE <the release, or the commit where a project makes none>
-#   NEWEST, HELD: as above. pin:<library>:<path> is the commit that this library's release names there
-#   LICENSE "<its licence>"
-#   TEXT <the systems whose package holds the library, with commas, or all> <the file with the licence, below dependencies/>
-#   UNTOLD "<why no package holds such a file>", in place of TEXT
-#   FOR "<what it does here>"
-#   PATCH <a file of dependencies/patches, without .patch; in the order of the lines>
-#   URL <address; <release> stands for the release, <short> for the first 8 digits of a commit>
-#   MIRROR <another address of the same file>
-#   FOLDER <the one that the archive has inside, without it none>
-#   FILE <its name in the cache, without it the one in the address>
-#   SHA256 any <digest>
-#   SUBMODULE <its folder>   COMMIT <the one that git has for it>, in place of an address and a digest)
-#
-# cmake/ScfaDependencies.cmake puts each into dependencies/<name>. One that comes as several downloads has the folder's
+# cmake/deps/dependencies.cmake puts each into dependencies/<name>. One that comes as several downloads has the folder's
 # name as the first word of URL, FOLDER, FILE and SHA256. The last ones in the list have readers of their own.
-
 scfa_library(SDL3 RELEASE 3.4.22
   FREE "the window, input and sound of the system, no file of the game"
   NEWEST github:libsdl-org/SDL
@@ -382,6 +355,7 @@ scfa_library(SDL3 RELEASE 3.4.22
   FOR "the client's window, input, clipboard, dialogs and the renderer of the developer windows, on every system"
   PATCH sdl3_scfa_android_background
   PATCH sdl3_scfa_leave_own_mode
+  PATCH sdl3_scfa_script_mouse
   URL https://github.com/libsdl-org/SDL/releases/download/release-<release>/SDL3-<release>.tar.gz
   FOLDER SDL3-<release>
   SHA256 any 60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427)
@@ -424,7 +398,7 @@ scfa_library(ffmpeg RELEASE 9.1
   FOLDER ffmpeg-<release>
   SHA256 any 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
   # Of what cmake/deps/ffmpeg/generated was made from. Generate.cmake there writes it, and nobody by hand.
-  SHA256 generated 1657fffeef2026d1137fc732c00d6e8aeb88881a1fb97ed42859a6a7e38a175c)
+  SHA256 generated 90b97d63704e954c15140b1e733c47bb735357b30e4723baaa2d2d1ab2f0786d)
 scfa_library(FX11 RELEASE bec3b8fcd8849fcfe0125fbd1a62927e2ada99cc
   FREE "drawing alone"
   HELD "the last commit: Microsoft has closed the project"
@@ -574,6 +548,15 @@ scfa_library(exo2 RELEASE 182060cd38adf3cde0d22add3f8009d30bd48cde
   FOLDER Exo-2.0-<release>
   FILE exo2-<short>.tar.gz
   SHA256 any d0204b85ea9d93f2cc382b79c9074dfe2d45091e74d893b3d8053a23dd2f63a5)
+scfa_library(flatbuffers RELEASE 26.12.11
+  FREE "only tools and checks use it: the simulation neither writes nor reads a record"
+  NEWEST github:google/flatbuffers
+  LICENSE "Apache-2.0"
+  UNTOLD "only our own checks, benchmark tools and tests use it"
+  FOR "verified records that one of our own programs hands to another, its JSON parser for Ninja's list of commands, and the facts that tools/architecture-guard keeps from one run to the next"
+  URL https://github.com/google/flatbuffers/archive/refs/tags/v<release>.tar.gz
+  FOLDER flatbuffers-<release>
+  SHA256 any e08a67d118193cde575ad720f8c153984cfa2309971343cf7196612e689cb301)
 scfa_library(zstd RELEASE 1.6.0
   PROOF "headless and the server link it: the save of a player who comes back has to load between this release and the one before it"
   NEWEST github:facebook/zstd
@@ -673,9 +656,8 @@ scfa_library(MoltenVK RELEASE 1.4.2
   FOLDER MoltenVK
   FILE MoltenVK-<release>-macos.tar
   SHA256 any f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e)
-# All systems have the same release, so that a shader becomes the same SPIR-V. Windows and Linux on x64 take the builds of
-# Microsoft; macOS, Android and Linux on ARM64 have none and compile the source, with the three commits below that this
-# release names.
+# All systems have the same release, so that a shader becomes the same SPIR-V. Windows and Linux on x64 take Microsoft's
+# builds; the others have none and compile the source, with the three commits below that this release names.
 scfa_library(dxc RELEASE 1.10.2611
   FREE "drawing alone"
   NEWEST github:microsoft/DirectXShaderCompiler
@@ -726,27 +708,17 @@ scfa_library(dxc-directx-headers RELEASE 980971e835876dc0cde415e8f9bc646e64667bf
   FOLDER DirectX-Headers-<release>
   FILE DirectX-Headers-<short>.tar.gz
   SHA256 any b5a4b6d8806ff7f29f19879f83d015dbe8740676d4ca0b48647a789cc7773c4e)
-# An installed one is taken first. SHA256 contents: of the Include and Lib folders that come out of the installer.
+# SHA256 contents: of the Include and Lib folders that come out of the installer.
 scfa_library(dxsdk RELEASE jun10
   PROOF "each sound bank of the original game plays as before"
   HELD "the last one: Microsoft has ended it"
   LICENSE "Microsoft's, which forbids to pass it on. LEGAL.md has the permission to link it"
   UNTOLD "its headers and libraries bring none. LEGAL.md, which each package holds, names it"
   UNASKED "Microsoft's, which OSV does not have"
-  FOR "Windows: D3DX9, XACT3 and X3DAudio"
+  FOR "Windows: the headers of XACT3 and D3DX11, which mingw-w64 has not"
   URL https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe
   SHA256 any 705271dc83bfee54d9b94e028426e288d5f070784b7446d164f48ecfbb2a02cb
   SHA256 contents f89eaea8edc4572e4caf3285f82ebc7f7fbe352d640eea0cb20ff9a9adb30e96)
-scfa_library(flatbuffers RELEASE 26.12.11
-  FREE "builds or checks, and is in nothing that a player gets"
-  NEWEST github:google/flatbuffers
-  LICENSE "Apache-2.0"
-  UNTOLD "only our own checks use it"
-  FOR "the facts that tools/architecture-guard keeps from one run to the next"
-  URL https://github.com/google/flatbuffers/archive/refs/tags/v<release>.tar.gz
-  FOLDER flatbuffers-<release>
-  FILE flatbuffers-<release>.tar.gz
-  SHA256 any e08a67d118193cde575ad720f8c153984cfa2309971343cf7196612e689cb301)
 scfa_library(googletest RELEASE 1.18.0
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:google/googletest
@@ -757,6 +729,26 @@ scfa_library(googletest RELEASE 1.18.0
   FOLDER googletest-<release>
   FILE googletest-<release>.tar.gz
   SHA256 any 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5)
+scfa_library(rapidyaml RELEASE 0.16.0
+  FREE "used by the architecture checker and its tests"
+  NEWEST github:biojppm/rapidyaml
+  TAG biojppm/rapidyaml v<release>
+  LICENSE "MIT"
+  UNTOLD "only the architecture checker and its tests use it"
+  FOR "turns GitHub Actions YAML into facts for the workflow rules"
+  URL https://github.com/biojppm/rapidyaml/releases/download/v<release>/rapidyaml.v<release>.singlehdr.hpp
+  SHA256 any 0d0b8076174cf62f034406b03529fda542ebc9a17506d3bd6d949aedc4bfa6ab)
+scfa_library(cmark-gfm RELEASE 0.29.0.gfm.14
+  FREE "used by the architecture checker and its tests"
+  NEWEST github:github/cmark-gfm
+  TAG github/cmark-gfm <release>
+  LICENSE "BSD-2-Clause AND MIT"
+  UNTOLD "only the architecture checker and its tests use it"
+  FOR "reads GitHub Flavored Markdown with source positions and table cells"
+  URL https://codeload.github.com/github/cmark-gfm/tar.gz/refs/tags/<release>
+  FOLDER cmark-gfm-<release>
+  FILE cmark-gfm-<release>.tar.gz
+  SHA256 any 1c1acf50c5e9939e170b6e017ec06fcf94abeb383670b819d091a285b7ba11fe)
 # Both parts speak the protocol of one release, so they go up together.
 scfa_library(tracy RELEASE 0.15.1
   FREE "builds or checks, and is in nothing that a player gets"
@@ -771,7 +763,7 @@ scfa_library(tracy RELEASE 0.15.1
   URL tracy-profiler https://github.com/wolfpld/tracy/releases/download/v<release>/windows-<release>.zip
   FILE tracy-profiler tracy-profiler-<release>.zip
   SHA256 tracy-profiler 1fd17683dc6b3abe9fab5c61fb9a65d1b752ba642eab4c47fa4096bac9ef6443)
-# cmake/ScfaFafUidKey.cmake reads a key out of this program, at a place that belongs to this release.
+# cmake/deps/faf-uid-key.cmake reads a key out of this program, at a place that belongs to this release.
 scfa_library(faf-uid RELEASE 4.0.7
   FREE "signs in to FAF"
   NEWEST github:FAForever/uid
@@ -782,14 +774,14 @@ scfa_library(faf-uid RELEASE 4.0.7
   FILE faf-uid-v<release>.exe
   SHA256 any b9ceaa71dad26c0eb8472c63d4dd27ab7328ffd941407c78d7bfddd90933c337)
 # The effect files that FAF's game brings, which our own changes are applied to when it starts. Tests do the same with
-# these copies (tests/StockEffects.h), so a raise shows whether each change still fits.
+# these copies (tests/stock_effects/StockEffects.h), so a raise shows whether each change still fits.
 scfa_library(faf-effects RELEASE 3841
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:FAForever/fa
   LICENSE "of the original game"
   UNTOLD "only the tests read them, and nothing of them is stored here"
   UNASKED "texts that the tests read, not a program"
-  FOR "the tests of our changes to the game's effect files (cmake/ScfaStockEffects.cmake)"
+  FOR "the tests of our changes to the game's effect files (cmake/assets/faf-effects-for-tests.cmake)"
   URL mesh.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/mesh.fx
   FILE mesh.fx faf-<release>-mesh.fx
   SHA256 mesh.fx d9739a0941b4511fd186048076fff7369c3cd91d3d23c717b6547f7d6ddf8e54
@@ -805,15 +797,14 @@ scfa_library(faf-effects RELEASE 3841
   URL frame.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/frame.fx
   FILE frame.fx faf-<release>-frame.fx
   SHA256 frame.fx 7e5f74b49498ba938cc726c112d5d0c87ea1ddb8c225e42a2138623a38358387)
-# FAF's map generator is a Java program, and Android has no Java. MojoLauncher builds it for memory pages of
-# 16 KB, and keeps the files in its repository. This release is OpenJDK 25.0.5; FoldCraftLauncher has 25.0.6, for pages
-# of 4 KB alone.
+# FAF's map generator is a Java program, and Android has no Java. MojoLauncher builds it for memory pages of 16 KB
+# and keeps the files in its repository. This release is OpenJDK 25.0.5; FoldCraftLauncher has 25.0.6, for pages of 4 KB alone.
 scfa_library(map-java RELEASE faac2844d29d8d1419bf8bd9e291317641dbca47
   PROOF "the maps that it makes have to be the same for every player of a match"
   NEWEST commit:MojoLauncher/jre-download:components/jre-25
   LICENSE "GPL-2.0 with Classpath exception"
-  UNTOLD "it brings its own notices, which cmake/ScfaMapJava.cmake packs with it"
-  FOR "Android: runs the map generator (cmake/ScfaMapJava.cmake)"
+  UNTOLD "it brings its own notices, which cmake/assets/map-java.cmake packs with it"
+  FOR "Android: runs the map generator (cmake/assets/map-java.cmake)"
   URL universal https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/universal.tar.xz
   FILE universal map-java-<short>-universal.tar.xz
   SHA256 universal b499d888d76a9c5d8fa16dad6515db3b3a706446c79d3bad5981f84cf09f3fab
@@ -832,7 +823,6 @@ scfa_library(mermaid RELEASE 13.0.0
   FOR "draws the diagrams of the documents on the website"
   URL https://cdn.jsdelivr.net/npm/mermaid@<release>/dist/mermaid.min.js
   SHA256 any bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5)
-# The jars of the client's own JavaFX, which the adapter's log needs (tools/netcompare/Dockerfile).
 scfa_library(netlab-javafx RELEASE 25
   FREE "a trial of the network beside the game"
   HELD "the one that FAF's client brings"
@@ -848,15 +838,12 @@ scfa_library(netlab-javafx RELEASE 25
   SHA256 javafx-controls 37355e4d91c67e88fd9815f601e6ac5b55ddde9f5e9b93fc8f4aa04577e691d3
   URL javafx-fxml https://repo1.maven.org/maven2/org/openjfx/javafx-fxml/<release>/javafx-fxml-<release>-linux.jar
   SHA256 javafx-fxml 394ae32f64c122c14fbd10ef49bdde7dbb05569b7ab8e7f9f170c81924b95a2b)
-
 # ---- The images of the servers ----
 # scfa_image(<name> RELEASE <image>:<tag>@<digest>
 #   NEWEST, HELD: as above. tool-updates.yml also asks whether the tag has another digest by now, as after a cure of a hole
 #   FOR "<what runs in it>")
-#
 # Docker, Compose and Kubernetes read no other file, so each FROM and `image:` in tools is a copy, which a test compares
 # with the row (tests/launch/VersionRules.cpp).
-
 # The `go` line of tools/go.mod is a copy too. A Go that is older fetches this one by itself.
 scfa_image(go RELEASE golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
   FREE "the servers beside the game, which reach no simulation"
@@ -893,8 +880,7 @@ scfa_image(netlab-java RELEASE eclipse-temurin:25-jre-jammy@sha256:61902da0fe68c
   HELD "the Java that FAF's ICE adapter is made for"
   UNASKED "an image of a system with Java in it, whose tag does not say the release"
   FOR "the network lab (tools/netcompare)")
-# The Linuxes on which each package of a release is loaded, with LINUX image and IMAGE server
-# (tools/release/linux). A tag that moves would change what stops a release, without a change here.
+# The Linuxes that load each release package (tools/release/linux) use a fixed image digest.
 scfa_image(linux-check-debian RELEASE debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
   FREE "checks the package, and is in nothing that a player gets"
   HELD "the oldest of its kind that players have"
@@ -920,23 +906,3 @@ scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:a866
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there")
-
-# ---- What a workflow writes itself ----
-# scfa_workflow_writes(<workflow, or ANY> "<the text in its line>" "<why it cannot come from here>")
-
-scfa_workflow_writes(ANY "install -y --no-install-recommends git ca-certificates zstd"
-  "a container has neither git for the checkout nor zstd for the caches, and before the checkout there is no file")
-scfa_workflow_writes(ANY "apt-get install -y --no-install-recommends gdb"
-  "it reads the stack of a test that crashed, on whichever system the job has, and nothing is built with it")
-scfa_workflow_writes(command "brew install fish"
-  "it types the command in this shell, whichever version people have, and nothing is built with it")
-scfa_workflow_writes(command "apt-get install -y fish zsh"
-  "it types the command in these shells, whichever version people have, and nothing is built with them")
-scfa_workflow_writes(build-settings "apt-get install -y --no-install-recommends cmake"
-  "it needs one that is older than the row, to see that scfa replaces it")
-scfa_workflow_writes(asan "container: ubuntu:"
-  "it seldom builds another commit than its own, and a job in front that reads the image would delay each run")
-scfa_workflow_writes(replay-check "-DSCFA_CALL_HASH_BUILD=ON"
-  "it also builds commits from before a preset that has it")
-scfa_workflow_writes(android-client "-DSCFA_LINKER_CACHE=ON"
-  "the shipped Android client keeps RELEASE mode (which has no LINKER_CACHE) while caching ThinLTO objects to cut link time from ~6m to ~30s")

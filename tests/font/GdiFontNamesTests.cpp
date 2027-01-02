@@ -2,15 +2,16 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation: which font file the stand-in for GDI (src/platform/posix/GdiOverFreeType.cpp)
 // takes for a name. The interface asks for a bold face by its full name, "Arial Bold".
-#include <Windows.h>
+#include <windows.h>
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
 #include <vector>
+
+#include "../checkout/Checkout.h"
 
 namespace
 {
@@ -18,7 +19,7 @@ namespace
     const std::string& file
   )
   {
-    const auto path = std::filesystem::path(SCFA_TEST_FONT).parent_path() / file;
+    const std::string path = scfa::tests::InCheckout("dependencies/exo2/fonts/ttf") + "/" + file;
     std::ifstream in(path, std::ios::binary);
     std::vector<char> bytes{std::istreambuf_iterator<char>(in), {}};
     ASSERT_FALSE(bytes.empty()) << path;

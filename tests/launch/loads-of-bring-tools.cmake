@@ -1,0 +1,105 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# What is changed in LLVM's archive for a Mac, with files that hold only the names they load, their own first.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
+
+function(scfa_test_bring_tools_loads)
+  set(root "${WORK}/loads/llvm/1_1")
+  set(homebrew "@@HOMEBREW_PREFIX@@/opt/llvm")
+  set(deep "lib/clang/1/lib/darwin")
+  scfa_write("${root}/bin/clang" WHY "a file of the made-up LLVM archive" CONTENT "${homebrew}/lib/libLLVM.dylib;/usr/lib/libSystem.dylib")
+  scfa_write("${root}/lib/libLLVM.dylib" WHY "a file of the made-up LLVM archive"
+    CONTENT "${homebrew}/lib/libLLVM.dylib;@@HOMEBREW_PREFIX@@/opt/zstd/lib/libzstd.1.dylib")
+  scfa_write("${root}/lib/unwind/libunwind.1.0.dylib" WHY "a file of the made-up LLVM archive" CONTENT "${homebrew}/lib/unwind/libunwind.1.0.dylib")
+  scfa_write("${root}/lib/libzstd.1.dylib" WHY "a file of the made-up LLVM archive" CONTENT "/a/name/of/its/own.dylib")
+  scfa_write("${root}/${deep}/libclang_rt.asan_osx_dynamic.dylib" WHY "a file of the made-up LLVM archive"
+    CONTENT "${homebrew}/${deep}/libclang_rt.asan_osx_dynamic.dylib;/usr/lib/libSystem.dylib")
+  scfa_write("${root}/${deep}/libclang_rt.other.dylib" WHY "a file of the made-up LLVM archive"
+    CONTENT "@rpath/libclang_rt.other.dylib;${homebrew}/lib/libLLVM.dylib")
+  # scfa_ask (cmake/base/run/run.cmake) asks execute_process for OUTPUT_VARIABLE, RESULTS_VARIABLE and, where the
+  # caller names it, ERROR_VARIABLE, and takes the end of the last program from RESULTS_VARIABLE.
+  function(execute_process command program tool)
+    set(arguments ${ARGN})
+    set(out "")
+    set(result "")
+    set(error_name "")
+    list(FIND arguments OUTPUT_VARIABLE at)
+    if(at GREATER -1)
+      math(EXPR next "${at} + 1")
+      list(GET arguments ${next} out)
+    endif()
+    list(FIND arguments RESULTS_VARIABLE at)
+    if(at GREATER -1)
+      math(EXPR next "${at} + 1")
+      list(GET arguments ${next} result)
+    endif()
+    list(FIND arguments ERROR_VARIABLE at)
+    if(at GREATER -1)
+      math(EXPR next "${at} + 1")
+      list(GET arguments ${next} error_name)
+    endif()
+    set(words ${arguments})
+    foreach(keyword IN ITEMS OUTPUT_VARIABLE RESULTS_VARIABLE ERROR_VARIABLE)
+      list(FIND words ${keyword} at)
+      if(at GREATER -1)
+        list(SUBLIST words 0 ${at} words)
+      endif()
+    endforeach()
+    if(tool STREQUAL "otool")
+      list(GET words 0 option)
+      list(GET words 1 file)
+      file(READ "${file}" names)
+      if(option STREQUAL "-D")
+        list(GET names 0 names)
+      endif()
+      list(TRANSFORM names APPEND " (compatibility version 1.0.0)")
+      list(JOIN names "\n\t" names)
+      if(out)
+        set(${out} "${file}:\n\t${names}\n" PARENT_SCOPE)
+      endif()
+      if(result)
+        set(${result} 0 PARENT_SCOPE)
+      endif()
+      if(error_name)
+        set(${error_name} "" PARENT_SCOPE)
+      endif()
+      return()
+    endif()
+    string(REPLACE "${root}/" "" called "${program} ${tool} ${words}")
+    set_property(GLOBAL APPEND_STRING PROPERTY CALLED "${called}\n")
+    if(out)
+      set(${out} "" PARENT_SCOPE)
+    endif()
+    if(result)
+      set(${result} 0 PARENT_SCOPE)
+    endif()
+    if(error_name)
+      set(${error_name} "" PARENT_SCOPE)
+    endif()
+  endfunction()
+  _scfa_load_libraries_from_beside(failed "${root}/bin")
+  get_property(called GLOBAL PROPERTY CALLED)
+  string(REPLACE ";" " " called "${called}")
+  foreach(change IN ITEMS
+      "-change ${homebrew}/lib/libLLVM.dylib @loader_path/../lib/libLLVM.dylib bin/clang"
+      "-id @rpath/libLLVM.dylib -change @@HOMEBREW_PREFIX@@/opt/zstd/lib/libzstd.1.dylib @loader_path/libzstd.1.dylib lib/libLLVM.dylib"
+      "-id @rpath/libunwind.1.0.dylib lib/unwind/libunwind.1.0.dylib"
+      "-id @rpath/libclang_rt.asan_osx_dynamic.dylib ${deep}/libclang_rt.asan_osx_dynamic.dylib"
+      "-change ${homebrew}/lib/libLLVM.dylib @loader_path/../../../../libLLVM.dylib ${deep}/libclang_rt.other.dylib")
+    string(FIND "${called}" "xcrun install_name_tool ${change}\n" at)
+    string(REGEX REPLACE "^.* " "" file "${change}")
+    string(FIND "${called}" "codesign --force --sign - ${file}\n" signed)
+    if(failed OR at EQUAL -1 OR signed LESS at)
+      scfa_fault(test-inputs FOUND "Not changed and then signed: ${change}. ${failed}\n${called}"
+        NEEDED "each load changed before it is signed"
+        NEXT "Look at the order of the changes and signatures")
+    endif()
+  endforeach()
+  if("${called}" MATCHES "libzstd.1.dylib\n[^\n]*lib/libzstd.1.dylib\n")
+    scfa_fault(test-inputs FOUND "A library without such names is changed:\n${called}"
+      NEEDED "no change of a library without loaded names of its own"
+      NEXT "Look at which library was changed")
+  endif()
+endfunction()

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #include "platform/SpinPause.h"
 
 #include "scfa/core/profiling/Profiler.h"

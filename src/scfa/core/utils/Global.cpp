@@ -9,7 +9,7 @@
 #include "scfa/core/profiling/Profiler.h"
 #include "lua/LuaArena.h"
 
-#include <Windows.h>
+#include <windows.h>
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
 #include <cstdlib>
@@ -54,6 +54,20 @@
 #endif
 #ifndef SCFA_THREAD_SANITIZER
 #define SCFA_THREAD_SANITIZER 0
+#endif
+
+/// Who has the global `new` and `delete`: the engine, below, or the runtime of a sanitizer. AddressSanitizer on macOS
+/// puts its own in the place of each one that a library of the system calls, C++'s own library too, and not of those
+/// that this program calls itself. A text that grew in that library came from the runtime then and went back through
+/// the engine, which took bytes away that it had never counted. So all of them are the runtime's there. Guard:
+/// Heap.ATextThatTheLibraryGrowsLeavesNoBytesBehind in tests/core/HeapTests.cpp, in the memory tests of macOS.
+#define SCFA_OPERATORS_OF_THE_ENGINE 1
+#if SCFA_THREAD_SANITIZER
+#undef SCFA_OPERATORS_OF_THE_ENGINE
+#elif SCFA_PLATFORM_MACOS && defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#undef SCFA_OPERATORS_OF_THE_ENGINE
+#endif
 #endif
 
 /**
@@ -2334,19 +2348,6 @@ extern "C" size_t __cdecl msize(
 #endif
 }
 
-#if defined(_DLL)
-/**
- * The C runtime's `_msize`. Only with the DLL runtime (/MD, `_DLL`): a statically linked CRT (/MT) brings its own
- * (msize.obj, beside `_msize_base`), which this would collide with. Nothing in the engine calls `_msize` by name.
- */
-extern "C" size_t __cdecl _msize(
-  void* memblock
-)
-{
-  return msize(memblock);
-}
-#endif // _DLL
-
 /**
  * Reallocates allocator-managed blocks with fixed grow/shrink thresholds. Named `realloc_0` for the
  * same reason `malloc_0` carries its suffix: the project links the DLL CRT.
@@ -2393,30 +2394,6 @@ extern "C" void* __cdecl realloc_0(
   return pblock;
 }
 
-#if defined(_DLL)
-/**
- * Returns `pblock` only when it already satisfies `newsize` in place. Only with the DLL runtime (/MD, `_DLL`): a
- * statically linked CRT (/MT) calls `_expand` from its own `_aligned_realloc` (align.obj) on blocks of its own heap,
- * and this would take those calls over. Nothing in the engine calls `_expand` by name.
- */
-extern "C" void* __cdecl _expand(
-  void* pblock,
-  size_t newsize
-)
-{
-  if (pblock == nullptr) {
-    return malloc_0(newsize);
-  }
-
-  if (newsize == 0) {
-    free_0(pblock);
-    return nullptr;
-  }
-
-  return (msize(pblock) >= newsize) ? pblock : nullptr;
-}
-#endif // _DLL
-
 /**
  * CRT-lane thunk that forwards to the allocator's `free` (`free_0`). `operator delete` reaches the small-block
  * allocator through this hop rather than calling `free` directly.
@@ -2435,7 +2412,6 @@ namespace
    */
   template <class Ask>
   [[nodiscard]] void* AskUntilRefused(
-    [[maybe_unused]] const std::size_t size,
     const Ask& ask
   )
   {
@@ -2443,19 +2419,13 @@ namespace
       if (void* const block = ask()) {
         return block;
       }
-#if SCFA_PLATFORM_WINDOWS
-      if (_callnewh(size) == 0) {
-        return nullptr;
-      }
-#else
-      // Added in our engine implementation (dedicated-server plan WPL.5): `_callnewh`
-      // is MSVC's; this is what it does.
+      // Added in our engine implementation (dedicated-server plan WPL.5): the original calls `_callnewh`
+      // of its C library; this is what that does, in the words of the standard.
       const std::new_handler handler = std::get_new_handler();
       if (handler == nullptr) {
         return nullptr;
       }
       handler();
-#endif
     }
   }
 
@@ -2482,7 +2452,7 @@ namespace
       free_0(block); // neither range had room
     }
 #endif
-    return AskUntilRefused(size, [size, alignment]() -> void* {
+    return AskUntilRefused([size, alignment]() -> void* {
 #if SCFA_PLATFORM_WINDOWS
       return ::_aligned_malloc(size, static_cast<std::size_t>(alignment));
 #else
@@ -2522,11 +2492,11 @@ namespace
  * without this pair every `new`/`delete` round-trip would allocate from the
  * engine's small-block lanes and free into the CRT debug heap.
  */
-#if !SCFA_THREAD_SANITIZER
+#if defined(SCFA_OPERATORS_OF_THE_ENGINE)
 // GUARDED(crash): on a Mac no linker drops one of these operators.
 //   Why: C++'s library is a file of the system there and calls them too, which the linker does not see. Without the
 //     mark it dropped `operator delete` from the released headless and kept `operator new`.
-//   Guard: cmake/ScfaMemoryFunctions.cmake looks at each optimized program after its link.
+//   Guard: cmake/engine/memory-functions.cmake looks at each optimized program after its link.
 //   To change it: a new form of the operators takes the mark as well. On the other systems C++'s library is inside the
 //     program, and an operator that is dropped there has no caller.
 #if SCFA_PLATFORM_MACOS // the library of C++ is a file of the system on macOS only
@@ -2538,7 +2508,7 @@ SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new(
   const std::size_t size
 )
 {
-  void* const block = AskUntilRefused(size, [size] {
+  void* const block = AskUntilRefused([size] {
     return malloc_crt(size);
   });
   if (block == nullptr) {
@@ -2600,7 +2570,7 @@ SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new(
 ) noexcept
 {
   try {
-    return AskUntilRefused(size, [size] {
+    return AskUntilRefused([size] {
       return malloc_crt(size);
     });
   } catch (...) { // the new-handler's own answer
@@ -2730,7 +2700,7 @@ SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete[](
   FreeAligned(ptr);
 }
 #undef SCFA_KEPT_FOR_LIBRARIES
-#endif // !SCFA_THREAD_SANITIZER
+#endif // SCFA_OPERATORS_OF_THE_ENGINE
 
 /**
  * Copies allocator heap counters into `outStats` under allocator lock.

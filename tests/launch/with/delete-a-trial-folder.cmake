@@ -1,0 +1,88 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/988
+#
+# A part of tests/launch/with.cmake: what `clean` deletes, what it leaves, and what `with` makes again.
+#
+#   cmake -DWORK=<folder> -P tests/launch/with/delete-a-trial-folder.cmake
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#tests
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/base/run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/base/repositories.cmake")
+begin_part(11/alice)
+scfa(test dev with 1)
+scfa(test dev with 1 2) # the folder has moved once
+git(first "${UPSTREAM}" rev-parse master~1)
+git(_ "${TRIAL}" update-ref refs/worktree/scfa-made "${first}") # as when `with` was ended right behind the checkout
+scfa(test dev with 1)
+expect("a move that was ended behind its last file goes on" 0 "INNER" "a=of 1 with=1")
+delete("${TRIAL}/b") # as when git was ended while it wrote
+scfa(test dev with 1 2)
+expect("files that a move left half written stay, and the line says what to type" 1 "not committed"
+  "git worktree remove --force" "!INNER")
+git(_ "${CHECKOUT}" worktree remove --force "${TRIAL}")
+scfa(test dev with 1 2)
+expect("and it is made again after that" 0 "INNER" "a=of 1 with=1")
+write("${TRIAL}/notes" "somebody's\n")
+scfa(clean)
+expect("`clean` leaves the folder with a new file of a person" 1 "my [a] checkout-with" "notes")
+there_is("the file is there" ON "${TRIAL}/notes")
+scfa(test dev with 1)
+expect("the folder moves, and the file stays" 0 "INNER")
+there_is("the file is still there" ON "${TRIAL}/notes")
+delete("${TRIAL}/notes")
+write("${TRIAL}/scfa_crash_notes.user" "somebody's\n")
+scfa(clean)
+expect("`clean` leaves a file that is only named like a crash report" 1 "scfa_crash_notes.user")
+delete("${TRIAL}/scfa_crash_notes.user")
+write("${TRIAL}/mine.user" "somebody's\n")
+scfa(clean)
+expect("`clean` leaves the folder with a file that .gitignore names" 1 "mine.user")
+delete("${TRIAL}/mine.user")
+write("${TRIAL}/a" "somebody's\n")
+scfa(clean)
+expect("`clean` leaves the folder with a person's changes, and says so" 1 "my [a] checkout-with" "not committed")
+there_is("it is there" ON "${TRIAL}/a")
+git(_ "${TRIAL}" checkout --quiet -- a)
+git(_ "${CHECKOUT}" worktree lock "${TRIAL}")
+scfa(clean)
+expect("`clean` leaves a folder that a person locked" 1 "git worktree unlock")
+there_is("it is there too" ON "${TRIAL}/a")
+git(_ "${CHECKOUT}" worktree unlock "${TRIAL}")
+scfa(clean --dry-run)
+expect("`clean --dry-run` lists the folder" 0 "my [a] checkout-with")
+there_is("it is still there" ON "${TRIAL}/a")
+write("${TRIAL}/scfa_crash_20261223_101010.txt" "a crash\n")
+write("${TRIAL}/build/here/game" "")
+write("${TRIAL}/tmp/logs/a.log" "")
+set(gits 26)
+if(CMAKE_HOST_WIN32) # one more says where git has its own programs, which these commands take (scfa_system_programs)
+  set(gits 27)
+  # `clean` asks PowerShell too. A test without this variable of the computer waits 16 s for each answer:
+  # cmake/launch/variables-of-tests.cmake.
+  cmake_host_system_information(RESULT list QUERY WINDOWS_REGISTRY
+    "HKLM/SYSTEM/CurrentControlSet/Control/Session Manager/Environment" VALUE PSModuleAnalysisCachePath)
+  if(NOT list STREQUAL "")
+    scfa_environment(given PSModuleAnalysisCachePath)
+    set(is OFF)
+    if(NOT given STREQUAL "")
+      set(is ON)
+    endif()
+    same("the test gets the variable that names PowerShell's list of commands" "${is}" ON)
+  endif()
+endif()
+scfa_with_few_gits(${gits} clean)
+expect("`clean` removes the folder" 0 "my [a] checkout-with" "ok: free on this disk now: " "!now: 0 MB")
+there_is("it is gone" OFF "${TRIAL}")
+there_is("the crash report of a game that ran there is kept" ON "${CHECKOUT}/scfa_crash_20261223_101010.txt")
+git(worktrees "${CHECKOUT}" worktree list)
+set(STATUS 0)
+set(TEXT "${worktrees}")
+expect("git knows it no more" 0 "!my [a] checkout-with")
+scfa(test dev with 1)
+expect("and it is made again" 0 "INNER" "a=of 1 with=1")
+
+delete("${TRIAL}")
+scfa(test dev with 1)
+expect("a trial folder that somebody deleted is made again" 0 "INNER" "a=of 1 with=1")
+end_part()

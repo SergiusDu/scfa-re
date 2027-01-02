@@ -1,3 +1,8 @@
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1066
+#
 # When `scfa` leaves CMake out (cmake/launch/configured.cmake), on a small repository that this script makes:
 #
 #   cmake -DWORK=<an empty folder or one of an earlier run> -DNINJA=<ninja> -P tests/launch/configured.cmake
@@ -9,7 +14,7 @@
 #
 # Each run starts several programs, so the cases are in parts that run beside each other, each with a repository of its
 # own in WORK/<part>: this script starts itself once for each, with -DPART.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#phases
 cmake_path(SET SOURCE NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 if("${WORK}" STREQUAL "" OR (EXISTS "${WORK}" AND NOT EXISTS "${WORK}/made-by-configured.cmake"))
   message(FATAL_ERROR "WORK has to name a folder that is not there yet, or one that this script made.")
@@ -50,103 +55,26 @@ foreach(name AUTHOR COMMITTER)
   set(ENV{GIT_${name}_NAME} test)
   set(ENV{GIT_${name}_EMAIL} test@localhost)
 endforeach()
-unset(ENV{SCFA_WITH})
-unset(ENV{SCFA_COMMAND})
-unset(ENV{SCFA_INSIDE})
-unset(ENV{GITHUB_ACTIONS})
+foreach(name SCFA_WITH SCFA_COMMAND SCFA_INSIDE GITHUB_ACTIONS)
+  unset(ENV{${name}})
+endforeach()
 set(ENV{SCFA_OUTPUT} quiet)
 set(ENV{SCFA_TOOLS_READY} given) # its commands are to fetch nothing
 set(ENV{SCFA_TEST_VALUE} one)
 set(ENV{CMAKE_BUILD_PARALLEL_LEVEL} 2)
 # A folder of PATH in which a program can appear.
 file(MAKE_DIRECTORY "${WORK}/bin" "${WORK}/more")
-file(TO_NATIVE_PATH "${WORK}/bin" bin)
-file(TO_NATIVE_PATH "${WORK}/more" more)
+set(bin "${WORK}/bin")
+set(more "${WORK}/more")
+cmake_path(NATIVE_PATH bin bin)
+cmake_path(NATIVE_PATH more more)
 set(separator ":")
 if(CMAKE_HOST_WIN32)
   set(separator ";")
 endif()
 set(ENV{PATH} "${bin}${separator}$ENV{PATH}")
 
-# ---- The repository ----
-
-function(git)
-  execute_process(COMMAND git ${ARGN} WORKING_DIRECTORY "${CHECKOUT}" RESULT_VARIABLE status OUTPUT_VARIABLE text
-    ERROR_VARIABLE text)
-  if(NOT status EQUAL 0)
-    message(FATAL_ERROR "git ${ARGN}: ${text}")
-  endif()
-endfunction()
-
-cmake_host_system_information(RESULT arch QUERY OS_PLATFORM) # as cmake/launch/scfa.cmake names this machine
-string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}-${arch}" host)
-string(REPLACE "darwin-" "macos-" host "${host}")
-string(REGEX REPLACE "-(x86_64|amd64)$" "-x64" host "${host}")
-string(REGEX REPLACE "-aarch64$" "-arm64" host "${host}")
-
-file(COPY "${SOURCE}/cmake" DESTINATION "${CHECKOUT}")
-set(presets "")
-set(builds "")
-foreach(profile dev play)
-  list(APPEND presets "{\"name\": \"${host}-${profile}\", \"generator\": \"Ninja\", \
-\"binaryDir\": \"\${sourceDir}/build/\${presetName}\", \"toolchainFile\": \"\${sourceDir}/cmake/test-toolchain.cmake\", \
-\"cacheVariables\": {\"CMAKE_MAKE_PROGRAM\": \"${NINJA}\"}}")
-  list(APPEND builds "{\"name\": \"${host}-${profile}\", \"configurePreset\": \"${host}-${profile}\"}")
-endforeach()
-# `test dev` builds with a second preset of the same folder.
-list(APPEND builds "{\"name\": \"${host}-dev-tests\", \"configurePreset\": \"${host}-dev\"}")
-list(JOIN presets ", " presets)
-list(JOIN builds ", " builds)
-set(PRESETS "{\"version\": 6, \"configurePresets\": [${presets}], \"buildPresets\": [${builds}]}\n")
-file(WRITE "${CHECKOUT}/CMakePresets.json" "${PRESETS}")
-file(WRITE "${CHECKOUT}/cmake/test-toolchain.cmake" "file(READ \"${WORK}/compiler\" SCFA_TEST_COMPILER)\n")
-file(WRITE "${WORK}/compiler" "1")
-file(WRITE "${CHECKOUT}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_VERSION})
-project(x NONE)
-set(offline OFF)
-if(EXISTS \"${WORK}/offline\") # as cmake/ScfaFafUidKey.cmake marks a download that failed
-  set(offline ON)
-endif()
-set(SCFA_FAF_UID_DOWNLOAD_FAILED \${offline} CACHE INTERNAL \"\")
-if(EXISTS \"${WORK}/find-ccache\") # with the ccache that this file names, as cmake/ScfaCompilerCache.cmake looks for it
-  file(READ \"${WORK}/find-ccache\" ccache)
-  set(SCFA_COMPILER_CACHE ON CACHE BOOL \"\")
-  include(cmake/ScfaFindCcache.cmake)
-  scfa_find_ccache(ccache why)
-  message(STATUS \"ccache: \${ccache} \${why}\")
-endif()
-file(APPEND \"${WORK}/runs\" \"run\\n\")
-# From 4.4 on scfa has CMake refuse a -D that nothing reads, and these are the ones given here.
-set(given \"\${SCFA_TEST_OPTION} \${SCFA_PROFILE} \${SCFA_PROCESSOR} \${SCFA_COMPILER_CACHE}\")
-set(value \"\$ENV{SCFA_TEST_VALUE}\")
-if(EXISTS \"${WORK}/during\") # somebody saves a file while CMake runs
-  file(REMOVE \"${WORK}/during\")
-  file(APPEND \"\${CMAKE_SOURCE_DIR}/src/x.lua\" \"saved meanwhile\\n\")
-endif()
-if(EXISTS \"${WORK}/fail\" OR value STREQUAL \"bad\")
-  message(FATAL_ERROR \"asked to fail\")
-endif()
-")
-# The command through which scfa.cmake, with all that it sets up, reaches scfa_configure.
-file(WRITE "${CHECKOUT}/cmake/launch/commands/probe.cmake" "# probe: scfa_configure and nothing else
-function(scfa_space_in_path out) # nothing here builds FFmpeg, the reason that a space is refused
-  set(\${out} \"\" PARENT_SCOPE)
-endfunction()
-function(scfa_probe)
-  set(SCFA_CONFIGURE_ANYWAY \"\$ENV{PROBE_ANYWAY}\")
-  scfa_configure(\"\$ENV{PROBE_PROFILE}\" build \${ARGV})
-endfunction()
-")
-file(WRITE "${CHECKOUT}/.gitignore" "/build/\n/tmp/\n/dependencies/\n__pycache__/\n")
-file(WRITE "${CHECKOUT}/src/x.lua" "x\n")
-file(WRITE "${CHECKOUT}/src/a.cpp" "int a;\n")
-file(WRITE "${CHECKOUT}/src/b.cpp" "int b;\n")
-file(CONFIGURE OUTPUT "${CHECKOUT}/src/lines ;[1].lua" CONTENT "x\ny\n" NEWLINE_STYLE UNIX)
-file(WRITE "${CHECKOUT}/data/x.txt" "x\n")
-file(WRITE "${CHECKOUT}/dependencies/one/.faf-download" "1\n")
-git(init --quiet)
-git(add --all)
-git(commit --quiet --message first)
+include("${CMAKE_CURRENT_LIST_DIR}/repository-of-configured-commands.cmake")
 
 # ---- What is asked ----
 
@@ -199,36 +127,63 @@ function(expect what ran)
   set(RUNS ${RUNS} PARENT_SCOPE)
 endfunction()
 
+# Adds <text> to the end of <file>, as somebody who edits it.
+function(append file text)
+  file(READ "${file}" before)
+  scfa_write("${file}" CONTENT "${before}${text}" WHY "an edit, after which CMake runs or does not")
+endfunction()
+
 # CMake runs after <what>, and not the time after.
-macro(expect_one_run what)
+function(expect_one_run what)
   expect("runs after ${what}" 1)
   expect("  and not again" 0)
-endmacro()
+  set(RUNS ${RUNS} PARENT_SCOPE)
+  set(WRONG ${WRONG} PARENT_SCOPE)
+endfunction()
+
+# Runs CMake without scfa, and stops when that did not end as <wanted> says.
+function(by_hand wanted)
+  scfa_ask(said WHY "how CMake ends without scfa" EACH_END_BECAUSE "the end is compared with the wanted one below"
+    COMMAND "${CMAKE_COMMAND}" "${CHECKOUT}/build/${host}-dev" ERROR_QUIET)
+  set(ended "failed")
+  if(said_END EQUAL 0)
+    set(ended "ended well")
+  endif()
+  if(NOT ended STREQUAL wanted)
+    scfa_fault(test-inputs FOUND "the configure by hand gave ${said_END}" NEEDED "that it ${wanted}"
+      NEXT "Look at the project that repository-of-configured-commands.cmake makes")
+  endif()
+  math(EXPR runs "${RUNS} + 1")
+  set(RUNS ${runs} PARENT_SCOPE)
+endfunction()
 
 if(PART STREQUAL "files") # ---- What counts in the checkout ----
 
 expect("runs in a new folder" 1)
 expect("nothing changed: CMake does not run, and that is said" 0 SAYS "(nothing changed)")
-file(APPEND "${CHECKOUT}/CMakePresets.json" "\n")
+append("${CHECKOUT}/CMakePresets.json" "\n")
 expect_one_run("CMakePresets.json was edited")
-file(APPEND "${CHECKOUT}/cmake/ScfaGlob.cmake" "\n")
+append("${CHECKOUT}/cmake/base/files/glob.cmake" "\n")
 expect_one_run("a .cmake file was edited")
-file(APPEND "${CHECKOUT}/src/x.lua" "y\n")
+append("${CHECKOUT}/src/x.lua" "y\n")
 expect_one_run("a file of an unknown kind was edited")
-file(APPEND "${CHECKOUT}/cmake/ScfaCompile.cpp" "\n")
-expect_one_run("cmake/ScfaCompile.cpp was edited")
+file(READ "${CHECKOUT}/cmake/engine/gates/function-spelling.cpp" source)
+scfa_write("${CHECKOUT}/cmake/engine/gates/function-spelling.cpp" CONTENT "${source}\n" WHY "an edited C++ source of the build")
+expect_one_run("cmake/engine/gates/function-spelling.cpp was edited")
+append("${CHECKOUT}/tests/launch/Rules.cpp" "\n") # the rules of the build read their tests
+expect_one_run("a test of the rules was edited")
 file(WRITE "${CHECKOUT}/cmake/new.cmake" "# 1\n")
 expect_one_run("an untracked .cmake file was added")
-file(APPEND "${CHECKOUT}/cmake/new.cmake" "# 2\n")
+append("${CHECKOUT}/cmake/new.cmake" "# 2\n")
 expect_one_run("the untracked .cmake file was edited")
 file(WRITE "${CHECKOUT}/src/c.cpp" "int c;\n")
 expect_one_run("a C++ source was added")
 file(REMOVE "${CHECKOUT}/src/b.cpp")
 expect_one_run("a C++ source was deleted")
-file(APPEND "${CHECKOUT}/cmake/ScfaDelete.cmake" "\n") # not changed until now, so no difference to the index is left
-git(commit --quiet --message pulled -- cmake/ScfaDelete.cmake)
+append("${CHECKOUT}/cmake/base/files/delete.cmake" "\n") # not changed until now, so no difference to the index is left
+git(commit --quiet --message pulled -- cmake/base/files/delete.cmake)
 expect_one_run("a commit changed a .cmake file, as `git pull` does")
-file(APPEND "${CHECKOUT}/src/x.lua" "added\n")
+append("${CHECKOUT}/src/x.lua" "added\n")
 file(WRITE "${CHECKOUT}/src/e.cpp" "int e;\n")
 file(WRITE "${CHECKOUT}/src/new ;[2].lua" "n\n")
 expect_one_run("a counted file was edited, and a source and a file with an odd name added")
@@ -236,11 +191,11 @@ git(add --all)
 expect("does not run after `git add` of them" 0)
 git(commit --quiet --message added)
 expect("does not run after their commit" 0)
-file(APPEND "${CHECKOUT}/src/new ;[2].lua" "m\n")
+append("${CHECKOUT}/src/new ;[2].lua" "m\n")
 expect_one_run("the file with the odd name was edited")
 foreach(flag assume-unchanged skip-worktree)
   git(update-index --${flag} src/x.lua)
-  file(APPEND "${CHECKOUT}/src/x.lua" "${flag}\n")
+  append("${CHECKOUT}/src/x.lua" "${flag}\n")
   expect("runs after an edit of a file marked ${flag}" 1)
   expect("  and every time" 1)
   git(update-index --no-${flag} src/x.lua)
@@ -263,6 +218,8 @@ set(ENV{SCFA_TEST_VALUE} two)
 expect_one_run("another value of a variable that a build file reads")
 set(ENV{CL} "/DSCFA_TEST=1")
 expect_one_run("a variable that the compiler reads got a value")
+set(ENV{ANDROID_NDK_ROOT} "${WORK}/more") # scfa itself sets LLVM_ROOT
+expect_one_run("a variable that scfa_environment is asked for got a value")
 set(ENV{FAF_GTEST_DIR} "${WORK}/more")
 expect_one_run("the old spelling of a variable that a build file reads got a value")
 set(ENV{PATH} "$ENV{PATH}${separator}${more}")
@@ -284,9 +241,9 @@ file(MAKE_DIRECTORY "${CHECKOUT}/dependencies/two")
 expect_one_run("a dependency's folder without a mark appeared")
 file(REMOVE_RECURSE "${CHECKOUT}/dependencies/one")
 expect_one_run("a dependency's folder is gone")
-file(APPEND "${CHECKOUT}/build/${host}-dev/CMakeCache.txt" "SCFA_BY_HAND:STRING=1\n")
+append("${CHECKOUT}/build/${host}-dev/CMakeCache.txt" "SCFA_BY_HAND:STRING=1\n")
 expect_one_run("CMakeCache.txt was edited by hand")
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1) # for a file system that keeps whole seconds
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1 COMMAND_ERROR_IS_FATAL ANY) # for a file system that keeps whole seconds
 file(TOUCH "${CHECKOUT}/CMakeLists.txt")
 expect_one_run("a watched file got a newer time and kept its content")
 file(REMOVE "${CHECKOUT}/build/${host}-dev/scfa-configured.txt")
@@ -300,11 +257,13 @@ else() # ---- What does not count, failures, times and what always runs ----
 
 configure()
 
-file(APPEND "${CHECKOUT}/src/a.cpp" "int d;\n")
+append("${CHECKOUT}/src/a.cpp" "int d;\n")
 expect("does not run after a C++ source was edited" 0)
 git(commit --quiet --message source -- src/a.cpp)
 expect("does not run after that edit was committed" 0)
-file(APPEND "${CHECKOUT}/data/x.txt" "y\n")
+append("${CHECKOUT}/tests/sim/Sim.cpp" "int d;\n")
+expect("does not run after another test was edited" 0)
+append("${CHECKOUT}/data/x.txt" "y\n")
 expect("does not run after a file in data/ was edited" 0)
 git(commit --quiet --message data -- data/x.txt)
 git(commit --quiet --allow-empty --message nothing)
@@ -312,7 +271,7 @@ expect("does not run after commits that change no counted file" 0)
 
 # A file with LF that is written again with what it had: git warns at such a file, only the first time that it reads it.
 git(config core.autocrlf true)
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1)
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1 COMMAND_ERROR_IS_FATAL ANY)
 file(TOUCH "${CHECKOUT}/src/lines ;[1].lua")
 expect("does not run after a file was written again under core.autocrlf" 0)
 expect("  nor the second time" 0)
@@ -321,17 +280,18 @@ expect("does not run after it got other line ends" 0)
 expect("  nor the second time" 0)
 
 # It leaves CMakeCache.txt as it was: only build.ninja tells.
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1) # for a file system that keeps whole seconds
-execute_process(COMMAND "${CMAKE_COMMAND}" "${CHECKOUT}/build/${host}-dev" RESULT_VARIABLE status OUTPUT_QUIET
-  ERROR_QUIET)
-if(NOT status EQUAL 0)
-  message(FATAL_ERROR "the configure by hand failed: ${status}")
-endif()
-math(EXPR RUNS "${RUNS} + 1") # that one was not scfa's
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1 COMMAND_ERROR_IS_FATAL ANY) # for a file system that keeps whole seconds
+by_hand("ended well")
 expect_one_run("a configure by hand")
+# This one leaves build.ninja too: only the number of the plan tells.
+scfa_write("${WORK}/fail" CONTENT "" WHY "the project fails while this file is there")
+by_hand("failed")
+scfa_made("${WORK}/fail")
+scfa_delete("${WORK}/fail" IN "${WORK}" WHY "the project configures again without it")
+expect_one_run("a configure by hand that failed")
 
 file(WRITE "${WORK}/offline" "")
-file(APPEND "${CHECKOUT}/src/x.lua" "offline\n")
+append("${CHECKOUT}/src/x.lua" "offline\n")
 expect("runs when faf-uid cannot be downloaded" 1)
 expect("  and every time" 1)
 file(REMOVE "${WORK}/offline")
@@ -339,7 +299,7 @@ expect_one_run("the download works again")
 
 # This file is no program, so ccache "fails", as one does whose cache cannot be written.
 file(WRITE "${WORK}/find-ccache" "${WORK}/find-ccache")
-file(APPEND "${CHECKOUT}/src/x.lua" "ccache\n")
+append("${CHECKOUT}/src/x.lua" "ccache\n")
 expect("runs when ccache fails" 1)
 expect("  and every time" 1)
 file(REMOVE "${WORK}/find-ccache")
@@ -354,16 +314,31 @@ set(ENV{SCFA_TEST_VALUE} one)
 expect_one_run("the value of the last good configure is back")
 
 file(READ "${CHECKOUT}/src/x.lua" before)
-file(APPEND "${CHECKOUT}/src/x.lua" "z\n")
-file(WRITE "${WORK}/fail" "")
+append("${CHECKOUT}/src/x.lua" "z\n")
+scfa_write("${WORK}/fail" CONTENT "" WHY "the project fails while this file is there")
 expect("a configure that fails: runs" 1 FAILS)
-file(WRITE "${CHECKOUT}/src/x.lua" "${before}") # all is as at the last configure that ended well
+scfa_write("${CHECKOUT}/src/x.lua" CONTENT "${before}" WHY "the text of the last good configure is back") # all is as at the last configure that ended well
 expect("  runs again the next time" 1 FAILS)
 expect("  and again" 1 FAILS)
-file(REMOVE "${WORK}/fail")
+scfa_made("${WORK}/fail")
+scfa_delete("${WORK}/fail" IN "${WORK}" WHY "the project configures again without it")
 expect_one_run("the fault was mended")
+
+# Two builds in one folder would write each other's objects, and the cache would keep one under the name of the other:
+# https://github.com/Draiget/scfa-re/issues/1026
+set(lock "${CHECKOUT}/tmp/locks/build-${host}-dev")
+file(LOCK "${lock}" GUARD PROCESS)
+scfa_write("${lock}.holder" CONTENT "the other build" WHY "who waits reads here whom for")
+set(ENV{PROBE_HAS_THE_LOCK} ON) # the command ends where it would begin to wait
+file(READ "${CHECKOUT}/src/x.lua" before)
+scfa_write("${CHECKOUT}/src/x.lua" CONTENT "${before}two builds\n" WHY "a change that asks for a configure")
+expect("waits while another command works in the folder" 0 FAILS
+  SAYS "Waiting for the other build, which works in build/${host}-dev")
+unset(ENV{PROBE_HAS_THE_LOCK})
+file(LOCK "${lock}" RELEASE)
+expect_one_run("the other command gave the folder back")
 file(WRITE "${WORK}/during" "")
-file(APPEND "${CHECKOUT}/src/x.lua" "w\n")
+append("${CHECKOUT}/src/x.lua" "w\n")
 expect("a file is edited while configure runs: runs" 1)
 expect_one_run("that: the edit counts the next time")
 

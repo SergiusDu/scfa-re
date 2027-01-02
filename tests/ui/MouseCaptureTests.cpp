@@ -60,11 +60,11 @@ TEST(
   ASSERT_NE(window.Handle(), nullptr);
   (void)::SetCapture(window.Handle());
   ASSERT_EQ(::GetCapture(), window.Handle());
-  const auto* const mapper = new moho::CMauiEventMapper(nullptr);
+  auto mapper = std::make_unique<moho::CMauiEventMapper>(nullptr);
   sMouseIsCaptured = 1; // as func_SetMouseCapture leaves it after a press
-  sMouseCaptureOwner = mapper;
+  sMouseCaptureOwner = mapper.get();
 
-  delete mapper;
+  mapper.reset();
 
   EXPECT_EQ(sMouseIsCaptured, 0);
   EXPECT_EQ(sMouseCaptureOwner, nullptr);

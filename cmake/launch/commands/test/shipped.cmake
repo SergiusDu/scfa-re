@@ -20,9 +20,6 @@
 #            those that failed.
 # Exit:      0 when no test failed, else not 0.
 
-# A part of `test`.
-list(APPEND SCFA_TEST_PARTS shipped)
-
 function(scfa_test_shipped)
   scfa_build_tests("test shipped" shipped failure ${ARGV})
   scfa_run_tests(shipped "test shipped" "${failure}" ${ARGV})

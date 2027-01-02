@@ -4,10 +4,7 @@
 // The commands of scfa-re: each one is documented, has its file to double-click and its row in README.md, and
 // does what its name says. CONTRIBUTING.md, "Naming", has the rules for the names.
 #include "Rules.h"
-
-#include <array>
-#include <iterator>
-#include <sstream>
+#include "TextWords.h"
 
 namespace
 {
@@ -17,6 +14,7 @@ namespace
   constexpr const char* kEntry = "cmake/launch/scfa.cmake";
   constexpr const char* kSteps = "cmake/launch/steps.cmake";
   constexpr const char* kCheck = "cmake/launch/commands/check.cmake";
+  constexpr const char* kCheckPart = "cmake/launch/check-part.cmake"; // what the files of its parts may call
 
   /**
    * The commands by their files: "test races" is cmake/launch/commands/test/races.cmake.
@@ -45,8 +43,28 @@ namespace
     const std::string& command
   )
   {
-    static const std::regex part("test (?!memory$|races$|coverage$|shipped$)([a-z]+)");
-    return std::regex_replace(command, part, "test (?:<how>|[a-z|]+) $1");
+    std::string typed;
+    for (std::size_t at = 0; at < command.size();) {
+      const std::size_t found = command.find("test ", at);
+      if (found == std::string::npos) {
+        typed += command.substr(at);
+        break;
+      }
+      const std::string_view rest(command.data() + found + 5, command.size() - found - 5);
+      const std::size_t word = CountAtStart(rest, IsLowLetter);
+      if (
+        word == 0 || rest == "memory" || rest == "races" || rest == "coverage" || rest == "shipped"
+      ) {
+        typed.append(command, at, found + 5 - at);
+        at = found + 5;
+        continue;
+      }
+      typed.append(command, at, found - at);
+      typed += "test (?:<how>|[a-z|]+) ";
+      typed.append(rest.substr(0, word));
+      at = found + 5 + word;
+    }
+    return typed;
   }
 
   std::set<std::string> Systems(
@@ -64,6 +82,31 @@ namespace
   }
 
   /**
+   * `text` from its help on, as scfa_documentation of cmake/launch/help.cmake reads it: a command that is a module
+   * begins with its guard, the licence and links.
+   */
+  std::string FromItsHelp(
+    const std::string& text
+  )
+  {
+    constexpr std::string_view kGuard = "include_guard(GLOBAL)\n";
+    if (!text.starts_with(kGuard)) {
+      return text;
+    }
+    std::size_t at = kGuard.size();
+    for (const std::string_view all(text);;) {
+      const auto line = all.substr(at, all.find('\n', at) - at);
+      if (
+        line != "#" && !line.starts_with("# scfa-re: ") && !line.starts_with("# Copyright ") &&
+        !line.starts_with("# Engine addition: ") && !line.starts_with("# https://")
+      ) {
+        return text.substr(at);
+      }
+      at += line.size() + 1;
+    }
+  }
+
+  /**
    * `scfa help <command>` prints the comment at the head of the command's file.
    */
   Breaches CommandsWithoutHelp(
@@ -73,7 +116,8 @@ namespace
     Breaches breaches;
     for (const auto& [name, file] : CommandFiles(texts)) {
       const std::string& text = texts.at(file);
-      const std::string head = text.substr(0, text.find("\n\n"));
+      const std::string help = FromItsHelp(text);
+      const std::string head = help.substr(0, help.find("\n\n"));
       if (!std::regex_search(head, std::regex("^# " + Typed(name) + R"(( [^\n:]+)?: \S)"))) {
         breaches.push_back(
           {file,
@@ -146,7 +190,7 @@ namespace
     constexpr const char* kGuide = "docs/development/COMMANDS.md";
     Breaches breaches;
     std::vector<std::string> groups;
-    for (const Command& command : ReadCMake(kStart, texts.at(kStart))) {
+    for (const Command& command : ReadCommands(kStart, texts.at(kStart))) {
       if (command.name == "set" && command.At(0) == "SCFA_GROUPS") {
         for (std::size_t i = 1; i < command.words.size(); ++i) {
           groups.push_back(command.At(i));
@@ -161,7 +205,8 @@ namespace
     std::map<std::string, Named> named;
     for (const auto& [name, file] : CommandFiles(texts)) {
       const std::string& text = texts.at(file);
-      const std::string head = text.substr(0, text.find("\n\n"));
+      const std::string help = FromItsHelp(text);
+      const std::string head = help.substr(0, help.find("\n\n"));
       std::smatch group;
       std::regex_search(head, group, std::regex(R"(\n# Group: +([^\n]+))"));
       const std::string first = head.substr(0, head.find('\n'));
@@ -199,7 +244,7 @@ namespace
         } else if (std::regex_match(line, match, row) && !titles.empty()) {
           const auto command = named.find(match[1].str() + match[2].str());
           if (command == named.end()) {
-            continue; // GuideRules.EachCommandInAGuideExists
+            continue; // the rule guide-command
           }
           rows.insert(command->first);
           if (command->second.group != titles.back()) {
@@ -274,7 +319,7 @@ namespace
   {
     constexpr const char* kParser = "cmake/launch/stretch.cmake";
     std::multiset<std::string> forms;
-    for (const Command& command : ReadCMake(kParser, texts.at(kParser))) {
+    for (const Command& command : ReadCommands(kParser, texts.at(kParser))) {
       if (command.name == "set" && command.At(0) == "SCFA_STRETCH_FORMS") {
         for (std::size_t i = 1; i < command.words.size(); ++i) {
           forms.insert(command.At(i));
@@ -532,10 +577,7 @@ namespace
   )
   {
     for (const auto& [file, text] : Checkout()) {
-      if (
-        file == "scfa" || (file.starts_with("launch/") && file.ends_with(".command")) ||
-        file == "cmake/ScfaCompile.sh" || file == "cmake/ScfaPreprocess.sh"
-      ) {
+      if (file == "scfa" || (file.starts_with("launch/") && file.ends_with(".command"))) {
         const auto rights = std::filesystem::status(kSource / file).permissions();
         EXPECT_NE(rights & std::filesystem::perms::owner_exec, std::filesystem::perms::none)
           << file << ": macOS then says that the file cannot be opened. Run `chmod +x " << file << "` and commit that";
@@ -550,10 +592,10 @@ namespace
      R"(\b(macos|darwin|linux|windows|android|WIN32|APPLE|brew|xcrun|xcode-select|apt|lldb|gdb)\b)",
      // scfa.cmake finds out which system it is; a check says for which one its workflow builds, a linter for which
      // one its authors have a file; and the game for each system is packed in its own way, on whatever system
-     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-files\.cmake|linters/.*|release/.*) \w*)",
+     R"(cmake/launch/(systems/.*|scfa\.cmake|checks/.*|check-(files|jobs|presets|words)\.cmake|linters/.*|release/.*) \w*)",
      "a command is the same on every system. What differs is in cmake/launch/systems/<system>.cmake",
      "Put the program or the path into a variable there",
-     "scfa_run(\"\" xcrun lldb)"},
+     "scfa_run_shown(\"\" xcrun lldb)"},
     {R"(cmake/launch/commands/health\.cmake)",
      ".*",
      R"((^|[^0-9.])[0-9]+\.[0-9]+(\.[0-9]+)*($|[^0-9]))",
@@ -562,20 +604,20 @@ namespace
      "Read it from the file that decides it",
      "set(needed 4.2)"},
     {R"(cmake/launch/commands/health\.cmake)",
-     "execute_process|scfa_run|scfa_try",
+     "execute_process|scfa_run_shown|scfa_try",
      "(^| )(install|--install|upgrade)( |$)",
      "",
      "`health` only looks. Whoever runs it has not agreed to have something installed",
      "Print the command for people to type",
      "execute_process(COMMAND xcode-select --install)"},
     {R"(cmake/launch/commands/(play|debug|perf)\.cmake)",
-     "scfa_run|scfa_try|execute_process",
+     "scfa_run_shown|scfa_try|execute_process",
      "scfa_client|SCFA_GAME",
      "",
      "scfa_start_game gives the game FAF's files and a log of its own, and finds its crash report. Started another way "
      "it plays other rules than the other players",
      "Call scfa_start_game (cmake/launch/steps.cmake)",
-     "scfa_run(\"\" build/x/scfa_client)"},
+     "scfa_run_shown(\"\" build/x/scfa_client)"},
     {R"(cmake/launch/commands/(play|debug|perf)\.cmake)",
      "scfa_start_game",
      "(^| )/[a-z]+",
@@ -669,23 +711,13 @@ namespace
   }
 
   const std::vector<Need> kNeeds{
-    {"cmake/ScfaPosix.cmake",
-     "",
-     "if",
-     {"EXISTS", "${PROJECT_SOURCE_DIR}/cmakelists.TXT"},
-     "in WSL, on a disk of Windows, `test races` would stop at <windows.h>, which finds Windows.h there"},
-    {"cmake/ScfaPosixClient.cmake",
-     "",
-     "if",
-     {"SCFA_DISK_IGNORES_CASE"},
-     "in WSL, on a disk of Windows, `test races` would stop at <windows.h>, which finds Windows.h there"},
     {"cmake/launch/commands/test.cmake",
-     "scfa_test",
+     "scfa_command_test",
      "list",
      {"APPEND", "it_LEFT", "*${lacks}*"},
      "`test dev changed` would pass without a word about `test races`, which did not run"},
     {"cmake/launch/commands/test.cmake",
-     "scfa_test",
+     "scfa_command_test",
      "scfa_say_what_is_left",
      {"${it_LEFT}"},
      "`test dev changed` would pass without a word about `test races`, which did not run"},
@@ -702,7 +734,7 @@ namespace
     {"cmake/launch/systems/windows.cmake",
      "scfa_system_health",
      "if",
-     {"$ENV{TEMP}$ENV{TMP}", "MATCHES", "%"},
+     {"${env_temp}${env_tmp}", "MATCHES", "%"},
      "a build fails with \"Unable to create temp file\" for a user with a % in the name, and nothing tells the reason"},
     {"cmake/launch/replays.cmake",
      "scfa_play_replays",
@@ -724,12 +756,12 @@ namespace
      "file",
      {"SHA256", "${file}", "digest"},
      "the recorded games would be played on old files of the game: a changed one can keep its size and its second"},
-    {"tools/coverage/Report.cmake",
+    {"tools/coverage/report.cmake",
      "",
      "run_llvm",
      {"${PROFDATA}", "merge", "-input-files=${OUT}/profiles.txt"},
      "every test leaves a file of counters, and Windows starts no program with more than 32,767 characters"},
-    {"tools/coverage/Report.cmake",
+    {"tools/coverage/report.cmake",
      "",
      "set",
      {"words", "@${OUT}/objects.txt"},
@@ -785,12 +817,12 @@ namespace
      "scfa_play_replays",
      {"extended", "${game}", "1"},
      "two games at once disturb each other, and a computer with little memory cannot hold them with counters"},
-    {"cmake/ScfaCache.cmake",
+    {"cmake/cache/cache.cmake",
      "scfa_cache_entries",
      "if",
      {"NOT", "entry", "MATCHES", "-profile-"},
      "`clean unused` would delete what took hours to record, as soon as the checkout that recorded it is gone"},
-    {"cmake/ScfaPgoShare.cmake",
+    {"cmake/options/pgo-share.cmake",
      "",
      "string",
      {"MATCHALL", "!prof ![0-9]+( ![A-Za-z]+ ![0-9]+)* {*", "found"},
@@ -818,7 +850,7 @@ namespace
     {"cmake/launch/systems/macos.cmake",
      "scfa_system_health",
      "if",
-     {"mode", "MATCHES", "disabled"},
+     {"${mode}${mode_too}", "MATCHES", "disabled"},
      "a program that did not start says nothing, and `health` would call that a developer mode that is off"},
     {"cmake/launch/systems/macos.cmake",
      "",
@@ -870,15 +902,15 @@ namespace
      "scfa_unlock",
      {},
      "two checks whose parts have another order would each wait for a build folder of the other, for good"},
-    {kCheck,
+    {kCheckPart,
      "scfa_check_needs",
      "scfa_android_ndk_revision",
      {"revision", "${ndk}"},
      "with another release of the NDK the build would start and fail, instead of saying how to install the pinned one"},
-    {"cmake/toolchains/android-common.cmake",
-     "",
+    {"cmake/base/toolchains/ndk.cmake",
+     "scfa_choose_android_ndk",
      "scfa_android_ndk_revision",
-     {"_scfa_ndk_revision", "${SCFA_ANDROID_NDK}"},
+     {"revision", "${SCFA_ANDROID_NDK}"},
      "the toolchain and `check` would each decide in their own way which release is the pinned one"},
     {kCheck,
      "scfa_check",
@@ -890,13 +922,13 @@ namespace
      "list",
      {"APPEND", "again", "--body", "${SCFA_CHECK_TEXT}"},
      "the command that repeats what failed would not find the text of the pull request"},
-    {kCheck, "", "scfa_check_command", {"test", "release"}, "a pull request would go out without its tests"},
-    {kCheck,
+    {kCheck, "", "scfa_check_command", {"test", "dev", "changed"}, "a pull request would go out without its tests"},
+    {kCheckPart,
      "",
      "scfa_check_command",
      {"test", "replays", "release"},
      "only recorded games show that the simulation still computes the same"},
-    {kCheck,
+    {kCheckPart,
      "",
      "scfa_check_command",
      {"test", "replays", "release", "extended"},
@@ -989,7 +1021,7 @@ namespace
       const char* preset;
       std::size_t presets; ///< with this mode
     };
-    for (const Mode& mode : {Mode{"DEV", "-dev", 5u}, Mode{"RACES", "-races", 3u}, Mode{"MEMORY", "-memory", 4u}}) {
+    for (const Mode& mode : {Mode{"DEV", "-dev", 7u}, Mode{"RACES", "-races", 3u}, Mode{"MEMORY", "-memory", 4u}}) {
       Texts planted = Checkout();
       std::string& text = planted[kModes];
       const std::string row = std::string(R"((\nscfa_mode\()") + mode.name + R"( [^\n]*) ORDER_CHECK\b)";
@@ -1076,7 +1108,7 @@ namespace
   )
   {
     std::string help;
-    std::istringstream lines(text);
+    std::istringstream lines(FromItsHelp(text));
     for (std::string line; std::getline(lines, line) && line.starts_with('#');) {
       help += line.substr(std::min<std::size_t>(line.starts_with("# ") ? 2 : 1, line.size())) + "\n";
     }
@@ -1183,16 +1215,17 @@ namespace
     const std::string& table
   )
   {
-    static const std::regex row(R"(\nscfa_flags\(([^)]*?)\s+FLAGS\s([^)]*)\))");
     std::set<std::string> flags;
-    for (std::sregex_iterator it(table.begin(), table.end(), row), end; it != end; ++it) {
-      std::istringstream commands((*it)[1].str());
-      const std::vector<std::string> named{std::istream_iterator<std::string>(commands), {}};
-      if (std::ranges::find(named, command) != named.end()) {
-        std::istringstream words((*it)[2].str());
-        for (std::string word; words >> word;) {
+    for (const Command& row : ReadCommands("cmake/settings/flags.cmake", table)) {
+      bool isNamed = false;
+      bool isFlag = false;
+      for (std::size_t i = 0; row.name == "scfa_flags" && i < row.words.size(); ++i) {
+        const std::string& word = row.At(i);
+        if (isFlag && isNamed) {
           flags.insert(word.substr(0, word.find('=')));
         }
+        isFlag = isFlag || word == "FLAGS";
+        isNamed = isNamed || (!isFlag && word == command);
       }
     }
     return flags;
@@ -1216,19 +1249,21 @@ namespace
       R"re((STREQUAL|MATCHES) "\^?--(\(?[a-z][a-z|-]*\)?)\$?"|"--([a-z][a-z-]*)" IN_LIST)re"
     );
     static const std::regex told(R"((^|[^\w-])(--[a-z][a-z-]*))");
-    static const std::regex include(R"re(include\("\$\{SCFA_ROOT\}/(cmake/launch/[a-z-]+\.cmake)"\))re");
-    // What a shared file reads belongs to the commands that call it, not to each that has it.
-    const auto calls = [](const std::string& command, const std::string& shared) {
-      static const std::regex function(R"((^|\n)function\((scfa_\w+))");
-      for (std::sregex_iterator it(shared.begin(), shared.end(), function), end; it != end; ++it) {
-        if (command.contains((*it)[2].str() + "(")) {
-          return true;
-        }
+    std::map<std::string, Commands> parsed;
+    const auto commandsIn = [&](const std::string& file) -> const Commands& {
+      const auto [entry, fresh] = parsed.try_emplace(file);
+      if (fresh) {
+        entry->second = ReadCMake(file, texts.at(file));
       }
-      return false;
+      return entry->second;
     };
     Breaches breaches;
+    std::map<std::string, std::vector<std::string>> declaredFlags;
     for (const auto& [name, file] : CommandFiles(texts)) {
+      std::set<std::string> calls;
+      for (const auto& command : commandsIn(file)) {
+        calls.insert(command.name);
+      }
       std::set<std::string> accepted;
       std::set<std::string> seen;
       std::vector<std::string> open{file};
@@ -1238,14 +1273,55 @@ namespace
         if (!seen.insert(each).second || !texts.contains(each)) {
           continue;
         }
-        for (const auto& [number, line] : Lines(texts.at(each))) {
-          if (std::smatch match; std::regex_search(line, match, include)) {
-            open.push_back(match[1]);
+        const auto& shared = texts.at(each);
+        const auto& commands = commandsIn(each);
+        const bool used = each == file || std::ranges::any_of(commands, [&](const auto& command) {
+          return command.name == "function" && !command.words.empty() && calls.contains(command.words.front().text);
+        });
+        for (const auto& command : commands) {
+          if (command.name != "include" || command.words.size() != 1) {
+            continue;
           }
-          if (
-            line.starts_with('#') || (!line.contains("\"--") && !line.contains("^--")) ||
-            (each != file && !calls(texts.at(file), texts.at(each)))
-          ) {
+          constexpr std::string_view root = "${SCFA_ROOT}/";
+          const std::string_view operand = command.words.front().text;
+          if (operand.starts_with("${SCFA_ROOT}/cmake/launch/") && operand.ends_with(".cmake")) {
+            open.emplace_back(operand.substr(root.size()));
+          }
+        }
+        if (used && shared.contains('|')) {
+          const auto [flags, fresh] = declaredFlags.try_emplace(each);
+          if (fresh) {
+            for (const auto& command : commands) {
+              if (command.name != "set" || command.At(0) != "${out}" || command.function.empty()) {
+                continue;
+              }
+              for (const auto& word : command.words) {
+                const std::string_view value(word.text);
+                const auto stage = value.find('|');
+                const auto subject = stage == value.npos ? value.npos : value.find('|', stage + 1);
+                constexpr std::string_view identifiers = "abcdefghijklmnopqrstuvwxyz-";
+                if (
+                  subject == value.npos || stage == 0 || subject == stage + 1 ||
+                  value.substr(0, stage).find_first_not_of(identifiers) != value.npos ||
+                  value.substr(stage + 1, subject - stage - 1).find_first_not_of("abcdefghijklmnopqrstuvwxyz -") !=
+                    value.npos ||
+                  value.find('|', subject + 1) != value.npos
+                ) {
+                  continue;
+                }
+                std::istringstream words{std::string(value.substr(subject + 1))};
+                for (std::string flag; words >> flag;) {
+                  if (flag.front() != '-' && flag.find_first_not_of(identifiers) == flag.npos) {
+                    flags->second.push_back("--" + flag);
+                  }
+                }
+              }
+            }
+          }
+          accepted.insert(flags->second.begin(), flags->second.end());
+        }
+        for (const auto& [number, line] : Lines(shared)) {
+          if (line.starts_with('#') || (!line.contains("\"--") && !line.contains("^--")) || !used) {
             continue;
           }
           for (std::sregex_iterator it(line.begin(), line.end(), read), end; it != end; ++it) {
@@ -1339,6 +1415,166 @@ namespace
     return breaches;
   }
 
+  constexpr const char* kKnown = "tests/launch/known-commands.txt";
+
+  /**
+   * A line `<command>: <word> <word>...` of kKnown; without a command what is none, a comment or a combination.
+   */
+  struct KnownCommand
+  {
+    std::string command;
+    std::vector<std::string> words;
+  };
+
+  KnownCommand KnownCommandIn(
+    const std::string_view line
+  )
+  {
+    const std::size_t colon = line.find(':');
+    if (colon == 0 || colon == std::string_view::npos || !IsLowLetter(line.front())) {
+      return {};
+    }
+    KnownCommand known{.command = std::string(line.substr(0, colon)), .words = {}};
+    bool right = std::ranges::all_of(known.command, [](const char letter) {
+      return IsLowLetter(letter) || letter == ' ';
+    });
+    std::string_view rest = line.substr(colon + 1);
+    while (right && !rest.empty()) {
+      right = Take(rest, " ");
+      const std::size_t size = CountAtStart(rest, [](const char letter) {
+        return IsLowLetter(letter) || letter == '-';
+      });
+      right = right && size > 0;
+      known.words.emplace_back(rest.substr(0, size));
+      rest.remove_prefix(size);
+    }
+    return right ? known : KnownCommand{};
+  }
+
+  /**
+   * The options that `arguments` names, each from `--` to its last small letter.
+   */
+  std::vector<std::string> OptionsIn(
+    const std::string_view arguments
+  )
+  {
+    std::vector<std::string> options;
+    for (std::string_view word : WordsWithDashes(arguments)) {
+      if (Take(word, "--") && !word.empty() && IsLowLetter(word.front())) {
+        const std::size_t size = CountAtStart(word, [](const char letter) {
+          return IsLowLetter(letter) || letter == '-';
+        });
+        options.push_back("--" + std::string(word.substr(0, size)));
+      }
+    }
+    return options;
+  }
+
+  /**
+   * Commands, words and options of kKnown that the help no longer has, and those of the help that stand not there.
+   */
+  Breaches KnownCommandsThatAreGone(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    const auto commands = CommandFiles(texts);
+    std::set<std::string> known;
+    for (const auto& [number, line] : Lines(texts.at(kKnown))) {
+      const KnownCommand row = KnownCommandIn(line);
+      const std::string& command = row.command;
+      if (command.empty()) {
+        continue; // a comment, or a combination, which table.cmake looks at
+      }
+      known.insert(command);
+      const auto gone = [&breaches, number](const std::string& what) {
+        breaches.push_back(
+          {kKnown,
+           number,
+           "`scfa " + what + "` is gone",
+           "people, scripts and guides type it, and get an error after an update",
+           "Bring it back. Is it to go, take it out here, let scfa answer it with the new one, and say why in the pull "
+           "request"}
+        );
+      };
+      const auto file = commands.find(command);
+      if (file == commands.end()) {
+        gone(command);
+        continue;
+      }
+      const std::string help = HelpOf(texts.at(file->second));
+      const std::size_t start = help.find("\nArguments:");
+      const std::string arguments =
+        start == std::string::npos ? "" : help.substr(start, help.find("\nExample:") - start);
+      const std::string typed = help.substr(0, help.find(": ")); // its first line: how one types it, and what it does
+      std::set<std::string> words(row.words.begin(), row.words.end());
+      for (const std::string& word : row.words) {
+        if (!std::ranges::contains(WordsWithDashes(word.starts_with("--") ? arguments : typed), word)) {
+          gone(command + ' ' + word);
+        }
+      }
+      for (const std::string& option : OptionsIn(arguments)) {
+        if (!words.contains(option)) {
+          breaches.push_back(
+            {kKnown,
+             number,
+             "`scfa " + command + "` takes " + option + ", which does not stand here",
+             "it can go again, and nobody is told",
+             "Add it to this line"}
+          );
+          words.insert(option);
+        }
+      }
+    }
+    for (const auto& [command, file] : commands) {
+      if (!known.contains(command)) {
+        breaches.push_back(
+          {kKnown,
+           1,
+           "`scfa " + command + "` does not stand here",
+           "it can go again, and nobody is told",
+           "Give it a line with the words and options of its help"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CommandRules,
+    WhatPeopleKnowStays
+  )
+  {
+    ExpectKept(KnownCommandsThatAreGone);
+  }
+
+  TEST(
+    CommandRules,
+    WhatPeopleKnowStays_FindsEachThatIsGone
+  )
+  {
+    Texts texts = Checkout();
+    texts.erase("cmake/launch/commands/format.cmake");
+    ExpectFound(KnownCommandsThatAreGone, texts, kKnown, "`scfa format` is gone");
+    const std::string hooks = "cmake/launch/commands/hooks.cmake";
+    ExpectFound(
+      KnownCommandsThatAreGone, Planted(Checkout(), hooks, "uninstall]", "remove]"), kKnown, "hooks uninstall` is gone"
+    );
+    const std::string path = "cmake/launch/commands/path.cmake";
+    ExpectFound(
+      KnownCommandsThatAreGone, Planted(Checkout(), path, "--remove  ", "--delete  "), kKnown, "path --remove` is gone"
+    );
+    ExpectFound(
+      KnownCommandsThatAreGone, Planted(Checkout(), path, "--remove  ", "--remove --undo  "), kKnown, "takes --undo"
+    );
+    ExpectFound(
+      KnownCommandsThatAreGone,
+      Planted(Checkout(), kKnown, "\nfetch: --dry-run\n", "\n"),
+      kKnown,
+      "`scfa fetch` does not"
+    );
+  }
+
   TEST(
     CommandRules,
     EachOptionIsInTheHelp
@@ -1387,6 +1623,19 @@ namespace
     ASSERT_TRUE(text.contains(all));
     text.replace(text.find(all), all.size(), "(from|to|for|around|last)");
     ExpectFound(OptionsThatHelpDoesNotName, texts, replays, "takes --last");
+    const std::string benchmark = "cmake/launch/commands/benchmark.cmake";
+    const std::string rows = "cmake/launch/benchmark/command-arguments.cmake";
+    ExpectFound(
+      OptionsThatHelpDoesNotName,
+      Planted(
+        Checkout(),
+        rows,
+        "run|game|subject runner game pairs same option",
+        "run|game|subject runner game pairs same option fixture-flag"
+      ),
+      benchmark,
+      "takes --fixture-flag"
+    );
   }
 
   TEST(
@@ -1455,6 +1704,31 @@ namespace
       EXPECT_FALSE(std::regex_replace(text, end, "").contains("CMake Error")) << typed << ":\n" << text;
     }
   }
+
+  TEST(
+    CommandRules,
+    ABenchmarkRefusesAWrongQuestionBeforeItsFirstBuild
+  )
+  {
+    const std::string text = Says("--dry-run benchmark --option no-such-row --subject library");
+    EXPECT_TRUE(text.contains("cmake/settings has no row no-such-row")) << text;
+    EXPECT_FALSE(text.contains("--preset")) << "a build is configured before the question is judged:\n" << text;
+    const std::string trained = Says("--dry-run benchmark --same --game 28134984"); // of macOS, on each system
+    EXPECT_TRUE(trained.contains("a game that no profile knows") && !trained.contains("--preset")) << trained;
+  }
+
+  TEST(
+    CommandRules,
+    ADryRunOfABenchmarkGoesToItsEndAndWritesNoBuild
+  )
+  {
+    const auto work = WorkFolder("benchmark-dry-run");
+    const auto text = Prints(
+      "\"-DWORK=" + work.generic_string() + "\" -P \"" +
+      (kSource / "tests/launch/benchmark-dry-run.cmake").generic_string() + "\""
+    );
+    EXPECT_TRUE(text.contains("Both dry-run modes planned the game builds without creating them.")) << text;
+  }
 #endif
 
   constexpr const char* kGuide = "docs/development/COMMANDS.md";
@@ -1500,7 +1774,7 @@ namespace
       return found == names.end() ? name : found->second;
     };
     std::vector<Pair> pairs;
-    for (const Command& row : CommandsOf(texts, R"(cmake/settings/support\.cmake)")) {
+    for (const Command& row : CMakeCommands(texts, kSupport)) {
       if (row.name == "scfa_support") {
         const std::string system = row.At(0);
         const std::string arch = row.At(1);
@@ -1517,14 +1791,14 @@ namespace
 
   /**
    * The systems whose builds come to each call of `command` in `files`, under the call's first word: by the conditions
-   * around it, and by those before it that end the function or the file for one system. Without `inFunctions` only the
-   * calls that stand in no function.
+   * around it, and by those before it that end the function or the file for one system. A call in a function counts for
+   * the systems that come to the function; with `inFunctions` for all, as the caller stands in a file that is not read.
    */
   std::map<std::string, std::set<std::string>> SystemsOfCalls(
     const Texts& texts,
     const std::set<std::string>& systems,
     const std::string& command,
-    const std::string& files = R"((CMakeLists\.txt|cmake/[^/]*\.cmake))",
+    const std::string_view onlyFile = {},
     const bool inFunctions = false
   )
   {
@@ -1535,18 +1809,30 @@ namespace
       bool exact = true;          ///< nothing but the system decides
     };
     const auto enter = [](const Command& condition, const std::set<std::string>& left) {
-      static const std::regex platform("SCFA_PLATFORM_([A-Z]+)");
       const bool isNot = condition.At(0) == "NOT";
       // `NOT X` is told apart only alone. With more words behind it any system may read these lines.
       const std::string text =
         condition.name == "else" || (isNot && condition.words.size() != 2) ? "" : Line(condition);
-      std::smatch named;
       std::string system;
-      if (std::regex_search(text, named, platform)) {
-        system = named[1];
-      } else if (text.contains("WIN32")) {
+      constexpr std::string_view platform = "SCFA_PLATFORM_";
+      if (!text.empty()) {
+        for (const Word& word : condition.words) {
+          if (word.text.starts_with(platform)) {
+            const auto end = word.text.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ", platform.size());
+            system = word.text.substr(platform.size(), end - platform.size());
+            break;
+          }
+        }
+      }
+      if (system.empty() && text.contains("WIN32")) {
         system = "WINDOWS";
-      } else { // names no system: any may read these lines, and also the next ones
+      } else if (system.empty() && text == "_scfa_posix") { // the two halves of the root CMakeLists.txt
+        Branch branch{left, {}, true};
+        if (branch.now.erase("WINDOWS") != 0) {
+          branch.left.insert("WINDOWS");
+        }
+        return branch;
+      } else if (system.empty()) { // names no system: any may read these lines, and also the next ones
         return Branch{left, left, condition.name == "else"};
       }
       Branch branch{{}, left, condition.words.size() == (isNot ? 2U : 1U)};
@@ -1558,49 +1844,81 @@ namespace
       }
       return branch;
     };
-    std::map<std::string, std::set<std::string>> calls;
-    std::string file;
-    std::string function;
-    std::vector<Branch> around;
-    std::set<std::string> gone; // the systems that do not come to these lines, because an earlier one ended for them
-    for (const Command& at : CommandsOf(texts, files)) {
-      if (at.file != file) {
-        file = at.file;
-        around.clear();
-        gone.clear();
+    struct Call
+    {
+      std::string function; ///< in which it stands
+      std::string called;
+      std::string first; ///< its first word
+      std::set<std::string> where;
+    };
+    std::vector<Call> found;
+    for (const auto& [file, text] : texts) {
+      const bool build = file == "CMakeLists.txt" ||
+        (file.starts_with("cmake/") && file.ends_with(".cmake") && !file.starts_with("cmake/launch/") &&
+         !file.starts_with("cmake/settings/"));
+      if (onlyFile.empty() ? !build : file != onlyFile) {
+        continue;
       }
-      if (at.function != function) {
-        function = at.function;
-        gone.clear();
-      }
-      const auto reads = [&](const std::string& system) {
-        return !gone.contains(system) && std::ranges::all_of(around, [&](const Branch& branch) {
-          return branch.now.contains(system);
-        });
-      };
-      if (at.name == "if") {
-        around.push_back(enter(at, systems));
-      } else if ((at.name == "else" || at.name == "elseif") && !around.empty()) {
-        around.back() = enter(at, around.back().left);
-      } else if (at.name == "endif" && !around.empty()) {
-        around.pop_back();
-      } else if (at.name == "return" || at.name == "scfa_refuse" || at.name == "scfa_exit") {
-        if (std::ranges::all_of(around, &Branch::exact)) {
-          for (const std::string& system : systems) {
-            if (reads(system)) {
-              gone.insert(system);
+      std::string function;
+      std::vector<Branch> around;
+      std::set<std::string> gone; // an earlier line ended the function or file for these systems
+      for (const Command& at : CMakeCommands(file, text)) {
+        if (at.function != function) {
+          function = at.function;
+          gone.clear();
+        }
+        const auto reads = [&](const std::string& system) {
+          return !gone.contains(system) && std::ranges::all_of(around, [&](const Branch& branch) {
+            return branch.now.contains(system);
+          });
+        };
+        if (at.name == "if") {
+          around.push_back(enter(at, systems));
+        } else if ((at.name == "else" || at.name == "elseif") && !around.empty()) {
+          around.back() = enter(at, around.back().left);
+        } else if (at.name == "endif" && !around.empty()) {
+          around.pop_back();
+        } else if (at.name == "return" || at.name == "scfa_refuse" || at.name == "scfa_exit") {
+          if (std::ranges::all_of(around, &Branch::exact)) {
+            for (const std::string& system : systems) {
+              if (reads(system)) {
+                gone.insert(system);
+              }
             }
           }
+        } else if (at.name.starts_with("scfa_") || at.name.starts_with("_scfa_")) {
+          Call call{at.function, at.name, at.At(0), {}};
+          std::ranges::copy_if(systems, std::inserter(call.where, call.where.end()), reads);
+          found.push_back(std::move(call));
         }
-      } else if (at.name == command && (inFunctions || at.function.empty())) {
-        std::set<std::string>& there = calls[at.At(0)];
-        for (const std::string& system : systems) {
-          // The files of the client of the other systems, which Windows does not read.
-          const bool read = system != "WINDOWS" || !file.contains("Posix");
-          if (read && reads(system)) {
-            there.insert(system);
-          }
+      }
+    }
+    // The systems that come to a function, through all who call it.
+    const std::function<std::set<std::string>(const std::string&, std::set<std::string>)> comes =
+      [&](const std::string& name, std::set<std::string> before) {
+      if (name.empty() || inFunctions) {
+        return systems;
+      }
+      std::set<std::string> all;
+      if (!before.insert(name).second) {
+        return all; // it calls itself
+      }
+      for (const Call& call : found) {
+        if (call.called == name) {
+          std::ranges::set_intersection(call.where, comes(call.function, before), std::inserter(all, all.end()));
         }
+      }
+      return all;
+    };
+    std::map<std::string, std::set<std::string>> calls;
+    for (const Call& call : found) {
+      if (call.called != command) {
+        continue;
+      }
+      std::set<std::string> where;
+      std::ranges::set_intersection(call.where, comes(call.function, {}), std::inserter(where, where.end()));
+      if (!where.empty()) {
+        calls[call.first].insert(where.begin(), where.end());
       }
     }
     return calls;
@@ -1613,12 +1931,11 @@ namespace
     const Texts& texts
   )
   {
-    // scfa_build_of in cmake/launch/parts.cmake: a set() for each way of a program, then one for each way of the tests.
-    static const std::regex entry(R"(\n +set\(of_[a-z]+ ([a-z-]+)\))");
-    const std::string& reader = texts.at("cmake/launch/parts.cmake");
     std::vector<std::string> names;
-    for (std::sregex_iterator it(reader.begin(), reader.end(), entry), end; it != end; ++it) {
-      names.push_back((*it)[1]);
+    for (const Command& call : CMakeCommands(texts, "cmake/launch/parts.cmake")) {
+      if (call.function == "scfa_build_of" && call.name == "set" && call.At(0).starts_with("of_")) {
+        names.push_back(call.At(1));
+      }
     }
     std::map<std::string, std::vector<std::string>> builds;
     const auto middle = names.begin() + static_cast<std::ptrdiff_t>(names.size() / 2);
@@ -1639,16 +1956,21 @@ namespace
   )
   {
     std::string options;
-    for (const Command& row : CommandsOf(texts, R"(cmake/settings/\w+\.cmake)")) {
-      if (row.name != "scfa_setting" || row.At(0) != name) {
+    for (const auto& [file, text] : texts) {
+      if (
+        !file.starts_with("cmake/settings/") || !file.ends_with(".cmake") ||
+        std::string_view(file).substr(std::string_view("cmake/settings/").size()).contains('/')
+      ) {
         continue;
       }
-      bool its = false;
-      for (const Word& word : row.words) {
-        if (std::ranges::contains(std::array{"WINDOWS", "LINUX", "MACOS", "ANDROID"}, word.text)) {
-          its = word.text == system;
-        } else if (its) {
-          options += word.text + " ";
+      for (const Command& row : CMakeCommands(file, text)) {
+        if (row.name != "scfa_setting" || row.At(0) != name) {
+          continue;
+        }
+        for (const auto& [its, word] : AnswersOf(row)) {
+          if (its == system) {
+            options += word + " ";
+          }
         }
       }
     }
@@ -1670,13 +1992,32 @@ namespace
     }
     const std::string mode = presets.Value(preset, "SCFA_MODE");
     if (pair.system == "WINDOWS") {
-      const auto its = texts.find("cmake/ScfaCompilerCacheWindows.cmake");
-      const std::regex leftOut("SCFA_MODE (STREQUAL|MATCHES) \"[^\"\n]*\\b" + (mode.empty() ? "NONE" : mode) + "\\b");
-      return its != texts.end() && !std::regex_search(its->second, leftOut);
+      const char* const file = "cmake/options/compile/compiler-cache.cmake";
+      const std::string_view wanted = mode.empty() ? std::string_view("NONE") : std::string_view(mode);
+      return texts.contains(file) && std::ranges::none_of(CMakeCommands(texts, file), [&](const Command& call) {
+        if ((call.name != "if" && call.name != "elseif") || call.At(0) != "SCFA_MODE") {
+          return false;
+        }
+        const std::string compared = call.At(2);
+        if (call.At(1) == "STREQUAL") {
+          return compared == wanted;
+        }
+        if (call.At(1) != "MATCHES") {
+          return false;
+        }
+        for (auto at = compared.find(wanted); at != std::string::npos; at = compared.find(wanted, at + 1)) {
+          const auto end = at + wanted.size();
+          if (
+            (at == 0 || !IdentifierPart(compared[at - 1])) && (end == compared.size() || !IdentifierPart(compared[end]))
+          ) {
+            return true;
+          }
+        }
+        return false;
+      });
     }
     if (mode == "COVERAGE") {
-      const auto its = texts.find("cmake/ScfaCompile.sh");
-      return its != texts.end() && !its->second.contains("-fcoverage-mapping");
+      return true; // the compiler reads the files itself, so clang counts its regions in the lines of the source
     }
     // Where counts are written ccache asks for the folder, unless an option names another one.
     return mode != "RECORD" || OptionsOf(texts, "record", pair.system).contains("-fcoverage-compilation-dir=. ");
@@ -1733,14 +2074,21 @@ namespace
         buildPresets.insert(preset.String("name"));
       }
     }
-    const std::regex commands(R"(cmake/launch/commands/(\w+)(/(\w+))?\.cmake)");
+    constexpr std::string_view directory = "cmake/launch/commands/";
     for (const auto& [file, text] : texts) {
-      std::smatch name;
-      if (!std::regex_match(file, name, commands)) {
+      if (!file.starts_with(directory) || !file.ends_with(".cmake")) {
         continue;
       }
-      const std::string command = name[1];
-      const std::string part = name[3];
+      const auto name = std::string_view(file).substr(directory.size(), file.size() - directory.size() - 6);
+      const auto slash = name.find('/');
+      const std::string command(name.substr(0, slash));
+      const std::string part(slash == std::string_view::npos ? "" : name.substr(slash + 1));
+      if (
+        command.empty() || !std::ranges::all_of(command, IdentifierPart) ||
+        (slash != std::string_view::npos && (part.empty() || !std::ranges::all_of(part, IdentifierPart)))
+      ) {
+        continue;
+      }
       std::vector<std::string>& row = has["`" + command + (part.empty() ? "" : " " + part) + "`"];
       for (const Pair& pair : pairs) {
         std::string preset = pair.preset + "-play";
@@ -1751,12 +2099,11 @@ namespace
         } else if (command == "test" && part == "shipped") { // with --target also for a system without `play`
           preset = pair.preset + "-shipped";
         }
-        const auto own = texts.find("cmake/launch/systems/" + InLowerCase(pair.system) + ".cmake");
-        const std::string lacks = "set(SCFA_NOT_HERE_" + command;
-        const bool named =
-          (own != texts.end() &&
-           (own->second.contains(lacks + " ") || (!part.empty() && own->second.contains(lacks + "_" + part + " ")))) ||
-          (command == "test" && IsLeftOut(texts, pair, part));
+        const auto& own = CMakeCommands(texts, "cmake/launch/systems/" + InLowerCase(pair.system) + ".cmake");
+        const std::string lacks = "SCFA_NOT_HERE_" + command;
+        const bool named = std::ranges::any_of(own, [&](const Command& call) {
+          return call.name == "set" && (call.At(0) == lacks || (!part.empty() && call.At(0) == lacks + "_" + part));
+        }) || (command == "test" && IsLeftOut(texts, pair, part));
         const auto builds = kinds.find(command + (part.empty() ? "" : " " + part));
         const bool whole = builds == kinds.end() || std::ranges::all_of(builds->second, [&](const std::string& build) {
           return buildPresets.contains(pair.preset + "-" + build);
@@ -1766,7 +2113,7 @@ namespace
     }
 
     std::set<std::string> cached; // the modes whose links use the cache
-    for (const Command& mode : CommandsOf(texts, R"(cmake/settings/modes\.cmake)")) {
+    for (const Command& mode : CMakeCommands(texts, kModes)) {
       const bool uses = std::ranges::any_of(mode.words, [](const Word& word) {
         return word.text == "LINKER_CACHE";
       });
@@ -1797,7 +2144,8 @@ namespace
       has["compiler cache of `test coverage`"].push_back(builds("COVERAGE"));
       has["compiler cache of `profile`"].push_back(builds("RECORD"));
       has["linker cache"].push_back(there ? yes(cached.contains(presets.Value(preset, "SCFA_MODE"))) : "-");
-      has["downloads"].push_back("yes"); // scfa_download has no other way
+      has["downloads"].push_back("yes");            // scfa_download has no other way
+      has["program of the rules"].push_back("yes"); // each configure asks it, whatever it builds for
       systems.insert(pair.system);
     }
 
@@ -1822,12 +2170,14 @@ namespace
     // All that is in the shared cache is asked for with scfa_cache_use. A file that does so is known here with the row
     // that answers for it; one that somebody adds gets a row by its own name, which the table does not have.
     const std::map<std::string, std::string> rowsOfFiles{
-      {"cmake/ScfaBringTools.cmake", "downloads"},
-      {"cmake/ScfaBuildOnceRun.cmake", "each step above"},
-      {"cmake/ScfaDependencies.cmake", "downloads"},
-      {"cmake/ScfaDownloads.cmake", "downloads"},
-      {"cmake/ScfaKnownChecks.cmake", "configure checks"},
-      {"cmake/ScfaLinkCache.cmake", "linker cache"},
+      {"cmake/cache/bring-tools.cmake", "downloads"},
+      {"cmake/cache/build-once-run.cmake", "each step above"},
+      {"cmake/deps/dependencies.cmake", "downloads"},
+      {"cmake/cache/downloads.cmake", "downloads"},
+      {"cmake/cache/known-checks.cmake", "configure checks"},
+      {"cmake/cache/link-cache.cmake", "linker cache"},
+      {"cmake/cache/once/rules-program.cmake", "program of the rules"},
+      {"cmake/deps/cxx-library/make-once-for-windows.cmake", "C++ library"},
       {"cmake/launch/profiles.cmake", "recorded profile"},
       {"cmake/launch/stretch.cmake", "saved points"}
     };
@@ -1836,9 +2186,13 @@ namespace
       {"recorded profile", "`profile`"}, {"saved points", "`test replays`"}
     };
     std::set<std::string> files;
-    for (const Command& at : CommandsOf(texts, R"(cmake/(.*/)?\w+\.cmake)")) {
-      if (at.name == "scfa_cache_use") {
-        files.insert(at.file);
+    for (const auto& [file, text] : texts) {
+      if (!file.starts_with("cmake/") || !file.ends_with(".cmake")) {
+        continue;
+      }
+      const auto& calls = CMakeCommands(file, text);
+      if (std::ranges::find(calls, "scfa_cache_use", &Command::name) != calls.end()) {
+        files.insert(file);
       }
     }
     for (const std::string& file : files) {
@@ -1857,8 +2211,13 @@ namespace
         has[row].push_back(serves == "yes" ? yes(kept.contains(pairs[i].system)) : serves);
       }
     }
+    if (files.contains("cmake/deps/cxx-library/make-once-for-windows.cmake")) {
+      for (const Pair& pair : pairs) { // the only system for which nobody publishes one
+        has["C++ library"].push_back(yes(pair.system == "WINDOWS"));
+      }
+    }
     if (!SystemsOfCalls(texts, systems, "scfa_keep_checks").empty()) {
-      for (const Pair& pair : pairs) { // kept only with Apple's SDK: cmake/ScfaKnownChecks.cmake
+      for (const Pair& pair : pairs) { // kept only with Apple's SDK: cmake/cache/known-checks.cmake
         has["configure checks"].push_back(yes(pair.system == "MACOS"));
       }
     }
@@ -2018,7 +2377,8 @@ namespace
              what + " on " + built[i].shown + ": the table says \"" + cell + "\", and it is \"" + has[i] + "\"",
              why,
              has[i] == "no" ? "Give the system what the others have, or write \"no: <reason>\": "
-                              "docs/rules/every-command-serves-every-system-or-says-why.md"
+                              "docs/rules/every-command-serves-every-system-or-says-why.md, "
+                              "docs/rules/every-system-is-checked-alike.md"
                             : "Write " + has[i]}
           );
         }
@@ -2063,15 +2423,23 @@ namespace
       "\nset(SCFA_NOT_HERE_test_races \"nothing\")\n",
       "`test races` on Windows x64"
     );
-    plant(kGuide, "([why](../../cmake/ScfaPgoNames.cmake))", "", "`profile` on Windows x64: the reason has no proof");
     plant(
-      kGuide, "([why](../../cmake/ScfaKnownChecks.cmake))", "", "configure checks on Linux x64: the reason has no proof"
+      kGuide,
+      "([the movies](../graphics/SCFA_SFD_COMPATIBILITY.md))",
+      "",
+      "FFmpeg on Windows x64: the reason has no proof"
     );
     plant(
       kGuide,
-      "leaves it out, as on the other systems",
-      "does not have it yet",
-      "`test coverage` on Windows x64: the reason has no proof"
+      "([why](../../cmake/cache/known-checks.cmake))",
+      "",
+      "configure checks on Linux x64: the reason has no proof"
+    );
+    plant(
+      kGuide,
+      "no: there it is compiled with the engine",
+      "no: it is not there yet",
+      "FFmpeg on Windows x64: the reason has no proof"
     );
     plant(kGuide, "Windows x86 (legacy)", "Windows x86", "the column Windows x86");
     plant(kGuide, "| macOS x64 |", "| macOS on Intel |", "no reason for macOS x64");
@@ -2109,25 +2477,27 @@ namespace
       presets.insert(presets.find(name) + name.size(), " \"cacheVariables\": { \"SCFA_COMPILER_CACHE\": \"OFF\" },");
       ExpectFound(SystemsThatDiffer, off, kGuide, "compiler cache on " + shown);
     }
-    const char* const fast = "cmake/settings/fast.cmake";
-    plant(fast, "  LINUX -fprofile-generate -fcov", "  LINUX -fprofile-generate -fold", "`profile` on Linux x64");
-    plant(fast, "  MACOS -fprofile-generate -fcov", "  MACOS -fprofile-generate -fold", "`profile` on macOS ARM64");
-    // The shared step for some systems only, and something in the cache that nobody has written down.
+    const char* const profile = "cmake/settings/profile.cmake";
+    plant(profile, "  LINUX -fprofile-generate -fcov", "  LINUX -fprofile-generate -fold", "`profile` on Linux x64");
+    plant(profile, "  MACOS -fprofile-generate -fcov", "  MACOS -fprofile-generate -fold", "`profile` on macOS ARM64");
+    // Something in the cache that nobody has written down. The shared step for some systems only: FFmpeg's, below.
     const char* const points = "cmake/launch/stretch.cmake";
     const std::string start = "function(scfa_store_points folder)\n";
     plant(points, start, start + "  if(CMAKE_HOST_WIN32)\n    return()\n  endif()\n", "saved points on Windows x64");
     Texts kept = Checkout();
-    kept["cmake/ScfaShaders.cmake"] = "scfa_cache_use(shaders \"built/shaders\")\n";
-    ExpectFound(SystemsThatDiffer, kept, kGuide, "no row for the entries of cmake/ScfaShaders.cmake");
+    kept["cmake/assets/shaders.cmake"] = "scfa_cache_use(shaders \"built/shaders\")\n";
+    ExpectFound(SystemsThatDiffer, kept, kGuide, "no row for the entries of cmake/assets/shaders.cmake");
     plant("cmake/launch/systems/linux.cmake", "", "\nset(SCFA_NOT_HERE_perf \"no profiler\")\n", "`perf` on Linux x64");
-    const char* const client = "cmake/ScfaPosixClient.cmake";
+    const char* const client = "cmake/deps/ffmpeg/configured.cmake";
     plant(client, "", "\nscfa_build_once(scfa_mesa_build NAME mesa)\n", "no row for `scfa_mesa_build`");
     plant(
       client,
-      "elseif(SCFA_PLATFORM_ANDROID)\n  set(_scfa_ffmpeg_prefix",
-      "elseif(SCFA_PLATFORM_MACOS)\n  set(_scfa_ffmpeg_prefix",
+      "  if(NOT SCFA_PLATFORM_MACOS)",
+      "  if(SCFA_PLATFORM_MACOS)\n  elseif(SCFA_PLATFORM_ANDROID)\n  else()",
       "FFmpeg on Android ARM64"
     );
+    // The same function, called from another place, serves the systems of that one.
+    plant("CMakeLists.txt", "", "\nscfa_add_libraries_of_posix()\n", "FFmpeg on Windows x64");
     plant(client, "  scfa_launcher_for_make(_scfa_ffmpeg", "  scfa_no_launcher(_scfa_ffmpeg", "FFmpeg on Linux x64");
     Texts more = Checkout();
     more["cmake/launch/commands/measure.cmake"] = "";
@@ -2146,7 +2516,7 @@ namespace
     );
     Breaches breaches;
     for (const Command& at : CommandsOf(texts, R"(cmake/launch/commands/.*\.cmake)")) {
-      if ((at.name == "if" || at.name == "elseif") && at.Has(system)) {
+      if ((at.name == "if" || at.name == "elseif") && Has(at, system)) {
         breaches.push_back(
           {at.file,
            at.line,

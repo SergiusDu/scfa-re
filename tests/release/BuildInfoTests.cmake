@@ -1,8 +1,11 @@
-# The version a build reports (cmake/ScfaBuildInfo.cmake), checked in a small git repository of its own (issue #525).
+# The version a build reports (cmake/engine/build-info.cmake), checked in a small git repository of its own (issue #525).
+#
+# ctest runs it as `build_info`, and so does the check of a release. It writes a few kB.
 #
 #   cmake -DSCFA_ROOT=<checkout> -DWORK=<empty folder> -P tests/release/BuildInfoTests.cmake
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/run/run.cmake")
 find_program(GIT git REQUIRED)
 set(_repo "${WORK}/repo")
 set(_out "${WORK}/out/BuildInfoGenerated.h")
@@ -19,12 +22,15 @@ function(run_git)
   endif()
 endfunction()
 
+set(development "") # more words for the build step
+
 # Runs the build step; `rc` is 0 when it went through.
 function(build_info expect rc)
-  execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_SOURCE_DIR=${_repo}" "-DSCFA_OUT=${_out}" -DSCFA_ARCH=x64
-      -DSCFA_CONFIG=Release "-DSCFA_EXPECT_VERSION=${expect}" ${development} -P "${SCFA_ROOT}/cmake/ScfaBuildInfo.cmake"
-    RESULT_VARIABLE _rc OUTPUT_QUIET ERROR_VARIABLE _error)
-  set(${rc} "${_rc}" PARENT_SCOPE)
+  scfa_ask(_said WHY "how the build step ends here" EACH_END_BECAUSE "a case says itself whether the step has to fail"
+    COMMAND "${CMAKE_COMMAND}" "-DSCFA_SOURCE_DIR=${_repo}" "-DSCFA_OUT=${_out}" -DSCFA_ARCH=x64
+      -DSCFA_CONFIG=Release "-DSCFA_EXPECT_VERSION=${expect}" ${development} -P "${SCFA_ROOT}/cmake/engine/build-info.cmake"
+    ERROR_VARIABLE _error)
+  set(${rc} "${_said_END}" PARENT_SCOPE)
   set(build_error "${_error}" PARENT_SCOPE)
 endfunction()
 
@@ -75,7 +81,7 @@ endif()
 # `scfa build dev` on the commit of a release: the game would take it for one, and on Windows its own data for the folder's.
 set(development -DSCFA_DEVELOPMENT=ON)
 check("a build for development, on a release's commit" "2026\\.11\\.016-[0-9a-f]+" "0,0,0,0" 0)
-unset(development)
+set(development "")
 
 # The release job's refreshed files lie here, outside the tracked ones.
 file(WRITE "${_repo}/build/fa-lua-refreshed/manifest.txt" "two\n")
@@ -95,3 +101,22 @@ run_git(checkout -q -- data/fa-lua/manifest.txt)
 file(WRITE "${_repo}/docs/reference/SWITCHES.md" "| `sim_Other` | 1 |\n")
 run_git(commit -q -a -m second)
 check("a commit after a release" "2026\.11\.016-[0-9a-f]+" "0,0,0,0" 0)
+
+# The commit itself, by which a crash report finds the source, and a program that nobody gets, which has none (issue #1225).
+scfa_ask(_commit WHY "the commit that a crash report finds the source by" ENDS 0
+  COMMAND "${GIT}" -C "${_repo}" rev-parse HEAD)
+file(READ "${_out}" _text)
+if(NOT _commit MATCHES "^[0-9a-f]+$" OR NOT _text MATCHES "#define SCFA_BUILD_COMMIT \"${_commit}\"\n")
+  scfa_fault(test-inputs FOUND "the text does not name the commit ${_commit}:\n${_text}" NEEDED "SCFA_BUILD_COMMIT with it"
+    NEXT "Look at cmake/engine/build-info.cmake")
+endif()
+set(development -DSCFA_WITHOUT_GIT=ON)
+check("a program that nobody gets" "unknown" "0,0,0,0" 0)
+file(READ "${_out}" _text)
+run_git(commit -q --allow-empty -m third)
+build_info("" _rc)
+file(READ "${_out}" _again)
+if(NOT _again STREQUAL _text OR _text MATCHES "${_commit}")
+  scfa_fault(test-inputs FOUND "a new commit changes the text of a program that nobody gets:\n${_again}"
+    NEEDED "the same text, so that nothing is compiled again" NEXT "Look at cmake/engine/build-info.cmake")
+endif()

@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "platform/windows/Effects11SystemNames.h"
 #include "scfa/gal/effects/EffectDescription.h"
 
 using namespace scfa::gal::effects;

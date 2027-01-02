@@ -7,6 +7,7 @@
 #include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
+#include "lua/LuaCrashDump.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/utils/Logging.h"
@@ -19,7 +20,7 @@
 #include <vector>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/core/diagnostics/CpuContext.h"
 #else
@@ -986,6 +987,7 @@ return without .. ' ' .. with .. ' ' .. tostring(get()))";
         static std::vector<LuaPlus::LuaState*> sBroken;
         sBroken.push_back(broken);
         lua_State* const L = broken->GetCState();
+        lua::UnregisterLuaVm(L); // the crash report lists 16 states, and the tests after this one need room there
         AddFunctions(L);
         gFrameCount = 0;
         ASSERT_EQ(luaL_loadbuffer(L, source.data(), source.size(), "=test"), 0);

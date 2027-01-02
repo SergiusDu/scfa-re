@@ -58,12 +58,12 @@ Static objects are made in the order of the link.
 
 | | |
 |---|---|
-| **Place** | [`ScfaStartOrder.cmake`](../../../cmake/ScfaStartOrder.cmake) |
+| **Place** | [`start-order.cmake`](../../../cmake/engine/start-order.cmake) |
 | **Differs** | each linker has its own when a file is optimized by itself. |
 | **Right** | the order in which the files stand in the link. |
 | **Use** | scfa\_check\_start\_order for each program. |
 | **Never** | a program with the simulation that nobody looks at. |
-| **Test** | [`EffectRules.EachGameIsLookedAt`](../../../tests/launch/EffectRules.cpp). GitHub runs it on Linux x64, Windows x64, Windows ARM64 |
+| **Test** | [`EffectRules.EachGameIsLookedAt`](../../../tests/launch/EffectRules.cpp). GitHub runs it on Linux x64, Windows x64, Windows ARM64, macOS ARM64 |
 
 ### Walk of a hash map
 

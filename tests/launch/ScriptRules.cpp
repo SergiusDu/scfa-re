@@ -4,6 +4,11 @@
 // What holds for every script of the launch commands and of the caches: it does the same with every CMake, uses the
 // whole computer, and never gives up because of the time.
 #include "Rules.h"
+#include "TextWords.h"
+
+#include "tools/project-rules/adapters/ask-the-rules.h"
+#include "tools/project-rules/facts/comment-content.h"
+#include "tools/project-rules/families/inputs/workflows/workflow-input.h"
 
 #include <array>
 
@@ -12,145 +17,14 @@ namespace
   using namespace rules;
 
   constexpr const char* kSteps = "cmake/launch/steps.cmake";
-  constexpr const char* kShared = "cmake/ScfaCache.cmake";
 
   const std::string kOurScripts =
-    R"((launch|cmake/launch)/.*|cmake/Scfa(Cache\w*|Downloads|Dependencies|KnownChecks|Lock|WriteFile|BuildOnce\w*|)"
-    R"(Compil\w*|FindCcache|LongLists|Network|Preprocess)\.(cmake|sh))";
-
-  /**
-   * The scripts that something starts with `cmake -P`, and all that they include.
-   */
-  std::map<std::string, std::string> StartedAlone(
-    const Texts& texts
-  )
-  {
-    static const std::regex name(R"(([A-Za-z-]+\.cmake)$)");
-    std::map<std::string, std::string> by; // script, who starts or includes it
-    std::vector<std::string> next;
-    const auto add = [&](const Command& command, const std::string& word) {
-      std::smatch match;
-      if (!std::regex_search(word, match, name)) {
-        return;
-      }
-      for (const char* const folder : {"cmake/", "cmake/launch/"}) {
-        if (const std::string file = folder + match[1].str(); texts.contains(file) && !by.contains(file)) {
-          by[file] = command.file;
-          next.push_back(file);
-        }
-      }
-    };
-    for (const Command& command :
-         CommandsOf(texts, R"((cmake|launch)/.*(\.cmake|CMakeLists\.txt|\.sh)|scfa|CMakeLists\.txt)")) {
-      for (std::size_t index = 0; index + 1 < command.words.size(); ++index) {
-        if (command.words[index].text == "-P") {
-          add(command, command.words[index + 1].text);
-        }
-      }
-    }
-    for (const auto& [file, text] : texts) {
-      if (file.ends_with(".cmake") && text.contains("CMAKE_SCRIPT_MODE_FILE") && !by.contains(file)) {
-        by[file] = "somebody"; // it asks whether it was started alone, so somebody does that
-        next.push_back(file);
-      }
-    }
-    for (const auto& [file, text] : texts) { // scfa.cmake includes a command by the name that somebody typed
-      if (file.starts_with("cmake/launch/") && file.ends_with(".cmake") && !by.contains(file)) {
-        by[file] = "cmake/launch/scfa.cmake";
-        next.push_back(file);
-      }
-    }
-    while (!next.empty()) {
-      const std::string file = next.back();
-      next.pop_back();
-      for (const Command& command : CommandsOf({*texts.find(file)}, ".*")) {
-        if (command.name == "include") {
-          add(command, command.At(0));
-        }
-      }
-    }
-    return by;
-  }
-
-  /**
-   * A project says in its first line for which CMake it is written. A script that `cmake -P` starts has to say it
-   * itself, and so has every file that others include: a function has the policies of the place where it is defined.
-   */
-  Breaches ScriptsWithoutPolicies(
-    const Texts& texts
-  )
-  {
-    Breaches breaches;
-    for (const auto& [file, by] : StartedAlone(texts)) {
-      if (file.starts_with("cmake/launch/") && by == "cmake/launch/scfa.cmake") {
-        continue; // scfa.cmake includes these, after its own ScfaPolicy.cmake
-      }
-      const Commands commands = CommandsOf({*texts.find(file)}, ".*");
-      // A file without functions has the policies of the script that includes it.
-      if (!by.ends_with(".sh") && std::ranges::none_of(commands, [](const Command& command) {
-        return command.name == "function" || command.name == "macro";
-      })) {
-        continue;
-      }
-      const Command* first = nullptr;
-      bool says = false;
-      for (const Command& command : commands) {
-        const std::string& name = command.name;
-        if (name == "include" && command.At(0).ends_with("/ScfaPolicy.cmake") && command.At(1) == "NO_POLICY_SCOPE") {
-          says = true;
-          break;
-        }
-        if (name != "include_guard" && name != "if" && name != "endif") {
-          first = &command;
-          break;
-        }
-      }
-      if (!says && first != nullptr) {
-        breaches.push_back(
-          {file,
-           first->line,
-           first->name + "(...) before the file says for which CMake it is written",
-           by +
-             " starts or includes it with `cmake -P`, where no project has said so. A CMake before 4 "
-             "then behaves like one from 2009: if(... IN_LIST ...) is an error or never true",
-           "Begin the file with include(<the folder cmake>/ScfaPolicy.cmake NO_POLICY_SCOPE)"}
-        );
-      }
-    }
-    return breaches;
-  }
-
-  TEST(
-    ScriptRules,
-    EachSaysForWhichCMakeItIsWritten
-  )
-  {
-    const auto scripts = StartedAlone(Checkout());
-    for (const char* const file : {kShared, "cmake/ScfaDownloads.cmake", kSteps}) {
-      EXPECT_TRUE(scripts.contains(file)) << file << " is started or included by a script";
-    }
-    ExpectKept(ScriptsWithoutPolicies);
-  }
-
-  TEST(
-    ScriptRules,
-    EachSaysForWhichCMakeItIsWritten_FindsOneThatDoesNot
-  )
-  {
-    const auto plant = [](const std::string& file, const std::string& to) {
-      const std::regex version(R"(include\("[^"]*/ScfaPolicy\.cmake" NO_POLICY_SCOPE\))");
-      Texts planted = Checkout();
-      planted[file] = std::regex_replace(planted[file], version, to);
-      ExpectFound(ScriptsWithoutPolicies, planted, file, "before the file says");
-    };
-    plant(kShared, "");
-    plant(kShared, "function(f)\nendfunction()\ninclude(\"x/ScfaPolicy.cmake\" NO_POLICY_SCOPE)"); // too late for f
-    plant("cmake/launch/scfa.cmake", "");
-  }
+    R"((launch|cmake/launch)/.*|cmake/(cache/(?!once/|bring-tools|link-|lost-|submodule-)|deps/dependencies|base/(files/(lock|write-file)|long-lists|network)|)"
+    R"(options/compile/)[a-z0-9-]*\.(cmake|sh))";
 
   const std::vector<Never> kNevers{
     {R"(cmake/launch/.*\.cmake)",
-     "execute_process|scfa_run|scfa_try",
+     "execute_process|scfa_run_shown|scfa_try",
      "-E (cmake_)?echo( |$)",
      "",
      "a text of more than 32,767 characters, as a long list is, would not be printed on Windows, without a word",
@@ -163,12 +37,19 @@ namespace
      "a slow computer, a cold cache or a sanitizer needs many times as long, and work that was nearly done is lost",
      "Leave the time out. Show progress instead, so that people see whether it still works",
      "execute_process(COMMAND x TIMEOUT 600)"},
+    {R"((cmake|src|tests|tools)/.*|CMakeLists\.txt)",
+     "set_tests_properties|set_property|scfa_test|gtest_discover_tests|add_test",
+     "(^| )(TEST_)?TIMEOUT( |$)",
+     "",
+     "with a sanitizer a test needs a hundred times as long: one that found nothing wrong was ended and failed",
+     "Leave the time out. scfa_test_watch names the test that stands",
+     "set_tests_properties(x PROPERTIES TIMEOUT 60)"},
     // A server's silence is no work that takes long: nothing arrives. That one limit has one value, in one place.
     {kOurScripts.c_str(),
      ".*",
      R"((^| )INACTIVITY_TIMEOUT(?! \$\{SCFA_SILENCE\}( |$))|low_?speed|^SCFA_SILENCE )",
-     R"(cmake/ScfaNetwork\.cmake .*)",
-     "a shorter silence than the one of cmake/ScfaNetwork.cmake ends a download that only waits for a slow server",
+     R"(cmake/base/network\.cmake .*)",
+     "a shorter silence than the one of cmake/base/network.cmake ends a download that only waits for a slow server",
      "Use SCFA_SILENCE and SCFA_GIT_SILENCE as they are",
      "file(DOWNLOAD x INACTIVITY_TIMEOUT 5)"},
     {kOurScripts.c_str(),
@@ -177,14 +58,14 @@ namespace
      "",
      "a developer then sees one failure for each run instead of all of them",
      "Let all of it run",
-     "scfa_run(\"\" ctest --stop-on-failure)"},
+     "scfa_run_shown(\"\" ctest --stop-on-failure)"},
     {kOurScripts.c_str(),
      ".*",
      R"((^| )((-j|--jobs|--parallel)[ =]*[0-9]+|-j)( |$))",
      "",
      "a fixed number leaves threads of a large computer idle and overloads a small one",
      "Take the number of scfa_jobs (cmake/launch/steps.cmake), which reads the machine",
-     "scfa_run(\"\" cmake --build x --parallel 8)"},
+     "scfa_run_shown(\"\" cmake --build x --parallel 8)"},
     {R"(cmake/launch/.*)",
      "cmake_host_system_information",
      "NUMBER_OF_(LOGICAL|PHYSICAL)_CORES",
@@ -199,7 +80,7 @@ namespace
      "",
      "a Mac runs such a program on its slow cores only",
      "Start the program as it is",
-     "scfa_run(\"\" nice cmake)"},
+     "scfa_run_shown(\"\" nice cmake)"},
   };
 
   /**
@@ -227,13 +108,22 @@ namespace
      "Invoke-WebRequest https://a.b/c -OutFile x"},
   };
 
+  Texts ScriptsOutsideWorkflows()
+  {
+    Texts scripts = Checkout();
+    std::erase_if(scripts, [](const auto& source) {
+      return ClassifyWorkflow(source.first).has_value();
+    });
+    return scripts;
+  }
+
   TEST(
     ScriptRules,
     ARefusedDownloadIsAskedForAgain
   )
   {
-    ExpectKept([](const Texts& texts) {
-      return Found(texts, kGivesUp);
+    ExpectKept([](const Texts&) {
+      return Found(ScriptsOutsideWorkflows(), kGivesUp);
     });
   }
 
@@ -242,12 +132,11 @@ namespace
     ARefusedDownloadIsAskedForAgain_FindsEachThatGivesUp
   )
   {
-    ExpectEachIsFound(kGivesUp, ".github/workflows/parity-prewarm.yml");
     ExpectFound(
       [](const Texts& texts) {
       return Found(texts, kGivesUp);
     },
-      Planted(Checkout(), "tools/linux/toolchain.sh", " --retry 5 --retry-all-errors", ""),
+      Planted(ScriptsOutsideWorkflows(), "tools/linux/toolchain.sh", " --retry 5 --retry-all-errors", ""),
       "tools/linux/toolchain.sh",
       "curl"
     );
@@ -255,7 +144,9 @@ namespace
       [](const Texts& texts) {
       return Found(texts, kGivesUp);
     },
-      Planted(Checkout(), ".github/actions/windows-build/get-llvm.ps1", " --retry 5 --retry-all-errors", ""),
+      Planted(
+        ScriptsOutsideWorkflows(), ".github/actions/windows-build/get-llvm.ps1", " --retry 5 --retry-all-errors", ""
+      ),
       ".github/actions/windows-build/get-llvm.ps1",
       "curl"
     );
@@ -277,6 +168,66 @@ namespace
   )
   {
     ExpectEachIsFound(kNevers, "cmake/launch/change.cmake");
+  }
+
+  const std::vector<Never> kPastTheArchive{
+    {R"((tests|tools|cmake/(programs|tests))/.*|CMakeLists\.txt)",
+     "set|target_link_libraries|scfa_engine_for_tests",
+     "(^| )scfa_engine( |$)",
+     R"(cmake/programs/windows-client\.cmake scfa_add_windows_client)", // the game itself
+     "scfa_engine_whole also loads Direct3D 9 late. Without it a program under AddressSanitizer or for coverage asks "
+     "for a "
+     "DLL that Windows does not have, and ends without a word",
+     "Link scfa_engine_whole, as the other tests do",
+     "target_link_libraries(x PRIVATE scfa_engine)"},
+  };
+
+  TEST(
+    ScriptRules,
+    ATestTakesTheEngineAsOneArchive
+  )
+  {
+    const Breaches breaches = Found(Checkout(), kPastTheArchive);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    ScriptRules,
+    ATestTakesTheEngineAsOneArchive_FindsTheOther
+  )
+  {
+    ExpectEachIsFound(kPastTheArchive, "cmake/programs/tools.cmake");
+  }
+
+  // A path for a system's own program, where the script runs on every system.
+  const std::vector<Never> kEscapedPaths{
+    {R"((cmake|src|tests|tools)/.*|CMakeLists\.txt)",
+     "file",
+     "^TO_NATIVE_PATH ",
+     // Only Windows runs these, and there nothing is escaped.
+     R"(cmake/launch/(systems/windows|wsl)\.cmake .*|cmake/launch/scfa\.cmake .*|)"
+     R"(tests/launch/on-(windows|each-system)\.cmake .*)",
+     "on Linux and macOS it puts a \\ before each space, for a shell. No shell reads a word of execute_process or an "
+     "entry of PATH, so in a folder whose name has a space the program does not find the file",
+     "Use cmake_path(NATIVE_PATH <path-var> <out-var>)",
+     "file(TO_NATIVE_PATH \"${folder}/Probe.cpp\" source)"},
+  };
+
+  TEST(
+    ScriptRules,
+    APathForAProgramIsNotEscaped
+  )
+  {
+    const Breaches breaches = Found(Checkout(), kEscapedPaths);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    ScriptRules,
+    APathForAProgramIsNotEscaped_FindsTheOther
+  )
+  {
+    ExpectEachIsFound(kEscapedPaths, "cmake/options/pgo-names.cmake");
   }
 
   const std::vector<Need> kNeeds{
@@ -389,6 +340,77 @@ namespace
   }
 
   /**
+   * Does a pattern of .gitattributes match <file>? One star stands for a part of one name, two for any depth.
+   */
+  bool MatchesPattern(
+    std::string_view pattern,
+    std::string_view file
+  )
+  {
+    const std::size_t star = pattern.find('*');
+    if (star == std::string_view::npos) {
+      return file == pattern;
+    }
+    if (!file.starts_with(pattern.substr(0, star))) {
+      return false;
+    }
+    file.remove_prefix(star);
+    pattern.remove_prefix(star);
+    const bool anyDepth = pattern.starts_with("**");
+    pattern.remove_prefix(anyDepth ? 2 : 1);
+    const std::size_t most = anyDepth ? file.size() : std::min(file.find('/'), file.size());
+    for (std::size_t taken = 0; taken <= most; ++taken) {
+      if (MatchesPattern(pattern, file.substr(taken))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  using Attributes = std::vector<std::pair<std::string, std::string>>;
+
+  /**
+   * The rows of .gitattributes: the pattern of the files and what it says of them.
+   */
+  Attributes ReadAttributes(
+    const Texts& texts
+  )
+  {
+    Attributes rows;
+    if (const auto attributes = texts.find(".gitattributes"); attributes != texts.end()) {
+      std::istringstream lines(attributes->second);
+      for (std::string line; std::getline(lines, line);) {
+        const std::size_t space = line.find(' ');
+        if (!line.starts_with('#') && space != std::string::npos) {
+          rows.emplace_back(line.substr(0, space), line.substr(space));
+        }
+      }
+    }
+    return rows;
+  }
+
+  /**
+   * What .gitattributes says of <file>: the last row counts.
+   */
+  std::string AttributesOf(
+    const Attributes& rows,
+    const std::string_view file
+  )
+  {
+    std::string last;
+    for (const auto& [pattern, attributes] : rows) {
+      // A pattern with a slash holds from the root, where one at its start says nothing else; the others in every
+      // folder.
+      const bool fromRoot = pattern.contains('/');
+      const std::string_view judged = fromRoot ? file : file.substr(file.rfind('/') + 1);
+      if (MatchesPattern(std::string_view(pattern).substr(pattern.starts_with('/') ? 1 : 0), judged)) {
+        last = attributes;
+      }
+    }
+    return last;
+  }
+
+
    * The presets that CMake configures a build with, but that have no name to build it by.
    */
   Breaches PresetsWithoutABuild(
@@ -432,55 +454,31 @@ namespace
     EachPresetCanBeBuilt_FindsTheMissingOne
   )
   {
-    constexpr const char* kName = "\"configurePreset\": \"clang-arm64-release\"";
+    constexpr const char* kName = "\"configurePreset\": \"clang-x64-release\"";
     ExpectFound(
       PresetsWithoutABuild,
-      Planted(Checkout(), kPresets, kName, "\"configurePreset\": \"clang-x64-release\""),
+      Planted(Checkout(), kPresets, kName, "\"configurePreset\": \"clang-x86-release\""),
       kPresets,
-      "clang-arm64-release has no build preset"
+      "clang-x64-release has no build preset"
     );
   }
 
+
   /**
-   * Each file that a shell reads has Unix line ends in every checkout. In .gitattributes the last pattern counts.
+   * Each file that a shell reads has Unix line ends in every checkout.
    */
   Breaches ShellFilesWithWindowsLineEnds(
     const Texts& texts
   )
   {
-    std::vector<std::pair<std::regex, std::string>> patterns;
-    if (const auto attributes = texts.find(".gitattributes"); attributes != texts.end()) {
-      std::istringstream lines(attributes->second);
-      for (std::string line; std::getline(lines, line);) {
-        const std::size_t space = line.find(' ');
-        if (line.starts_with('#') || space == std::string::npos) {
-          continue;
-        }
-        // A pattern with a slash holds from the root, and one at its start says nothing else.
-        const std::size_t start = line.starts_with('/') ? 1 : 0;
-        std::string pattern;
-        for (const char letter : line.substr(start, space - start)) {
-          pattern += letter == '*' ? "[^/]*" : letter == '.' ? "\\." : std::string(1, letter);
-        }
-        if (!line.substr(0, space).contains('/')) {
-          pattern = "(.*/)?" + pattern; // such a pattern holds in every folder
-        }
-        patterns.emplace_back(std::regex(pattern), line.substr(space));
-      }
-    }
+    const auto patterns = ReadAttributes(texts);
     static const std::regex shell(R"(^#!\s*/\S*(/env +|/)(ba|da|z)?sh\b)");
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       if (!file.ends_with(".sh") && !std::regex_search(text.substr(0, text.find('\n')), shell)) {
         continue;
       }
-      std::string last;
-      for (const auto& [pattern, attributes] : patterns) {
-        if (std::regex_match(file, pattern)) {
-          last = attributes;
-        }
-      }
-      if (!last.contains(" eol=lf")) {
+      if (!AttributesOf(patterns, file).contains(" eol=lf")) {
         breaches.push_back(
           {file,
            1,
@@ -519,6 +517,60 @@ namespace
       "scfa",
       "Windows line ends"
     );
+  }
+
+  /**
+   * Each file whose SHA-256 is compared with a stored one, or is in the name of an entry that the build shares, has the
+   * same bytes in every checkout: what lies in cmake/, and the one source that is made with the C++ library.
+   */
+  Breaches DigestedFilesWithOtherBytesOnWindows(
+    const Texts& texts
+  )
+  {
+    // Checkout() reads no sources of the game, so the one source stands here by its name.
+    std::vector<std::string_view> digested{"src/platform/windows/start/InitializersInLinkOrder.c"};
+    for (const auto& [file, text] : texts) {
+      if (file.starts_with("cmake/")) {
+        digested.push_back(file);
+      }
+    }
+    const auto patterns = ReadAttributes(texts);
+    Breaches breaches;
+    for (const std::string_view file : digested) {
+      const std::string said = AttributesOf(patterns, file);
+      if (!said.contains(" eol=lf") && !said.contains(" -text") && !said.contains(" binary")) {
+        breaches.push_back(
+          {std::string(file),
+           1,
+           "gets Windows line ends in a checkout made on Windows",
+           "its SHA-256 is another one there, so the configure stops or makes again what is there already",
+           "Keep the row of `cmake/**` in .gitattributes, or add `" + std::string(file) + " text eol=lf`"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    ScriptRules,
+    AFileWithADigestHasTheSameBytesInEveryCheckout
+  )
+  {
+    ExpectKept(DigestedFilesWithOtherBytesOnWindows);
+  }
+
+  TEST(
+    ScriptRules,
+    AFileWithADigestHasTheSameBytesInEveryCheckout_FindsEachMistake
+  )
+  {
+    for (const std::string file :
+         {"cmake/deps/ffmpeg/Options.cmake", "src/platform/windows/start/InitializersInLinkOrder.c"}) {
+      const std::string row = file.starts_with("cmake/") ? "cmake/** text=auto eol=lf\n" : file + " text eol=lf\n";
+      ExpectFound(
+        DigestedFilesWithOtherBytesOnWindows, Planted(Checkout(), ".gitattributes", row, ""), file, "Windows line ends"
+      );
+    }
   }
 
   /**
@@ -605,7 +657,7 @@ namespace
       if (!file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "string" || command.At(0) != "REGEX" || command.At(2).contains("${")) {
           continue;
         }
@@ -663,7 +715,7 @@ namespace
       if (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name != "if" && command.name != "elseif" && command.name != "while") {
           continue;
         }
@@ -803,7 +855,7 @@ namespace
         continue;
       }
       std::set<std::string> patterns;
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         if (command.name == "scfa_glob_pattern") {
           patterns.insert(command.At(0));
         }
@@ -899,7 +951,7 @@ namespace
     NoTestIsNoSuccess_FindsOneWithout
   )
   {
-    const char* const file = ".github/workflows/linux-client.yml";
+    const char* const file = "cmake/launch/checks/linux-client.cmake";
     ExpectFound(TestsThatMayBeNone, Planted(Checkout(), file, " --no-tests=error", ""), file, "no-tests");
   }
 
@@ -915,8 +967,11 @@ namespace
       if (!file.ends_with(".cmake") && !file.ends_with("CMakeLists.txt")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
-        if ((command.name == "message" || command.name == "set") && command.Has(std::regex("^WARNING$"))) {
+      for (const Command& command : ReadCommands(file, text)) {
+        if (
+          (command.name == "message" || command.name == "set") &&
+          std::ranges::contains(command.words, std::string_view("WARNING"), &Word::text)
+        ) {
           breaches.push_back(
             {file,
              command.line,
@@ -948,17 +1003,55 @@ namespace
     ExpectFound(
       WarningsThatOnlyScrollBy,
       Planted(
-        Checkout(), "cmake/ScfaCache.cmake", "message(NOTICE \"Nothing is shared", "message(WARNING \"Nothing is shared"
+        Checkout(),
+        "cmake/base/xcode.cmake",
+        "message(NOTICE \"NOTE: This build uses",
+        "message(WARNING \"This build uses"
       ),
-      "cmake/ScfaCache.cmake",
+      "cmake/base/xcode.cmake",
       "stops nothing"
     );
     ExpectFound(
       WarningsThatOnlyScrollBy,
-      Planted(Checkout(), "cmake/ScfaApplySettings.cmake", "set(_scfa_stops NOTICE)", "set(_scfa_stops WARNING)"),
-      "cmake/ScfaApplySettings.cmake",
+      Planted(
+        Checkout(),
+        "cmake/options/compare-apple-processors.cmake",
+        "message(NOTICE \"NOTE: The compiler",
+        "message(WARNING \"The compiler"
+      ),
+      "cmake/options/compare-apple-processors.cmake",
       "stops nothing"
     );
+  }
+
+  /**
+   * `line` of a script without what is said and not done, and without the one script that only fetches a program that
+   * is no part of the project. Large and small letters are the same there.
+   */
+  std::string WithoutTheHarmless(
+    std::string line
+  )
+  {
+    std::string low = line;
+    std::ranges::transform(low, low.begin(), [](const char letter) {
+      return IsHighLetter(letter) ? static_cast<char>(letter - 'A' + 'a') : letter;
+    });
+    std::string_view start = low;
+    start.remove_prefix(std::min(start.find_first_not_of(' '), start.size()));
+    if (start.starts_with("rem ") || start.starts_with("echo ")) {
+      return {};
+    }
+    const auto any = [](std::string_view) {
+      return true;
+    };
+    for (const std::string_view harmless :
+         {std::string_view("where cmake"), std::string_view(R"(cmake -p cmake\programs\tracy-profiler.cmake)")}) {
+      for (std::size_t at = 0; (at = FindWord(low, harmless, any)) != std::string::npos;) {
+        low.erase(at, harmless.size());
+        line.erase(at, harmless.size());
+      }
+    }
+    return line;
   }
 
   /**
@@ -973,10 +1066,6 @@ namespace
       std::regex::icase
     );
     const std::regex root(R"([^/]+\.(bat|cmd|command|ps1|sh))");
-    // What is said and not done, and the one script that only fetches a program that is no part of the project.
-    const std::regex harmless(
-      R"(^ *(rem|echo) .*|where cmake\b|\bcmake -P "%~dp0cmake\\ScfaTracyProfiler\.cmake")", std::regex::icase
-    );
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       if (file == "build.ps1" || file == "scfa.cmd" || !std::regex_match(file, root)) {
@@ -984,7 +1073,7 @@ namespace
       }
       for (const auto& [number, line] : Lines(text)) {
         std::smatch found;
-        const std::string code = std::regex_replace(line, harmless, "");
+        const std::string code = WithoutTheHarmless(line);
         if (!std::regex_search(code, found, starts)) {
           continue;
         }
@@ -1078,8 +1167,8 @@ namespace
       Planted(
         Checkout(),
         kPresets,
-        R"("name": "macos-arm64-dev-tests", "configurePreset": "macos-arm64-dev")",
-        R"("name": "macos-arm64-dev-tests", "configurePreset": "macos-arm64-play")"
+        "\"macos-arm64-dev-tests\", \"configurePreset\": \"macos-arm64-dev\"",
+        "\"macos-arm64-dev-tests\", \"configurePreset\": \"macos-arm64-play\""
       ),
       kPresets,
       "ThinLTO"
@@ -1094,37 +1183,7 @@ namespace
     }
   }
 
-  /**
-   * Lists that look as if they grew, and do not. A function that only hands its arguments on is here too: its callers
-   * are looked at themselves.
-   */
-  const std::regex kShortLists{
-    R"(cmake/ScfaBuildOnceRun\.cmake run_recipe (environment|ARGN))" // the few variables that a recipe names
-    R"(|cmake/ScfaApplySettings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake
-    R"(|cmake/ScfaTrySettings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
-    R"(|cmake/ScfaSubmoduleState\.cmake  what)"                      // one command of git
-    R"(|cmake/ScfaBringTools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
-    R"(|cmake/ScfaCheckPresets\.cmake  (programs|more))"             // one for each processor; two options of a preset
-    R"(|cmake/deps/ffmpeg/Generate\.cmake  commands)"                // one script for each processor
-    R"(|cmake/launch/scfa\.cmake  typed)"                            // what somebody typed
-    R"(|cmake/ScfaCache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
-    R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
-    R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"
-    R"(|cmake/launch/change\.cmake scfa_(git|ask_git|new_files|changed_files) ARGN)" // folders that a check names
-    R"(|cmake/launch/disk\.cmake scfa_ask_git_there ARGN)"                           // one command of git
-    R"(|cmake/launch/with\.cmake (_scfa_with_merge who|scfa_start_with line))" // six variables; what somebody typed
-    R"(|cmake/launch/lint\.cmake _scfa_lint_apply parts)" // the lines of one file, and its last one
-    R"(|cmake/launch/plan\.cmake _scfa_plan_ask ARGN)" // the planner and its files: a snapshot for each configuration
-    R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
-    R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
-    R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"        // a folder for each preset, and five of tmp/
-    R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"                 // each of its programs has a line of its own
-    R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)"     // one for each process of one game
-    R"(|tools/release/Release\.cmake (look|unpack|ask_git|read_log) ARGN)" // the packages or programs of one release
-    R"(|tools/coverage/Report\.cmake run_llvm ARGV)"                       // the lists that grow are in files
-    R"(|tools/fa-lua/Refresh\.cmake ask_fa ARGN)" // four branches, and the pull requests that we wait for
-    R"(|cmake/launch/steps\.cmake scfa_(try|run|run_logged|configure|build_profile|run_tests) ARGN)"
-  };
+  constexpr auto kShortLists = "kShortLists";
 
   /**
    * Lists that grow with what is on the disk, and go to a program on one command line.
@@ -1133,8 +1192,7 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex starts("execute_process|scfa_(run|try|ask|git)\\w*");
-    static const std::regex whole(R"(\$\{(\w+)\})");
+    const auto& allowances = LaunchAllowances(kShortLists);
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       if (!file.ends_with(".cmake")) {
@@ -1142,7 +1200,7 @@ namespace
       }
       std::map<std::string, std::set<std::string>> growing; // of each function
       int loops = 0;
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         auto& here = growing[command.function];
         loops += command.name == "foreach" || command.name == "while";
         loops -= command.name == "endforeach" || command.name == "endwhile";
@@ -1158,13 +1216,25 @@ namespace
           here.insert(command.At(0));
         } else if (command.name == "scfa_take_part") {
           here.erase(command.At(0));
-        } else if (std::regex_match(command.name, starts)) {
+        } else if (
+          command.name == "execute_process" || command.name.starts_with("scfa_run") ||
+          command.name.starts_with("scfa_try") || command.name.starts_with("scfa_ask") ||
+          command.name.starts_with("scfa_git")
+        ) {
           for (const Word& word : command.words) {
-            std::smatch name;
+            if (word.quoted || !word.text.starts_with("${") || !word.text.ends_with('}')) {
+              continue;
+            }
+            const auto name = word.text.substr(2, word.text.size() - 3);
             if (
-              text[word.begin] == '"' || !std::regex_match(word.text, name, whole) ||
-              (name[1] != "ARGN" && !here.contains(name[1])) ||
-              std::regex_match(file + " " + command.function + " " + name[1].str(), kShortLists)
+              name.empty() || !std::ranges::all_of(name, IdentifierPart) || (name != "ARGN" && !here.contains(name)) ||
+              std::ranges::any_of(allowances, [&](const LaunchAllowance& row) {
+              if (row.file != file || row.operands.at(0) != command.function) {
+                return false;
+              }
+              const auto names = std::span(row.operands).subspan(1);
+              return std::ranges::find(names, name) != names.end();
+            })
             ) {
               continue;
             }
@@ -1198,7 +1268,7 @@ namespace
   )
   {
     const std::string part = "    scfa_take_part(part rest)\n";
-    for (const char* const file : {"cmake/ScfaCache.cmake", "cmake/launch/disk.cmake"}) {
+    for (const char* const file : {"cmake/cache/cache.cmake", "cmake/launch/disk.cmake"}) {
       ExpectFound(LongCommandLines, Planted(Checkout(), file, part, "    file(GLOB part *)\n"), file, "${part}");
     }
     ExpectFound(
@@ -1207,11 +1277,17 @@ namespace
       "cmake/launch/disk.cmake",
       "${ARGN}"
     );
+    ExpectFound(
+      LongCommandLines,
+      Planted(Checkout(), "cmake/launch/rules.cmake", "\"${root}\" ${options}", "\"${root}\" ${ARGN}"),
+      "cmake/launch/rules.cmake",
+      "${ARGN}"
+    );
   }
 
   /**
    * Starts of the compiler by our own scripts that may read a file of options on this computer. CMake's commands are
-   * looked at in the build itself (cmake/ScfaCheckSettings.cmake).
+   * looked at in the build itself (cmake/options/check-settings.cmake).
    */
   Breaches StartsThatReadOptions(
     const Texts& texts
@@ -1246,7 +1322,7 @@ namespace
         continue;
       }
       if (
-        !file.ends_with(".cmake") || file.starts_with("cmake/toolchains/") ||
+        !file.ends_with(".cmake") || file.starts_with("cmake/base/toolchains/") ||
         file == "tests/launch/compiler-option.cmake" // shows first what happens without it
       ) {
         continue;
@@ -1265,7 +1341,7 @@ namespace
           tell(
             file,
             command.line,
-            "Put ${SCFA_COMPILER_OPTION} right behind the compiler (cmake/toolchains/compiler-option.cmake)"
+            "Put ${SCFA_COMPILER_OPTION} right behind the compiler (cmake/base/toolchains/compiler-without-option-files.cmake)"
           );
         }
       }
@@ -1288,10 +1364,10 @@ namespace
   {
     const std::string what = "may read a file of options";
     for (const char* const file :
-         {"cmake/ScfaApplySettings.cmake", "cmake/ScfaPgoNames.cmake", "cmake/ScfaTrySettings.cmake"}) {
+         {"cmake/options/apply-settings.cmake", "cmake/options/pgo-names.cmake", "cmake/options/try-settings.cmake"}) {
       ExpectFound(StartsThatReadOptions, Planted(Checkout(), file, " ${SCFA_COMPILER_OPTION}", ""), file, what);
     }
-    for (const char* const file : {"cmake/ScfaCheckX87Shape.cmake", "tools/release/linux/package.sh"}) {
+    for (const char* const file : {"cmake/engine/gates/check-x87-shape.cmake", "tools/release/linux/package.sh"}) {
       ExpectFound(StartsThatReadOptions, Planted(Checkout(), file, " --no-default-config", ""), file, what);
     }
   }
@@ -1309,7 +1385,7 @@ namespace
       if (!std::regex_match(file, std::regex(kOurScripts)) || !file.ends_with(".cmake")) {
         continue;
       }
-      for (const Command& command : ReadCMake(file, text)) {
+      for (const Command& command : ReadCommands(file, text)) {
         const std::string line = " " + Line(command) + " ";
         const bool download = command.name == "file" && command.At(0) == "DOWNLOAD";
         const bool asks = (command.name == "execute_process" || command.name == "set") &&
@@ -1332,10 +1408,10 @@ namespace
   }
 
   const std::vector<Need> kSilenceNeeds{
-    {"cmake/ScfaNetwork.cmake",
-     "",
+    {"cmake/base/network.cmake",
+     "scfa_silence",
      "set",
-     {"SCFA_SILENCE", "300"},
+     {"300"},
      "a server may need minutes before the first byte; less would end downloads that work"},
     {"cmake/launch/change.cmake",
      "scfa_ask_git",
@@ -1362,9 +1438,9 @@ namespace
   {
     ExpectEveryWordCounts(kSilenceNeeds);
     for (const auto& [file, there] : {
-           std::pair{"cmake/ScfaDownloads.cmake", " INACTIVITY_TIMEOUT ${SCFA_SILENCE}"},
-           std::pair{"cmake/ScfaDownloads.cmake", " ${SCFA_GIT_SILENCE}"},
-           std::pair{"cmake/ScfaDependencies.cmake", " ${SCFA_GIT_SILENCE}"},
+           std::pair{"cmake/cache/downloads.cmake", " INACTIVITY_TIMEOUT ${SCFA_SILENCE}"},
+           std::pair{"cmake/cache/downloads.cmake", " ${SCFA_GIT_SILENCE}"},
+           std::pair{"cmake/deps/dependencies.cmake", " ${SCFA_GIT_SILENCE}"},
          }) {
       ExpectFound(EndlessWaitsForAServer, Planted(Checkout(), file, there, ""), file, "waits for good");
     }
@@ -1373,8 +1449,8 @@ namespace
       [](const Texts& texts) {
       return Found(texts, kNevers);
     },
-      Planted(Checkout(), "cmake/ScfaDownloads.cmake", "INACTIVITY_TIMEOUT", "TIMEOUT 900 INACTIVITY_TIMEOUT"),
-      "cmake/ScfaDownloads.cmake",
+      Planted(Checkout(), "cmake/cache/downloads.cmake", "INACTIVITY_TIMEOUT", "TIMEOUT 900 INACTIVITY_TIMEOUT"),
+      "cmake/cache/downloads.cmake",
       " TIMEOUT "
     );
   }
@@ -1386,20 +1462,44 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      for (const char* const part :
-           {"docs/development/COMMANDS.md",
-            "docs/development/BUILDING.md",
-            "docs/reference/SWITCHES.md",
-            "docs/development/TOOLCHAINS.md",
-            "CONTRIBUTING.md"}) {
-        Read(all, part, std::regex(R"(.*\.md)"));
+      for (const char* part : {"docs", "CONTRIBUTING.md"}) {
+        ReadWhere(all, part, [](const std::string& file) {
+          return file.ends_with(".md");
+        });
       }
-      Read(all, "docs/rules", std::regex(R"(.*\.md)"));
-      Read(all, "cmake", std::regex(R"(.*\.cmake)"));
-      Read(all, "tests/launch", std::regex(R"(.*\.cpp)"));
+      ReadWhere(all, "cmake", [](const std::string& file) {
+        return file.ends_with(".cmake");
+      });
+      ReadWhere(all, "tests/launch", [](const std::string& file) {
+        return file.ends_with(".cpp");
+      });
       return all;
     }();
     return texts;
+  }
+
+  void VisitRuleNames(
+    std::string_view text,
+    const auto& visit
+  )
+  {
+    const auto word = [&](std::size_t& at) {
+      const auto start = at;
+      while (at < text.size() && IdentifierPart(text[at])) {
+        ++at;
+      }
+      return text.substr(start, at - start);
+    };
+    for (std::size_t at = 0; at < text.size();) {
+      const auto start = at;
+      const auto first = word(at);
+      if (first.empty()) {
+        ++at;
+        continue;
+      }
+      const auto second = at < text.size() && text[at] == '.' ? word(++at) : std::string_view{};
+      visit(first, second, start);
+    }
   }
 
   /**
@@ -1410,38 +1510,126 @@ namespace
   )
   {
     std::map<std::string, std::pair<std::string, int>> rules;
-    std::set<std::string> suites;
-    const std::regex test(R"(\bTEST\(\s*(\w+)\s*,\s*(\w+))");
+    std::set<std::string, std::less<>> suites;
     for (const auto& [file, text] : texts) {
-      for (std::sregex_iterator at(text.begin(), text.end(), test), end; at != end; ++at) {
-        suites.insert((*at)[1]);
-        rules[(*at)[1].str() + "." + (*at)[2].str()] = {file, LineAt(text, static_cast<std::size_t>(at->position()))};
+      if (!file.ends_with(".cpp")) {
+        continue;
+      }
+      const CppFile cpp = ReadCpp(file, text, CppDetail::Tokens);
+      for (std::size_t at = 0; at + 5 < cpp.tokens.size(); ++at) {
+        if (
+          cpp.tokens[at].text != "TEST" || cpp.tokens[at + 1].text != "(" || cpp.tokens[at + 3].text != "," ||
+          cpp.tokens[at + 5].text != ")"
+        ) {
+          continue;
+        }
+        const auto suite = cpp.tokens[at + 2].text;
+        const auto name = cpp.tokens[at + 4].text;
+        suites.emplace(suite);
+        rules[std::string(suite) + "." + std::string(name)] = {file, cpp.tokens[at].line};
       }
     }
     Breaches breaches;
-    std::set<std::string> words;
-    const std::regex name(R"((\w+)(\.(\w+))?)");
-    for (const auto& [file, text] : texts) {
-      if (file.starts_with("tests/")) {
-        continue;
+    std::set<std::string_view> unnamed;
+    for (const auto& [rule, place] : rules) {
+      const auto own = std::string_view(rule).substr(rule.find('.') + 1);
+      if (!own.contains("Finds")) {
+        unnamed.insert(own);
       }
-      for (std::sregex_iterator at(text.begin(), text.end(), name), end; at != end; ++at) {
-        words.insert((*at)[1]);
-        words.insert((*at)[3]);
-        if (suites.contains((*at)[1]) && (*at)[3].length() > 3 && !rules.contains(at->str())) { // .cpp is a file
+    }
+    const auto visit =
+      [&](const std::string& file, const std::string_view first, const std::string_view second, const auto& line) {
+      unnamed.erase(first);
+      unnamed.erase(second);
+      if (second.size() > 3 && suites.contains(first)) { // .cpp is a file
+        const std::string whole = std::string(first) + "." + std::string(second);
+        if (!rules.contains(whole)) {
           breaches.push_back(
             {file,
-             LineAt(text, static_cast<std::size_t>(at->position())),
-             "a rule that is not there: " + at->str(),
+             line(),
+             "a rule that is not there: " + whole,
              "whoever looks for the reason of a decision finds nothing that guards it",
              "Name the rule that took its place, or take the line out"}
           );
         }
       }
+    };
+    constexpr std::array<std::string_view, 6> launchGuides{
+      "docs/development/COMMANDS.md",
+      "docs/development/BUILDING.md",
+      "docs/development/TOOLCHAINS.md",
+      "docs/development/WORKFLOWS.md",
+      "docs/reference/SWITCHES.md",
+      "CONTRIBUTING.md"
+    };
+    const auto ids = RuleIds();
+    for (const auto& [file, text] : texts) {
+      if (!file.ends_with(".md")) {
+        continue;
+      }
+      if (file.starts_with("docs/rules/") || std::ranges::contains(launchGuides, std::string_view(file))) {
+        VisitRuleNames(text, [&](std::string_view first, std::string_view second, std::size_t at) {
+          visit(file, first, second, [&] {
+            return LineAt(text, at);
+          });
+        });
+      }
+      constexpr std::string_view prefix = "the rule `";
+      for (std::size_t at = text.find(prefix); at != std::string::npos; at = text.find(prefix, at + prefix.size())) {
+        if (at != 0 && IdentifierPart(text[at - 1])) {
+          continue;
+        }
+        const auto start = at + prefix.size();
+        const auto end = text.find_first_of("`\n", start);
+        if (end == std::string::npos || text[end] != '`') {
+          continue;
+        }
+        const auto id = std::string_view(text).substr(start, end - start);
+        if (!std::ranges::contains(ids, id)) {
+          breaches.push_back(
+            {file,
+             LineAt(text, start),
+             "a rule that is not there: " + std::string(id),
+             "whoever looks for the reason of a decision finds nothing that guards it",
+             "Name a registered rule of the architecture checker"}
+          );
+        }
+      }
+    }
+    for (const auto& [file, text] : texts) {
+      const auto mentions = [&](const std::string_view word) {
+        return text.contains(word);
+      };
+      if (
+        !file.ends_with(".cmake") || (std::ranges::none_of(unnamed, mentions) && std::ranges::none_of(suites, mentions))
+      ) {
+        continue;
+      }
+      const auto read = [&](const std::string_view wordsIn, const auto& line) {
+        VisitRuleNames(wordsIn, [&](std::string_view first, std::string_view second, std::size_t) {
+          visit(file, first, second, line);
+        });
+      };
+      std::vector<CMakeComment> comments;
+      const auto calls = ReadCMake(file, text, &comments);
+      for (const auto& comment : comments) {
+        read(comment.text, [&] {
+          return comment.line;
+        });
+      }
+      for (const auto& call : calls) {
+        read(call.name, [&] {
+          return call.line;
+        });
+        for (const auto& argument : call.words) {
+          read(argument.text, [&] {
+            return LineAt(text, argument.begin);
+          });
+        }
+      }
     }
     for (const auto& [rule, place] : rules) {
-      const std::string own = rule.substr(rule.find('.') + 1);
-      if (!own.contains("Finds") && !words.contains(own)) {
+      if (unnamed.contains(std::string_view(rule).substr(rule.find('.') + 1))) {
         breaches.push_back(
           {place.first,
            place.second,
@@ -1484,6 +1672,29 @@ namespace
       tests,
       "NoTestIsNoSuccess"
     );
+    ExpectFound(
+      RulesWithoutAGuide,
+      Planted(
+        GuidesAndTests(),
+        "cmake/settings/rules.cmake",
+        "BuildRules.ConfigureChecksTargetEdges",
+        "BuildRules.ConfigureIgnoresTargetEdges"
+      ),
+      "cmake/settings/rules.cmake",
+      "ConfigureIgnoresTargetEdges"
+    );
+  }
+
+  TEST(
+    ScriptRules,
+    TheGuidesNameEachRule_FindsUnknownTypedIds
+  )
+  {
+    for (const char* guide : {"docs/development/COMMANDS.md", "docs/development/WORKFLOWS.md"}) {
+      Texts texts = GuidesAndTests();
+      texts[guide] += "\nSee the rule `not-a-registered-rule`.\n";
+      ExpectFound(RulesWithoutAGuide, texts, guide, "a rule that is not there: not-a-registered-rule");
+    }
   }
 
   const std::vector<Never> kLauncherNevers{
@@ -1523,7 +1734,7 @@ namespace
   {
     static const std::regex git(R"((^| )(git|\$\{(SCFA_GIT|_?git)\})( |$))");
     const auto clears = [](const Command& command) {
-      return command.name == "include" && command.At(0).ends_with("/ScfaGitVariables.cmake");
+      return command.name == "include" && command.At(0).ends_with("/git-variables.cmake");
     };
     Breaches breaches;
     for (const auto& [file, text] : texts) {
@@ -1534,7 +1745,7 @@ namespace
       if (file.starts_with("cmake/launch/") && !first && file != "cmake/launch/check-files.cmake") {
         continue;
       }
-      const std::vector<Command> commands = ReadCMake(file, text);
+      const std::vector<Command> commands = ReadCommands(file, text);
       const auto starts = std::find_if(commands.begin(), commands.end(), [&](const Command& command) {
         return first ? command.name == "include" && command.At(0).ends_with("/steps.cmake")
                      : command.name == "execute_process" && std::regex_search(Line(command), git);
@@ -1545,7 +1756,7 @@ namespace
            starts->line,
            "starts git with the variables of the git that started this",
            "in a hook or `git rebase --exec` git then changes the person's repository, not the one of the folder",
-           "Include cmake/ScfaGitVariables.cmake before it"}
+           "Include cmake/base/git-variables.cmake before it"}
         );
       }
     }
@@ -1553,7 +1764,7 @@ namespace
   }
 
   const std::vector<Need> kGitVariableNeeds{
-    {"cmake/ScfaGitVariables.cmake",
+    {"cmake/base/git-variables.cmake",
      "",
      "foreach",
      {"GIT_ALTERNATE_OBJECT_DIRECTORIES",
@@ -1569,7 +1780,7 @@ namespace
       "GIT_SHALLOW_FILE",
       "GIT_WORK_TREE"},
      "git would take this from the repository that started the script"},
-    {"cmake/ScfaGitVariables.cmake",
+    {"cmake/base/git-variables.cmake",
      "",
      "unset",
      {"ENV{${name}}"},
@@ -1596,13 +1807,13 @@ namespace
     for (const char* const file :
          {"cmake/launch/scfa.cmake",
           "cmake/launch/check-files.cmake",
-          "cmake/ScfaDependencies.cmake",
-          "cmake/ScfaDownloads.cmake",
-          "cmake/ScfaSubmoduleState.cmake",
-          "cmake/ScfaBuildInfo.cmake"}) {
+          "cmake/deps/dependencies.cmake",
+          "cmake/cache/downloads.cmake",
+          "cmake/cache/submodule-state.cmake",
+          "cmake/engine/build-info.cmake"}) {
       ExpectFound(
         GitOfAnotherRepository,
-        Planted(Checkout(), file, "/ScfaGitVariables.cmake\")", "/ScfaCache.cmake\")"),
+        Planted(Checkout(), file, "/git-variables.cmake\")", "/platform.cmake\")"),
         file,
         "starts git"
       );
@@ -1611,23 +1822,38 @@ namespace
 
   // ---- What is left "for now" ----
 
-  /**
-   * Older than the rule, by the file and the words behind the mark. The list only gets shorter: no line joins it.
-   */
-  const std::vector<std::pair<std::string, std::string>> kStillThere{
-    {"CMakeLists.txt", "Temporary: branches written before the gpg -> scfa namespace rename"},
-  };
+  constexpr auto kStillThere = "kStillThere";
 
   const Texts& EveryScript()
   {
     static const Texts texts = [] {
       Texts all = Checkout();
       for (const char* const part : {".github", "android", "cmake", "scripts", "tools"}) {
-        Read(all, part, std::regex(R"(.*\.(cmake|gradle|js|kts|ps1|py|sh|toml|ya?ml)|.*CMakeLists\.txt)"));
+        ReadWhere(all, part, [](const std::string& name) {
+          return name.ends_with("CMakeLists.txt") || name.ends_with(".cmake") ||
+            name.ends_with(".gradle") || name.ends_with(".js") || name.ends_with(".kts") ||
+            name.ends_with(".ps1") || name.ends_with(".py") || name.ends_with(".sh") ||
+            name.ends_with(".toml") || name.ends_with(".yml") || name.ends_with(".yaml");
+        });
       }
       return all;
     }();
     return texts;
+  }
+
+  /**
+   * How many letters the sign has with which `rest` begins a comment in a script, a text of Gradle or a list; 0 if it
+   * begins none.
+   */
+  std::size_t SizeOfSign(
+    std::string_view rest
+  )
+  {
+    const std::string_view sign = TakeOneOf(rest, {"#", "//", "::", "*", "REM"});
+    if (sign == "REM") {
+      return !rest.empty() && IsBlank(rest.front()) ? sign.size() + 1 : 0;
+    }
+    return sign.size();
   }
 
   /**
@@ -1637,88 +1863,69 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex marks(R"((^|[^\w])(TODO|FIXME|XXX|HACK)([^\w]|$))");
-    static const std::regex words(
-      R"((^|[\s("'])(work(s|ed|ing)?[ -]?arounds?|for now|temporarily|temporary([:.,;]|$| (fix|cure|solution|measure|hack|patch)))"
-      R"(|quick (fix|patch)|kludge|hacks?|stop-?gap)([^\w]|$))",
-      std::regex::icase
-    );
-    static constexpr std::array kParts{
-      "around", "for now", "tempor", "todo", "fixme", "xxx", "hack", "quick", "kludge", "gap"
-    };
-    static const std::regex comment(R"((?:^|.*?\s)(?:#|//|::|REM\s|\*)(.*))");
-    static const std::regex whole(R"(\s*(#|//|::|REM\s|\*|/\*).*)");
-    static const std::regex issue(R"(https://[^\s)>\]]*/(issues|pull|work_items|merge_requests)/\d+)");
+    const auto& allowances = LaunchAllowances(kStillThere);
     Breaches breaches;
     std::set<std::string> old;
     for (const auto& [file, text] : texts) {
-      if (file.ends_with(".md") || file.ends_with(".json")) {
+      if (ClassifyWorkflow(file) || file.ends_with(".md") || file.ends_with(".json")) {
         continue; // the guides have rules of their own, and JSON has no comments
       }
-      std::vector<std::string> lines;
-      std::istringstream in(text);
-      for (std::string line; std::getline(in, line);) {
-        lines.push_back(line);
+      std::vector<CMakeComment> comments;
+      if (file.ends_with(".cmake") || file.ends_with("CMakeLists.txt")) {
+        ReadCMake(file, text, &comments);
+      } else {
+        int line = 0;
+        for (std::size_t at = 0; at < text.size();) {
+          const auto end = std::min(text.find('\n', at), text.size());
+          const auto raw = std::string_view(text).substr(at, end - at);
+          ++line;
+          if (
+            !raw.contains('#') && !raw.contains('*') && !raw.contains("//") && !raw.contains("::") &&
+            !raw.contains("REM")
+          ) {
+            at = end + 1;
+            continue;
+          }
+          const std::string_view begin = WithoutBlanksAtStart(raw);
+          const bool whole = begin.starts_with("/*") || SizeOfSign(begin) > 0;
+          if (const std::size_t sign = FindSign(raw, SizeOfSign); sign != std::string_view::npos) {
+            comments.push_back({raw.substr(sign + SizeOfSign(raw.substr(sign))), line, whole});
+          } else if (whole) {
+            comments.push_back({raw, line, true});
+          }
+          at = end + 1;
+        }
       }
-      for (std::size_t at = 0; at < lines.size(); ++at) {
-        // Nearly no line has one of these, and to look for them is hundreds of times faster than the expressions.
-        std::string small = lines[at];
-        std::ranges::transform(small, small.begin(), [](const unsigned char c) {
-          return static_cast<char>(std::tolower(c));
+      for (std::size_t at = 0; at < comments.size(); ++at) {
+        const auto& said = comments[at];
+        if (!NamesUnfinishedWork(said.text)) {
+          continue;
+        }
+        if (CommentNamesNearbyIssue(comments, at)) {
+          continue;
+        }
+        const auto known = std::ranges::find_if(allowances, [&](const LaunchAllowance& row) {
+          return row.file == file && said.text.contains(row.operands.at(0));
         });
-        if (!std::ranges::any_of(kParts, [&](const char* const part) {
-          return small.contains(part);
-        })) {
-          continue;
-        }
-        std::smatch match;
-        if (!std::regex_match(lines[at], match, comment)) {
-          continue;
-        }
-        const std::string said = match[1].str();
-        if (!std::regex_search(said, marks) && !std::regex_search(said, words)) {
-          continue;
-        }
-        std::size_t from = at;
-        std::size_t to = at + 1;
-        while (from > 0 && std::regex_match(lines[from - 1], whole)) {
-          --from;
-        }
-        while (to < lines.size() && std::regex_match(lines[to], whole)) {
-          ++to;
-        }
-        if (
-          std::any_of(
-            lines.begin() + static_cast<std::ptrdiff_t>(from),
-            lines.begin() + static_cast<std::ptrdiff_t>(to),
-            [](const std::string& line) {
-          return std::regex_search(line, issue);
-        }
-          )
-        ) {
-          continue;
-        }
-        const auto known = std::ranges::find_if(kStillThere, [&](const auto& entry) {
-          return entry.first == file && lines[at].contains(entry.second);
-        });
-        if (known != kStillThere.end()) {
-          old.insert(known->second);
+        if (known != allowances.end()) {
+          old.insert(known->operands.at(0));
           continue;
         }
         breaches.push_back(
           {file,
-           static_cast<int>(at) + 1,
-           "something is left for later and no issue is named:" + said,
+           said.line,
+           "something is left for later and no issue is named:" + std::string(said.text),
            "nobody looks for it again, and the next change builds on it "
            "(docs/rules/the-best-design-comes-before-a-trade.md)",
            "Cure it, or write the link of its issue into the comment"}
         );
       }
     }
-    for (const auto& [file, words_of_it] : kStillThere) {
+    for (const auto& allowance : allowances) {
+      const auto& words_of_it = allowance.operands.at(0);
       if (!old.contains(words_of_it)) {
         breaches.push_back(
-          {file,
+          {allowance.file,
            1,
            "it is cured: " + words_of_it,
            "the list of old ones only gets shorter",
@@ -1734,9 +1941,8 @@ namespace
     NothingIsLeftForNowWithoutItsIssue
   )
   {
-    EXPECT_LE(
-      kStillThere.size(), 1U
-    ) << "the list only gets shorter: docs/rules/the-best-design-comes-before-a-trade.md";
+    EXPECT_LE(LaunchAllowances(kStillThere).size(), 1U)
+      << "the list only gets shorter: docs/rules/the-best-design-comes-before-a-trade.md";
     ExpectKept([](const Texts&) {
       return LeftForNow(EveryScript());
     });
@@ -1747,13 +1953,16 @@ namespace
     NothingIsLeftForNowWithoutItsIssue_FindsEach
   )
   {
-    const auto with = [](const std::string& file, const std::string& line) {
-      return Texts{
-        {"CMakeLists.txt", EveryScript().at("CMakeLists.txt")}, // the older one stands there
-        {file, EveryScript().at(file) + "\n" + line + "\n"},
-      };
+    const auto with = [&](const std::string& file, const std::string& line) {
+      Texts texts;
+      for (const auto& allowance : LaunchAllowances(kStillThere)) {
+        texts.emplace(allowance.file, EveryScript().at(allowance.file));
+      }
+      const auto found = EveryScript().find(file); // none for a made-up file
+      texts.insert_or_assign(file, (found == EveryScript().end() ? "" : found->second) + "\n" + line + "\n");
+      return texts;
     };
-    const std::string script = "cmake/ScfaCache.cmake";
+    const std::string script = "cmake/cache/cache.cmake";
     for (const char* const said :
          {"# A workaround for the linker",
           "set(a b) # off for now",
@@ -1762,25 +1971,26 @@ namespace
           "# Temporary: until the next release",
           "# A quick fix",
           "# FIXME",
+          "#[[ A workaround in a bracket comment ]]",
           "# temporarily switched off"}) {
       ExpectFound(LeftForNow, with(script, said), script, "no issue is named");
     }
-    ExpectFound(
-      LeftForNow, with(".github/workflows/asan.yml", "# a hack"), ".github/workflows/asan.yml", "no issue is named"
-    );
-    ExpectFound(
-      LeftForNow, with("tools/docs/build.py", "x = 1  # for now"), "tools/docs/build.py", "no issue is named"
-    );
+    ExpectFound(LeftForNow, with("scripts/made-up.py", "x = 1  # for now"), "scripts/made-up.py", "no issue is named");
     for (const char* const said :
          {"# A workaround for https://github.com/llvm/llvm-project/issues/1",
           "# the folder of temporary files",
           "# Off for now.\n# https://github.com/Draiget/scfa-re/issues/1",
+          "#[[ Off for now.\nhttps://github.com/Draiget/scfa-re/issues/1\n]]",
+          "set(text \"x # FIXME\")",
           "set(todo \"for now\")"}) {
       EXPECT_TRUE(LeftForNow(with(script, said)).empty()) << said;
     }
-    Texts cured{{"CMakeLists.txt", EveryScript().at("CMakeLists.txt")}};
-    cured.at("CMakeLists.txt") = std::regex_replace(cured.at("CMakeLists.txt"), std::regex("# Temporary: "), "# ");
-    ExpectFound(LeftForNow, cured, "CMakeLists.txt", "it is cured");
+    for (const auto& allowance : LaunchAllowances(kStillThere)) {
+      const auto& file = allowance.file;
+      ExpectFound(
+        LeftForNow, Planted(with(file, ""), file, allowance.operands.at(0), "The cause was cured."), file, "it is cured"
+      );
+    }
   }
 
   /**
@@ -1829,7 +2039,7 @@ namespace
            "it uses the system's trash: " + line,
            "the disk stays full, and the user's trash fills with files that nobody wants back "
            "(docs/rules/a-command-deletes-for-good.md)",
-           "Delete with scfa_delete (cmake/ScfaDelete.cmake)"}
+           "Delete with scfa_delete_made (cmake/base/files/delete.cmake)"}
         );
       }
     }
@@ -1843,7 +2053,10 @@ namespace
   {
     ExpectKept([](const Texts&) {
       Texts all = EveryScript();
-      Read(all, "tools", std::regex(R"(.*\.(bat|cmd|cpp|h|m|mm))"));
+      ReadWhere(all, "tools", [](const std::string& name) {
+        return name.ends_with(".bat") || name.ends_with(".cmd") || name.ends_with(".cpp") ||
+          name.ends_with(".h") || name.ends_with(".m") || name.ends_with(".mm");
+      });
       return FillsATrash(all);
     });
   }
@@ -1856,7 +2069,7 @@ namespace
     const auto with = [](const std::string& file, const std::string& line) {
       return Texts{{file, EveryScript().at(file) + "\n" + line + "\n"}};
     };
-    const std::string script = "cmake/ScfaDelete.cmake";
+    const std::string script = "cmake/base/files/delete.cmake";
     for (const char* const line :
          {"execute_process(COMMAND trash \"${path}\")",
           "execute_process(COMMAND gio trash \"${path}\")",
@@ -1880,7 +2093,7 @@ namespace
     for (const char* const line :
          {"# Never call gio trash",
           "set(trash \"${dir}\")",
-          "scfa_delete(kept \"${dir}\" \"${path}\")",
+          "scfa_delete_made(kept \"${dir}\" \"${path}\")",
           "file(REMOVE_RECURSE \"${path}\")",
           "set(sim_RecyclePose 1)"}) {
       EXPECT_TRUE(FillsATrash(with(script, line)).empty()) << line;

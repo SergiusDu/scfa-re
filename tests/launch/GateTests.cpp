@@ -1,12 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The checks that stop a build (cmake/gates): what they refuse, and that they look at what has changed and at nothing
-// else. The system is one in memory, whose tools print what llvm-nm and llvm-objdump print; the real ones read the
-// planted object of tests/linux/LibmGatePlanted.cpp in every build.
+// The checks that stop a build (cmake/engine/gates): what they refuse, and that they look at what has changed and at
+// nothing else. The system is one in memory, whose tools print what llvm-nm and llvm-objdump print; the real ones read
+// the planted object of tests/linux/LibmGatePlanted.cpp in every build.
 
-#include "cmake/gates/MathCalls.h"
-#include "cmake/gates/System.h"
-#include "cmake/gates/X87Includes.h"
+#include "cmake/engine/gates/MathCalls.h"
+#include "cmake/engine/gates/System.h"
+#include "cmake/engine/gates/X87Includes.h"
 
 #include <gtest/gtest.h>
 
@@ -98,6 +98,15 @@ namespace
       }
       if (!replaced.empty()) {
         files.at(replaced) = "one\n";
+      }
+      if (command.front() == "clang") {
+        constexpr std::string_view index = "-fthinlto-index=";
+        const auto named = std::ranges::find_if(command, [&](const std::string& word) { return word.starts_with(index); });
+        EXPECT_TRUE(named != command.end() && files.at(named->substr(index.size())).empty());
+        const std::string& source = files.at(*(std::ranges::find(command, "ir") + 1));
+        if (const std::size_t made = source.find('\n'); made != std::string::npos) { // else it makes nothing
+          files[*(std::ranges::find(command, "-o") + 1)] = source.substr(made + 1);
+        }
       }
       std::string text;
       if (command.front() == "nm" && command[2] == "-A") {
@@ -306,9 +315,25 @@ namespace
     EXPECT_EQ(LooksAt(), Words{});
   }
 
-  /**
-   * Its library has no sinf, and the headers call sin for it.
-   */
+  // The index is a file of the check itself: each system has it, and none is left behind.
+  TEST_F(
+    MathGate,
+    IntermediateCodeIsCompiledWithAnEmptyIndexThatGoesAgain
+  )
+  {
+    system.files["a.o"] = "BC\xc0\xde\nsin f(int)\n";
+    EXPECT_EQ(Check().refused.size(), 1u);
+    const auto left = [&] {
+      return std::ranges::count_if(system.files, [](const auto& file) { return file.first.ends_with(".own"); });
+    };
+    EXPECT_EQ(left(), 0);
+    system.files.erase(kFacts);
+    system.broken = "clang";
+    EXPECT_THROW(static_cast<void>(Check()), Failure);
+    EXPECT_EQ(left(), 0);
+  }
+
+  // Its library has no sinf, and the headers call sin for it.
   TEST_F(
     MathGate,
     WindowsOnX86HasTheFunctionsForDoublesAlone
@@ -459,8 +484,27 @@ namespace
       EXPECT_EQ(Normalized(name), "f(int)");
     }
     EXPECT_EQ(Normalized("f(int) (.cold.1) g"), "f(int) (.cold.1) g");
+    EXPECT_NE(Normalized("f(unsigned int)"), Normalized("f(unsigned long)"));
+    EXPECT_NE(Normalized("f(unsigned long)"), Normalized("f(unsigned long long)"));
+    EXPECT_NE(Normalized("f(long)"), Normalized("f(long long)"));
+    EXPECT_NE(Normalized("f(tag<1u>)"), Normalized("f(tag<1ul>)"));
     EXPECT_EQ(
       Normalized("g(std::__ndk1::vector<std::__ndk1::span<int> >)"), "g(std::__1::vector<std::__1::span<int>>)"
+    );
+    using scfa::gates::math::ReviewedSpelling;
+    constexpr std::string_view reviewed =
+      "f(span<int, @dynamic_extent@>, @size_t@, array<int, 4@size_suffix@>, ratio<1@intmax_suffix@>, unsigned int)";
+    EXPECT_EQ(
+      ReviewedSpelling(reviewed, ""), "f(span<int, 18446744073709551615ul>, unsigned long, array<int, 4ul>, ratio<1l>, unsigned int)"
+    );
+    EXPECT_EQ(ReviewedSpelling(reviewed, "aarch64-linux-android"), ReviewedSpelling(reviewed, ""));
+    EXPECT_EQ(
+      ReviewedSpelling(reviewed, "x86_64-w64-windows-gnu"),
+      "f(span<int, 18446744073709551615ull>, unsigned long long, array<int, 4ull>, ratio<1ll>, unsigned int)"
+    );
+    EXPECT_EQ(
+      ReviewedSpelling(reviewed, "i686-w64-windows-gnu"),
+      "f(span<int, 4294967295u>, unsigned int, array<int, 4u>, ratio<1ll>, unsigned int)"
     );
     // As Windows writes them, and as the list does.
     for (const auto& [windows, here] : std::to_array<std::pair<const char*, const char*>>({
@@ -513,7 +557,7 @@ namespace
       "0000000000000030 <__GLOBAL__sub_I_A.cpp>:\n\t\t0000000000000030:  ARM64_RELOC_BRANCH26\t_exp\n",
       "RELOCATION RECORDS FOR [__text]:\nOFFSET TYPE VALUE\n0000000000000000 ARM64_RELOC_BRANCH26     _sinf\n\n"
       "RELOCATION RECORDS FOR [__const]:\nOFFSET TYPE VALUE\n0000000000000000 ARM64_RELOC_UNSIGNED     _pow\n",
-      scfa::gates::math::Format::MachO,
+      scfa::gates::math::ObjectForm::MachO,
       [](std::string_view address) {
       return address == "0000000000000000" ? "moho::First()" : "";
     }
@@ -530,12 +574,9 @@ namespace
     );
   }
 
-  /**
-   * As the tools print an object of Windows: a section for each function, and '_' before a name of C on x86.
-   */
   TEST(
     MathCalls,
-    OfAWindowsObject
+    OfAWindowsObjectWithMsvcNames
   )
   {
     const auto calls = scfa::gates::math::CallsIn(
@@ -544,14 +585,12 @@ namespace
       "       0:      \tcallq\t0x5 <public: void __cdecl A::Tick(struct B *)+0x5>\n"
       "\t\t0000000000000001:  IMAGE_REL_AMD64_REL32\tsinf\n"
       "\t\t0000000000000008:  IMAGE_REL_AMD64_REL32\t__imp_hypotf\n"
-      "0000000000000010 <_f>:\n\t\t00000012:  IMAGE_REL_I386_REL32\t_cos\n"
-      "\t\t00000018:  IMAGE_REL_I386_DIR32\t__imp___hypot\n\t\t00000020:  IMAGE_REL_I386_REL32\t_floor\n"
-      "0000000000000030 <__GLOBAL__sub_I_A.cpp>:\n\t\t00000032:  IMAGE_REL_I386_REL32\t_tan\n"
+      "0000000000000010 <_GLOBAL__sub_I_A.cpp>:\n\t\t0000000000000012:  IMAGE_REL_AMD64_REL32\ttan\n"
       "0000000000000040 <double __cdecl g(void)>:\n\t\t0000000000000044:  IMAGE_REL_ARM64_BRANCH26\texp\n",
       "RELOCATION RECORDS FOR [.text]:\nOFFSET TYPE VALUE\n0000000000000001 IMAGE_REL_AMD64_REL32 sinf\n\n"
       "RELOCATION RECORDS FOR [.rdata]:\nOFFSET TYPE VALUE\n0000000000000000 IMAGE_REL_AMD64_ADDR64 pow\n"
       "0000000000000008 IMAGE_REL_ARM64_ADDR64 log\n",
-      scfa::gates::math::Format::Coff,
+      scfa::gates::math::ObjectForm::Coff,
       [](std::string_view) {
       return std::string{};
     }
@@ -561,13 +600,22 @@ namespace
       (scfa::gates::math::Calls{
         {"sinf", "A::Tick(B*)"},
         {"hypotf", "A::Tick(B*)"},
-        {"cos", "_f"},
-        {"hypot", "_f"},
         {"tan", "_GLOBAL__sub_I_A.cpp"},
         {"exp", "g()"},
         {"pow", "(an address in data)"},
         {"log", "(an address in data)"}
       })
+    );
+    EXPECT_EQ(
+      scfa::gates::math::CallsIn(
+        "a.obj:\tfile format coff-i386\n\nDisassembly of section .text:\n\n"
+        "00000000 <_f>:\n\t\t00000002:  IMAGE_REL_I386_REL32\t_cos\n"
+        "\t\t00000008:  IMAGE_REL_I386_DIR32\t__imp___hypot\n\t\t0000000a:  IMAGE_REL_I386_REL32\t_floor\n",
+        "",
+        scfa::gates::math::ObjectForm::CoffX86,
+        [](std::string_view) { return std::string{}; }
+      ),
+      (scfa::gates::math::Calls{{"cos", "_f"}, {"hypot", "_f"}})
     );
   }
 
@@ -585,12 +633,53 @@ namespace
       "RELOCATION RECORDS FOR [.text.hot.]:\nOFFSET TYPE VALUE\n0000000000000001 R_X86_64_PLT32 expf-0x4\n\n"
       "RELOCATION RECORDS FOR [.llvm.call-graph-profile]:\nOFFSET TYPE VALUE\n0000000000000000 R_X86_64_NONE expf\n\n"
       "RELOCATION RECORDS FOR [.data]:\nOFFSET TYPE VALUE\n0000000000000000 R_X86_64_64 sin\n",
-      scfa::gates::math::Format::Elf,
+      scfa::gates::math::ObjectForm::Elf,
       [](std::string_view) {
       return std::string{};
     }
     );
     EXPECT_EQ(calls, (scfa::gates::math::Calls{{"expf", "moho::Tick()"}, {"sin", "(an address in data)"}}));
+  }
+
+  // Windows: the 32-bit objects have '_' before each name, and __imp_ is the address of a function in a DLL.
+  TEST(
+    MathCalls,
+    OfAWindowsObject
+  )
+  {
+    const auto noName = [](std::string_view) {
+      return std::string{};
+    };
+    const scfa::gates::math::Calls expected{
+      {"sin", "_GLOBAL__sub_I_A.cpp"}, {"cosf", "moho::Tick()"}, {"pow", "moho::Tick()"}, {"tan", "(an address in data)"}
+    };
+    EXPECT_EQ(
+      scfa::gates::math::CallsIn(
+        "a.obj:\tfile format coff-x86-64\n\nDisassembly of section .text$_ZN4moho4TickEv:\n\n"
+        "0000000000000000 <moho::Tick()>:\n\t\t0000000000000001:  IMAGE_REL_AMD64_REL32\tcosf\n"
+        "\t\t0000000000000008:  IMAGE_REL_AMD64_REL32\t__imp_pow\n"
+        "\nDisassembly of section .text$_GLOBAL__sub_I_A.cpp:\n\n0000000000000000 <_GLOBAL__sub_I_A.cpp>:\n"
+        "\t\t0000000000000001:  IMAGE_REL_AMD64_REL32\tsin\n",
+        "RELOCATION RECORDS FOR [.rdata$_ZN4moho5tableE]:\nOFFSET TYPE VALUE\n"
+        "0000000000000000 IMAGE_REL_AMD64_ADDR64   tan\n",
+        scfa::gates::math::ObjectForm::Coff,
+        noName
+      ),
+      expected
+    );
+    EXPECT_EQ(
+      scfa::gates::math::CallsIn(
+        "a.obj:\tfile format coff-i386\n\nDisassembly of section .text$__ZN4moho4TickEv:\n\n"
+        "00000000 <moho::Tick()>:\n\t\t00000001:  IMAGE_REL_I386_REL32\t_cosf\n"
+        "\t\t00000008:  IMAGE_REL_I386_DIR32\t__imp__pow\n"
+        "\nDisassembly of section .text$__GLOBAL__sub_I_A.cpp:\n\n00000000 <__GLOBAL__sub_I_A.cpp>:\n"
+        "\t\t00000001:  IMAGE_REL_I386_REL32\t_sin\n",
+        "RELOCATION RECORDS FOR [.rdata$__ZN4moho5tableE]:\nOFFSET TYPE VALUE\n00000000 IMAGE_REL_I386_DIR32     _tan\n",
+        scfa::gates::math::ObjectForm::CoffX86,
+        noName
+      ),
+      expected
+    );
   }
 
   TEST(

@@ -4,10 +4,13 @@
 # its row in cmake/settings/tools.cmake. Only the decoders, without threads, and with the sources and
 # definitions xz's own CMakeLists.txt gives them; the CRCs take their portable code.
 
+# Declares scfa_lzma from the sources of the release.
+function(scfa_add_xz)
 set(SCFA_XZ_DIR "${SCFA_DEPENDENCIES_DIR}/xz" CACHE PATH "Where the XZ Utils release is unpacked")
 set(_xz "${SCFA_XZ_DIR}/src")
 if(NOT EXISTS "${_xz}/liblzma/api/lzma.h")
-  message(FATAL_ERROR "Dependencies: XZ Utils not found in ${SCFA_XZ_DIR} (cmake -P cmake/ScfaDependencies.cmake)")
+  scfa_fault(made-files FOUND "Dependencies: XZ Utils not found in ${SCFA_XZ_DIR} (cmake -P cmake/deps/dependencies.cmake)"
+    NEEDED "XZ Utils in ${SCFA_XZ_DIR}" NEXT "Bring it: cmake -P cmake/deps/dependencies.cmake")
 endif()
 
 set(_xz_filters x86 arm armthumb arm64 powerpc ia64 sparc riscv)
@@ -57,7 +60,7 @@ foreach(_filter IN LISTS _xz_filters)
   list(APPEND _xz_sources "${_xz}/liblzma/simple/${_filter}.c")
 endforeach()
 
-add_library(scfa_lzma STATIC ${_xz_sources})
+scfa_target(scfa_lzma KIND STATIC FOR "the LZMA and LZMA2 decoders for Forged Alliance's files and 7z archives" SOURCES ${_xz_sources})
 target_include_directories(scfa_lzma SYSTEM PUBLIC "${_xz}/liblzma/api")
 target_include_directories(scfa_lzma PRIVATE
     "${_xz}/common"
@@ -83,3 +86,6 @@ endforeach()
 target_compile_options(scfa_lzma PRIVATE -w)
 target_link_libraries(scfa_lzma PRIVATE scfa_codegen)
 set_target_properties(scfa_lzma PROPERTIES FOLDER "dependencies")
+endfunction()
+
+scfa_add_xz()

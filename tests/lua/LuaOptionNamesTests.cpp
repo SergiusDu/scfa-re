@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -68,7 +69,7 @@ namespace
     static const std::regex joint(R"x("\s*\n\s*")x");
     static const std::regex choice(R"x(\{\s*"([^"]+)"\s*,)x");
     static const std::regex waterSwitch(R"x(RegisterWaterSwitch\(\s*"([^"]+)",\s*"([^"]+)")x");
-    const fs::path source = fs::path(SCFA_HOOK_LUA_DIR).parent_path().parent_path().parent_path() / "src" / "moho";
+    const fs::path source = fs::path(scfa::tests::InCheckout("src/moho"));
     std::vector<Row> rows;
     for (const auto& entry : fs::recursive_directory_iterator(source)) {
       if (entry.path().extension() != ".cpp") {
@@ -145,7 +146,7 @@ namespace
   protected:
     void SetUp() override
     {
-      LoadModule("help", std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionhelp.lua");
+      LoadModule("help", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionhelp.lua"));
       // An engine with every command and feature, and of FAF's rows those that options.lua puts ours beside.
       Run(R"(
         function WARN(text) warned = text end
@@ -181,7 +182,7 @@ namespace
           video = Fafs({ 'primary_adapter', 'fidelity', 'vsync', 'bloom_render', 'antialiasing' }),
           sound = Fafs({ 'music_volume' }),
         })");
-      Run(ReadFile(fs::path(SCFA_HOOK_LUA_DIR) / "options" / "options.lua"));
+      Run(ReadFile(fs::path(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"))));
       EXPECT_EQ(Str("return tostring(warned)"), "nil");
       for (const char* const tab : {"gameplay", "ui", "video", "sound"}) {
         const std::string items = std::string("options.") + tab + ".items";
@@ -287,7 +288,7 @@ namespace
       "Never",
       "150% (may cause distortions)",
     };
-    const std::string options = ReadFile(fs::path(SCFA_HOOK_LUA_DIR) / "options" / "options.lua");
+    const std::string options = ReadFile(fs::path(scfa::tests::InCheckout("data/scfa/lua/options/options.lua")));
     const std::regex text(R"x(\btext = (['"])(.+?)\1)x");
     for (auto it = std::sregex_iterator(options.begin(), options.end(), text); it != std::sregex_iterator(); ++it) {
       choices.insert((*it)[2].str());

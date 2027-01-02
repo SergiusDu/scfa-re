@@ -41,7 +41,7 @@
 #include <algorithm>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #include <dbghelp.h>
 
 #include "moho/app/WinApp.h"
@@ -976,13 +976,26 @@ namespace
   /**
    * The fault has to come from this line. A volatile write is an atomic one here (-fms-volatile), which goes through
    * ThreadSanitizer's runtime even with no_sanitize("thread"): the fault came while the runtime held a lock that the
-   * report's snprintf needs, and macOS ended the program for it.
+   * report's snprintf needs, and macOS ended the program for it. It is the first instruction of the function: the byte
+   * before it is in none, or in another one, whose name the report must not take.
    */
-  [[clang::disable_sanitizer_instrumentation, gnu::noinline]] void WriteTo(
-    void* const place
+  [[gnu::naked, gnu::noinline]] void WriteTo(
+    void*
   )
   {
-    *static_cast<volatile int*>(place) = 1;
+#if SCFA_ARCH_ARM64
+    asm("str wzr, [x0]\n ret");
+#else
+    asm("movl $1, (%rdi)\n ret");
+#endif
+  }
+
+  /**
+   * abort() is its last instruction, so the address in the stack is that of what follows it in the program.
+   */
+  [[noreturn, gnu::noinline]] void GiveUp()
+  {
+    std::abort();
   }
 
   void* gFaultsAt = nullptr;
@@ -1089,15 +1102,18 @@ TEST_F(
     "FAF crashed; report: "
   );
   EXPECT_NE(Report().find("reason: SIGSEGV"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("WriteTo"), std::string::npos) << "the stack does not name the function that crashed\n"
+                                                         << Report();
   EXPECT_EXIT(
     {
       InstallOverASystemHandler();
-      std::abort();
+      GiveUp();
     },
     ::testing::ExitedWithCode(4),
     "FAF crashed; report: "
   );
   EXPECT_NE(Report().find("reason: SIGABRT"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("GiveUp"), std::string::npos) << "a call that never returns ends its function\n" << Report();
 }
 
 /**
@@ -1158,7 +1174,7 @@ TEST_F(
       std::free(block);
       std::free(block);
     },
-    [](const int status) { // macOS has its own for a broken heap
+    [](int status) { // macOS has its own signal for a broken heap, and its WIFSIGNALED takes no const
     return WIFSIGNALED(status) && (WTERMSIG(status) == SIGABRT || WTERMSIG(status) == SIGTRAP);
   },
     "before the diagnostic hooks; stack:\n(.|\n)*0x"
@@ -1333,6 +1349,29 @@ TEST(
   (void)std::signal(SIGPIPE, pipe);
 }
 #endif
+
+/**
+ * A program offers none of its own functions to others, so dladdr(3) does not know them on Linux. A stack without names
+ * says nothing to whoever gets the report. Its first
+ * instruction and one behind it.
+ */
+TEST(
+  CrashReport,
+  NamesAFunctionThatOnlyTheProgramKnows
+)
+{
+  const auto described = [](const void* const address) {
+    char line[1024]{};
+    (void)scfa::diag::DiagSymbolsReady();
+    scfa::diag::DiagDescribeAddress(address, line, sizeof(line));
+    return std::string(line);
+  };
+  const auto start = reinterpret_cast<std::uintptr_t>(&ReadAll);
+  for (const std::uintptr_t address : {start, start + 4}) {
+    const std::string line = described(reinterpret_cast<const void*>(address));
+    EXPECT_NE(line.find("ReadAll"), std::string::npos) << line;
+  }
+}
 
 /**
  * A file more in a signed Mac app breaks its signature.

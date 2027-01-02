@@ -1,7 +1,7 @@
 name: Playtest labels
 
 # Labels a report made with the "FAF Develop report" form by the kind of problem and the build chosen in it. Which answer
-# gives which label: .github/scripts/playtest-labels.js. The report is read as text by a script of master, never by a shell.
+# gives which label: .github/scripts/label-faf-playtest-report.js. The report is read as text by a script of master, never by a shell.
 on:
   issues:
     types: [opened, edited]
@@ -30,5 +30,5 @@ jobs:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |-
-            const run = require('./.github/scripts/playtest-labels.js');
+            const run = require('./.github/scripts/label-faf-playtest-report.js');
             await run({ github, context, core });

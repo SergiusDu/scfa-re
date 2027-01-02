@@ -11,7 +11,7 @@ A hash cannot be turned back into a function call: it holds no inputs, and most 
 By hand: the [commands](../../README.md#one-command-for-each-task) build x64 without the call hashes.
 
 ```
-cmake --preset clang-x86-release-plain -B build/call-hash -DSCFA_CALL_HASH_BUILD=ON
+cmake --preset windows-x86-dev -B build/call-hash -DSCFA_CALL_HASH_BUILD=ON
 cmake --build build/call-hash --target headless
 tools\retail-recorder\build.bat
 tools\retail-recorder\check_replay_sets.ps1 -BuildDir build\call-hash

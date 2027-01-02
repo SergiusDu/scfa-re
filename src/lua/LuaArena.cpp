@@ -6,11 +6,13 @@
 #include "platform/PlatformDefines.h"
 #include "scfa/core/memory/LargePageAdvice.h"
 
+#include <cstdint>
+#include <cstdlib>
+
 #if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 
 #include <atomic>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <tuple>
@@ -20,7 +22,7 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <Windows.h>
+#include <windows.h>
 #else
 #include <sys/mman.h>
 #endif

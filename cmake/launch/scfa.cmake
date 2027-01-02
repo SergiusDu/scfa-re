@@ -8,6 +8,7 @@
 #                    results and logs are, its exit status. <command> --help and
 #                    <command> -h are the same
 #   --dry-run        prints the programs it would run and runs none
+#   --times          what took how long, and what came from the cache, when the command ends
 #   --quiet          the command in full when it starts, one line when it has
 #                    ended well, and else one for each failure, with its log. So
 #                    it is by itself when the output goes to no terminal, but to
@@ -56,26 +57,54 @@
 #   Guard: tests/launch/CommandRules.cpp fails when a part is missing. Nothing else lists the commands or the systems.
 #   To change it: docs/rules/one-command-does-each-task.md
 
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/any-cmake.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../base/rows/owners.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
 
-get_filename_component(SCFA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH SCFA_ROOT)
+cmake_path(GET SCFA_ROOT PARENT_PATH SCFA_ROOT)
 
-# An older CMake only fetches the right one, which then runs the command. "given": a test brings its own tools.
-if(CMAKE_VERSION VERSION_LESS _scfa_release AND NOT "$ENV{SCFA_TOOLS_READY}" STREQUAL "given")
-  include("${CMAKE_CURRENT_LIST_DIR}/../ScfaBringTools.cmake")
+# ---- The right CMake, in the right folder ----
+
+scfa_environment(ready SCFA_TOOLS_READY) # "given": a test brings its own tools, and stands where it likes
+scfa_environment(moved SCFA_MOVED_TO)
+unset(ENV{SCFA_MOVED_TO}) # for this start alone: a command that starts `scfa` again can stand elsewhere
+file(REAL_PATH "${SCFA_ROOT}" root)
+set(program "")
+# An older CMake only fetches the right one, which then runs the command.
+if(CMAKE_VERSION VERSION_LESS _scfa_release AND NOT ready STREQUAL "given")
+  include("${CMAKE_CURRENT_LIST_DIR}/../cache/bring-tools.cmake")
   scfa_bring_tools(folders wrong OFF "ALL cmake")
-  if(wrong OR "$ENV{SCFA_CMAKE_OF}" STREQUAL "${folders}")
+  scfa_environment(before SCFA_CMAKE_OF)
+  if(wrong OR before STREQUAL "${folders}")
     message(FATAL_ERROR "${wrong}\nNothing was started. With a network, once more; or install that CMake yourself.")
   endif()
   set(ENV{SCFA_CMAKE_OF} "${folders}")
   scfa_tools_first(${folders})
+  set(program "${folders}/cmake")
+# CMake looks for a variable that nobody has set only in the files below the folder in which the script was started. So a
+# command goes on from the root, from which it reads its arguments in any case. Two spellings can be one folder, so once.
+elseif(NOT CMAKE_CURRENT_SOURCE_DIR STREQUAL root AND NOT moved STREQUAL root AND NOT ready STREQUAL "given")
+  set(program "${CMAKE_COMMAND}")
+endif()
+if(program)
+  set(ENV{SCFA_MOVED_TO} "${root}")
   set(typed "")
+  set(own "") # this file, by a name that can hang on the folder: behind the first -P. Another one is an argument
   math(EXPR last "${CMAKE_ARGC} - 1")
   foreach(index RANGE 1 ${last})
-    string(REPLACE ";" "\\;" argument "${CMAKE_ARGV${index}}")
+    set(argument "${CMAKE_ARGV${index}}")
+    if(own STREQUAL "" AND "${typed}" MATCHES "(^|;)-P$")
+      set(own "${root}/cmake/launch/scfa.cmake")
+      set(argument "${own}")
+    endif()
+    string(REPLACE ";" "\\;" argument "${argument}")
     list(APPEND typed "${argument}")
   endforeach()
-  execute_process(COMMAND "${folders}/cmake" ${typed} RESULT_VARIABLE status)
+  include("${CMAKE_CURRENT_LIST_DIR}/../base/run/run.cmake")
+  scfa_ask(_said WHY "the command that scfa was called with" EACH_END_BECAUSE "its end is the end of this process, below"
+    COMMAND "${program}" ${typed} WORKING_DIRECTORY "${root}" ECHO_OUTPUT_VARIABLE)
+  set(status "${_said_END}")
   if(NOT status MATCHES "^[0-9]+$")
     set(status 1)
   endif()
@@ -86,17 +115,21 @@ if(CMAKE_VERSION VERSION_LESS _scfa_release AND NOT "$ENV{SCFA_TOOLS_READY}" STR
   endif()
   return()
 endif()
+cmake_diagnostic(SET CMD_UNINITIALIZED SEND_ERROR) # from here on it is the right one, which knows this
 
-include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
-include("${SCFA_ROOT}/cmake/ScfaGitVariables.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/glob.cmake")
+include("${SCFA_ROOT}/cmake/base/git-variables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/steps.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/line.cmake")
 
 # What a person types to start a command, for the hints: scfa, which was started so, tells it.
-set(SCFA_COMMAND ${SCFA_COMMAND_NAME})
-if(NOT "$ENV{SCFA_COMMAND}" STREQUAL "")
-  cmake_path(SET SCFA_COMMAND NORMALIZE "$ENV{SCFA_COMMAND}")
-  if("$ENV{SCFA_COMMAND}" MATCHES "^\\.[/\\]") # without it no shell but cmd finds the file
+scfa_command_name(SCFA_COMMAND)
+scfa_environment(env_scfa_command SCFA_COMMAND)
+if(NOT "${env_scfa_command}" STREQUAL "")
+  scfa_environment(env_scfa_command SCFA_COMMAND)
+  cmake_path(SET SCFA_COMMAND NORMALIZE "${env_scfa_command}")
+  scfa_environment(env_scfa_command SCFA_COMMAND)
+  if("${env_scfa_command}" MATCHES "^\\.[/\\]") # without it no shell but cmd finds the file
     string(PREPEND SCFA_COMMAND "./")
   endif()
   if(CMAKE_HOST_WIN32) # as cmd takes it
@@ -106,8 +139,10 @@ if(NOT "$ENV{SCFA_COMMAND}" STREQUAL "")
   scfa_command_line(SCFA_COMMAND "${SCFA_COMMAND}")
 endif()
 set(SCFA_COMMAND_ALONE "${SCFA_COMMAND}") # for a command that takes no pull requests
-if(NOT "$ENV{SCFA_WITH}" STREQUAL "") # started by cmake/launch/with.cmake: the same words lead here again
-  string(APPEND SCFA_COMMAND " with $ENV{SCFA_WITH}")
+scfa_environment(env_scfa_with SCFA_WITH)
+if(NOT "${env_scfa_with}" STREQUAL "") # started by cmake/launch/with.cmake: the same words lead here again
+  scfa_environment(env_scfa_with SCFA_WITH)
+  string(APPEND SCFA_COMMAND " with ${env_scfa_with}")
 endif()
 
 # ---- Help ----
@@ -163,6 +198,10 @@ function(scfa_help command)
     scfa_command_file("${command}" file)
     scfa_documentation("${file}" text)
     scfa_print("${text}")
+    if(command STREQUAL "benchmark")
+      include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/commands/benchmark.cmake")
+      scfa_benchmark_argument_help()
+    endif()
   endif()
 endfunction()
 
@@ -199,7 +238,8 @@ endfunction()
 
 set(SCFA_DRY_RUN OFF)
 # From scfa, which knows whether a person reads this in a terminal, or from the command that started this one.
-set(output "$ENV{SCFA_OUTPUT}")
+scfa_environment(env_scfa_output SCFA_OUTPUT)
+set(output "${env_scfa_output}")
 set(line "")
 set(after OFF)
 math(EXPR last "${CMAKE_ARGC} - 1")
@@ -258,13 +298,19 @@ if(NOT EXISTS "${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")
 endif()
 
 include("${SCFA_ROOT}/cmake/launch/systems/${os}.cmake")
-if(NOT with STREQUAL "") # another folder's `scfa` runs the command, never this one
+if(COMMAND scfa_system_init) # what the system's file asks to run before a command, if anything
+  scfa_system_init()
+endif()
+if(NOT "${with}" STREQUAL "") # another folder's `scfa` runs the command, never this one
   include("${SCFA_ROOT}/cmake/launch/with.cmake")
   scfa_start_with(${with})
   return()
 endif()
 include("${command_file}")
 string(REPLACE " " "_" name "${command}")
+if(command STREQUAL "benchmark")
+  _scfa_benchmark_words(benchmark_arguments ${arguments})
+endif()
 if(DEFINED SCFA_NOT_HERE_${name}) # by the system's file, with the reason
   message("${SCFA_COMMAND} ${command} does not run on this system: ${SCFA_NOT_HERE_${name}}.")
   scfa_exit(1)
@@ -272,7 +318,10 @@ endif()
 # Nor does one that only reads the project's files and answers, as a workflow asks it: LLVM alone is 2 GB there.
 if(NOT command MATCHES "^(clean|path|update)" AND NOT "${command} ${arguments}" MATCHES "^(check --kinds|package --list)$")
   include("${CMAKE_CURRENT_LIST_DIR}/fetch.cmake")
-  scfa_fetch_tools("${command}")
+  if(command STREQUAL "package" AND "--inspect" IN_LIST arguments)
+    set(SCFA_FETCH_SELECTED_TOOLS "ALL ninja" ${SCFA_TOOLS_OF_SYSTEM})
+  endif()
+  scfa_fetch_tools("${command}" ${arguments})
 endif()
 if(COMMAND scfa_system_programs) # looks for what the system's commands cannot do without
   scfa_system_programs()
@@ -285,12 +334,14 @@ if(SCFA_SHORT OR DEFINED ENV{SCFA_INSIDE} OR DEFINED ENV{SCFA_DOUBLE_CLICK} OR c
   set(ask_nothing ON) # these three say it themselves
 endif()
 set(ENV{SCFA_INSIDE} 1) # a command that this one starts is no command of the person's
-cmake_language(CALL "scfa_${name}" ${arguments})
-get_property(done GLOBAL PROPERTY SCFA_DONE)
-if(SCFA_SHORT AND done AND NOT DEFINED ENV{SCFA_PART_OF})
-  list(JOIN done ", " done)
-  message("ok: ${done}")
+set(handler "scfa_${name}")
+if(name STREQUAL "test")
+  set(handler scfa_command_test)
 endif()
+scfa_allow_dispatch("${CMAKE_CURRENT_LIST_FILE}" "${handler}")
+cmake_language(CALL "${handler}" ${arguments})
+scfa_show_times()
+scfa_say_what_was_done("${command}")
 if(NOT ask_nothing)
   scfa_path_hint(hint)
   if(hint)

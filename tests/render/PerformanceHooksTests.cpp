@@ -3,6 +3,7 @@
 
 // Counters stand in for measurement and drawing. The engine's files are read for a way round the hooks.
 
+#include "Checkout.h"
 #include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/PerformanceHooks.h"
 
@@ -192,8 +193,8 @@ namespace
   {
     EXPECT_EQ(SavesWithoutTheReset("  a();\n  moho::USER_SavePreferences();\n"), 1);
     EXPECT_EQ(SavesWithoutTheReset("  moho::perfpanel::ApplyPlaceReset();\n  moho::USER_SavePreferences();\n"), 0);
-    for (const char* const name : {"CScApp.cpp", "OnlineLauncher.cpp"}) {
-      std::ifstream file(std::string(SCFA_SOURCE_DIR "/src/moho/app/") + name, std::ios::binary);
+    for (const char* const name : {"src/moho/app/CScApp.cpp", "src/moho/app/OnlineLauncher.cpp"}) {
+      std::ifstream file(scfa::tests::InCheckout(name), std::ios::binary);
       const std::string text{std::istreambuf_iterator<char>(file), {}};
       EXPECT_TRUE(text.contains("USER_SavePreferences();")) << name << " no longer saves, so this looks at nothing";
       EXPECT_EQ(SavesWithoutTheReset(text), 0) << name;
@@ -233,7 +234,7 @@ namespace
     EXPECT_EQ(WayRound("#include \"moho/render/PerformanceHooks.h\"\n"), "");
 
     int users = 0;
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(SCFA_SOURCE_DIR "/src")) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(scfa::tests::InCheckout("src"))) {
       const std::filesystem::path& path = entry.path();
       const std::string ending = path.extension().string();
       if (

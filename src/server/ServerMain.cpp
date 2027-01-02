@@ -14,7 +14,7 @@
 
 #include "platform/PlatformDefines.h"
 
-#include <Windows.h>
+#include <windows.h>
 #if SCFA_PLATFORM_WINDOWS
 #include <io.h>
 #include <psapi.h>
@@ -133,6 +133,7 @@
 #include "update/Utf8Path.h"
 #include "platform/LocalTime.h"
 #include "platform/NumberText.h"
+#include "platform/ProgramArguments.h"
 
 namespace
 {
@@ -4791,15 +4792,6 @@ namespace
     return gStopSignal != 0 ? kExitStopped : kExitEnded;
   }
 } // namespace
-
-#if SCFA_PLATFORM_POSIX
-/**
- * The command line as the engine reads it (src/platform/posix/Win32Shim.cpp sets them before main). The Windows C
- * runtime declares and sets its own.
- */
-extern int __argc;
-extern char** __argv;
-#endif
 
 int main(
   int,

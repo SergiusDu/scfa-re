@@ -3,18 +3,21 @@
 # its row in cmake/settings/tools.cmake. One static library of both, without their examples or install rules.
 # SCFA_LUNASVG_DIR, as a variable or in the environment, is for a tree that can't write to its dependencies folder.
 
+# Declares scfa_lunasvg from the sources of the release.
+function(scfa_add_lunasvg)
 if(DEFINED ENV{SCFA_LUNASVG_DIR})
   set(SCFA_LUNASVG_DIR "$ENV{SCFA_LUNASVG_DIR}" CACHE PATH "Where the lunasvg release is unpacked")
 else()
   set(SCFA_LUNASVG_DIR "${SCFA_DEPENDENCIES_DIR}/lunasvg" CACHE PATH "Where the lunasvg release is unpacked")
 endif()
 if(NOT EXISTS "${SCFA_LUNASVG_DIR}/include/lunasvg.h" OR NOT EXISTS "${SCFA_LUNASVG_DIR}/plutovg/include/plutovg.h")
-  message(FATAL_ERROR "Dependencies: lunasvg (with plutovg) not found in ${SCFA_LUNASVG_DIR}")
+  scfa_fault(made-files FOUND "Dependencies: lunasvg (with plutovg) not found in ${SCFA_LUNASVG_DIR}"
+    NEEDED "lunasvg with plutovg in ${SCFA_LUNASVG_DIR}" NEXT "Bring it: cmake -P cmake/deps/dependencies.cmake")
 endif()
 
 set(_pvg "${SCFA_LUNASVG_DIR}/plutovg/source")
 set(_svg "${SCFA_LUNASVG_DIR}/source")
-add_library(scfa_lunasvg STATIC
+scfa_target(scfa_lunasvg KIND STATIC FOR "draws SVG for the interface's vector panels" SOURCES
   "${_pvg}/plutovg-blend.c"
   "${_pvg}/plutovg-canvas.c"
   "${_pvg}/plutovg-font.c"
@@ -44,12 +47,15 @@ target_compile_definitions(scfa_lunasvg
   PRIVATE LUNASVG_BUILD PLUTOVG_BUILD PLUTOVG_BUILD_STATIC)
 if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_lunasvg PRIVATE -w)
-  find_library(SCFA_LUNASVG_MATH m)
+  find_library(SCFA_LUNASVG_MATH m OPTIONAL)
   if(SCFA_LUNASVG_MATH)
     target_link_libraries(scfa_lunasvg PRIVATE "${SCFA_LUNASVG_MATH}")
   endif()
 else()
-  target_compile_options(scfa_lunasvg PRIVATE /W0)
+  target_compile_options(scfa_lunasvg PRIVATE -w)
 endif()
 target_link_libraries(scfa_lunasvg PRIVATE scfa_codegen)
 set_target_properties(scfa_lunasvg PROPERTIES FOLDER "dependencies")
+endfunction()
+
+scfa_add_lunasvg()

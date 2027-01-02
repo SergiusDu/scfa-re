@@ -37,6 +37,7 @@
 #include <malloc.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 
 extern "C" char __executable_start; // the GNU linkers' symbol for the image's first byte
@@ -61,7 +62,7 @@ extern "C" char __executable_start; // the GNU linkers' symbol for the image's f
 #if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
 /**
  * The Objective-C runtime, for the one call in MoveToSystemTrash. Its own headers cannot be included: their BOOL is a
- * bool, and that of our <Windows.h>, which each file of the engine gets (platform/PosixCompat.h), an int.
+ * bool, and that of our <windows.h>, which each file of the engine gets (platform/PosixCompat.h), an int.
  * https://developer.apple.com/documentation/objectivec/objective-c_runtime
  */
 extern "C" {

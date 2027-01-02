@@ -277,7 +277,6 @@ namespace
   constexpr std::size_t kAir = 0U;
   constexpr std::size_t kGloom = 1U;
   constexpr std::size_t kDrops = 2U;
-  constexpr std::size_t kFlakes = 3U;
   constexpr std::size_t kThunder = 4U;
   constexpr std::size_t kWet = 6U;
 

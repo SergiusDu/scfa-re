@@ -7,7 +7,7 @@
 - **Use:** the functions of [`X87Math.h`](../../../src/legacy/math/X87Math.h), such as `fa::sinf`; `Random` in a script.
 - **Never:** `std::sin`, `std::pow`, `std::rand` and their neighbours in the simulation.
 - **Why:** the library of each system, and each version of it, rounds them in its own way ([#1069](https://github.com/Draiget/scfa-re/issues/1069)).
-- **Check:** [`MathCalls.h`](../../../cmake/gates/MathCalls.h) stops a build whose simulation calls one that is not in the [reviewed list](../../../tests/linux/libm_allowlist.txt). `python tools/docs/platforms.py check` refuses `rand` in the simulation's files, and a new `std::random_device`, engine or distribution there without a mark.
+- **Check:** [`MathCalls.h`](../../../cmake/engine/gates/MathCalls.h) stops a build whose simulation calls one that is not in the [reviewed list](../../../tests/linux/libm_allowlist.txt). `python tools/docs/platforms.py check` refuses `rand` in the simulation's files, and a new `std::random_device`, engine or distribution there without a mark.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
@@ -63,7 +63,7 @@ The simulation computes sine, power, logarithm and the like itself.
 | **Right** | the bits of Intel's x87 unit. |
 | **Use** | fa::sinf, fa::atan2f, fa::pow and their neighbours here. |
 | **Never** | std::sin and the like in the simulation. |
-| **Test** | [`X87HardCases.SoftwareGivesIntelsBits`](../../../tests/x87_soft/X87HardCaseTests.cpp), [`Existing_SimMath.GoldenParity`](../../../tests/sim_math/SimMathTests.cpp). GitHub runs `X87HardCases.SoftwareGivesIntelsBits` on Linux x64, Android x64, ARM64 with Android's C library, Windows ARM64, macOS ARM64; `Existing_SimMath.GoldenParity` on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, Windows x64 on demand, Windows x86 on demand, Windows ARM64, macOS ARM64 |
+| **Test** | [`X87HardCases.SoftwareGivesIntelsBits`](../../../tests/x87_soft/X87HardCaseTests.cpp), [`Existing_SimMath.GoldenParity`](../../../tests/sim_math/SimMathTests.cpp). GitHub runs `X87HardCases.SoftwareGivesIntelsBits` on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, Windows ARM64, macOS ARM64; `Existing_SimMath.GoldenParity` on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, Windows x64 on demand, Windows x86 on demand, Windows ARM64, macOS ARM64 |
 
 ## Gaps
 

@@ -13,7 +13,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #include "platform/EnvNames.h"
 
 #include <shellapi.h>
@@ -24,8 +24,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <cwchar>
 #include <iterator>
+#include <string_view>
 
 #include "platform/ProgramWatch.h"
 #include "scfa/core/diagnostics/CrashReport.h"
@@ -290,10 +290,12 @@ namespace scfa::diag
         }
         if (id == kOpenFolderButtonId) {
           wchar_t widePath[MAX_PATH * 2] = {};
-          if (::MultiByteToWideChar(CP_UTF8, 0, sCrashDialogReportPath, -1, widePath, MAX_PATH * 2) != 0) {
-            wchar_t* lastSlash = std::wcsrchr(widePath, L'\\');
-            if (lastSlash != nullptr) {
-              *(lastSlash + 1) = L'\0';
+          const int length = ::MultiByteToWideChar(CP_UTF8, 0, sCrashDialogReportPath, -1, widePath, MAX_PATH * 2);
+          if (length > 0) {
+            const std::wstring_view path(widePath, static_cast<std::size_t>(length - 1));
+            const auto lastSlash = path.find_last_of(L'\\');
+            if (lastSlash != std::wstring_view::npos) {
+              widePath[lastSlash + 1] = L'\0';
               // The folder's window comes in front of this one.
               (void)::SetWindowPos(dialog, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
               (void)::ShellExecuteW(nullptr, L"open", widePath, nullptr, nullptr, SW_SHOWNORMAL);

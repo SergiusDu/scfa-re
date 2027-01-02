@@ -4,6 +4,8 @@
 // A launcher's handoff to the game (src/online/LauncherHandoff.h): the address and first answer it reads, and one
 // whole exchange with a stand-in launcher on 127.0.0.1.
 
+#include "../checkout/Checkout.h"
+
 #include <gtest/gtest.h>
 
 #include <atomic>
@@ -262,7 +264,7 @@ TEST(
 {
   std::vector<std::string> fromGame;
   std::vector<std::string> fromLauncher;
-  std::ifstream sample(std::string(SCFA_SAMPLES_DIR) + "/launcher-handoff.txt");
+  std::ifstream sample(scfa::tests::InCheckout("tests/samples/launcher-handoff.txt"));
   for (std::string line; std::getline(sample, line);) {
     if (line.starts_with("> ")) {
       fromGame.push_back(line.substr(2));

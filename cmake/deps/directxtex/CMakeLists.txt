@@ -4,13 +4,16 @@
 # its CPU code: no Direct3D 11/12 helpers, no GPU compressor (its shaders aren't built here), no
 # OpenMP. SCFA_DIRECTXTEX_DIR is for a tree that can't write to its dependencies folder.
 
+# Declares scfa_directxtex from the sources of the release.
+function(scfa_add_directxtex)
 set(SCFA_DIRECTXTEX_DIR "${SCFA_DEPENDENCIES_DIR}/DirectXTex" CACHE PATH "Where the DirectXTex release is unpacked")
 set(_dxtex "${SCFA_DIRECTXTEX_DIR}/DirectXTex")
 if(NOT EXISTS "${_dxtex}/DirectXTex.h")
-  message(FATAL_ERROR "Dependencies: DirectXTex not found in ${SCFA_DIRECTXTEX_DIR}")
+  scfa_fault(made-files FOUND "Dependencies: DirectXTex not found in ${SCFA_DIRECTXTEX_DIR}"
+    NEEDED "DirectXTex in ${SCFA_DIRECTXTEX_DIR}" NEXT "Bring it: cmake -P cmake/deps/dependencies.cmake")
 endif()
 
-add_library(scfa_directxtex STATIC
+scfa_target(scfa_directxtex KIND STATIC FOR "decodes and encodes textures when d3dx11_43.dll is missing" SOURCES
   "${_dxtex}/BC.cpp"
   "${_dxtex}/BC4BC5.cpp"
   "${_dxtex}/BC6HBC7.cpp"
@@ -28,7 +31,11 @@ add_library(scfa_directxtex STATIC
   "${_dxtex}/DirectXTexTGA.cpp"
   "${_dxtex}/DirectXTexUtil.cpp"
   "${_dxtex}/DirectXTexWIC.cpp")
-target_include_directories(scfa_directxtex SYSTEM PUBLIC "${_dxtex}")
-target_compile_options(scfa_directxtex PRIVATE /W0)
+# DirectXMath of its row in cmake/settings/tools.cmake: the system layer has a few of its types only.
+target_include_directories(scfa_directxtex SYSTEM PUBLIC "${_dxtex}" "${SCFA_DEPENDENCIES_DIR}/DirectXMath/Inc")
+target_compile_options(scfa_directxtex PRIVATE -w)
 target_link_libraries(scfa_directxtex PRIVATE scfa_codegen PUBLIC windowscodecs ole32)
 set_target_properties(scfa_directxtex PROPERTIES FOLDER "dependencies")
+endfunction()
+
+scfa_add_directxtex()

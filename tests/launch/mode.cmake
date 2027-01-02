@@ -5,8 +5,8 @@
 # Configures one build folder several times, as far as the configuration goes, and prints the mode and the configuration
 # of each time. The cache exists only in memory; no file is written.
 # ProgramTests.cpp runs it: cmake -P mode.cmake
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaSettings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/options/settings.cmake")
 
 # One configure of a folder on Windows.
 function(configure)
@@ -56,3 +56,15 @@ set(SCFA_MODE DEBUG CACHE STRING "" FORCE) # and in the same command the type th
 set(CMAKE_BUILD_TYPE Release CACHE STRING "No help, variable specified on the command line." FORCE)
 configure()
 configure()
+
+folder(SCFA_MODE=MEMORY) # a project of Xcode could build the others too, with the options of this mode
+set(CMAKE_GENERATOR Xcode)
+scfa_choose_mode()
+message(NOTICE "Xcode builds ${CMAKE_CONFIGURATION_TYPES}")
+unset(CMAKE_GENERATOR)
+
+folder(SCFA_MODE=PLAIN) # a folder of an older checkout, whose mode has another name now
+function(message kind text)
+  _message(NOTICE "${kind}: ${text}")
+endfunction()
+scfa_choose_mode()

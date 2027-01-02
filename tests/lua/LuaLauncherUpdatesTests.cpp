@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 #include "moho/render/OptionNames.h"
 
 namespace
@@ -19,8 +20,8 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(SCFA_LAUNCHER_UPDATES_LUA, std::ios::binary);
-      ASSERT_TRUE(in.good()) << SCFA_LAUNCHER_UPDATES_LUA;
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/updates.lua"), std::ios::binary);
+      ASSERT_TRUE(in.good()) << scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/updates.lua");
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       // What the file imports and calls, and the engine's side of updates as a test sets it.
       LoadLauncherLang();
@@ -1102,7 +1103,8 @@ namespace
   )
   {
     int files = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(SCFA_LAUNCHER_LUA_DIR)) {
+    for (const auto& entry :
+         std::filesystem::directory_iterator(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher"))) {
       if (entry.path().extension() != ".lua") {
         continue;
       }
@@ -1124,7 +1126,7 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/battle.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/battle.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(R"(
@@ -1325,7 +1327,7 @@ namespace
                   sound = { items = { { key = 'music_volume' }, { key = 'fx_volume' } } } }
     )");
     for (const char* file : {"/../../../../lua/options/options.lua", "/optionspage.lua"}) {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + file, std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + file, std::ios::binary);
       ASSERT_TRUE(in.good()) << file;
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     }
@@ -1422,7 +1424,7 @@ namespace
     EveryRowBuiltInLuaSaysWhatItChanges
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1480,7 +1482,7 @@ namespace
     APhoneHasNoOptionToUpdateByItself
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1511,7 +1513,7 @@ namespace
     APhoneHasNoLauncherLookOption
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1548,7 +1550,7 @@ namespace
     QueueOverReclaimFollowsFactoryPreordersOnlyWhenTheEngineHasTheSwitch
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1603,7 +1605,7 @@ namespace
     QueueOverDyingFollowsQueueOverReclaimOnlyWhenTheEngineHasTheSwitch
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1671,7 +1673,7 @@ namespace
     SnapBlockedBuildingsIsOfferedWithTheSwitchAndNotForFingers
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1736,7 +1738,7 @@ namespace
     FasterUnitResponseIsOnUnlessThePlayerTurnsItOff
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1789,7 +1791,7 @@ namespace
     LifebarsOnlyWhenDamagedFollowsFafsLifebarOptionsAndIsOffByDefault
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1840,7 +1842,7 @@ namespace
     AutoOptionsAreOffInFafClientStartsAndOldDefaultsAreConvertedOnce
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../fafstart.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/fafstart.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     Run(R"(
@@ -2017,7 +2019,7 @@ namespace
     TheOptionsFileCompiles
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     std::string message;
@@ -2057,7 +2059,8 @@ namespace
   {
     int files = 0;
     for (const char* folder : {"/../room", "/../lobby", "/../game"}) {
-      for (const auto& entry : std::filesystem::directory_iterator(std::string(SCFA_LAUNCHER_LUA_DIR) + folder)) {
+      for (const auto& entry :
+           std::filesystem::directory_iterator(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + folder)) {
         if (entry.path().extension() != ".lua") {
           continue;
         }
@@ -2080,7 +2083,7 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../lobby/restore.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/lobby/restore.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(R"(

@@ -1,0 +1,108 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# The sources that read the native mouse, keyboard and touch input, or hand its events on, each with the calls that it
+# makes. The architecture check (native-input-owner) refuses such a call in each other source, and a name here that its
+# source does not use. It judges as soon as src/input has a file.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#modules-of-the-game
+#
+#   scfa_native_input_owner(<source> <name of a call or type>...)
+
+scfa_native_input_owner(src/editor/EdApp.cpp
+  GetAsyncKeyState
+  GetCursorPos
+  GetKeyState
+  PostMessageW
+  SendMessageW)
+scfa_native_input_owner(src/editor/ui/EdPopouts.cpp
+  GetAsyncKeyState)
+scfa_native_input_owner(src/editor/view/EdMapScene.cpp
+  GetKeyState)
+scfa_native_input_owner(src/moho/app/NetworkTray.cpp
+  GetCursorPos
+  PostMessageW)
+scfa_native_input_owner(src/platform/input/adapters/InputObservation.h
+  PollObservedWindowEvent
+  WindowPollTestAccess)
+scfa_native_input_owner(src/platform/input/adapters/sdl/InputObservation.cpp
+  PollEventWithAcquisition
+  PollObservedWindowEvent)
+scfa_native_input_owner(src/platform/input/adapters/sdl/WindowInputPoll.h
+  PollEventWithAcquisition
+  PollNextShellEvent
+  PollTranslatedForTest
+  WindowPollTestAccess)
+scfa_native_input_owner(src/platform/Platform.h
+  SendMessage)
+scfa_native_input_owner(src/platform/posix/win32/windows.h
+  GetAsyncKeyState
+  GetCursorPos
+  GetKeyState)
+scfa_native_input_owner(src/platform/posix/Win32WindowPosix.cpp
+  GetAsyncKeyState
+  GetCursorPos
+  GetKeyState)
+scfa_native_input_owner(src/platform/posix/WindowSdlPosix.cpp
+  GetKeyState
+  SDL_AddEventWatch)
+scfa_native_input_owner(src/platform/sdl/scripted-input/Keyboard.cpp
+  SDL_FilterEvents
+  SDL_GetKeyboardState
+  SDL_GetModState)
+scfa_native_input_owner(src/platform/sdl/scripted-input/NativeMouse.cpp
+  SDL_GetEventFilter
+  SDL_SendMouseButtonClicks
+  SDL_SendMouseMotion
+  SDL_SetEventFilter)
+scfa_native_input_owner(src/platform/sdl/scripted-input/Pointer.cpp
+  SDL_FilterEvents
+  SDL_GetMouseState)
+scfa_native_input_owner(src/platform/sdl/TestInputQueue.h
+  SDL_AddEventWatch
+  SDL_FilterEvents
+  SDL_PushEvent
+  SDL_RemoveEventWatch)
+scfa_native_input_owner(src/platform/sdl/TouchSdl.cpp
+  QueueEvent
+  SDL_GetModState
+  SDL_PeepEvents)
+scfa_native_input_owner(src/platform/sdl/WindowSdl.cpp
+  GetCursorPos
+  PollEventWithAcquisition
+  PollNextShellEvent
+  PollTranslatedForTest
+  QueueEvent
+  SDL_GetGlobalMouseState
+  SDL_GetModState
+  SDL_GetMouseState
+  SDL_PeepEvents
+  SDL_PollEvent
+  SDL_PumpEvents
+  SDL_PushEvent
+  SDL_RegisterEvents)
+scfa_native_input_owner(src/platform/sdl/WindowSdlPlatform.h
+  QueueEvent)
+scfa_native_input_owner(src/platform/shell/app.h
+  ShellDispatchTestAccess)
+scfa_native_input_owner(src/platform/shell/event.h
+  ShellDispatchTestAccess
+  ShellEventDelivery)
+scfa_native_input_owner(src/platform/shell/Shell.cpp
+  PollNextShellEvent
+  PollObservedWindowEvent
+  ShellEventDelivery)
+scfa_native_input_owner(src/platform/windows/KeyboardRead.h
+  GetKeyboardState
+  GetKeyState)
+scfa_native_input_owner(src/platform/windows/WindowSdlWindows.cpp
+  GetAsyncKeyState
+  GetCursorPos
+  GetKeyState
+  QueueEvent
+  SDL_SetEventFilter
+  SendMessageW)
+scfa_native_input_owner(src/scfa/core/diagnostics/CrashReportDialog.cpp
+  SendMessageW)
+scfa_native_input_owner(src/scfa/core/diagnostics/FreezeWatch.cpp
+  SendMessageTimeoutW)

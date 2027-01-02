@@ -12,7 +12,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
+#include <initguid.h>
 #include <wincodec.h>
 
 namespace scfa::editor

@@ -1,0 +1,5 @@
+{"runs": [{"results": [
+  {"locations": [{"physicalLocation": {"artifactLocation": {"uri": "d/CMakeLists.txt"}}}], "level": "error", "message": {"text": "stops by itself"}, "ruleId": "CMake.Error"},
+  {"locations": [{"physicalLocation": {"artifactLocation": {"uri": "d/CMakeLists.txt"}}}], "level": "warning", "message": {"text": "too old\nsecond; line"}, "ruleId": "CMake.Warning"},
+  {"level": "warning", "message": {"text": "of no file"}, "ruleId": "CMake.Warning"}
+]}], "version": "2.1.0"}

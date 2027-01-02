@@ -1,26 +1,44 @@
-# What tools/release/Release.cmake does with whole packages: which files in them it looks at, and what it refuses. With
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Checks the programs and game data in a release archive.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
+
+# What tools/release/inspect-release.cmake does with whole packages: which files in them it looks at, and what it refuses. With
 # small packages of the test's own, and the real program. ReleaseCheckTests.cpp has the checks of a single file. ctest
 # runs it as `release_files`:
 #
 #   cmake -DWORK=<a folder of its own> -P tests/launch/release-files.cmake
 #
 # It uses no network and writes some kB into WORK, and the program of the checks into build/release-tool.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/files/write.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/run/run.cmake")
+cmake_path(SET ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 
 set(TAG 2026.11.016)
 set(DIRTY ${TAG}-51b37d2-dirty)
-file(REMOVE_RECURSE "${WORK}")
+set(SCFA_ROOT "${ROOT}")
+cmake_path(GET WORK PARENT_PATH build)
+scfa_delete("${WORK}" IN "${build}" WHY "start the bounded release fixture without earlier outputs")
+scfa_mark(mark_failed "${WORK}")
+if(mark_failed)
+  scfa_fault(file-stays FOUND "${WORK} could not be marked: ${mark_failed}"
+    NEEDED "a fixture folder owned by this checkout" NEXT "Check write access to the test build folder")
+endif()
 file(MAKE_DIRECTORY "${WORK}/packages")
 
 # Makes the program <file> of a game that says <version>. The label in a program ends with a zero, which CMake writes in no
 # text: an archive that is not packed has zeros behind each file.
 function(make_game file version)
-  file(WRITE "${WORK}/label" "scfa-re, Draiget & contributors, build ${version} x64")
-  get_filename_component(folder "${file}" DIRECTORY)
+  scfa_write_file(write_failed "${WORK}/label" "scfa-re, Draiget & contributors, build ${version} x64")
+  if(NOT write_failed EQUAL 0)
+    scfa_fault(file-stays FOUND "the fixture version label could not be written: ${write_failed}"
+      NEEDED "the exact bytes of the label" NEXT "Check the fixture folder permissions")
+  endif()
+  cmake_path(GET file PARENT_PATH folder)
   file(MAKE_DIRECTORY "${folder}")
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf "${file}" label WORKING_DIRECTORY "${WORK}"
-    COMMAND_ERROR_IS_FATAL ANY)
+  scfa_run(WHY "pack a version label with the archive padding of a program fixture"
+    COMMAND "${CMAKE_COMMAND}" -E tar cf "${file}" label WORKING_DIRECTORY "${WORK}")
 endfunction()
 
 # Makes the package <name> of the files after it, in the folder <content>.
@@ -31,16 +49,20 @@ function(make_package name content)
     set(how cf)
     set(form --format=zip)
   endif()
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar ${how} "${WORK}/packages/${name}" ${form} -- ${ARGN}
-    WORKING_DIRECTORY "${content}" COMMAND_ERROR_IS_FATAL ANY)
+  scfa_run(WHY "pack a small release fixture" COMMAND "${CMAKE_COMMAND}" -E tar ${how} "${WORK}/packages/${name}"
+    ${form} -- ${ARGN} WORKING_DIRECTORY "${content}")
 endfunction()
 
 # The check has to end with <wanted> and to say <text>.
 function(expect what wanted text)
-  execute_process(COMMAND "${CMAKE_COMMAND}" -P "${ROOT}/tools/release/Release.cmake" ${ARGN}
-    WORKING_DIRECTORY "${WORK}/packages" RESULT_VARIABLE status OUTPUT_VARIABLE said ERROR_VARIABLE said)
-  if(NOT status EQUAL wanted OR NOT "${said}" MATCHES "${text}")
-    message(SEND_ERROR "${what}: ended with ${status} and not with ${wanted}, or does not say \"${text}\":\n${said}")
+  scfa_ask(said WHY "inspect the ${what} release fixture" ENDS 0 1 3
+    COMMAND "${CMAKE_COMMAND}" "-DSCFA_STARTS_ELSEWHERE=release fixture owns its input package paths"
+      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/release/inspect-release.cmake" ${ARGN}
+    WORKING_DIRECTORY "${WORK}/packages" ERROR_VARIABLE error)
+  string(APPEND said "\n${error}")
+  if(NOT said_END EQUAL wanted OR NOT "${said}" MATCHES "${text}")
+    scfa_fault(program-end FOUND "${what}: status ${said_END}; ${said}"
+      NEEDED "status ${wanted} and the diagnostic '${text}'" NEXT "Check the release inspector against this fixture")
   endif()
 endfunction()
 
@@ -49,10 +71,10 @@ foreach(version IN ITEMS ${TAG} ${DIRTY})
   set(made "${WORK}/${version}")
   make_game("${made}/linux/ForgedAlliance" ${version})
   make_game("${made}/android/lib/arm64-v8a/libscfa_client.so" ${version})
-  file(WRITE "${made}/android/classes.dex" "x")
+  scfa_write("${made}/android/classes.dex" CONTENT "x" WHY "write a bounded release fixture")
   set(app "Forged Alliance.app/Contents/MacOS")
   make_game("${made}/mac/${app}/scfa_client" ${version})
-  file(WRITE "${made}/mac/${app}/ForgedAlliance" "#!/bin/bash\n") # the script that starts the game there
+  scfa_write("${made}/mac/${app}/ForgedAlliance" CONTENT "#!/bin/bash\n" WHY "write a bounded release fixture") # the script that starts the game there
   make_package(${version}-linux-x64.tar.gz "${made}/linux" ./ForgedAlliance)
   make_package(${version}-android-arm64.apk "${made}/android" lib classes.dex)
   make_package(${version}-macos-arm64.zip "${made}/mac" "Forged Alliance.app")
@@ -72,14 +94,14 @@ make_package(other.zip "${WORK}/other" renamed.exe)
 expect("no game in it" 1 "other\\.zip has no game program" version ${TAG} other.zip)
 make_package(script.zip "${WORK}/${TAG}/mac" "${app}/ForgedAlliance")
 expect("only a script in it" 1 "script\\.zip has no game program" version ${TAG} script.zip)
-file(WRITE "${WORK}/packages/half.zip" "PK")
+scfa_write("${WORK}/packages/half.zip" CONTENT "PK" WHY "write a bounded release fixture")
 expect("a package that was cut off" 1 "half\\.zip" version ${TAG} half.zip)
 
 # The data of the engine is in the programs for Windows, and not beside them.
 expect("a package for Windows without the game" 1 "other\\.zip: has no main_x64\\.exe or main_arm64\\.exe or main\\.exe" embedded-data other.zip)
 make_game("${WORK}/loose/main_x64.exe" ${TAG})
-file(WRITE "${WORK}/loose/scfa/lua/one.lua" "x")
-file(WRITE "${WORK}/loose/scfa-ui.nx2" "x")
+scfa_write("${WORK}/loose/scfa/lua/one.lua" CONTENT "x" WHY "write a bounded release fixture")
+scfa_write("${WORK}/loose/scfa-ui.nx2" CONTENT "x" WHY "write a bounded release fixture")
 make_package(loose.zip "${WORK}/loose" main_x64.exe scfa scfa-ui.nx2)
 expect("data beside the game" 1 "loose\\.zip: carries scfa/, scfa-ui\\.nx2 next to the exe" embedded-data loose.zip)
 make_package(empty.zip "${WORK}/loose" main_x64.exe)
@@ -94,13 +116,13 @@ foreach(id RANGE 1 10)
   list(APPEND replays "{\"id\": ${id}, \"verdict\": \"pass\"}")
 endforeach()
 list(JOIN replays ", " replays)
-file(WRITE "${WORK}/packages/good.json" "{\"replays\": [${replays}]}")
+scfa_write("${WORK}/packages/good.json" CONTENT "{\"replays\": [${replays}]}" WHY "write a bounded release fixture")
 string(REPLACE "\"pass\"" "\"desync\"" replays "${replays}")
-file(WRITE "${WORK}/packages/bad.json" "{\"replays\": [${replays}]}")
+scfa_write("${WORK}/packages/bad.json" CONTENT "{\"replays\": [${replays}]}" WHY "write a bounded release fixture")
 expect("a good report" 0 "" parity-gate good.json)
 expect("a report with new desyncs" 3 "" parity-gate bad.json)
 expect("no report" 1 "none\\.json" parity-gate none.json)
 
 expect("a word that is no check" 1 "There is no check 'versions'" versions ${TAG})
 expect("no package" 1 "needs 2 words or more" version ${TAG})
-file(REMOVE_RECURSE "${WORK}")
+scfa_delete("${WORK}" IN "${build}" WHY "the release fixture has finished")

@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 #include "ScreenModeModule.h"
 
 namespace
@@ -127,13 +128,13 @@ namespace
             .. tostring(held.fidelity)
         end)");
       Run(scfa_lua_tests::ScreenModeModule());
-      std::ifstream follow(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../presetfollow.lua", std::ios::binary);
+      std::ifstream follow(scfa::tests::InCheckout("data/scfa/modules/lua/ui/presetfollow.lua"), std::ios::binary);
       ASSERT_TRUE(follow.good());
       Run(
         "PresetFollow = setmetatable({}, { __index = _G }) setfenv(1, PresetFollow)\n" +
         std::string{std::istreambuf_iterator<char>(follow), std::istreambuf_iterator<char>()}
       );
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/options/optionslogic.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/optionslogic.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     }

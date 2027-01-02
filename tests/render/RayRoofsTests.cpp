@@ -4,7 +4,9 @@
 // Direct3D 11 device (WARP) for rays over hills with boxes turned every way on them, and each ray it would leave out is
 // followed here through every triangle: none may meet one. That keeps the picture; how many it leaves out is the gain.
 
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

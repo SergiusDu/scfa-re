@@ -22,9 +22,9 @@ void scfa::diag::FrameSamplerMark(
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 
-#include <DbgHelp.h>
+#include <dbghelp.h>
 
 #include <algorithm>
 #include <atomic>
@@ -43,6 +43,7 @@ void scfa::diag::FrameSamplerMark(
 #include <utility>
 #include <vector>
 
+#include "platform/windows/CallThatMayFault.h"
 #include "scfa/core/diagnostics/CpuContext.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
@@ -246,7 +247,7 @@ namespace scfa::diag
     }
 
     /**
-     * Walk under SEH: a stack in an unusual state must cost the sample, not the process.
+     * Walk, whose fault is taken: a stack in an unusual state must cost the sample, not the process.
      */
     std::uint32_t GuardedWalk(
       CONTEXT& context,
@@ -256,9 +257,9 @@ namespace scfa::diag
     )
     {
       std::uint32_t depth = 0;
-      __try {
+      (void)platform::windows::FaultOf(platform::windows::TakenFaults::All, [&] {
         Walk(context, stack, stackEnd, frames, depth);
-      } __except (EXCEPTION_EXECUTE_HANDLER) {}
+      });
       return depth;
     }
 

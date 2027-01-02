@@ -12,7 +12,7 @@
  * ctest also counts a program as passed whose tests were skipped. So this one has GoogleTest write down what each test
  * did, and looks up each skip in tests/may-skip.tsv (Skips.h). SCFA_MAY_SKIP names another list.
  *
- * ctest starts each GoogleTest program through it (cmake/ScfaTests.cmake). A status that is not 0 stays as it is, and a
+ * ctest starts each GoogleTest program through it (cmake/programs/test-programs.cmake). A status that is not 0 stays as it is, and a
  * program that crashed ends this one in the same way, so that ctest names the reason as before.
  */
 
@@ -214,7 +214,7 @@ namespace
     wrong += scfa::testwatch::JudgeSkips(*cases, rows, Here());
     if (wrong.empty() && !cases->empty() && std::ranges::all_of(*cases, &scfa::testwatch::TestCase::skipped)) {
       std::fflush(stdout);
-      std::fprintf(stderr, "%s\n", SCFA_ALL_SKIPPED); // ctest then says "Skipped" (cmake/ScfaTestParts.cmake)
+      std::fprintf(stderr, "%s\n", SCFA_ALL_SKIPPED); // ctest still says "Passed"
     }
     return wrong;
   }

@@ -9,7 +9,7 @@ One include in a wrong direction still compiles, and from then on the inner part
 ## How
 
 1. Before you add a file, read the duties in `architecture.module`, and take the part whose duty it is.
-2. Run `cmake -P` with [`tools/architecture-guard/Check.cmake`](../../tools/architecture-guard/Check.cmake). Each finding names its place, its cause and its cure.
+2. Run `cmake -P` with [`tools/architecture-guard/check-declared-architecture.cmake`](../../tools/architecture-guard/check-declared-architecture.cmake). Each finding names its place, its cause and its cure.
 3. Something further outside is needed? The inner part owns a contract, and the outer one fulfils it.
 4. A permission is missing? Add it with the code that needs it, and say in the pull request why.
 5. A new module: [bring its declaration under the check](../development/architecture-guard/README.md#how-a-module-joins).
@@ -23,7 +23,7 @@ One include in a wrong direction still compiles, and from then on the inner part
 
 ## Guard
 
-[`Check.cmake`](../../tools/architecture-guard/Check.cmake), in [a workflow](../../.github/workflows/architecture-guard.yml) for every pull request; a merge waits for it only once a maintainer has made it a required check. [Every refusal with its cure](../development/architecture-guard/RULES.md).
+[`check-declared-architecture.cmake`](../../tools/architecture-guard/check-declared-architecture.cmake), in [a workflow](../../.github/workflows/architecture-guard.yml) for every pull request; a merge waits for it only once a maintainer has made it a required check. [Every refusal with its cure](../development/architecture-guard/RULES.md).
 
 A new file below [`tests/architecture-guard`](../../tests/architecture-guard/) and a new `architecture.module`, wherever it lies, are shown and [wait for a maintainer](a-change-to-a-check-needs-a-maintainer.md) like a change to one that is there.
 

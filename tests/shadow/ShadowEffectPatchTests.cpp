@@ -6,7 +6,7 @@
 // consistently, and chain with the dynamic light patch in either order.
 
 #include <cstdio>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <cstdlib>
 #include <fstream>
 #include <iterator>

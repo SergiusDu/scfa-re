@@ -356,6 +356,18 @@ SYSTEMS = (
 )
 
 
+# What makes a program. A text in quotes can have a bracket.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/MARKS_AND_RECORD.md#marks
+DECLARES = re.compile(r'\b(add_executable|scfa_target|scfa_test)\(([\w-]+)((?:"[^"]*"|[^)"])*)\)')
+NAMES_OF_SYSTEMS = {"windows", "linux", "macos", "android", "others"}  # behind ONLY; others are all but Windows
+
+
+def has(only, system, parts):
+    """Whether a build of 64 bits has a test with these words behind ONLY: its system, and the parts that it lacks."""
+    named = only & NAMES_OF_SYSTEMS
+    return (not named or bool(named & system)) and not only & ({"races", "x86"} | parts)
+
+
 class Tests:
     """Where a test stands, and on which systems GitHub runs it."""
 
@@ -366,64 +378,100 @@ class Tests:
             if name.startswith("tests/") and name.endswith(".cpp"):
                 for suite, test in re.findall(r"\bTEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)", text):
                     self.files[suite + "." + test] = name
-        self.targets = []  # (program, its files, the CMake file)
-        self.only = {}  # the processor of a program that stands below `if(SCFA_ARCH_<processor>)`
+        self.targets = [  # (program, its files, the words of ONLY that limit it to a system or a part of the build)
+            (program, sources, frozenset(re.sub(r'"[^"]*"', "", only[1]).split()) if only else frozenset())
+            for name, text in texts.items()
+            if name.endswith(("CMakeLists.txt", ".cmake")) and DECLARES.search(text)
+            for kind, first, sources in DECLARES.findall(re.sub(r"(?m)(^|\s)#.*", "", text))
+            for own in [re.search(r"\bPROGRAM\s+([\w-]+)", sources) if kind == "scfa_test" else None]
+            for program in [own[1] if own else "scfa_%s_tests" % first if kind == "scfa_test" else first]
+            for only in [re.search(r"\bONLY((?:\s+[a-z][\w-]*)+)", sources)]
+        ]
+        # The processor of a program that stands below `if(SCFA_ARCH_<processor>)`, and the programs without such a
+        # guard: a part of the tests is made only for one processor, which no ONLY word says.
+        self.only = {}
+        self.unguarded = set()
         for name, written in texts.items():
             if not name.endswith(("CMakeLists.txt", ".cmake")) or "add_executable" not in written:
                 continue
             text = re.sub(r"(?m)(^|\s)#.*", "", written)  # a comment in a list of files can have a bracket
             for found in re.finditer(r"\badd_executable\(([\w-]+)([^)]*)\)", text):
-                self.targets.append((found[1], found[2], name))
                 blocks = re.findall(r"(?m)^(?:else|end)?if\([^\n]*|^else\(\)", text[: found.start()])
                 only = re.fullmatch(r"(?:else)?if\(SCFA_ARCH_(\w+)\)", blocks[-1].strip()) if blocks else None
                 if only:
                     self.only[found[1], name] = only[1]
+                else:
+                    self.unguarded.add((found[1], name))
         self.systems = functools.lru_cache(maxsize=None)(self.systems)
 
     def programs(self, file):
-        """The programs that a CMake file makes of this one, with those files."""
+        """The programs that a CMake file makes of this one, with the words that limit each."""
         found = {}
-        for program, sources, name in self.targets:
+        for program, sources, only in self.targets:
             if re.search(r"[\s/\"]" + re.escape(os.path.basename(file)) + r"\b", sources):
-                found.setdefault(program, set()).add(name)
+                found.setdefault(program, set()).add(only)
         return found
 
+    def commands(self, name):
+        """The workflow and its part of `scfa check`, which has the commands: each command in one line."""
+        part = self.texts.get("cmake/launch/checks/%s.cmake" % name, "")
+        return self.texts.get(".github/workflows/%s.yml" % name, "") + "\n" + re.sub(r"\n[ \t]+", " ", part)
+
     def systems(self, test):
-        android = self.texts.get(".github/workflows/android-sim.yml", "")
-        replays = self.texts.get(".github/workflows/replay-check.yml", "")
-        windows = self.texts.get(".github/workflows/windows-commands.yml", "")
-        macos = self.texts.get(".github/workflows/macos-vulkan.yml", "")
-        memory = self.texts.get(".github/workflows/asan.yml", "")  # each test that the Windows build has
-        arm64 = self.texts.get(".github/workflows/windows-arm64.yml", "")  # the same on ARM64
+        jobs = re.split(r"\bscfa_check_job\(", self.commands("android-sim"))
+        replays = self.commands("replay-check")
+        windows = self.commands("windows-commands")
+        macos = self.commands("macos-vulkan")
+        linux = self.commands("linux-client")
+        memory = self.commands("asan")
+        arm64 = self.commands("windows-arm64")  # the same on ARM64
         found = set()
 
-        def starts(place, program):
-            """Whether a line of the Android workflow starts this test of the program: a filter can leave it out."""
-            for rest in re.findall(place + re.escape(program) + r"(?![\w-])([^\n]*)", android):
-                chosen = re.search(r"--gtest_filter='?([^'\s-]*)", rest)
-                if not chosen or any(fnmatch.fnmatchcase(test, each) for each in chosen[1].split(":")):
-                    return True
+        def starts(processor, program):
+            """Whether a job of Android's workflow for the processor starts this test: a filter can leave it out."""
+            for job in jobs:
+                if not job.partition(")")[0].endswith("-" + processor):
+                    continue
+                for rest in re.findall(r"/" + re.escape(program) + r"(?![\w-])([^\n]*)", job):
+                    chosen = re.search(r"--gtest_filter='?([^'\"\s-]*)", rest)
+                    if not chosen or any(fnmatch.fnmatchcase(test, each) for each in chosen[1].split(":")):
+                        return True
             return False
 
-        for program, where in self.programs(self.files[test]).items():
+        for program, limits in self.programs(self.files[test]).items():
             word = re.escape(program) + r"(?![\w-])"
-            if any(name != "tests/CMakeLists.txt" for name in where):  # that one is the Windows build's
+            # Both build every test that their system has.
+            if "--target scfa_tests" in linux and any(has(only, {"linux", "others"}, {"memory"}) for only in limits):
                 found.add("Linux x64")
-            if starts("android-x64-release/", program):
+            if starts("x64", program):
                 found.add("Android x64")
-            if starts(r"\bbin/", program):
+            if starts("arm64", program):
                 found.add("ARM64 with Android's C library")
-            own = {self.only.get((program, name)) for name in where if name.startswith("tests/")}
+            own = {
+                proc for (prog, name), proc in self.only.items() if prog == program and name.startswith("tests/")
+            }
+            if any(prog == program and name.startswith("tests/") for prog, name in self.unguarded):
+                own.add(None)
+            if not own:
+                own = {None}
             if re.search(r"--target[^\n]* " + word, windows) or (
-                own & {None, "X64"} and "scfa.cmd test memory" in memory
+                "scfa.cmd test memory" in memory
+                and own & {None, "X64"}
+                and any(has(only, {"windows"}, set()) for only in limits)
             ):
                 found.add("Windows x64")
-            if own & {None, "ARM64"} and "scfa.cmd test " in arm64:
+            if (
+                own & {None, "ARM64"}
+                and "scfa.cmd test " in arm64
+                and any(has(only, {"windows"}, set()) for only in limits)
+            ):
                 found.add("Windows ARM64")
             if re.search(r"--target[^\n]* " + word, macos):
                 found.add("macOS ARM64")
-            for system in re.findall(r"platform: windows-(x64|x86)[^\n]*tests: " + word, replays):
-                found.add("Windows %s on demand" % system)
+            for processor in ("x64", "x86"):
+                job = replays.partition("scfa_check_job(build-windows-%s)" % processor)[2].partition("scfa_check_job(")[0]
+                if re.search(r"--target[^\n]* " + word, job):
+                    found.add("Windows %s on demand" % processor)
         return [system for system in SYSTEMS if system in found]
 
 

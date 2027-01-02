@@ -16,14 +16,14 @@
 #   Why: a level brings instructions that multiply and add at once. -ffp-contract=off keeps the compiler from them, and one
 #     mistake there is a desync between two players who both have the right version.
 #   Evidence: https://github.com/Draiget/scfa-re/blob/master/CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews
-#   Guard: cmake/ScfaCheckSettings.cmake lets no other -march, -mcpu or /arch into a build, and refuses to release a row
+#   Guard: cmake/options/check-settings.cmake lets no other -march, -mcpu or /arch into a build, and refuses to release a row
 #     that is not proved.
 #   To change it: play the recorded games of docs/development/PR_REPLAY_CHECK.md with the row, and name the run in the pull request.
 #
 # x86-64-v4 (AVX-512) has no row: some processors lower their clock for it, and half of the players' processors lack it.
 
 scfa_processor(x86-sse2 ARCH X86 WHAT "every processor since 2001"
-  WINDOWS /arch:SSE2
+  WINDOWS -march=pentium4 -mtune=generic
   LINUX "-- there is no 32-bit build"
   MACOS "-- there is no 32-bit build"
   ANDROID "-- there is no 32-bit build"
@@ -42,7 +42,7 @@ scfa_processor(x86-64 ARCH X64 WHAT "every 64-bit processor of Intel and AMD"
 
 scfa_processor(x86-64-v2 ARCH X64 WHAT "Intel since Nehalem, 2008, and AMD since Bulldozer, 2011"
   INCLUDES x86-64
-  WINDOWS /clang:-march=x86-64-v2
+  WINDOWS -march=x86-64-v2
   LINUX -march=x86-64-v2
   MACOS "-- there is no build for Macs with an Intel processor yet"
   ANDROID "-- the NDK builds for one level only"
@@ -54,7 +54,7 @@ scfa_processor(x86-64-v2 ARCH X64 WHAT "Intel since Nehalem, 2008, and AMD since
 
 scfa_processor(x86-64-v3 ARCH X64 WHAT "Intel Core since Haswell, 2013, and AMD since Excavator, 2015"
   INCLUDES x86-64-v2
-  WINDOWS /clang:-march=x86-64-v3
+  WINDOWS -march=x86-64-v3
   LINUX -march=x86-64-v3
   MACOS "-- there is no build for Macs with an Intel processor yet"
   ANDROID "-- the NDK builds for one level only"
@@ -70,14 +70,14 @@ scfa_processor(arm64 ARCH ARM64 WHAT "every 64-bit ARM processor of a phone, of 
   MACOS "-- each Mac has at least the next row"
   # An atomic operation looks at run time whether the processor has the fast instruction, the NDK's default.
   ANDROID "-- the NDK's default"
-  RELEASE_WINDOWS yes
+  RELEASE_WINDOWS "-- the Windows libraries of this build are not made for it yet"
   RELEASE_LINUX yes
   RELEASE_ANDROID yes
   PROVED yes)
 
 scfa_processor(arm64-v8.2 ARCH ARM64 WHAT "phones since about 2018"
   INCLUDES arm64
-  WINDOWS "-- there is no build for it"
+  WINDOWS "-- the Windows libraries of this build are not made for it yet"
   LINUX "-- there is no build for it"
   MACOS "-- Macs have rows of their own"
   ANDROID -march=armv8.2-a

@@ -2,12 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 
 // What the commands make of the answers of the programs that they start, also when one does not start or fails. The
-// programs are made up (programs.cmake), so nothing here writes a file.
+// programs are made up (made-up-programs.cmake), so nothing here writes a file.
 
 // Engine addition: https://github.com/Draiget/scfa-re/issues/610
 #include "Rules.h"
 
 #include <array>
+#include <exception>
+#include <string>
 #include <string_view>
 
 #if SCFA_PLATFORM_WINDOWS
@@ -36,7 +38,7 @@ namespace
   )
   {
     return rules::Prints(
-      "-DCASE=" + name + " -P \"" + (rules::kSource / "tests/launch/programs.cmake").generic_string() + "\""
+      "-DCASE=" + name + " -P \"" + (rules::kSource / "tests/launch/programs-test.cmake").generic_string() + "\""
     );
   }
 
@@ -90,8 +92,24 @@ namespace
   };
 } // namespace
 
-// A configure fetches everything at once, and each process marks the folder of the downloads. On Windows one that read
-// the mark while another one replaced it was refused and ended: "Permission denied".
+TEST(
+  Programs,
+  APathThatTheBuildWroteNowhereFails
+)
+{
+  try {
+    (void)scfa::tests::PathFromBuild("nobody-wrote-it");
+    FAIL() << "a path that the build wrote nowhere was given";
+  } catch (const std::exception& failed) {
+    EXPECT_TRUE(std::string(failed.what()).contains("no nobody-wrote-it in paths-for-tests")) << failed.what();
+  }
+  EXPECT_TRUE(std::filesystem::is_directory(scfa::tests::InCheckout("tests/launch")));
+}
+
+/**
+ * A configure fetches everything at once, and each process marks the folder of the downloads. On Windows one that read
+ * the mark while another one replaced it was refused and ended: "Permission denied".
+ */
 TEST(
   Programs,
   AMarkThatIsBeingReplacedEndsNobody
@@ -161,7 +179,7 @@ TEST(
     "  it is in <work>/above, which belongs to another user or is open to others (`chmod go-w` ends that)\n";
   EXPECT_EQ(
     rules::Output(
-      "umask 002; \"" SCFA_TEST_CMAKE "\" \"-DWORK=" + work + "\" -P \"" +
+      "umask 002; \"" + rules::CMakeProgram() + "\" \"-DWORK=" + work + "\" -P \"" +
       (rules::kSource / "tests/launch/cache-rights.cmake").generic_string() + "\""
     ),
     "closed: free\nopen to staff: taken\n" + group + "built/ open to staff: taken\n" + group +
@@ -181,11 +199,35 @@ TEST(
 {
   EXPECT_EQ(
     rules::Prints(
-      "-DRUN=ASK -DJOBS=7 \"-DRECIPE=" + (rules::kSource / "tests/launch/recipe.cmake").generic_string() + "\" -P \"" +
-      (rules::kSource / "cmake/ScfaBuildOnceRun.cmake").generic_string() + "\""
+      "-DRUN=ASK -DPLACE=tests -DJOBS=7 \"-DRECIPE=" + (rules::kSource / "tests/launch/recipe.cmake").generic_string() +
+      "\" -P \"" + (rules::kSource / "cmake/cache/build-once-run.cmake").generic_string() + "\""
     ),
     "a;b  x]======]y $q \"w\" \\z 7\n"
   );
+}
+
+TEST(
+  Programs,
+  TheLintersNeedNoCompiler
+)
+{
+  EXPECT_EQ(Case("\"scripts without a compiler\""), "the linters ran\nno compiler\n\n(it ended with a failure)\n");
+}
+
+/**
+ * A command that does not stand in the checkout starts itself again there, with the same words.
+ */
+TEST(
+  Programs,
+  AStartFromAnotherFolderKeepsEveryWord
+)
+{
+  const std::string said = rules::Prints(
+    "-E chdir \"" + (rules::kSource / "src").generic_string() + "\" \"" + rules::CMakeProgram() +
+    "\" -E env --unset=SCFA_TOOLS_READY \"" + rules::CMakeProgram() + "\" -DSCFA_HOST=linux-x64 -P \"" +
+    (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test dev -R one -P two"
+  );
+  EXPECT_TRUE(said.contains(" -R one -P two\n")) << said;
 }
 
 TEST(
@@ -194,6 +236,21 @@ TEST(
 )
 {
   EXPECT_EQ(Case("notes"), "1380 notes of checkouts that are gone, needed: \"\", not read: \"\"\n");
+}
+
+/**
+ * A machine of the same distribution takes what another one made, whatever kernel it runs.
+ */
+TEST(
+  Programs,
+  NameTheSystemOfTheCacheWithoutLinuxsKernel
+)
+{
+  EXPECT_EQ(
+    Case("system"),
+    "Linux;ubuntu;24.04;x86_64\nLinux;ubuntu;24.04;x86_64\nLinux;ubuntu;26.04;x86_64\n"
+    "Darwin;7.0.0-1018-aws;#19;x86_64\nDarwin;7.0.0-1020-azure;#19;x86_64\nDarwin;7.0.0-1018-aws;#19;x86_64\n"
+  );
 }
 
 TEST(
@@ -273,9 +330,12 @@ TEST(
     Case("deletes"),
     logs + unknown + "README.md" + unknown + logs + " stays: it is not in cmake\n" + "README.md" + unknown +
       "README.md stays: somebody changed it meanwhile\n" + logs + unknown + "REMOVE_RECURSE " + logs +
-      "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs +
-      "/long-test.txt\nREMOVE_RECURSE " + logs + "/long.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " +
-      logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
+      "/build.txt\nREMOVE_RECURSE " + logs + "/ccache-of-a-build.txt\nREMOVE_RECURSE " + logs +
+      "/compiler-error-without-heading.txt\nREMOVE_RECURSE " + logs + "/compiler-errors-middle.txt\nREMOVE_RECURSE " +
+      logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/long-build-log.txt\nREMOVE_RECURSE " + logs +
+      "/long-test-log.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " + logs +
+      "/program-end.txt\nREMOVE_RECURSE " + logs + "/see-above.txt\nREMOVE_RECURSE " + logs +
+      "/skips-with-reasons.txt\nREMOVE_RECURSE " + logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
   );
 }
 
@@ -441,7 +501,9 @@ namespace
   };
 } // namespace
 
-// `scfa format` once deleted lines: a part of a formatter's change is not always a change that can stand alone.
+/**
+ * `scfa format` once deleted lines: a part of a formatter's change is not always a change that can stand alone.
+ */
 TEST(
   Programs,
   FormattingAPartKeepsTheRest
@@ -501,9 +563,9 @@ TEST(
 // the answer to a wrong word is the same without Git, in a container whose Git refuses the folder, and outside a
 // checkout. Windows, where CMake itself needs the path, reads the words with the same code.
 #if SCFA_PLATFORM_WINDOWS
-constexpr const char* kNoPrograms = "-DSCFA_HOST=linux-x64 ";
+const std::string kNoPrograms = "-DSCFA_HOST=linux-x64 ";
 #else
-constexpr const char* kNoPrograms = "-E env PATH=/nowhere \"" SCFA_TEST_CMAKE "\" -DSCFA_HOST=linux-x64 ";
+const std::string kNoPrograms = "-E env PATH=/nowhere \"" + rules::CMakeProgram() + "\" -DSCFA_HOST=linux-x64 ";
 #endif
 
 /**
@@ -564,6 +626,9 @@ TEST(
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
   for (const std::string command : {"build", "play", "test"}) {
     for (const std::string kind : {"dev", "release", "debug", "release game"}) {
+      if (command == "test" && kind.starts_with("release")) {
+        continue; // refused, with the line to write
+      }
       const std::string words = command + " " + kind + " --dry-run";
       const std::string said = rules::Prints(script + words);
       EXPECT_TRUE(said.contains("cmake --build")) << words << ": " << said;
@@ -573,10 +638,10 @@ TEST(
   // Behind an option of the game it is still ours, and the game gets what stands behind a lone --.
   EXPECT_FALSE(rules::Prints(script + "play debug /windowed --dry-run").contains("--dry-run"));
   EXPECT_TRUE(rules::Prints(script + "play debug /windowed -- --dry-run").contains("/windowed --dry-run"));
-  // As this computer, whose `test release` runs this test: ctest works in the folder at that moment. That stops a
+  // As this computer, whose `test dev` runs this test: ctest works in the folder at that moment. That stops a
   // build, and no dry run. With -R nothing asks Git for the change.
   const std::string own = rules::Prints(
-    "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test release -R launch"
+    "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run test dev -R launch"
   );
   EXPECT_TRUE(own.contains("cmake --build")) << own;
 }
@@ -604,7 +669,7 @@ TEST(
   const std::string dry =
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run ";
   for (const std::string command :
-       {"test dev", "test release", "test races", "test memory", "test coverage", "test shipped"}) {
+       {"test dev", "test debug", "test races", "test memory", "test coverage", "test shipped"}) {
     EXPECT_TRUE(rules::Prints(dry + command + " -R").contains("-R needs <regex> behind it.")) << command;
     for (const std::string right : {"-R launch", "--rerun-failed", "-R \"a;b[c]d|e\" -E f"}) {
       const std::string said = rules::Prints(dry + command + " " + right);
@@ -716,7 +781,7 @@ TEST(
 )
 {
   const std::string script =
-    std::string(kNoPrograms) + "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
+    kNoPrograms + "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
   constexpr std::array<std::array<const char*, 2>, 10> kCases{{
     {"--dry-run perf release", "Write: "},
     {"--dry-run build dev OFF", "OFF"},
@@ -770,7 +835,7 @@ TEST(
 {
   const std::string install = ". To install it:\n  get python\n";
   const auto runs = [](const std::string& part) {
-    return "  runs ;;python3;a.py\n  runs check--" + part + ";;python3;b.py\n";
+    return "  runs ;;python3;a.py\n  runs check-scripts-" + part + ";;python3;b.py\n";
   };
   EXPECT_EQ(
     Case("old-python"),
@@ -940,7 +1005,9 @@ namespace
   }
 } // namespace
 
-// Free, a program that works in it, and a PowerShell that cannot look: that is no program, and the reason is said.
+/**
+ * Free, a program that works in it, and a PowerShell that cannot look: that is no program, and the reason is said.
+ */
 TEST(
   Programs,
   TellOnWindowsWhetherAFolderIsInUse
@@ -984,14 +1051,14 @@ TEST(
   LinkAlsoWhenTheCacheIsDamaged
 )
 {
-  const std::string plain = "/out:a b.exe;@game.rsp";
-  const std::string cached =
-    "lld-link " + plain + ";/lldltocache:/no/cache;/lldltocachepolicy:cache_size_bytes=4g:prune_after=720h\n";
+  const std::string plain = "-oa b.exe;@game.rsp";
+  const std::string cached = "clang++ " + plain +
+    ";-Xlinker;--thinlto-cache-dir=/no/cache;-Xlinker;-Xlink=/lldltocachepolicy:cache_size_bytes=4g:prune_after=720h\n";
   const std::string again = "again without the cache: " + plain + "\n";
   const std::string text = OnWindows("link");
-  const std::string linux = "lld-link " + plain +
+  const std::string linux = "clang++ " + plain +
     ";-Xlinker;--thinlto-cache-dir=/no/cache;-Xlinker;--thinlto-cache-policy=cache_size_bytes=4g:prune_after=720h\n";
-  const std::string macos = "lld-link " + plain +
+  const std::string macos = "clang++ " + plain +
     ";-Xlinker;-cache_path_lto;-Xlinker;/no/cache;-Xlinker;-prune_after_lto;-Xlinker;2592000"
     ";-Xlinker;-max_relative_cache_size_lto;-Xlinker;5\n";
   EXPECT_TRUE(text.starts_with(
@@ -1058,7 +1125,7 @@ TEST(
          {"macos-apple-m4", "macos-arm64"}
        }) {
     for (const std::string& name : {own + "-clang-23", released}) {
-      told += "  cmake/pgo/headless-" + name + ".profdata\n  cmake/pgo/headless-" + name + ".matches\n";
+      told += "  cmake/options/pgo/headless-" + name + ".profdata\n  cmake/options/pgo/headless-" + name + ".matches\n";
     }
     told += "a release takes headless-" + released + ".profdata\n";
   }
@@ -1105,13 +1172,9 @@ TEST(
       names + look + "/r/a.cpp\n" +                   //
       "clang++|-O2" + names + look + "a.cpp\n" +      //
       "clang++" + names + "|-O2" + look + "a.cpp\n" + //
-      "clang-cl|/nologo|/O2" + names + "|-w|-fprofile-use=/new|-mllvm|-print-after=pgo-instr-use|-c|/Fox.obj|a.cpp\n" +
-      "TRUE FALSE FALSE\n"
-      "<digest> none\n"
-      "  keeps digest commit 70\nOFF OFF: 70\n"
-      "  keeps digest commit 70\nON OFF: 70\n"
-      "  keeps digest commit 70\nOFF ON: 70\n"
-      "ON ON: 70\n"
+      "clang-cl|/nologo|/O2" + names + look + "a.cpp\n" + "clang++.exe|--target=x86_64-w64-windows-gnu" + names +
+      "|-w|-fprofile-use=/new|-mllvm|-print-after=pgo-instr-use|-c|-o|x.obj|a.cpp\n" + "clang-cl.exe" + names +
+      "|-w|-fprofile-use=/new|-mllvm|-print-after=pgo-instr-use|-c|/Fox.obj|a.cpp\n"
   );
 }
 
@@ -1130,6 +1193,34 @@ TEST(
     "[1 of the 3 source files that it names are not in this checkout, such as src/moho/Gone.cpp. At least 80 % have to "
     "be]\n"
     "[it names no source file: this is no profile of the engine]\n"
+    "[its Microsoft ABI function names do not fit the GNU Windows target]\n"
+    "[]\n"
+  );
+}
+
+/**
+ * ctest counts a skipped test as passed, so a check asks each one for its reason. A row that names another test,
+ * another system, no reason, or a word that forbids the skip here does not help.
+ */
+TEST(
+  Programs,
+  ASkippedTestNeedsAReason
+)
+{
+  EXPECT_EQ(
+    Case("skipped"),
+    "Net.Loopback;with_pull_requests\n"
+    "[Net.*\tall\tsometimes\tno IPv6 on this machine] with_pull_requests\n"
+    "[Net.Other\tlinux\tsometimes\tno IPv6 on this machine\n"
+    "with_pull_requests\tlinux\tsometimes\tgit 2.38 is needed for this part] Net.Loopback\n"
+    "[# Net.Loopback\tlinux\tsometimes\tno IPv6 on this machine] Net.Loopback;with_pull_requests\n"
+    "[Net.Loopback\tlinux\tsometimes\t] Net.Loopback;with_pull_requests\n"
+    "[Net.Loopback\tlinux-x64\tsometimes\tno IPv6 on this machine] with_pull_requests\n"
+    "[Net.Loopback\twindows\tsometimes\tno IPv6 on this machine] Net.Loopback;with_pull_requests\n"
+    "[] Net.Loopback;with_pull_requests\n"
+    "[elsewhere on github] Net.Loopback\n"
+    "by itself: \n"
+    "by itself: A.B;A.C/1\n"
   );
 }
 
@@ -1154,13 +1245,15 @@ TEST(
   }
   all += "counts, RECORD\n  says: A build that records a profile: the simulation's math calls are not checked. It is "
          "not for playing\n";
-  for (const char* const mode : {"PLAY", "RELEASE", "TEST", ""}) {
+  for (const char* const mode : {"PLAY", "RELEASE", "DEV", ""}) {
     all += "counts, " + std::string(mode) + "\n" + needed;
   }
   all += "hashes calls, Windows ON\n  says: A build that hashes calls: the math calls of headless are not checked. It "
          "is not for "
          "playing\n  scfa_client;check\nhashes calls, Windows OFF\n" +
     needed;
+  all += "hashes calls, of the mode: WARNINGS\nplain, of the mode: WARNINGS;LINE_TABLES;ORDER_CHECK\n"
+         "hashes calls, line tables only: refused\nhashes calls, whole debug information: accepted\n";
   EXPECT_EQ(Case("math"), all);
 }
 
@@ -1173,15 +1266,40 @@ TEST(
 )
 {
   std::string expected;
-  for (const std::string linker : {"lld", "lld-with-zeros", "lld-link"}) {
+  for (const std::string linker : {"lld", "lld-with-zeros", "lld-for-windows"}) {
     const std::string wrong = "  FATAL_ERROR: headless: static initializers do not run in the order of the link: ";
     expected += "<" + linker +
       ">\n  STATUS: headless: the static initializers of 3 early and 3 ordinary files run in the order of the link\n" +
       wrong + "B.cpp before A.cpp\n" + wrong +
-      "C.cpp before B.cpp\n  FATAL_ERROR: headless: cmake/ScfaStartOrder.cmake no longer sees the order of the early "
+      "C.cpp before B.cpp\n  FATAL_ERROR: headless: cmake/engine/start-order.cmake no longer sees the order of the "
+      "early "
       "static initializers: it knows 0 of 0\n";
   }
   EXPECT_EQ(Case("starts"), expected);
+}
+
+/**
+ * A map that the link makes stands before the rule, behind a "|", as the libraries do behind the files: cut there, the
+ * line had no file left, and each game of Linux stopped after its link.
+ */
+TEST(
+  Programs,
+  TheFilesOfALinkAreReadWithAndWithoutItsMap
+)
+{
+  std::string expected;
+  for (const std::string outputs :
+       {"server",
+        "server | link-maps/server.map ${cmake_ninja_workdir}link-maps/server.map",
+        "C$:/out/server.exe",
+        "C$:/out/server.exe | C$:/out/server.map"}) {
+    for (const std::string rule : {"EXECUTABLE", "SHARED_LIBRARY"}) {
+      for (const std::string behind : {"", " | libgame.a || made"}) {
+        expected += outputs + ", " + rule + behind + ": Second.cpp;First.cpp\n";
+      }
+    }
+  }
+  EXPECT_EQ(Case("linked"), expected);
 }
 
 /**
@@ -1264,7 +1382,24 @@ TEST(
       "  FATAL_ERROR: The build needs a macOS SDK <pin> or newer, and this one is 1.0.0." +
       itsXcode + stopsRelease("1.0.0") + takes("") + "<one>\n" + takes("") + "<only Apple's tools>\n" + takes("") +
       "<only Apple's tools, another version>\n" + stops + takes("") + "<an LLVM that is too old>\n" + fetches +
-      takes("")
+      takes("") +
+      "a link of EXE gets -pthread \"-B<xcode>\"\n"
+      "a link of SHARED gets -pthread \"-B<xcode>\"\na link of MODULE gets -pthread \"-B<xcode>\"\n"
+  );
+}
+
+/**
+ * A part of SDL that nobody switches off takes what the computer has: libusb of Homebrew came into the macOS game
+ * that way (https://github.com/Draiget/scfa-re/issues/1256). SDL has its power part unless told otherwise, and the
+ * Balanced preset of a computer with a battery needs it (src/platform/Power.h).
+ */
+TEST(
+  Programs,
+  SdlIsBuiltFromThePartsThatTheGameUses
+)
+{
+  EXPECT_EQ(
+    Case("sdl-parts"), "sound ON: built STATIC;AUDIO, not said POWER\nsound OFF: built STATIC, not said POWER\n"
   );
 }
 
@@ -1278,7 +1413,9 @@ TEST(
 {
   EXPECT_EQ(
     Case("compilers"),
-    "the same: \na raise: --fresh\nthe system's, and one was fetched: --fresh\nthe system's: \n"
+    "the same: \na raise: --fresh\n"
+    "a raise, seen in C alone: --fresh\na raise, seen in CXX alone: --fresh\na raise, seen in OBJC alone: --fresh\n"
+    "the system's, and one was fetched: --fresh\nthe system's: \n"
     "an own LLVM, in one of Xcode: --fresh\nan own LLVM: \n"
   );
 }
@@ -1306,13 +1443,13 @@ TEST(
 {
   EXPECT_EQ(
     Case("options"),
-    "macos-arm64-play-configure: cmake;--preset;macos-arm64-play;-Werror=unused-cli;-USCFA_PROCESSOR;-USCFA_MISSPELT;"
+    "macos-arm64-play-configure: cmake;--preset;macos-arm64-play;-USCFA_PROCESSOR;-USCFA_MISSPELT;"
     "-DSCFA_PROCESSOR=a;-DSCFA_MISSPELT=ON\n"
-    "macos-arm64-memory-configure: cmake;--preset;macos-arm64-memory;-DOF_PLAY=mine;-Werror=unused-cli;-UOTHER;"
+    "macos-arm64-memory-configure: cmake;--preset;macos-arm64-memory;-DOF_PLAY=mine;-UOTHER;"
     "-DOTHER:BOOL=a=b;-DCMAKE_CXX_COMPILER=c\n"
-    "release-linux-x64-configure: cmake;--fresh;--preset;release-linux-x64;-Werror=unused-cli;-DSCFA_MISSPELT=ON;"
+    "release-linux-x64-configure: cmake;--fresh;--preset;release-linux-x64;-DSCFA_MISSPELT=ON;"
     "-DSCFA_PROCESSOR=v3\n"
-    "release-linux-x64-plan: cmake;-DBUILD=build/never-there/release-linux-x64;-P;cmake/ScfaCheckPlanPaths.cmake\n"
+    "release-linux-x64-plan: cmake;-DBUILD=build/never-there/release-linux-x64;-P;cmake/launch/check-plan-paths.cmake\n"
     "release-linux-x64-build: \n"
   );
 }
@@ -1349,7 +1486,7 @@ TEST(
     Case("order"),
     "<Ninja RELEASE>\n  looks\n<Ninja PLAY>\n  looks\n<Ninja DEBUG>\n<Xcode RELEASE>\n  FATAL_ERROR: " + only +
       "Xcode. People would get this game unchecked.\n<Xcode PLAY>\n  NOTICE: NOTE: " + only +
-      "Xcode.\n<Ninja Multi-Config DEV>\n  NOTICE: NOTE: " + only + "Ninja Multi-Config.\n<Xcode DEBUG>\n"
+      "Xcode.\n<Ninja Multi-Config PERF>\n  NOTICE: NOTE: " + only + "Ninja Multi-Config.\n<Xcode DEBUG>\n"
   );
 }
 
@@ -1365,6 +1502,10 @@ TEST(
     "DEBUG Debug\nDEBUG Debug\n"                                                    // a person chose Debug
     "RELEASE Release\nRELEASE Release\n"                                            // a folder that has CMake's Debug
     "RELEASE Release\nDEBUG Release\nDEBUG Release\n"                               // the type is given again
+    "Xcode builds RelWithDebInfo\n" // and no configuration beside that of its mode
+    // The name of an older checkout stops, and is not taken for another one unseen.
+    "FATAL_ERROR: SCFA_MODE is PLAIN, which is DEV now: configure with -DSCFA_MODE=DEV, or with a preset of "
+    "CMakePresets.json (cmake/settings/modes.cmake).\n"
   ) << "a game would be built without optimization after the second configure on Windows";
 }
 
@@ -1469,28 +1610,6 @@ TEST(
 }
 
 /**
- * It ended well without a word, as if it had looked at something. The list of files that are not clean is looked at in
- * any case: it can name a script that this change deletes.
- */
-TEST(
-  Programs,
-  ScriptsSaysWhenNoneIsChanged
-)
-{
-  EXPECT_EQ(
-    Case("scripts"),
-    "No changed script, workflow or Python file to look at. Every one: scfa test dev scripts --all\n"
-    "looks at files:\nlooks at files:ALL\n"
-  );
-  EXPECT_EQ(Case("scripts -DKINDS=python"), "looks at files:\nlooks at files:ALL\n");
-  EXPECT_EQ(
-    Case("scripts -DKINDS=list"),
-    "Only the list of files that are not clean yet is changed: that no file is new in it\nlooks at files:\n"
-    "looks at files:ALL\n"
-  );
-}
-
-/**
  * Nobody can read tmp/logs while a workflow runs: its own log says how far a step is, and what runs when nothing moves
  * on.
  */
@@ -1529,10 +1648,11 @@ TEST(
     " a 200, failure:\n"
     " a 504, 1 s, a 200, failure:\n"
     " a 504, b 404, 1 s, a broken, 2 s, a 200, failure:\n"
-    " a 404, b 404, failure:  a: HTTP response code said error  b: HTTP response code said error\n"
-    " a other, b 404, failure:  a: SHA256 other, expected 200  b: HTTP response code said error\n"
+    " a 404, b 404, failure:  a: HTTP response code said error (HTTP 404)  b: HTTP response code said error (HTTP "
+    "404)\n"
+    " a other, b 404, failure:  a: SHA256 other, expected 200  b: HTTP response code said error (HTTP 404)\n"
     " a 504, b 404, 1 s, a 504, 2 s, a 504, 4 s, a 504, 8 s, a 504, 16 s, a 504, failure:"
-    "  b: HTTP response code said error  a: HTTP response code said error\n"
+    "  b: HTTP response code said error (HTTP 404)  a: HTTP response code said error (HTTP 504)\n"
     " newest: a 200, \"branch.lua\"\n"
     " newest: a 503, 1 s, a broken, 2 s, a 200, \"branch.lua\"\n"
     " newest: a 404, \"\"\n"

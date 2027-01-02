@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -63,8 +64,8 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string help = ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionhelp.lua");
-      const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/optionslogic.lua");
+      const std::string help = ReadFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionhelp.lua"));
+      const std::string hook = ReadFile(scfa::tests::InCheckout("data/scfa/lua/options/optionslogic.lua"));
       // optionhelp.lua as the game imports it: a module of its own, reading __language from the globals.
       Run(
         "local chunk = assert(loadstring(" + Quoted(help) +
@@ -446,7 +447,7 @@ namespace
     TheTooltipsTheHookAddsFollowTheLanguage
   )
   {
-    const std::string tooltipHook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/help/tooltips.lua");
+    const std::string tooltipHook = ReadFile(scfa::tests::InCheckout("data/scfa/lua/ui/help/tooltips.lua"));
     Run("Tooltips = {} __language = 'us'");
     Run(tooltipHook);
     EXPECT_EQ(Str("return Tooltips.options_display_monitor.title"), "Display");
@@ -840,7 +841,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string module = ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../interfacetext.lua");
+      const std::string module = ReadFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/interfacetext.lua"));
       Run(R"(
         commands = {}
         function ConExecute(command) table.insert(commands, command) end
@@ -922,7 +923,7 @@ namespace
     TheOptionTakesOverFafsEntryWithTwoChoices
   )
   {
-    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::string hook = ReadFile(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"));
     const std::size_t from = hook.find("-- Interface text (ren_MsdfText)");
     ASSERT_NE(from, std::string::npos);
     const std::size_t to = hook.find("\nend", from);
@@ -956,7 +957,7 @@ namespace
     TheRowMovesToInterfaceAfterTheLook
   )
   {
-    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::string hook = ReadFile(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"));
     const std::size_t from = hook.find("-- Interface text goes to Interface");
     ASSERT_NE(from, std::string::npos);
     const std::size_t to = hook.find("\nend", from);
@@ -983,7 +984,7 @@ namespace
     TheRowInInterfaceMovesAfterTheLook
   )
   {
-    const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::string hook = ReadFile(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"));
     const std::size_t from = hook.find("-- Interface text goes to Interface");
     ASSERT_NE(from, std::string::npos);
     const std::size_t to = hook.find("\nend", from);
@@ -1054,7 +1055,7 @@ namespace
         return setmetatable({}, { __index = function() return noop end })
       end
     )");
-    Run(ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua"));
+    Run(ReadFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionspage.lua")));
     Run(R"(
       item = { key = 'interface_text', locked = function(pending)
         if pending.scfa_ui_remaster == true then return 'why', 2 end
@@ -1079,7 +1080,7 @@ namespace
   protected:
     void RunHookBlock()
     {
-      const std::string hook = ReadFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+      const std::string hook = ReadFile(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"));
       const std::size_t from = hook.find("-- FAF's \"Scale strategic icons\"");
       ASSERT_NE(from, std::string::npos);
       const std::size_t to = hook.find("\nend", from);

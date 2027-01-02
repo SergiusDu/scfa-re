@@ -8,6 +8,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -45,7 +46,7 @@ namespace
           return count
         end
       )");
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../sim/benchmark.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/sim/benchmark.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       Run({std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     }

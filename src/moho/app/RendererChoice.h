@@ -31,9 +31,7 @@ namespace moho
    */
   inline constexpr std::span<const Renderer> kWindowsArm64Renderers = std::span(kWindowsRenderers).subspan(2);
 
-  /**
-   * The clients of the other systems hold Vulkan alone (cmake/ScfaPosixClient.cmake).
-   */
+  /** The clients of the other systems hold Vulkan alone (cmake/engine/objects/client.cmake). */
   inline constexpr Renderer kPosixRenderers[] = {{"vulkan", scfa::gal::DeviceApi::Vulkan}};
 
 #if SCFA_PLATFORM_POSIX

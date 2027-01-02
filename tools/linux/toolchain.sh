@@ -1,14 +1,17 @@
 #!/bin/bash
-# Installs the Linux toolchain: clang, lld, libc++ and the profile and sanitizer runtimes of LLVM from apt.llvm.org, and
-# CMake and Ninja of their own releases. Every Linux build uses it: the CI jobs (in the container of LINUX image),
+# Installs the Linux toolchain: clang, lld and the profile and sanitizer runtimes of LLVM from apt.llvm.org, and
+# CMake and Ninja of their own releases. The C++ library is not installed here: CMake makes it from the pinned LLVM
+# source (cmake/deps/cxx-library/make-once-for-windows.cmake), so no libc++ package of a distribution is needed. Every Linux build uses it: the CI jobs (in the container of LINUX image),
 # tools/linux/Dockerfile and anyone building by hand, on any Debian or Ubuntu that apt.llvm.org knows. The versions are
 # those of cmake/settings/tools.cmake. What is here already and new enough (RELEASE there) stays, and no other LLVM is
 # replaced: each has a folder of its own.
 #
 #   tools/linux/toolchain.sh            the toolchain
 #   tools/linux/toolchain.sh --client   plus the headers SDL3 builds its X11, Wayland and audio
-#                                       backends against (SCFA_LINUX_CLIENT), the packaging tools and ccache
+#                                       backends against (SCFA_POSIX_CLIENT), the packaging tools and ccache
 #   tools/linux/toolchain.sh --cache    plus ccache alone, for a build that takes compiled code (SCFA_COMPILER_CACHE)
+#   tools/linux/toolchain.sh --git      plus git, compiled from its own release where the system's is older: for
+#                                       `scfa ... with <pull requests>`
 #
 # Why that old a system: cmake/settings/tools.cmake, at LINUX image. Its own archive has no new enough clang, so there LLVM
 # comes from its release, whose digest is checked, and only what a build uses is unpacked. Another system gets the packages
@@ -56,20 +59,24 @@ ninja=$(tool ALL ninja RELEASE)
 ninja_sha256=$(tool ALL ninja "SHA256 $computer")
 CCACHE_VERSION=$(tool ALL ccache RELEASE)
 CCACHE_SHA256=$(tool ALL ccache "SHA256 $computer")
+git_release=$(tool LINUX git RELEASE)
+git_sha256=$(tool LINUX git "SHA256 linux-x64") # one source archive for both processors
 
 client=0
 cache=0
+git=0
 for arg in "$@"; do
   case "$arg" in
     --client) client=1 cache=1 ;;
     --cache) cache=1 ;;
+    --git) git=1 ;;
     *) echo "toolchain.sh: unknown option $arg" >&2; exit 2 ;;
   esac
 done
 
 . /etc/os-release
 if ! command -v apt-get > /dev/null; then
-  echo "toolchain.sh: ${PRETTY_NAME:?} has no apt. Install LLVM ${llvm_release%%.*} with libc++, CMake, Ninja and Python 3 from" \
+  echo "toolchain.sh: ${PRETTY_NAME:?} has no apt. Install LLVM ${llvm_release%%.*} with CMake, Ninja and Python 3 from" \
     "its own packages: a build takes them when they are new enough, and scfa health says so" >&2
   exit 1
 fi
@@ -121,10 +128,12 @@ if [ "${ID:?}" == ubuntu ] && [ "${VERSION_ID:?}" == "$ubuntu" ]; then
       wanted+=("*/bin/$program")
     done
     mkdir "$downloads/llvm"
-    # --long: it is packed with a window that zstd asks for by name
+    # --long: it is packed with a window that zstd asks for by name. The C++ library of the archive (lib/<gnu> and
+    # include/c++) is not unpacked: CMake makes it from the pinned source, and what is unpacked of the install is
+    # the compiler, its resource folder (profile and sanitizer archives) and its C headers.
     tar --use-compress-program="zstd --long=31" -xf "$downloads/$archive" -C "$downloads/llvm" --strip-components=1 \
-      --wildcards --no-wildcards-match-slash "${wanted[@]}" '*/lib/clang' "*/lib/$gnu_name-unknown-linux-gnu" \
-      '*/include/c++' "*/include/$gnu_name-unknown-linux-gnu"
+      --wildcards --no-wildcards-match-slash "${wanted[@]}" '*/lib/clang' \
+      "*/include/$gnu_name-unknown-linux-gnu"
     rm "$downloads/$archive"
     # It gets its name last, when it is whole and root's: the next run takes what has that name as it is, and with another
     # owner any program of this user could change the compiler.
@@ -150,10 +159,11 @@ else
   echo "deb [signed-by=$ring] http://apt.llvm.org/${VERSION_CODENAME:?}/ llvm-toolchain-${VERSION_CODENAME:?}-$llvm main" |
     $sudo tee "/etc/apt/sources.list.d/llvm-$llvm.list" > /dev/null
   $sudo apt-get update
+  # No libc++-dev package: the C++ library is made from the pinned source by CMake. libclang-rt stays for the
+  # profile and sanitizer archives of its resource folder, which the bundle does not replace.
   $sudo apt-get install -y --no-install-recommends \
     "clang-$llvm" "lld-$llvm" "llvm-$llvm" "libclang-rt-$llvm-dev" \
-    "libc++-$llvm-dev" "libc++abi-$llvm-dev" "libunwind-$llvm-dev" \
-    "libclang-common-$llvm-dev" "libclang-cpp$llvm" "libllvm$llvm" # the C++ library itself comes with its -dev
+    "libclang-common-$llvm-dev" "libclang-cpp$llvm" "libllvm$llvm"
 fi
 
 # shellcheck disable=SC2312 # without a CMake there is no version, and sed has nothing to fail at
@@ -195,11 +205,29 @@ if [ "$cache" == 1 ]; then
   fi
 fi
 
+if [ "$git" == 1 ]; then
+  # shellcheck disable=SC2312 # without a git there is no version, and sed has nothing to fail at
+  installed=$(git --version 2> /dev/null | sed -n '1s/^git version \([0-9.]*\).*/\1/p' || true)
+  if ! dpkg --compare-versions "${installed:-0}" ge "$git_release"; then
+    # Its project has no programs for Linux. What is left out: Perl, Python and Tcl for commands that nobody here calls,
+    # translations, and Rust, which it can do without until its version 3.
+    $sudo apt-get install -y --no-install-recommends libcurl4-gnutls-dev zlib1g-dev
+    fetch "$downloads/git.tar.xz" "https://www.kernel.org/pub/software/scm/git/git-$git_release.tar.xz"
+    echo "$git_sha256  $downloads/git.tar.xz" | sha256sum -c -
+    tar -xJf "$downloads/git.tar.xz" -C "$downloads"
+    parts=(NO_RUST=1 NO_PERL=1 NO_PYTHON=1 NO_TCLTK=1 NO_GETTEXT=1 NO_EXPAT=1 NO_OPENSSL=1 INSTALL_SYMLINKS=1)
+    build=(make -s -C "$downloads/git-$git_release" "-j$(nproc)" prefix=/usr/local "CC=/usr/lib/llvm-$llvm/bin/clang")
+    "${build[@]}" "${parts[@]}" all
+    $sudo "${build[@]}" "${parts[@]}" install
+  fi
+fi
+
 # A job builds with the versions of the file, and stops when it would not. A computer of your own may have older ones.
 if [ "${GITHUB_ACTIONS:-}" == true ]; then
   used="cmake ninja"
   [ "$cache" == 0 ] || used="$used ccache"
-  cmake "-DUSED=$used" -P "${tools%/settings/tools.cmake}/ScfaJobTools.cmake"
+  [ "$git" == 0 ] || used="$used git"
+  cmake "-DUSED=$used" -P "${tools%/settings/tools.cmake}/launch/job-tools.cmake"
 fi
 "/usr/lib/llvm-$llvm/bin/clang" --version | head -n 1
 getconf GNU_LIBC_VERSION

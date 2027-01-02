@@ -2,33 +2,33 @@
 # build.ps1 builds with the same toolchain file and copies the game into FAF's folder; the commands here leave that
 # folder as it is and start the game from their own build folder.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
+
 # Finds FAF's data folder and starts the engine on it.
 set(SCFA_SYSTEM_TITLE "Windows") # in the guides
 set(SCFA_LAUNCHER cmake -P tools/release/windows/scfa-launch.cmake --)
-
-# The game and the player of recorded games, in the build folder.
-string(REGEX REPLACE "^windows-" "" _scfa_processor "${SCFA_HOST}") # they have it in their names
-set(SCFA_GAME src/main_${_scfa_processor}.exe)
-set(SCFA_HEADLESS src/headless_${_scfa_processor}.exe)
-
-# The program of each part in the build folder. cmake/settings/parts.cmake has their targets.
-set(SCFA_FILE_OF_game ${SCFA_GAME})
-set(SCFA_FILE_OF_server src/server_${_scfa_processor}.exe)
-set(SCFA_FILE_OF_headless ${SCFA_HEADLESS})
 
 # For `check --plan --same`: the program that prints what the simulation registers (tests/registry), in the build
 # folder, and the compiler's program with its options that lists what a program imports, "" where that list is not
 # compared: only the build for Windows keeps its program without a window free of some libraries by that list.
 set(SCFA_REGISTRATION_DUMP src/scfa_registration_dump_sim.exe)
 set(SCFA_IMPORTS_READER llvm-readobj.exe --coff-imports)
-set(SCFA_FILE_OF_editor src/editor/ScfaEditor_${_scfa_processor}.exe)
 
 # The variables that name other folders to the launcher.
 set(SCFA_GAME_FOLDERS "SCFA_DATA_DIR. FAF's client names the others in its fa_path.lua")
 
-# The game's settings, which name the mods that are selected.
-file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}" SCFA_GAME_SETTINGS)
-string(APPEND SCFA_GAME_SETTINGS "/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
+# Sets <out> to the game's settings file, which names the mods that are selected. A caller that named it
+# (SCFA_GAME_SETTINGS) is heard, as the tests of update do.
+function(scfa_game_settings out)
+  if(DEFINED SCFA_GAME_SETTINGS)
+    set(${out} "${SCFA_GAME_SETTINGS}" PARENT_SCOPE)
+    return()
+  endif()
+  scfa_environment(env_localappdata LOCALAPPDATA)
+  file(TO_CMAKE_PATH "${env_localappdata}" settings)
+  string(APPEND settings "/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
+  set(${out} "${settings}" PARENT_SCOPE)
+endfunction()
 
 # Both print a line for each program that runs, which begins with its name in quotes.
 set(SCFA_RUNNING_PROGRAMS tasklist /FO CSV /NH)
@@ -42,7 +42,6 @@ set(SCFA_DEBUGGER lldb --)
 # Starts a program and samples it until it ends; the report's name comes first. Windows has no sampler that works without
 # an administrator, so it is a small program of ours, which `perf` builds first.
 set(SCFA_PROFILER build/sampler-tool/scfa_sampler run)
-set(SCFA_PROFILER_SOURCE tools/sampler)
 
 # What the Linux inside this system does for it, by command, and why (cmake/launch/wsl.cmake).
 set(SCFA_IN_WSL_test_races "clang-cl has no ThreadSanitizer")
@@ -58,6 +57,10 @@ set(SCFA_FILE_BLOCK 1024)
 # The rows of cmake/settings/tools.cmake that a command fetches here and not elsewhere.
 set(SCFA_TOOLS_OF_SYSTEM "WINDOWS llvm")
 
+function(scfa_system_extra_fetch_tools out)
+  set(${out} "WINDOWS mingw-w64" "ALL llvm-source" PARENT_SCOPE)
+endfunction()
+
 # The programs no build can do without.
 set(SCFA_BUILD_NEEDS ninja git)
 set(SCFA_MORE_NEEDS du)
@@ -65,37 +68,19 @@ set(SCFA_NEEDED_FOR_du "needed by `clean`, which shows no sizes without it")
 
 # Sets <out> to the version of LLVM that a build here would take, "" without one.
 function(scfa_system_llvm out)
-  set(root "C:/Program Files/LLVM") # as in cmake/toolchains/clang-cl-common.cmake
+  set(root "C:/Program Files/LLVM")
   if(DEFINED ENV{LLVM_ROOT})
     set(root "$ENV{LLVM_ROOT}")
   endif()
-  execute_process(COMMAND "${root}/bin/clang-cl.exe" --version OUTPUT_VARIABLE banner ERROR_QUIET RESULT_VARIABLE none)
+  scfa_ask(banner WHY "which version this LLVM has" EACH_END_BECAUSE "without a version it is refused as one that is too old"
+    COMMAND "${root}/bin/clang++.exe" --version ERROR_QUIET)
   scfa_clang_version(version "${banner}")
   set(${out} "${version}" PARENT_SCOPE)
-endfunction()
-
-# `fetch` in a terminal: Visual Studio's own installer asks for an administrator, so it starts only when somebody says so.
-function(scfa_system_fetch)
-  set(installer "$ENV{ProgramFiles\(x86\)}/Microsoft Visual Studio/Installer")
-  if(NOT EXISTS "${installer}/vswhere.exe" OR NOT EXISTS "${installer}/setup.exe")
-    return()
-  endif()
-  execute_process(COMMAND "${installer}/vswhere.exe" -latest -products * -property installationPath
-    OUTPUT_VARIABLE studio OUTPUT_STRIP_TRAILING_WHITESPACE)
-  if(studio STREQUAL "")
-    return()
-  endif()
-  execute_process(COMMAND choice /C YN /M "Update Visual Studio too? Windows asks for an administrator"
-    RESULT_VARIABLE answer)
-  if(answer EQUAL 1)
-    execute_process(COMMAND "${installer}/setup.exe" update --installPath "${studio}" --passive --norestart)
-  endif()
 endfunction()
 
 # ---- Programs ----
 
 set(SCFA_PROGRAM_python3 python) # python.org calls it so
-set(SCFA_PROGRAM_npm npm.cmd) # a script: Windows starts only an .exe by its bare name
 
 # Finds the programs before a command runs; `help` does without it. A dry run for this system on another one keeps the
 # names. A macro: what it sets is for the whole script.
@@ -105,7 +90,7 @@ if(CMAKE_HOST_WIN32)
   if(DEFINED ENV{LLVM_ROOT})
     file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}" SCFA_LLVM)
   else()
-    set(SCFA_LLVM "C:/Program Files/LLVM") # as in cmake/toolchains/clang-cl-common.cmake
+    set(SCFA_LLVM "C:/Program Files/LLVM") # as in cmake/base/toolchains/clang-cl-common.cmake
   endif()
   file(TO_NATIVE_PATH "${SCFA_LLVM}/bin" _folder)
   set(ENV{PATH} "$ENV{PATH};${_folder}")
@@ -118,7 +103,8 @@ if(CMAKE_HOST_WIN32)
 
   # Git for Windows brings these without putting them on PATH, where System32's bash is WSL's and its `find` looks for
   # text. Git names a folder three levels below its own, <Git>/mingw64/libexec/git-core.
-  execute_process(COMMAND git --exec-path OUTPUT_VARIABLE _git ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(_git WHY "where Git for Windows is" EACH_END_BECAUSE "without git each command names it as missing"
+    COMMAND git --exec-path ERROR_QUIET)
   file(TO_CMAKE_PATH "${_git}" _git)
   cmake_path(APPEND _git ../../..)
   cmake_path(NORMAL_PATH _git)
@@ -162,12 +148,66 @@ function(scfa_own_terminal out)
   set(${out} ${ARGN} --own-window PARENT_SCOPE)
 endfunction()
 
+# Sets <out> to ON when a program works in <folder> or has a file open there. Windows tells nobody in which folder a program
+# works, but keeps that folder: not even its own name can be given to it.
+function(_scfa_is_kept out folder)
+  set(${out} OFF PARENT_SCOPE)
+  # The names stand in variables with their quotes, which cmd reads last: they may hold any character.
+  file(TO_NATIVE_PATH "${folder}" path)
+  cmake_path(GET folder FILENAME name)
+  set(ENV{SCFA_FROM} "\"${path}\"")
+  set(ENV{SCFA_TO} "\"${name}\"")
+  scfa_ask(_said WHY "whether a program works in this folder" EACH_END_BECAUSE "an end that is not 0 says that it does"
+    COMMAND cmd /d /v:on /c ren !SCFA_FROM! !SCFA_TO! ERROR_QUIET)
+  set(status "${_said_END}")
+  # A variable that stays is one more that a configure may read, so nothing would be as it was (cmake/launch/configured.cmake).
+  unset(ENV{SCFA_FROM})
+  unset(ENV{SCFA_TO})
+  if(NOT status EQUAL 0)
+    set(${out} ON PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Sets <out> to a build or test that goes on in <folder> although its command was ended, else to "". A terminal or an editor
+# keeps a folder too, so the program has to be one that builds: it names this folder, or whoever started it is gone. Nothing
+# keeps the folder of most builds, and then PowerShell, which takes a second, is not asked.
+function(_scfa_builds_in out folder)
+  set(${out} "" PARENT_SCOPE)
+  _scfa_is_kept(kept "${folder}")
+  if(NOT kept)
+    return()
+  endif()
+  cmake_path(GET folder FILENAME name)
+  set(ENV{SCFA_FOLDER} "${name}")
+  set(script [=[$ErrorActionPreference = 'Stop'
+$all = Get-CimInstance Win32_Process
+$ids = $all | ForEach-Object { $_.ProcessId }
+$named = '(--build|--test-dir|--preset)[ =].*' + [regex]::Escape($env:SCFA_FOLDER)
+foreach ($process in $all) {
+  if ($process.Name -notmatch '^(ninja|ctest|cmake)[.]exe$') { continue }
+  $alone = $process.Name -ne 'cmake.exe' -and $ids -notcontains $process.ParentProcessId
+  if ($alone -or $process.CommandLine -match $named) {
+    ($process.Name -replace '[.]exe$', '') + ' (process ' + $process.ProcessId + ')'
+    exit 0
+  }
+}]=])
+  scfa_ask(text WHY "which program builds in this folder" ENDS 0
+    COMMAND powershell -NoProfile -NonInteractive -Command "${script}")
+  unset(ENV{SCFA_FOLDER})
+  string(STRIP "${text}" text)
+  set(${out} "${text}" PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to a program that runs from <folder>, or that builds or tests in it, and to "" when there is none. Windows
-# keeps the files of a running program, so deleting would stop halfway. It tells nobody in which folder a program works,
-# but keeps that folder too: not even its own name can be given to it. Ninja and ctest work in the build folder. A
-# configure does not, but has its log open there.
+# keeps the files of a running program, so deleting would stop halfway. Ninja and ctest work in the build folder. A
+# configure does not, but has its log open there. BUILDS asks only for what builds or tests there.
 function(scfa_program_in folder out)
   set(${out} "" PARENT_SCOPE)
+  if("${ARGN}" STREQUAL "BUILDS")
+    _scfa_builds_in(text "${folder}")
+    set(${out} "${text}" PARENT_SCOPE)
+    return()
+  endif()
   if("${folder}" STREQUAL "${SCFA_ROOT}/${SCFA_WSL_BUILD}")
     scfa_wsl_program_in("${SCFA_WSL_BUILD}" text)
     if(text)
@@ -191,17 +231,13 @@ if (Test-Path -LiteralPath $log) {
 }]=])
   execute_process(COMMAND powershell -NoProfile -NonInteractive -Command "${script}"
     RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE why OUTPUT_STRIP_TRAILING_WHITESPACE)
+  unset(ENV{SCFA_FOLDER})
   if(NOT status EQUAL 0)
     string(REGEX MATCH "[^\r\n]+" why "${why}")
     set(text "nobody can tell which program: PowerShell fails (${status}). ${why}")
   elseif(text STREQUAL "" AND IS_DIRECTORY "${folder}")
-    # The names stand in variables with their quotes, which cmd reads last: they may hold any character.
-    file(TO_NATIVE_PATH "${folder}" path)
-    cmake_path(GET folder FILENAME name)
-    set(ENV{SCFA_FROM} "\"${path}\"")
-    set(ENV{SCFA_TO} "\"${name}\"")
-    execute_process(COMMAND cmd /d /v:on /c ren !SCFA_FROM! !SCFA_TO! RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
-    if(NOT status EQUAL 0)
+    _scfa_is_kept(kept "${folder}")
+    if(kept)
       set(text "a program that works in it")
     endif()
   endif()
@@ -230,14 +266,13 @@ function(scfa_machine_limits threads_out memory_mib_out cores_out)
   set(${cores_out} "${cores}" PARENT_SCOPE)
 endfunction()
 
-# What `health` reports only here. The toolchain file, which `health` runs, looks for Visual Studio's tools, the Windows
-# SDK and LLVM.
+# What `health` reports for a Windows host.
 function(scfa_system_health)
   if(NOT SCFA_HOST MATCHES "^windows-(x64|arm64)$")
     scfa_report(ERROR "the Windows build is for x86-64 and ARM64 processors, and this machine is ${SCFA_HOST}")
   endif()
-  if(NOT EXISTS "${SCFA_LLVM}/bin/clang-cl.exe")
-    include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+  if(NOT EXISTS "${SCFA_LLVM}/bin/clang++.exe")
+    include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
     scfa_tool_of(version WINDOWS llvm RELEASE)
     scfa_report(note "the compiler comes with LLVM ${version}"
       "winget install --exact --id LLVM.LLVM --version ${version}")
@@ -249,7 +284,7 @@ function(scfa_system_health)
     scfa_report(ok "`test races` runs in WSL")
   endif()
   # It loads the Python that this LLVM was built with, and says nothing at all when that is missing.
-  find_program(lldb lldb NO_CACHE)
+  find_program(lldb lldb NO_CACHE OPTIONAL)
   execute_process(COMMAND lldb --version RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
   string(STRIP "${status}" status)
   if(lldb AND NOT status EQUAL 0)
@@ -263,8 +298,10 @@ function(scfa_system_health)
   endif()
   # LLVM reads a % in the name of a temporary file as a place for a random letter, so llvm-rc looks in a folder that is
   # not there: "Unable to create temp file".
-  if("$ENV{TEMP}$ENV{TMP}" MATCHES "%")
-    scfa_report(ERROR "the compiler cannot use a folder with a % for its temporary files: $ENV{TEMP}"
+  scfa_environment(env_temp TEMP)
+  scfa_environment(env_tmp TMP)
+  if("${env_temp}${env_tmp}" MATCHES "%")
+    scfa_report(ERROR "the compiler cannot use a folder with a % for its temporary files: ${env_temp}"
       "Set TEMP and TMP to a folder without one, such as C:\\Temp")
   endif()
   # CMake's own trials of the compiler take about 130 characters below the checkout, whatever Windows allows.
@@ -283,11 +320,39 @@ endfunction()
 # lacks letters that a path can have.
 include("${CMAKE_CURRENT_LIST_DIR}/../posix-path.cmake")
 unset(SCFA_NO_PATH) # Windows has no HOME of its own
-file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/scfa-re/bin" SCFA_LINK_FOLDER)
-set(SCFA_LINK "${SCFA_LINK_FOLDER}/${SCFA_COMMAND_NAME}")
-if("$ENV{LOCALAPPDATA}" STREQUAL "")
-  set(SCFA_NO_PATH "LOCALAPPDATA does not name a folder of yours, so nothing can be put there.")
-endif()
+
+# Sets <out> to the folder of `path`'s programs on Windows, and SCFA_NO_PATH in the caller when LOCALAPPDATA is
+# none: Windows has no HOME of its own.
+function(_scfa_windows_link_folder out)
+  scfa_environment(env_localappdata LOCALAPPDATA)
+  file(TO_CMAKE_PATH "${env_localappdata}/scfa-re/bin" folder)
+  set(${out} "${folder}" PARENT_SCOPE)
+  if("${env_localappdata}" STREQUAL "")
+    set(SCFA_NO_PATH "LOCALAPPDATA does not name a folder of yours, so nothing can be put there." PARENT_SCOPE)
+  endif()
+endfunction()
+
+# What the includer needs from this file before a command runs, in its scope: the folder of `path`, the sampler's
+# sources and npm's name. scfa.cmake calls it after including this file.
+function(scfa_system_init)
+  # The game, the player of recorded games and the program of each part, in the build folder: their names end with the
+  # processor. cmake/settings/parts.cmake has their targets.
+  string(REGEX REPLACE "^windows-" "" processor "${SCFA_HOST}")
+  set(SCFA_GAME "src/main_${processor}.exe")
+  set(SCFA_HEADLESS "src/headless_${processor}.exe")
+  set(SCFA_FILE_OF_game "${SCFA_GAME}")
+  set(SCFA_FILE_OF_server "src/server_${processor}.exe")
+  set(SCFA_FILE_OF_headless "${SCFA_HEADLESS}")
+  set(SCFA_FILE_OF_editor "src/editor/ScfaEditor_${processor}.exe")
+  _scfa_windows_link_folder(_scfa_link_folder)
+  set(SCFA_LINK_FOLDER "${_scfa_link_folder}" PARENT_SCOPE)
+  set(SCFA_PROFILER_SOURCE tools/sampler PARENT_SCOPE)
+  set(SCFA_PROGRAM_npm npm.cmd PARENT_SCOPE) # a script: Windows starts only an .exe by its bare name
+  if(DEFINED SCFA_NO_PATH)
+    set(SCFA_NO_PATH "${SCFA_NO_PATH}" PARENT_SCOPE)
+  endif()
+  return(PROPAGATE SCFA_GAME SCFA_HEADLESS SCFA_FILE_OF_game SCFA_FILE_OF_server SCFA_FILE_OF_headless SCFA_FILE_OF_editor)
+endfunction()
 set(SCFA_PATH_CMD [[
 @echo off
 rem Made by `scfa path`; `scfa path --remove` deletes it. It works on the checkout around the current folder, and
@@ -322,6 +387,7 @@ exit /b 1
 # reg.exe would lose the letters of a path that the console's code page lacks, and setx cuts PATH at 1024 characters.
 # The value keeps its type and its %variables%. The last line tells the running programs, so that a new terminal has it.
 function(scfa_change_path script)
+  scfa_link_folder(SCFA_LINK_FOLDER)
   file(TO_NATIVE_PATH "${SCFA_ROOT}" folder)
   file(TO_NATIVE_PATH "${SCFA_LINK_FOLDER}" bin)
   set(ENV{SCFA_PATH_FOLDER} "${folder}")
@@ -352,6 +418,8 @@ endfunction()
 
 # Sets <why> to "" or to why one of the two files is not one of `path`.
 function(scfa_foreign_program why)
+  scfa_link_folder(SCFA_LINK_FOLDER)
+  scfa_link(SCFA_LINK)
   set(${why} "" PARENT_SCOPE)
   foreach(file IN ITEMS "${SCFA_LINK}" "${SCFA_LINK}.cmd")
     scfa_why_it_stays(stays "${SCFA_LINK_FOLDER}" "${file}")
@@ -363,8 +431,10 @@ endfunction()
 
 # The folder goes last, where it changes the meaning of no other command.
 function(scfa_path_add)
+  scfa_link_folder(SCFA_LINK_FOLDER)
+  scfa_link(SCFA_LINK)
   if(SCFA_DRY_RUN)
-    scfa_print("Would put ${SCFA_LINK_FOLDER} into your PATH, with a `scfa` that works on ${SCFA_ROOT}.")
+    scfa_show_answer("Would put ${SCFA_LINK_FOLDER} into your PATH, with a `scfa` that works on ${SCFA_ROOT}.")
     return()
   endif()
   scfa_foreign_program(why)
@@ -384,19 +454,22 @@ function(scfa_path_add)
 $new = $others + $bin
 $checkout = $folder
 if ($was -eq $folder -and ($new -join [char]59) -eq ($entries -join [char]59)) { exit 3 }")
-  string(REPLACE "\\" "/" now "$ENV{PATH};")
+  scfa_environment(env_path PATH)
+  string(REPLACE "\\" "/" now "${env_path};")
   string(FIND "${now}" "${SCFA_LINK_FOLDER};" found)
   if(found EQUAL -1)
-    scfa_print("Open a new terminal, whether cmd, PowerShell or Git Bash: `scfa` works there in every folder.")
+    scfa_show_answer("Open a new terminal, whether cmd, PowerShell or Git Bash: `scfa` works there in every folder.")
   else()
-    scfa_print("`scfa` works in this terminal, in every folder.")
+    scfa_show_answer("`scfa` works in this terminal, in every folder.")
   endif()
-  scfa_print("Outside of every checkout it works on ${SCFA_ROOT}. To undo it: scfa path --remove")
+  scfa_show_answer("Outside of every checkout it works on ${SCFA_ROOT}. To undo it: scfa path --remove")
 endfunction()
 
 function(scfa_path_remove)
+  scfa_link_folder(SCFA_LINK_FOLDER)
+  scfa_link(SCFA_LINK)
   if(SCFA_DRY_RUN)
-    scfa_print("Would take ${SCFA_LINK_FOLDER} out of your PATH, and delete its `scfa`.")
+    scfa_show_answer("Would take ${SCFA_LINK_FOLDER} out of your PATH, and delete its `scfa`.")
     return()
   endif()
   scfa_foreign_program(why)
@@ -407,11 +480,11 @@ function(scfa_path_remove)
   scfa_remove_old_programs()
   scfa_change_path("if (-not $there -and -not $was) { exit 3 }\n$new = $others\n$checkout = ''")
   if(status EQUAL 3)
-    scfa_print("Your PATH does not have ${SCFA_LINK_FOLDER}.")
+    scfa_show_answer("Your PATH does not have ${SCFA_LINK_FOLDER}.")
   else()
-    scfa_print("Your PATH has ${SCFA_LINK_FOLDER} no longer. A new terminal shows it.")
+    scfa_show_answer("Your PATH has ${SCFA_LINK_FOLDER} no longer. A new terminal shows it.")
   endif()
-  scfa_delete(kept "${SCFA_LINK_FOLDER}" "${SCFA_LINK}" "${SCFA_LINK}.cmd")
+  scfa_delete_made(kept "${SCFA_LINK_FOLDER}" "${SCFA_LINK}" "${SCFA_LINK}.cmd")
   if(kept)
     message("${kept}")
     scfa_exit(1)

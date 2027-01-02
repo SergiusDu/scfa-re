@@ -7,7 +7,7 @@
 - **Use:** a function of [`X87Math.h`](../../../src/legacy/math/X87Math.h), or [`fa::X87Float`](../../../src/legacy/math/X87Float.h), for what the 32-bit game computes in several steps.
 - **Never:** the plain formula in its place, or another rounding mode.
 - **Why:** the simulation has the results of a processor unit that 64-bit code and ARM64 do not use. [How they are computed](../../development/X87_MATH.md).
-- **Check:** [`platforms.py check`](../../../tools/docs/platforms.py) refuses a thread of the simulation that sets a part of its start by itself. Nothing refuses the plain formula. The functions are compared with the results of an Intel processor, and [each build's options](../../../cmake/ScfaCheckSettings.cmake) with the settings.
+- **Check:** [`platforms.py check`](../../../tools/docs/platforms.py) refuses a thread of the simulation that sets a part of its start by itself. Nothing refuses the plain formula. The functions are compared with the results of an Intel processor, and [each build's options](../../../cmake/options/check-settings.cmake) with the settings.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
@@ -24,7 +24,7 @@ Each step of the simulation's float arithmetic rounds to 24 bits and keeps a wid
 | **Right** | the 32-bit game's result. |
 | **Use** | fa::X87Float, or a function of X87Math.h such as fa::MultiplyX87. |
 | **Never** | the plain float formula, in code that the 32-bit game computes in several steps. |
-| **Test** | [`X87Rounding.X87FloatOperationsRoundTheExactResultOnce`](../../../tests/x87_soft/X87RoundingTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows ARM64, macOS ARM64 |
+| **Test** | [`X87Rounding.X87FloatOperationsRoundTheExactResultOnce`](../../../tests/x87_soft/X87RoundingTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, Windows ARM64, macOS ARM64 |
 
 ### Control registers
 
@@ -50,7 +50,7 @@ A square root of the 32-bit build rounds as the x87 control word says.
 | **Right** | the call. |
 | **Use** | std::sqrt; cmake/settings/exact.cmake gives this header to every file. |
 | **Never** | an option that brings the instruction back. |
-| **Test** | [`ScfaCheckSettings.cmake`](../../../cmake/ScfaCheckSettings.cmake), at each build |
+| **Test** | [`check-settings.cmake`](../../../cmake/options/check-settings.cmake), at each build |
 
 ### X87 in software
 
@@ -63,7 +63,7 @@ A processor without x87 gives the bits of Intel's, wrong last bits included.
 | **Right** | what an Intel processor stores. |
 | **Use** | the functions of legacy/math/X87Math.h, which choose. |
 | **Never** | a correctly rounded function in their place. |
-| **Test** | [`X87Soft.InstructionsGiveIntelsRegisters`](../../../tests/x87_soft/X87SoftTests.cpp), [`X87HardCases.SoftwareGivesIntelsBits`](../../../tests/x87_soft/X87HardCaseTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows ARM64, macOS ARM64 |
+| **Test** | [`X87Soft.InstructionsGiveIntelsRegisters`](../../../tests/x87_soft/X87SoftTests.cpp), [`X87HardCases.SoftwareGivesIntelsBits`](../../../tests/x87_soft/X87HardCaseTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, Windows ARM64, macOS ARM64 |
 
 ## Gaps
 

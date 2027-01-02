@@ -19,11 +19,7 @@ Limits to keep in mind:
 
 ## Code and results to download
 
-[simspeed-public-2.0.0.zip](simspeed-public-2.0.0.zip) (2.2 MB) holds the formulas and coefficients of the experimental forecasts, the program that scores them, the summary results behind the article's tables, the written plans of the tests and the article's sources. Its SHA-256:
-
-```
-6229c584108429eb8301f738772ff0d8e3ed022887c587637612f4ab974079f0
-```
+[simspeed-public-2.0.0.zip](simspeed-public-2.0.0.zip) (2.2 MB) holds the formulas and coefficients of the experimental forecasts, the program that scores them, the summary results behind the article's tables, the written plans of the tests and the article's sources. Its SHA-256 is in [simspeed-public-2.0.0.zip.sha256](simspeed-public-2.0.0.zip.sha256).
 
 Compare it before you use the archive. After unpacking, `python run/check_all.py` (Python 3.10 or newer with numpy) checks each file, runs the tests and compares the published results with each other in about a minute.
 
@@ -44,11 +40,7 @@ Neither has been run, and nothing has been measured for them.
 - **E14** scores the forecasts on 700 matches that nobody has read. Two amendments were written before any match was drawn. The first, of 31 December 2026, raises the number from 600, because about a quarter of the recordings can't be used, and says when two forecasts count as equally good. The second, of 1 January 2027, defines when a warning counts as a hit, adds a score in which matches with and without AI weigh the same, and tests the plan against more lost matches.
 - **S15** measures a computer that is slow by itself and compares it with multiplied beat times. Its scoring program was fixed before any slow computer was chosen.
 
-[simspeed-protocols-1.0.0.zip](simspeed-protocols-1.0.0.zip) (58 KB) holds both amendments, the protocol of S15 with its own amendment, the programs for the draw, the counting of warnings, the rule for equal forecasts and the report of S15, and their tests. Its SHA-256:
-
-```
-0a5312da29b24f633dd1d1a42e4b97ccba6c2d6bb5126de23517c73d407a9773
-```
+[simspeed-protocols-1.0.0.zip](simspeed-protocols-1.0.0.zip) (58 KB) holds both amendments, the protocol of S15 with its own amendment, the programs for the draw, the counting of warnings, the rule for equal forecasts and the report of S15, and their tests. Its SHA-256 is in [simspeed-protocols-1.0.0.zip.sha256](simspeed-protocols-1.0.0.zip.sha256).
 
 `python run_tests.py` in it runs the tests in a few seconds.
 

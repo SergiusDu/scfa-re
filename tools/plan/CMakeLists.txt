@@ -8,18 +8,26 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-cmake_minimum_required(VERSION ${_scfa_release})
-set(_scfa_plan_alone OFF)
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-  set(_scfa_plan_alone ON)
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
+
+# Sets <alone> to whether this is a project of its own, and <root> to the checkout.
+function(scfa_plan_place alone root)
+  get_property(parent DIRECTORY PROPERTY PARENT_DIRECTORY)
+  set(${alone} OFF PARENT_SCOPE)
+  if("${parent}" STREQUAL "")
+    set(${alone} ON PARENT_SCOPE)
+  endif()
+  cmake_path(GET CMAKE_CURRENT_FUNCTION_LIST_DIR PARENT_PATH checkout)
+  cmake_path(GET checkout PARENT_PATH checkout)
+  set(${root} "${checkout}" PARENT_SCOPE)
+endfunction()
+scfa_plan_place(_scfa_plan_alone _scfa_plan_root)
 if(_scfa_plan_alone AND NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release) # it reads megabytes of build statements
 endif()
 project(scfa_plan LANGUAGES CXX)
 
-get_filename_component(_scfa_plan_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 # The files of the planner that every program with it compiles: tests/plan reads the list too.
 set(SCFA_PLAN_SOURCES
   "${CMAKE_CURRENT_LIST_DIR}/Graph.cpp"
@@ -30,8 +38,7 @@ set(SCFA_PLAN_SOURCES
 add_executable(scfa_plan "${CMAKE_CURRENT_LIST_DIR}/Main.cpp" ${SCFA_PLAN_SOURCES})
 target_include_directories(scfa_plan PRIVATE "${_scfa_plan_root}/src" "${_scfa_plan_root}/tools")
 target_compile_features(scfa_plan PRIVATE cxx_std_23)
-if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-  target_compile_options(scfa_plan PRIVATE /EHsc)
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   target_compile_definitions(scfa_plan PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 if(NOT _scfa_plan_alone)

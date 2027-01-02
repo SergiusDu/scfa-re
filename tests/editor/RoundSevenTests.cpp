@@ -6,6 +6,7 @@
 #include "editor/tools/EdBuilders.h"
 #include "editor/tools/EdHeightBrush.h"
 #include "editor/tools/EdUnitWizard.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -47,8 +48,7 @@ namespace
     TheWizardWritesMotionTypeAndWhatTheUnitBuilds
   )
   {
-#ifdef SCFA_UNITWIZ_DATA
-    std::ifstream in(SCFA_UNITWIZ_DATA, std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("src/editor/tools/data/unitwizdata.lua"), std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     UnitWizardData data;
     const auto loaded = LoadUnitWizardData(text, data);
@@ -72,9 +72,6 @@ namespace
     ASSERT_EQ(specs.size(), 2U);
     EXPECT_EQ(specs[0].motionType, "RULEUMT_Hover");
     EXPECT_EQ(specs[1].buildable.size(), 2U);
-#else
-    GTEST_SKIP() << "no wizard data";
-#endif
   }
 
   TEST(

@@ -239,7 +239,7 @@ namespace
     });
     ExpectNoProgram("OwnedProcess", [](const std::filesystem::path& file) {
       const auto started = OwnedProcess::Start(
-        {.line = L"cmd.exe /c echo ran>\"" + file.wstring() + L"\"", .priority = IDLE_PRIORITY_CLASS}
+        {.program = {}, .line = L"cmd.exe /c echo ran>\"" + file.wstring() + L"\"", .priority = IDLE_PRIORITY_CLASS}
       );
       if (!started) {
         return started.error();
@@ -269,7 +269,7 @@ namespace
   )
   {
     auto started = OwnedProcess::Start(
-      {.line = L"cmd.exe /c cmd.exe /c ping -n 60 127.0.0.1", .priority = BELOW_NORMAL_PRIORITY_CLASS}
+      {.program = {}, .line = L"cmd.exe /c cmd.exe /c ping -n 60 127.0.0.1", .priority = BELOW_NORMAL_PRIORITY_CLASS}
     );
     ASSERT_TRUE(started.has_value()) << started.error();
     EXPECT_EQ(::GetPriorityClass(started->Process()), static_cast<DWORD>(BELOW_NORMAL_PRIORITY_CLASS));

@@ -3,6 +3,7 @@
 //
 // What a release tells its players and FAF's (tools/release/check/ReleaseNotes.h, FafNotes.h): which notes of the
 // commits go where, in which order and under which name. release-notes.cmake has the same with the real Git.
+#include "Rules.h"
 #include "tools/release/check/FafNotes.h"
 #include "tools/release/check/ReleaseNotes.h"
 
@@ -10,7 +11,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <regex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -184,21 +184,27 @@ namespace
     AreThoseOfTheChangelog
   )
   {
-    std::ifstream in(std::filesystem::path(SCFA_SOURCE_DIR) / "tools/docs/changelog.py", std::ios::binary);
+    std::ifstream in(rules::kSource / "tools/docs/changelog.py", std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    static const std::regex row(R"re(\n    \("([^"]+)", \(([^)]*)\)\))re");
-    static const std::regex name(R"re("([^"]+)")re");
     const auto headings = notes::Headings();
     std::size_t rows = 0;
-    for (std::sregex_iterator at(text.begin(), text.end(), row), end; at != end; ++at, ++rows) {
-      ASSERT_LT(rows, headings.size());
-      EXPECT_EQ((*at)[1].str(), headings[rows].title);
-      const std::string scopes = (*at)[2];
-      Words named;
-      for (std::sregex_iterator one(scopes.begin(), scopes.end(), name); one != end; ++one) {
-        named.push_back((*one)[1]);
+    for (std::size_t start = text.find("\n    (\""); start != std::string::npos;
+         start = text.find("\n    (\"", start + 1)) {
+      const auto end = text.find('\n', start + 1);
+      const auto line = std::string_view(text).substr(start + 1, end - start - 1);
+      Words names;
+      for (std::size_t open = line.find('"'); open != std::string_view::npos;) {
+        const auto close = line.find('"', open + 1);
+        ASSERT_NE(close, std::string_view::npos) << line;
+        names.emplace_back(line.substr(open + 1, close - open - 1));
+        open = line.find('"', close + 1);
       }
-      EXPECT_EQ(named, Words(headings[rows].scopes.begin(), headings[rows].scopes.end())) << headings[rows].title;
+      ASSERT_LT(rows, headings.size());
+      ASSERT_FALSE(names.empty()) << line;
+      EXPECT_EQ(names.front(), headings[rows].title);
+      names.erase(names.begin());
+      EXPECT_EQ(names, Words(headings[rows].scopes.begin(), headings[rows].scopes.end())) << headings[rows].title;
+      ++rows;
     }
     EXPECT_EQ(rows, headings.size()) << "a heading of the release's notes is not in tools/docs/changelog.py";
   }

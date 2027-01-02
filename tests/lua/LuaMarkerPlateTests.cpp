@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -71,7 +72,7 @@ namespace
         }
         function import(path) return modules[path] end
       )");
-      LoadModule("Look", SCFA_LAUNCHER_LUA_DIR "/../remaster/markerlook.lua");
+      LoadModule("Look", scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/markerlook.lua"));
     }
   };
 
@@ -142,7 +143,7 @@ namespace
       modules['/scfa/modules/lua/ui/fafstart.lua'] = { FromFafClient = function() return fafClient end }
       function SessionIsActive() return false end
     )");
-    const std::string file = SCFA_LAUNCHER_LUA_DIR "/../remaster/remaster.lua";
+    const std::string file = scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/remaster.lua");
     LoadModule("Unset", file);
     EXPECT_TRUE(Bool("return Unset.MapPings()")) << "the look is on by default";
     Run("fafClient = true");
@@ -170,7 +171,7 @@ namespace
   )
   {
     Run("modules['/scfa/modules/lua/ui/remaster/vector.lua'] = { Parts = { N = tostring } }");
-    LoadModule("Art", SCFA_LAUNCHER_LUA_DIR "/../remaster/pingart.lua");
+    LoadModule("Art", scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/pingart.lua"));
     for (const char* const ping : {
            "marker/ring_yellow02-blur.dds",
            "marker/ring_nuke04-blur.dds",

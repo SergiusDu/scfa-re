@@ -57,7 +57,7 @@
 #include <float.h>
 #include <shellapi.h>
 #include <wchar.h>
-#include <Windows.h>
+#include <windows.h>
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
 

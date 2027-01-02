@@ -20,7 +20,7 @@
 
 #include <FACT.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 namespace platform::fact::xact_detail
 {

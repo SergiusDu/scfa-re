@@ -57,7 +57,7 @@ flowchart LR
 | `server_x64` / `server` | `server` | Dedicated server: the sim, seats, per-player views; no window, D3D or XACT | `src/server/ServerMain.cpp` | [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md) |
 | `server-host`, `control-service` | Go, `tools/cmd/` | Host agent and master server for server games | `tools/cmd/*/main.go` | [CONTROL_SERVICE.md](../servers/CONTROL_SERVICE.md), [SERVER_DASHBOARD.md](../servers/SERVER_DASHBOARD.md) |
 
-The game and the editor link the object library `scfa_engine`, which holds the whole engine. Headless and the server link `scfa_sim`, the same objects without UI, graphics and audio (`src/CMakeLists.txt`), so a sim change that reaches for those fails to link there. The sim is the same compiled code in all four.
+The game and the editor link the object library `scfa_engine`, which holds the whole engine. Headless and the server link `scfa_sim`, the same objects without UI, graphics and audio (`cmake/engine/objects/whole-engine-cut-to-simulation.cmake`), so a sim change that reaches for those fails to link there. The sim is the same compiled code in all four.
 
 ## 2. Source layers
 

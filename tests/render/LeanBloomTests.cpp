@@ -5,7 +5,9 @@
 // over the same made-up window, and the windows that come out are compared. The effect's text is written below; with
 // SCFA_STOCK_FX_DIR the game's own file runs as well.
 
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>
@@ -21,7 +23,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/render/EffectCoverPatch.h"
 #include "moho/render/GlassBlur.h"
 #include "moho/render/LeanBloomShader.h"

@@ -1,25 +1,27 @@
-# scfa_code_compare (Main.cpp): a project of its own, so that it is built without the game.
-
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/940
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-cmake_minimum_required(VERSION ${_scfa_release})
+#
+# scfa_code_compare (Main.cpp): a project of its own, so that it is built without the game.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+cmake_minimum_required(VERSION ${CMAKE_MINIMUM_REQUIRED_VERSION}) # CMake looks for this very command
 project(ScfaCodeCompare LANGUAGES CXX)
-
-get_filename_component(_scfa_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
-list(APPEND CMAKE_MODULE_PATH "${_scfa_root}/cmake")
-include(ScfaPlatform)
-if(SCFA_PLATFORM_WINDOWS)
-  set(_scfa_process "${_scfa_root}/src/platform/windows/ProcessWindows.cpp")
-else()
-  set(_scfa_process "${_scfa_root}/src/platform/posix/ProcessPosix.cpp")
-endif()
-add_executable(scfa_code_compare Main.cpp Compare.cpp "${_scfa_process}")
-target_compile_features(scfa_code_compare PRIVATE cxx_std_23)
-target_include_directories(scfa_code_compare PRIVATE "${_scfa_root}/src")
-if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-  target_compile_options(scfa_code_compare PRIVATE /EHsc /W4 /utf-8)
-  target_compile_definitions(scfa_code_compare PRIVATE _CRT_SECURE_NO_WARNINGS UNICODE _UNICODE)
-endif()
-if(SCFA_PLATFORM_WINDOWS)
-  target_link_libraries(scfa_code_compare PRIVATE ole32 shell32)
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/platform.cmake")
+scfa_platform()
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/tools/program.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/options/named-options.cmake")
+function(scfa_add_code_compare)
+  set(process ../../src/platform/posix/ProcessPosix.cpp)
+  if(SCFA_PLATFORM_WINDOWS)
+    set(process ../../src/platform/windows/ProcessWindows.cpp)
+  endif()
+  scfa_tool_program(scfa_code_compare FOR "compares the machine code of two builds"
+    INCLUDES ../../src SOURCES Main.cpp Compare.cpp "${process}")
+  scfa_named_options(options compile warnings no-min-max-macros)
+  target_compile_options(scfa_code_compare PRIVATE ${options})
+  if(SCFA_PLATFORM_WINDOWS)
+    target_link_libraries(scfa_code_compare PRIVATE ole32 shell32)
+  endif()
+endfunction()
+scfa_add_code_compare()

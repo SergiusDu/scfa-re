@@ -1,4 +1,4 @@
-# test dev|release|debug [<part>...] [ctest options]: builds the tests and runs them
+# test dev|debug [<part>...] [ctest options]: builds the tests and runs them
 #
 # Group:     Change the engine
 # For:       Every change, before its commit.
@@ -11,11 +11,13 @@
 #            `cmake --preset` configures its folder; only `dev` and `debug` leave
 #            it out when nothing that it reads has changed.
 # Arguments: dev      optimized, in the build folder of the game that `play dev`
-#                     starts: while you work
-#            release  what a change has to pass: the C++ tests in the same build,
-#                     and the recorded games with the game of `play release`
+#                     starts: while you work, and what a change has to pass. The
+#                     checks of a pull request have the same build
 #            debug    not optimized, so slow: to look for a fault, or for one
 #                     that only one of the two builds has
+#            release  only with the parts `replays` and `scripts`: the recorded
+#                     games are played with the game of `play release`. They have a
+#                     help of their own: scfa help test release replays
 #            memory, races, coverage and shipped have a help of their own:
 #                     scfa help test memory
 #            Behind it the parts, or `changed` alone: the C++ tests, of the rest
@@ -43,6 +45,8 @@
 #            another system does is named and is no failure; a program that this
 #            computer lacks is one.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/rows/owners.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/plan.cmake")
 
@@ -71,6 +75,7 @@ function(scfa_test_apart out how part)
     if(part STREQUAL "replays")
       scfa_test_replays("${how}")
     else()
+      scfa_allow_dispatch("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "scfa_test_${part}")
       cmake_language(CALL "scfa_test_${part}")
     endif()
     scfa_unlock()
@@ -78,19 +83,15 @@ function(scfa_test_apart out how part)
     return()
   endif()
   set(words test "${how}" "${part}")
-  if(part IN_LIST SCFA_CPP_PARTS) # its C++ tests run with the others
+  scfa_cpp_parts(cpp_parts)
+  if(part IN_LIST cpp_parts) # its C++ tests run with the others
     list(APPEND words --no-cpp)
   endif()
-  set(ENV{SCFA_PART_OF} 1) # it leaves the last line to this command
-  scfa_try(status cmake -P cmake/launch/scfa.cmake -- ${words})
-  unset(ENV{SCFA_PART_OF})
-  if(status EQUAL 0)
-    set_property(GLOBAL APPEND PROPERTY SCFA_DONE "${part}")
-  endif()
+  scfa_try_part(status "${part}" ${words})
   set(${out} "${status}" PARENT_SCOPE)
 endfunction()
 
-function(scfa_test)
+function(scfa_command_test)
   scfa_read_words(it test ${ARGV})
   set(options ${it_OPTIONS})
   set(planned OFF)
@@ -118,8 +119,9 @@ function(scfa_test)
   set(cpp "")
   set(every "") # the C++ parts of this system
   set(others "")
+  scfa_cpp_parts(cpp_parts)
   foreach(part IN LISTS SCFA_PARTS)
-    if(part IN_LIST SCFA_CPP_PARTS)
+    if(part IN_LIST cpp_parts)
       scfa_can(runs test "${it_HOW}" "${part}" "${it_SYSTEM}")
       if(runs)
         list(APPEND every "${part}")
@@ -152,7 +154,7 @@ function(scfa_test)
         "${it_SYSTEM}" changed)
     endif()
     foreach(part IN LISTS others)
-      if(part IN_LIST it_NAMED AND NOT part IN_LIST SCFA_CPP_PARTS)
+      if(part IN_LIST it_NAMED AND NOT part IN_LIST cpp_parts)
         scfa_refuse_words("ctest's options choose from the C++ tests, and ${part} has none." test "${it_HOW}"
           "${it_SYSTEM}" ${cpp})
       endif()
@@ -160,11 +162,12 @@ function(scfa_test)
   endif()
 
   if(NOT it_HOW MATCHES "^(dev|release|debug)$") # memory, races, coverage, shipped: builds of their own of the C++ tests
-    list(REMOVE_ITEM others ${SCFA_CPP_PARTS}) # of `tools` its C++ tests, not those in other languages
+    list(REMOVE_ITEM others ${cpp_parts}) # of `tools` its C++ tests, not those in other languages
     if(options)
       set(others "") # ctest's options choose from the C++ tests
     endif()
     if(NOT cpp AND others MATCHES "^[a-z]+$")
+      scfa_allow_dispatch("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "scfa_test_${others}")
       cmake_language(CALL "scfa_test_${others}")
       return()
     endif()
@@ -180,6 +183,7 @@ function(scfa_test)
       set(SCFA_CPP_PARTS_ASKED ${cpp}) # by name, for WSL, which has other parts
       scfa_make_for("${it_TARGET}")
       scfa_choose_cpp(${chosen})
+      scfa_allow_dispatch("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "scfa_test_${it_HOW}")
       cmake_language(CALL "scfa_test_${it_HOW}" ${options})
     endif()
     if(NOT status EQUAL 0)
@@ -191,7 +195,7 @@ function(scfa_test)
     if(NOT cpp)
       scfa_refuse_words("${it_PARTS} takes no options, not ${options}." test "${it_HOW}" "${it_SYSTEM}" ${it_PARTS})
     endif()
-    list(REMOVE_ITEM others ${SCFA_CPP_PARTS})
+    list(REMOVE_ITEM others ${cpp_parts})
     set(it_LEFT "")
     if(others)
       list(JOIN others " and " left)
@@ -200,6 +204,7 @@ function(scfa_test)
     set(others "")
   endif()
   if(NOT cpp AND others MATCHES "^[a-z]+$") # one part alone
+    scfa_allow_dispatch("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "scfa_test_${others}")
     cmake_language(CALL "scfa_test_${others}" ${options})
     return()
   endif()
@@ -211,7 +216,7 @@ function(scfa_test)
     if(NOT state STREQUAL "planned")
       scfa_print("C++ tests: all of them, because ${why}")
     elseif(NOT tests)
-      scfa_print("C++ tests: none, the change reaches no test of ${SCFA_HOST}")
+      scfa_did("no C++ test, as the change reaches none of ${SCFA_HOST}")
       set(cpp "")
     else()
       if(DEFINED ENV{SCFA_TEST_QUICK})
@@ -226,7 +231,7 @@ ${SCFA_COMMAND} check to run it)")
       endif()
       list(LENGTH tests count)
       if(count EQUAL 0)
-        scfa_print("C++ tests: none, the change reaches only tests that --quick leaves out")
+        scfa_did("no C++ test, as the change reaches only those that --quick leaves out")
         set(cpp "")
       else()
         scfa_print("C++ tests: the ${count} that the change reaches; ${SCFA_COMMAND} check --plan says why")
@@ -245,6 +250,10 @@ ${SCFA_COMMAND} check to run it)")
       list(JOIN tests "|" names)
       set(only -R "^(${names})$")
     endif()
+    set(SCFA_ONLY_CHANGED OFF) # scfa_try_tests reads it: whoever names tests gets them all
+    if(NOT options)
+      set(SCFA_ONLY_CHANGED ON)
+    endif()
     scfa_build_of(profile test "${it_HOW}")
     scfa_build_tests(test "${profile}" failure ${options} ${only})
     scfa_try_tests(status "${profile}" "test ${it_HOW}" "${failure}" ${options} ${only})
@@ -255,7 +264,8 @@ ${SCFA_COMMAND} check to run it)")
   endif()
 
   # A failed part says nothing about the others, so each runs.
-  set(follow $ENV{SCFA_PARTS_FOLLOW}) # `check` runs these itself
+  scfa_environment(env_scfa_parts_follow SCFA_PARTS_FOLLOW)
+  set(follow ${env_scfa_parts_follow}) # `check` runs these itself
   foreach(part IN LISTS others)
     if(part IN_LIST follow OR (it_CHANGED AND part STREQUAL "replays"))
       continue()
@@ -306,10 +316,11 @@ ${SCFA_COMMAND} check to run it)")
         endif()
       endif()
       if(asks AND SCFA_DRY_RUN)
+        scfa_allow_dispatch("${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "scfa_test_${how}")
         cmake_language(CALL "scfa_test_${how}")
         scfa_unlock()
       elseif(asks)
-        scfa_try(part_status cmake -P cmake/launch/scfa.cmake -- test ${how})
+        scfa_try_part(part_status "${how}" test ${how})
         if(NOT part_status EQUAL 0)
           list(APPEND failed "${SCFA_COMMAND} test ${how}")
           set(status "${part_status}")

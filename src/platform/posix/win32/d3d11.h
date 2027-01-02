@@ -14,7 +14,7 @@
 
 #include <dxgiformat.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 enum D3D11_INPUT_CLASSIFICATION
 {

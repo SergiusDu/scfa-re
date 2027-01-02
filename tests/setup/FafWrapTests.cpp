@@ -7,6 +7,7 @@
 
 #include "FafWrap.h"
 #include "SetupTestSupport.h"
+#include "Checkout.h"
 #include "platform/Process.h"
 
 namespace
@@ -166,7 +167,7 @@ TEST(
   TempDir dir;
   const std::filesystem::path folder = dir / "a folder";
   std::filesystem::create_directories(folder);
-  std::filesystem::copy_file(SCFA_FAF_WRAP, folder / "scfa-faf-wrap.exe");
+  std::filesystem::copy_file(scfa::tests::PathFromBuild("faf-wrap"), folder / "scfa-faf-wrap.exe");
   const std::string wrap = moho::PathToUtf8(folder / "scfa-faf-wrap.exe");
   const std::string shell = moho::PathToUtf8(moho::PathFromEnv("ComSpec"));
   const auto ran = platform::process::Run(wrap, {shell, "/c", "echo", "one&exit", "7"}, std::chrono::seconds(30));

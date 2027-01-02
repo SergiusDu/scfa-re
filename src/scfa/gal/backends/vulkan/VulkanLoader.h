@@ -15,7 +15,7 @@
 
 #include <cstdint>
 
-#include <Windows.h>
+#include <windows.h>
 
 // Exported by the loader; resolved first.
 #define SCFA_VK_GLOBAL_FUNCTIONS(X)                                                                                    \

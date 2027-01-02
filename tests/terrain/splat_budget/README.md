@@ -7,7 +7,7 @@ allocator or bypass its container assertions. The target is excluded from the de
 `Terrain` label. On Windows:
 
 ```powershell
-scfa test release -R splat_budget
+scfa test dev -R splat_budget
 ```
 
 On Windows, for the 32-bit game:

@@ -12,6 +12,10 @@
 //   Guard: .github/scripts/pr-guards.js tells a maintainer about each change of this file.
 //   To change it: docs/rules/one-command-does-each-task.md says where a new command, script or file goes.
 #include "Rules.h"
+#include "TextWords.h"
+#include "tools/project-rules/families/inputs/workflows/workflow-input.h"
+
+#include <tuple>
 
 namespace
 {
@@ -50,20 +54,26 @@ namespace
   };
 
   /**
-   * The names of all that git tracks, without a text: a file in the root may be of any kind.
+   * Read each indexed or local file name once, including names with more than one index stage in a merge.
    */
+  Texts GitFiles(
+    std::string_view options
+  )
+  {
+    Texts names;
+    std::istringstream lines(Output(
+      "git -c safe.directory=* -c core.quotePath=off -C \"" + kSource.generic_string() + "\" ls-files " +
+      std::string(options)
+    ));
+    for (std::string line; std::getline(lines, line);) {
+      names.try_emplace(std::move(line));
+    }
+    return names;
+  }
+
   const Texts& Tracked()
   {
-    static const Texts names = [] {
-      Texts all;
-      std::istringstream lines(
-        Output("git -c safe.directory=* -c core.quotePath=off -C \"" + kSource.generic_string() + "\" ls-files")
-      );
-      for (std::string line; std::getline(lines, line);) {
-        all[line] = "";
-      }
-      return all;
-    }();
+    static const Texts names = GitFiles("--cached");
     return names;
   }
 
@@ -217,36 +227,57 @@ namespace
 
   // ---- No second way ----
 
-  /**
-   * What builds or tests with CMake by itself, older than the rule or for a reason that stands beside it. The list only
-   * gets shorter.
-   */
-  const std::map<std::string, std::string> kBuildThemselves{
-    {".github/workflows/android-client.yml", "builds for a phone, which no command does"},
-    {".github/workflows/android-sim.yml", "builds for a phone, which no command does"},
-    {".github/workflows/asan.yml", "master's own"},
-    {".github/workflows/check-files.yml", "builds only the rules"},
-    {".github/workflows/linux-client.yml",
-     "one step for each line of its check, cmake/launch/checks/linux-client.cmake"},
-    {".github/workflows/macos-vulkan.yml", "builds only the tests that a Mac answers in its own way"},
-    {".github/workflows/net-compat.yml", "one step for each line of its check"},
-    {".github/workflows/release-checks.yml", "one step for each line of its check"},
-    {".github/workflows/replay-check.yml", "builds the commit that somebody chose"},
-    {".github/workflows/replay-parity.yml", "builds the commit that somebody chose"},
-    {".github/workflows/windows-commands.yml", "builds only the rules"},
-    {"tools/test-lua-arena.sh", "a program of a few files, without the engine"},
-  };
+  constexpr auto kBuildThemselves = "kBuildThemselves";
 
   const Texts& Everything()
   {
     static const Texts texts = [] {
-      const std::regex kind(
-        R"(.*\.(bat|cmd|cmake|command|cpp|gradle|h|js|json|kts|md|ps1|py|sh|tmpl|toml|txt|ya?ml)|(.*/)?([^./]+|Dockerfile[^/]*)|\.gitattributes)"
-      );
       Texts all;
-      for (const auto& [file, none] : Tracked()) {
-        if (!file.starts_with("data/") && !file.starts_with("dependencies/") && !file.starts_with("src/")) {
-          Read(all, file, kind);
+      for (const auto& [file, none] : GitFiles("--cached --others --exclude-standard")) {
+        // The index also lists files deleted in the working tree.
+        if (
+          !file.starts_with("data/") && !file.starts_with("dependencies/") && !file.starts_with("src/") &&
+          // Workflow rule headers carry the planted checkout texts that the rules themselves judge.
+          !(file.starts_with("tools/project-rules/families/workflows/") && file.ends_with(".h")) &&
+          std::filesystem::is_regular_file(kSource / file)
+        ) {
+          ReadWhere(all, file, [](const std::string& name) {
+            if (name == ".gitattributes") {
+              return true;
+            }
+            if (
+              EndsWithOneOf(
+                name,
+                {".bat",
+                 ".cmd",
+                 ".cmake",
+                 ".command",
+                 ".cpp",
+                 ".gradle",
+                 ".h",
+                 ".js",
+                 ".json",
+                 ".kts",
+                 ".md",
+                 ".ps1",
+                 ".py",
+                 ".sh",
+                 ".tmpl",
+                 ".toml",
+                 ".txt",
+                 ".yml",
+                 ".yaml"}
+              )
+            ) {
+              return true;
+            }
+            std::string_view base(name);
+            if (const std::size_t slash = base.rfind('/'); slash != std::string_view::npos) {
+              base = base.substr(slash + 1);
+            }
+            return (!base.empty() && base.find_first_of("./") == std::string_view::npos) ||
+              base.starts_with("Dockerfile");
+          });
         }
       }
       return all;
@@ -258,13 +289,15 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex script(R"(.*\.(bat|cmd|command|js|ps1|py|sh|ya?ml))");
+    const auto& allowances = LaunchAllowances(kBuildThemselves);
     static const std::regex builds(R"((^|[^-\w])(cmake +--build|ctest +-|ninja +-C|msbuild\b))");
     static const std::regex comment(R"(\s*(#|//|rem\b|::).*)", std::regex::icase);
     Breaches breaches;
     std::set<std::string> still;
     for (const auto& [file, text] : texts) {
-      if (!std::regex_match(file, script) || file.starts_with("tests/")) {
+      const bool script =
+        EndsWithOneOf(file, {".bat", ".cmd", ".command", ".js", ".ps1", ".py", ".sh", ".yml", ".yaml"});
+      if (ClassifyWorkflow(file) || !script || file.starts_with("tests/")) {
         continue;
       }
       std::istringstream lines(text);
@@ -280,22 +313,22 @@ namespace
           continue;
         }
         still.insert(file);
-        if (!kBuildThemselves.contains(file)) {
+        if (std::ranges::find(allowances, file, &LaunchAllowance::file) == allowances.end()) {
           breaches.push_back(
             {file,
              number,
              "it builds or tests by itself",
              "it is a second way beside `scfa`, whose settings nobody keeps the same",
-             "Call `./scfa build release` or `./scfa test release`, or make it a command: " + std::string(kRule)}
+             "Call `./scfa build release` or `./scfa test dev`, or make it a command: " + std::string(kRule)}
           );
           break;
         }
       }
     }
-    for (const auto& [file, why] : kBuildThemselves) {
-      if (!still.contains(file)) {
+    for (const auto& allowance : allowances) {
+      if (!still.contains(allowance.file)) {
         breaches.push_back(
-          {file, 1, "it builds no more", "the list only gets shorter", "Take it out of kBuildThemselves"}
+          {allowance.file, 1, "it builds no more", "the list only gets shorter", "Take it out of kBuildThemselves"}
         );
       }
     }
@@ -307,7 +340,7 @@ namespace
     NothingBuildsBesideTheCommand
   )
   {
-    EXPECT_LE(kBuildThemselves.size(), 13U) << "the list only gets shorter: " << kRule;
+    EXPECT_LE(LaunchAllowances(kBuildThemselves).size(), 2U) << "the list only gets shorter: " << kRule;
     ExpectKept([](const Texts&) {
       return SecondWays(Everything());
     });
@@ -322,7 +355,6 @@ namespace
            {"scripts/build-all.sh", "cmake --build --preset linux-x64-play\n"},
            {"tools/run/quick.ps1", "ctest --test-dir build/x\n"},
            {"scripts/go.py", "os.system('ninja -C build')\n"},
-           {".github/workflows/more.yml", "      - run: cmake --build --preset linux-x64-play\n"},
          }) {
       Texts texts = Everything();
       texts[file] = text;
@@ -345,9 +377,10 @@ namespace
     const std::string& text
   )
   {
-    static const std::regex script(R"(.*\.(bat|cmd|command|ps1|py|sh))");
-    static const std::regex other(R"(.*\.(cmake|js))"); // the command itself, and what is not listed
-    return std::regex_match(file, script) || (text.starts_with("#!") && !std::regex_match(file, other));
+    static const std::set<std::string> endings{".bat", ".cmd", ".command", ".ps1", ".py", ".sh"};
+    const std::string ending = std::filesystem::path(file).extension().string();
+    // .cmake is the command itself, and .js is not listed.
+    return endings.contains(ending) || (text.starts_with("#!") && ending != ".cmake" && ending != ".js");
   }
 
   /**
@@ -357,25 +390,30 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex row(R"(\| (\[`[^|]+) \|( [^|]+ \|){3,4})");
-    static const std::regex path(R"((\[)?`([^`]+)`)"); // a link, or the name of a file in the folder before it
     Breaches breaches;
     std::set<std::string> named;
     const auto page = texts.find(kScripts);
     for (const auto& [number, line] : Lines(page == texts.end() ? "" : page->second)) {
-      std::smatch cells;
-      if (!std::regex_match(line, cells, row)) {
-        continue;
+      if (!line.starts_with("| [`") || !line.ends_with(" |")) {
+        continue; // no row of scripts
       }
-      const std::string files = cells[1];
+      const std::string files = line.substr(2, line.find(" |") - 2); // the first cell
       std::string folder;
-      for (std::sregex_iterator it(files.begin(), files.end(), path), end; it != end; ++it) {
-        const bool isLink = (*it)[1].matched;
-        const std::string place = (isLink ? "" : folder) + (*it)[2].str();
+      for (std::size_t open = files.find('`'); open != std::string::npos;) {
+        const std::size_t close = files.find('`', open + 1);
+        if (close == std::string::npos) {
+          break;
+        }
+        // A link, or the name of a file in the folder before it.
+        const bool isLink = open > 0 && files[open - 1] == '[';
+        const std::string place = (isLink ? "" : folder) + files.substr(open + 1, close - open - 1);
+        const std::size_t next = files.find('`', close + 1);
+        const bool nameFollows = next != std::string::npos && files[next - 1] != '[';
+        open = next;
         bool any = false;
         if (isLink && place.ends_with('/')) {
           folder = place;
-          any = place != "launch/" && std::next(it) != end && !(*std::next(it))[1].matched; // its names follow
+          any = place != "launch/" && nameFollows;
         }
         for (const auto& [file, text] : texts) {
           if ((file == place || (place == "launch/" && file.starts_with(place))) && IsAScript(file, text)) {
@@ -482,8 +520,8 @@ namespace
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       if (
-        file.starts_with("tests/launch/") || file == ".github/scripts/pr-guards.js" ||
-        file == "cmake/ScfaCommandName.cmake"
+        ClassifyWorkflow(file) || file.starts_with("tests/launch/") || file == ".github/scripts/pr-guards.js" ||
+        file == "cmake/base/command-name.cmake"
       ) {
         continue; // they plant such mistakes, and the last one knows the earlier names
       }
@@ -539,9 +577,8 @@ namespace
   )
   {
     for (const auto& [file, text] : std::map<std::string, std::string>{
-           {".github/workflows/nightly-release.yml", "          sh launch/scfa-re release --list\n"},
            {"docs/development/BUILDING.md", "`launch\\scfa-re play`\n"},
-           {"cmake/ScfaCache.cmake", "# launch\\\\scfa.cmd clean\n"},
+           {"cmake/cache/cache.cmake", "# launch\\\\scfa.cmd clean\n"},
            {"docs/playing/MACOS.md", "`scfa-re play` starts it\n"},
            {"tools/perf/perf.sh", "./scfa-re build play\n"},
            {"tools/linux/toolchain.sh", "scfa-re.cmd\n"},
@@ -559,6 +596,271 @@ namespace
     EXPECT_TRUE(PlacesThatAreNotThere({{file, format}}).empty());
     EXPECT_EQ(PlacesThatAreNotThere({{file, format + " -- `scfa-re profile`\n" + format}}).size(), 1U);
     EXPECT_EQ(PlacesThatAreNotThere({{file, "run('scfa-re profile')"}}).size(), 1U);
+  }
+
+  // ---- Files that a script starts ----
+
+  /**
+   * The path without its `.` and `<folder>/..`.
+   */
+  std::string Normal(
+    const std::string& path
+  )
+  {
+    return std::filesystem::path(path).lexically_normal().generic_string();
+  }
+
+  /**
+   * Where the name begins that goes on to `end`: a path, with variables as sh, PowerShell, cmd and GitHub write them.
+   */
+  std::size_t NameBefore(
+    const std::string& line,
+    const std::size_t end
+  )
+  {
+    std::size_t at = end;
+    while (at > 0) {
+      const char last = line[at - 1];
+      if (last == '}') {
+        const std::size_t open = line.rfind("${", at);
+        if (open == std::string::npos) {
+          break;
+        }
+        at = open;
+      } else if (std::isalnum(static_cast<unsigned char>(last)) != 0 || std::strchr("_./\\~*-$%", last) != nullptr) {
+        --at;
+      } else if (last == ':' && at > 4 && line.compare(at - 5, 5, "$env:") == 0) {
+        at -= 5;
+      } else {
+        break;
+      }
+    }
+    return at;
+  }
+
+  /**
+   * How many letters the variable has that stands at the start of `text`, as sh, PowerShell, cmd and GitHub write one;
+   * 0 if none does.
+   */
+  std::size_t SizeOfVariable(
+    const std::string_view text
+  )
+  {
+    constexpr std::string_view folderOfCmd = "%~dp0";
+    if (text.starts_with(folderOfCmd)) {
+      return folderOfCmd.size();
+    }
+    if (text.starts_with("${{")) {
+      if (const std::size_t end = text.find('}'); end != std::string_view::npos && text.substr(end).starts_with("}}")) {
+        return end + 2;
+      }
+    }
+    if (text.starts_with("${")) {
+      const std::size_t size = 2 + CountAtStart(text.substr(2), [](const char letter) {
+        return letter != '}' && !IsBlank(letter);
+      });
+      return text.substr(size).starts_with('}') ? size + 1 : 0;
+    }
+    if (!text.starts_with('$')) {
+      return 0;
+    }
+    const std::size_t name = CountAtStart(text.substr(1), IsNameLetter);
+    const std::string_view behind = text.substr(1 + name);
+    const std::size_t part = behind.starts_with(':') ? CountAtStart(behind.substr(1), IsNameLetter) : 0; // $env:TEMP
+    return name == 0 ? 0 : 1 + name + (part == 0 ? 0 : 1 + part);
+  }
+
+  struct FixedParts
+  {
+    std::string text;           ///< without the variables
+    std::size_t behindLast = 0; ///< where the part behind the last variable begins; 0 without a variable
+  };
+
+  FixedParts FixedPartsOf(
+    const std::string_view name
+  )
+  {
+    FixedParts parts;
+    for (std::size_t at = 0; at < name.size();) {
+      if (const std::size_t size = SizeOfVariable(name.substr(at)); size > 0) {
+        at += size;
+        parts.behindLast = at;
+      } else {
+        parts.text += name[at++];
+      }
+    }
+    return parts;
+  }
+
+  /**
+   * `line` of a script without the comment at its end.
+   */
+  std::string WithoutComment(
+    const std::string& line
+  )
+  {
+    const std::size_t sign = FindSign(line, [](const std::string_view rest) {
+      const auto is = [&](const std::size_t at, const char small) {
+        return rest[at] == small || rest[at] == static_cast<char>(small - 'a' + 'A');
+      };
+      return rest.starts_with('#') || rest.starts_with("::") ||
+        (rest.size() > 3 && is(0, 'r') && is(1, 'e') && is(2, 'm') && IsBlank(rest[3]));
+    });
+    return sign == std::string::npos ? line : line.substr(0, sign == 0 ? 0 : sign - 1);
+  }
+
+  /**
+   * Whether a shell, PowerShell, cmd, Docker or GitHub runs `file`.
+   */
+  bool IsRunByItself(
+    const std::string& file
+  )
+  {
+    return file == "scfa" || file.starts_with(".githooks/") ||
+      file.substr(file.rfind('/') + 1).starts_with("Dockerfile") ||
+      EndsWithOneOf(file, {".sh", ".command", ".cmd", ".ps1", ".yml"});
+  }
+
+  /**
+   * Scripts and workflows that name a script which is not there. A name is often put together, `$here/toolchain.sh` or
+   * `${tools%/settings/tools.cmake}/launch/job-tools.cmake`, or stands alone and is looked for beside the file: a
+   * search for the path of a file that moves finds neither.
+   */
+  Breaches FilesThatAScriptMisses(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (ClassifyWorkflow(file)) {
+        continue;
+      }
+      if (!IsRunByItself(file) || file.starts_with("dependencies/")) {
+        continue;
+      }
+      const std::size_t slash = file.rfind('/');
+      const std::string folder = slash == std::string::npos ? "" : file.substr(0, slash + 1);
+      int number = 0;
+      bool help = false; // <# ... #> of PowerShell
+      std::istringstream lines(text);
+      for (std::string line; std::getline(lines, line);) {
+        ++number;
+        help = (help || line.starts_with("<#")) && !line.contains("#>");
+        line = help ? "" : WithoutComment(line);
+        for (std::size_t dot = line.find('.'); dot != std::string::npos; dot = line.find('.', dot + 1)) {
+          std::string_view rest = std::string_view(line).substr(dot);
+          const std::string_view ending = TakeOneOf(rest, {".cmake", ".sh", ".ps1"});
+          if (
+            ending.empty() ||
+            (!rest.empty() && (IsNameLetter(rest.front()) || rest.front() == '.' || rest.front() == '-'))
+          ) {
+            continue; // another ending, or a name that goes on
+          }
+          const std::size_t begin = NameBefore(line, dot);
+          const std::string said = line.substr(begin, dot - begin) + std::string(ending);
+          std::string name = said;
+          if (name.starts_with("//") || rest.starts_with('}')) {
+            continue; // an address of the web, and what `${variable%...}` takes off
+          }
+          std::ranges::replace(name, '\\', '/');
+          const FixedParts parts = FixedPartsOf(name);
+          if (parts.text.contains('*') || name.starts_with("tmp/") || name.starts_with("build/")) {
+            continue; // a pattern, and what a run makes
+          }
+          std::string_view besideIt = name;
+          const bool ofTheScript = !TakeOneOf(
+                                      besideIt,
+                                      {"${0%/*}",
+                                       "${file%/*}",
+                                       "$here",
+                                       "$PSScriptRoot",
+                                       "$GITHUB_ACTION_PATH",
+                                       "$env:GITHUB_ACTION_PATH",
+                                       "%~dp0"}
+          )
+                                      .empty();
+          bool there = false;
+          if (ofTheScript) {
+            Take(besideIt, "/");
+            there = texts.contains(Normal(folder + std::string(besideIt)));
+          } else if (parts.behindLast > 0 || name.starts_with('/')) {
+            // Nobody knows the folder: some file of ours has to end so, or be the end of an absolute path.
+            name.erase(0, parts.behindLast);
+            name.erase(0, name.find_first_not_of('/')); // `//launch` is a computer to a path of Windows
+            name = "/" + Normal(name);
+            there = std::ranges::any_of(
+                      texts,
+                      [&](const auto& entry) {
+              return ("/" + entry.first).ends_with(name) || name.ends_with("/" + entry.first);
+            }
+                    ) ||
+              texts.contains(Normal(folder + said)); // "$(dirname "$0")/../a.sh"
+          } else {
+            there = texts.contains(Normal(name)) || texts.contains(Normal(folder + name));
+          }
+          if (!there) {
+            breaches.push_back(
+              {file,
+               number,
+               "it names " + said + ", which is not there",
+               "a script that is moved leaves this name behind, and what the line starts is left out or fails at its "
+               "user",
+               "Write the file's right name"}
+            );
+          }
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    EntryRules,
+    AScriptNamesFilesThatAreThere
+  )
+  {
+    ExpectKept([](const Texts&) {
+      return FilesThatAScriptMisses(Everything());
+    });
+  }
+
+  TEST(
+    EntryRules,
+    AScriptNamesFilesThatAreThere_FindsEachThatIsNot
+  )
+  {
+    const Texts there{
+      {"cmake/launch/job-tools.cmake", ""},
+      {"launch/linux/double-click.sh", ""},
+      {"tools/linux/toolchain.sh", ""},
+      {"launch/double-click.sh", ""}
+    };
+    const auto with = [&](const std::string& file, const std::string& line) {
+      Texts texts = there;
+      texts[file] = "first\n" + line + "\n";
+      return texts;
+    };
+    // Both faults of the move into layers, as they were: a name behind a variable, and one that stands alone.
+    for (const auto& [file, right, wrong] : std::vector<std::tuple<std::string, std::string, std::string>>{
+           {"tools/linux/a.sh",
+            "\"${tools%/tools.cmake}/launch/job-tools.cmake\"",
+            "\"${tools%/tools.cmake}/ScfaJobTools.cmake\""},
+           {"launch/linux/a.sh", "prefix=double-click.sh x", "prefix=double-it.sh x"},
+           {"launch/b.sh", "$here/double-click.sh", "$here/../double-click.sh"},
+           {"tools/a.sh", "sh linux/toolchain.sh", "sh toolchain.sh"},
+           {"launch/macos/play.sh", "${file%/*}/../double-click.sh", "${file%/*}/double-click.sh"},
+           {"scfa.cmd", "-P \"%~dp0cmake\\launch\\job-tools.cmake\"", "-P \"%~dp0cmake\\job-tools.cmake\""},
+           {"tools/linux/Dockerfile", "RUN /tmp/scfa/tools/linux/toolchain.sh", "RUN /tmp/scfa/tools/toolchain.sh"},
+         }) {
+      SCOPED_TRACE(file);
+      EXPECT_TRUE(FilesThatAScriptMisses(with(file, right)).empty()) << right;
+      ExpectFound(FilesThatAScriptMisses, with(file, wrong), file, "which is not there");
+    }
+    EXPECT_TRUE(
+      FilesThatAScriptMisses(with("tools/a.sh", "# once toolchain-old.sh\ncat tmp/made.cmake **/*.cmake")).empty()
+    );
+    EXPECT_TRUE(FilesThatAScriptMisses(with("tools/a.ps1", "<#\n  .\\old.ps1\n#>")).empty());
+    EXPECT_EQ(FilesThatAScriptMisses(with("tools/a.ps1", "<#\n#>\n.\\old.ps1")).size(), 1U);
   }
 
   // ---- Calls ----
@@ -595,7 +897,7 @@ namespace
     };
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      if (file.starts_with("tests/launch/")) {
+      if (ClassifyWorkflow(file) || file.starts_with("tests/launch/")) {
         continue; // they plant such mistakes
       }
       if (!HasOneOf(text, {"/scfa", "\\scfa"}) || !HasOneOf(text, {"scfa ", "scfa.cmd", "scfa\"", "scfa'"})) {
@@ -606,6 +908,9 @@ namespace
         const std::string second = (*it)[2];
         const std::string third = (*it)[3];
         std::string wrong;
+        if (command == "help") { // cmake/launch/help.cmake, which has no file among the commands
+          continue;
+        }
         if (!texts.contains(commands + command + ".cmake")) {
           wrong = "there is no command " + command;
         } else if (verbs.contains(command)) {
@@ -672,98 +977,9 @@ namespace
     }
     Texts texts = there;
     texts["tools/x.sh"] =
-      "sh \"$repo/scfa\" package game --target macos-arm64\n./scfa --quiet test release -R lua\n./scfa test memory\n"
-      "./scfa test release -N\n./scfa test debug replays 28013263\n./scfa play $KIND\n./scfa <command>\n";
+      "sh \"$repo/scfa\" package game --target macos-arm64\n./scfa --quiet test dev -R lua\n./scfa test memory\n"
+      "./scfa test dev -N\n./scfa test debug replays 28013263\n./scfa play $KIND\n./scfa <command>\n";
     EXPECT_TRUE(CallsOfNoCommand(texts).empty());
   }
 
-  // ---- The workflows ----
-
-  /**
-   * Workflows that miss a change of the command, and what the one that types it has lost.
-   */
-  Breaches WorkflowsThatMissTheCommand(
-    const Texts& texts
-  )
-  {
-    Breaches breaches;
-    for (const auto& [file, text] : texts) {
-      if (!file.starts_with(".github/workflows/")) {
-        continue;
-      }
-      const std::size_t at = text.find("\"launch/");
-      if (at == std::string::npos) {
-        continue;
-      }
-      for (const char* const name : {kSh, kCmd}) {
-        if (!text.contains("\"" + std::string(name) + "\"")) {
-          breaches.push_back(
-            {file,
-             LineAt(text, at),
-             "it starts for launch/ and not for " + std::string(name),
-             "a change of the command itself would go in without it",
-             "Add - \"" + std::string(name) + "\" to its paths"}
-          );
-        }
-      }
-    }
-    const std::string kTyped = ".github/workflows/command.yml";
-    const auto typed = texts.find(kTyped);
-    const std::string text = typed == texts.end() ? "" : typed->second;
-    for (const char* const part :
-         {"\n  pull_request:\n", "ubuntu-", "xcode-", "windows-", "tests/launch/on-each-system.cmake"}) {
-      if (!text.contains(part)) {
-        breaches.push_back(
-          {kTyped,
-           1,
-           "it lost " + std::string(part[0] == '\n' ? "its start for each pull request" : part),
-           "only it types `scfa` in the shells of macOS, Linux and Windows",
-           "Take it back: " + std::string(kRule)}
-        );
-      }
-    }
-    if (const std::size_t at = text.find("\n    paths"); at != std::string::npos) {
-      breaches.push_back(
-        {kTyped,
-         LineAt(text, at + 1),
-         "it starts for some files only",
-         "a change of a file that nobody thought of breaks the command, and the pull request stays green",
-         "Leave the list out"}
-      );
-    }
-    return breaches;
-  }
-
-  TEST(
-    EntryRules,
-    EachChangeOfTheCommandIsTyped
-  )
-  {
-    ExpectKept(WorkflowsThatMissTheCommand);
-  }
-
-  TEST(
-    EntryRules,
-    EachChangeOfTheCommandIsTyped_FindsEach
-  )
-  {
-    const std::string windows = ".github/workflows/windows-commands.yml";
-    const std::string typed = ".github/workflows/command.yml";
-    ExpectFound(
-      WorkflowsThatMissTheCommand,
-      Planted(Checkout(), windows, "      - \"scfa.cmd\"\n", ""),
-      windows,
-      "not for scfa.cmd"
-    );
-    ExpectFound(WorkflowsThatMissTheCommand, Planted(Checkout(), typed, "xcode-27, ", ""), typed, "it lost xcode-");
-    ExpectFound(
-      WorkflowsThatMissTheCommand,
-      Planted(Checkout(), typed, "  pull_request:\n", "  pull_request:\n    paths: [src/**]\n"),
-      typed,
-      "for some files only"
-    );
-    Texts texts = Checkout();
-    texts.erase(typed);
-    ExpectFound(WorkflowsThatMissTheCommand, texts, typed, "it lost its start");
-  }
 } // namespace

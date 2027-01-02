@@ -13,6 +13,9 @@
 #                            through AF_CONN, as its CMakeLists.txt sets
 #                            sctp_inet / sctp_inet6 OFF
 
+# Declares scfa_usrsctp and scfa_datachannel from the sources of the releases.
+function(scfa_add_libdatachannel)
+include("${CMAKE_CURRENT_LIST_DIR}/../c-library-target.cmake")
 set(_dc "${SCFA_DEPENDENCIES_DIR}/libdatachannel")
 set(_sctp "${SCFA_DEPENDENCIES_DIR}/usrsctp/usrsctplib")
 set(_mbed "${SCFA_DEPENDENCIES_DIR}/mbedtls")
@@ -20,18 +23,19 @@ set(_plog "${SCFA_DEPENDENCIES_DIR}/plog")
 foreach(_probe "${_dc}/src/peerconnection.cpp" "${_sctp}/user_socket.c" "${_mbed}/library/ssl_tls.c"
                "${_plog}/include/plog/Log.h")
   if(NOT EXISTS "${_probe}")
-    message(FATAL_ERROR "${_probe} not found (cmake -P cmake/ScfaDependencies.cmake)")
+    scfa_fault(made-files FOUND "${_probe} not found (cmake -P cmake/deps/dependencies.cmake)"
+      NEEDED "${_probe} to be there" NEXT "Bring it: cmake -P cmake/deps/dependencies.cmake")
   endif()
 endforeach()
 
 # --- Mbed TLS ----------------------------------------------------------------
 # Its own build file (cmake/deps/mbedtls), as scfa_online links it too.
 if(NOT TARGET scfa_mbedtls)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../mbedtls" "${CMAKE_BINARY_DIR}/deps/mbedtls")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../mbedtls" "${PROJECT_BINARY_DIR}/deps/mbedtls")
 endif()
 
 # --- usrsctp -----------------------------------------------------------------
-add_library(scfa_usrsctp STATIC
+scfa_target(scfa_usrsctp KIND STATIC FOR "SCTP for WebRTC data channels, as libdatachannel's usrsctp" SOURCES
   "${_sctp}/netinet/sctp_asconf.c" "${_sctp}/netinet/sctp_auth.c" "${_sctp}/netinet/sctp_bsd_addr.c"
   "${_sctp}/netinet/sctp_callout.c" "${_sctp}/netinet/sctp_cc_functions.c" "${_sctp}/netinet/sctp_crc32.c"
   "${_sctp}/netinet/sctp_indata.c" "${_sctp}/netinet/sctp_input.c" "${_sctp}/netinet/sctp_output.c"
@@ -42,13 +46,12 @@ add_library(scfa_usrsctp STATIC
   "${_sctp}/user_recv_thread.c" "${_sctp}/user_socket.c")
 target_include_directories(scfa_usrsctp PUBLIC "${_sctp}")
 target_compile_definitions(scfa_usrsctp PRIVATE __Userspace__ SCTP_SIMPLE_ALLOCATOR SCTP_PROCESS_LEVEL_LOCKS)
-target_compile_definitions(scfa_usrsctp PUBLIC "SCTP_STDINT_INCLUDE=<stdint.h>")
-if(SCFA_PLATFORM_MACOS)
-  # A socket address begins with its own length there, as its CMakeLists.txt finds out. Without them the length stays 0,
-  # and no data channel opens. For libdatachannel too, which fills in the address.
-  target_compile_definitions(scfa_usrsctp PUBLIC HAVE_SA_LEN HAVE_SIN_LEN HAVE_SIN6_LEN HAVE_SCONN_LEN)
-endif()
-set_target_properties(scfa_usrsctp PROPERTIES C_STANDARD 99 FOLDER "dependencies")
+# An address of macOS begins with its length. usrsctp's own build asks the compiler and says so by these; without them the
+# two sides read each other's addresses wrongly, and a data channel never opens on a Mac.
+# Guard: Existing_Netlink.WebRtc in https://github.com/Draiget/scfa-re/blob/master/tests/netlink/NetlinkTests.cpp
+target_compile_definitions(scfa_usrsctp PUBLIC "SCTP_STDINT_INCLUDE=<stdint.h>"
+  "$<$<PLATFORM_ID:Darwin>:HAVE_SA_LEN;HAVE_SIN_LEN;HAVE_SIN6_LEN;HAVE_SCONN_LEN>")
+scfa_c_library_target(scfa_usrsctp 99)
 
 # --- libdatachannel ----------------------------------------------------------
 set(_dc_sources
@@ -66,7 +69,7 @@ set(_dc_sources
   impl/verifiedtlstransport.cpp impl/websocket.cpp impl/websocketserver.cpp impl/wstransport.cpp
   impl/wshandshake.cpp)
 list(TRANSFORM _dc_sources PREPEND "${_dc}/src/")
-add_library(scfa_datachannel STATIC ${_dc_sources})
+scfa_target(scfa_datachannel KIND STATIC FOR "WebRTC data channels for online games, with their SCTP, DTLS and ICE" SOURCES ${_dc_sources})
 target_include_directories(scfa_datachannel PUBLIC "${_dc}/include")
 target_include_directories(scfa_datachannel PRIVATE "${_dc}/include/rtc" "${_dc}/src" "${_plog}/include")
 target_compile_definitions(scfa_datachannel PUBLIC RTC_STATIC RTC_ENABLE_MEDIA=0 RTC_ENABLE_WEBSOCKET=0)
@@ -84,11 +87,10 @@ if(SCFA_PLATFORM_POSIX)
   target_link_libraries(scfa_datachannel PUBLIC Threads::Threads)
 else()
   foreach(_t scfa_usrsctp scfa_datachannel)
-    target_compile_definitions(${_t} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
-    target_compile_options(${_t} PRIVATE /W0)
+    # usrsctp is written in C and takes min and max of windows.h.
+    target_compile_definitions(${_t} PRIVATE WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS $<$<COMPILE_LANGUAGE:CXX>:NOMINMAX>)
+    target_compile_options(${_t} PRIVATE -w)
   endforeach()
-  # libdatachannel throws; the root CMakeLists.txt leaves exceptions to each target.
-  target_compile_options(scfa_datachannel PRIVATE /EHsc)
   target_link_libraries(scfa_usrsctp PUBLIC ws2_32 iphlpapi)
   target_link_libraries(scfa_datachannel PUBLIC ws2_32)
 endif()
@@ -97,3 +99,6 @@ foreach(_t scfa_mbedtls scfa_usrsctp scfa_datachannel)
   target_link_libraries(${_t} PRIVATE scfa_codegen)
   set_target_properties(${_t} PROPERTIES EXCLUDE_FROM_ALL TRUE)
 endforeach()
+endfunction()
+
+scfa_add_libdatachannel()

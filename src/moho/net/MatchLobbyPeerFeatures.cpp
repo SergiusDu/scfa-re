@@ -10,11 +10,11 @@
 #include <random>
 #include <system_error>
 
-#include <Windows.h>
+#include <windows.h>
 
-#include <Windows.h>
+#include <windows.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "MatchLobby.h"
 #include "CMessage.h"

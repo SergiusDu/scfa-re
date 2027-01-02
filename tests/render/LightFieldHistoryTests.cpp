@@ -3,7 +3,9 @@
 // Host tests of LightFieldHistory.h's HLSL on a software Direct3D 11 device (WARP): 4096 cells, each of whose four
 // random rays a frame is blocked or not, as in the light field.
 
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

@@ -6,13 +6,13 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #include "platform/EnvNames.h"
+#include "platform/windows/Stack.h"
 
 #include <crtdbg.h>
 #include <csignal>
 #include <dbghelp.h>
-#include <psapi.h>
 
 #include <atomic>
 #include <cstdarg>
@@ -23,7 +23,6 @@
 #include <exception>
 
 #include "scfa/core/diagnostics/CrashHooks.h"
-#include "scfa/core/diagnostics/CpuContext.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FirstUseText.h"
 #include "scfa/core/memory/MemoryRefusal.h"
@@ -121,66 +120,10 @@ namespace scfa::diag
   // before any unwinding, so the frames above it are the real ones.
   // ---------------------------------------------------------------------
 
-  namespace
-  {
-    /**
-     * Whether the program may still take what dbghelp takes for its symbols: 68 MB for the first name in our program,
-     * 124 MB after a hundred. dbghelp ends the program when it runs out of memory.
-     */
-    bool RoomForSymbols() noexcept
-    {
-      constexpr DWORDLONG kNeeded = DWORDLONG{160} << 20;
-      MEMORYSTATUSEX left{};
-      left.dwLength = sizeof(left);
-      if (::GlobalMemoryStatusEx(&left) == FALSE || left.ullAvailPageFile < kNeeded || left.ullAvailVirtual < kNeeded) {
-        return false;
-      }
-      // The system's answer leaves out a limit that whoever started the program set for it.
-      JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
-      PROCESS_MEMORY_COUNTERS_EX taken{};
-      return ::QueryInformationJobObject(nullptr, JobObjectExtendedLimitInformation, &limit, sizeof(limit), nullptr) ==
-        FALSE ||
-        (limit.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY) == 0 ||
-        ::K32GetProcessMemoryInfo(
-          ::GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&taken), sizeof(taken)
-        ) == FALSE ||
-        taken.PrivateUsage + kNeeded <= limit.ProcessMemoryLimit;
-    }
-  } // namespace
-
   bool DiagSymbolsReady()
   {
-    if (!RoomForSymbols()) {
-      return false; // asked each time: the symbols of a module are loaded at the first address in it
-    }
-    // Asked for by any thread and by crash handlers, so nobody waits for the one that loads the symbols: until they
-    // are in, the others get "no" and name an address by its module and offset. dbghelp takes one call at a time.
-    enum : int
-    {
-      kUntried,
-      kLoading,
-      kFailed,
-      kLoaded,
-    };
-    constinit static std::atomic<int> sState{kUntried};
-    int state = sState.load(std::memory_order_acquire);
-    if (state == kUntried && sState.compare_exchange_strong(state, kLoading, std::memory_order_acquire)) {
-      (void)::SymSetOptions(SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_FAIL_CRITICAL_ERRORS);
-      // WinApp.cpp already initialises dbghelp for the crash reporter. A second
-      // call fails with ERROR_INVALID_PARAMETER and that is fine - the handle is
-      // already usable, so treat "already initialised" as success.
-      const bool loaded =
-        ::SymInitialize(::GetCurrentProcess(), nullptr, TRUE) != FALSE || ::GetLastError() == ERROR_INVALID_PARAMETER;
-      state = loaded ? kLoaded : kFailed;
-      sState.store(state, std::memory_order_release);
-    }
-    return state == kLoaded;
+    return platform::windows::SymbolsReady();
   }
-
-  namespace
-  {
-
-  } // namespace
 
   void DiagDescribeAddress(
     const void* const address,
@@ -188,74 +131,7 @@ namespace scfa::diag
     const std::size_t outBytes
   )
   {
-    const DWORD64 raw = WithoutSignature(reinterpret_cast<DWORD64>(address));
-
-    // Module + RVA always works, even with no symbols, and is what makes an
-    // unresolved frame decodable offline against the map file.
-    char moduleName[MAX_PATH] = "?";
-    DWORD64 moduleBase = 0;
-    HMODULE module = nullptr;
-    if (
-      ::GetModuleHandleExA(
-        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-        reinterpret_cast<LPCSTR>(static_cast<std::uintptr_t>(raw)),
-        &module
-      ) != FALSE &&
-      module != nullptr
-    ) {
-      moduleBase = reinterpret_cast<DWORD64>(module);
-      char fullPath[MAX_PATH] = {};
-      if (::GetModuleFileNameA(module, fullPath, static_cast<DWORD>(sizeof(fullPath))) != 0u) {
-        const char* const slash = std::strrchr(fullPath, '\\');
-        (void)::strcpy_s(moduleName, sizeof(moduleName), (slash != nullptr) ? (slash + 1) : fullPath);
-      }
-    }
-
-    char symbolText[300] = {};
-    if (DiagSymbolsReady()) {
-      alignas(SYMBOL_INFO) unsigned char storage[sizeof(SYMBOL_INFO) + 256] = {};
-      auto* const symbol = reinterpret_cast<SYMBOL_INFO*>(storage);
-      symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
-      symbol->MaxNameLen = 255;
-
-      DWORD64 symbolOffset = 0;
-      if (::SymFromAddr(::GetCurrentProcess(), raw, &symbolOffset, symbol) != FALSE) {
-        IMAGEHLP_LINE64 line{};
-        line.SizeOfStruct = sizeof(line);
-        DWORD lineOffset = 0;
-        // `_TRUNCATE`, never `sprintf_s`: a decorated template name runs to
-        // `MaxNameLen` (255) and `line.FileName` is a full source path, so the
-        // two of them overflow `symbolText` routinely. `sprintf_s` treats that
-        // as an invalid parameter and aborts the process -- which is how a
-        // perfectly loggable access violation turned into a CRT assertion box
-        // with the real fault's stack already discarded.
-        if (::SymGetLineFromAddr64(::GetCurrentProcess(), raw, &lineOffset, &line) != FALSE) {
-          (void)::_snprintf_s(
-            symbolText,
-            sizeof(symbolText),
-            _TRUNCATE,
-            " %s+0x%llX (%s:%lu)",
-            symbol->Name,
-            symbolOffset,
-            (line.FileName != nullptr) ? line.FileName : "?",
-            line.LineNumber
-          );
-        } else {
-          (void)::_snprintf_s(symbolText, sizeof(symbolText), _TRUNCATE, " %s+0x%llX", symbol->Name, symbolOffset);
-        }
-      }
-    }
-
-    (void)::_snprintf_s(
-      out,
-      outBytes,
-      _TRUNCATE,
-      "%08llX %s+0x%llX%s",
-      raw,
-      moduleName,
-      (moduleBase != 0) ? (raw - moduleBase) : 0ull,
-      symbolText
-    );
+    platform::windows::DescribeCode(address, out, outBytes);
   }
 
   void DiagLogStack(

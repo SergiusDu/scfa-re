@@ -4,9 +4,13 @@
 // What the architecture tests of the launch commands and of the caches have in common.
 #pragma once
 
-#include "../CppText.h"
+#include "tools/project-rules/core/ban-on-going-round.h"
+#include "tools/project-rules/readers/launch-allowances.h"
+#include "tools/project-rules/readers/read-build-text.h"
+#include "CppTextSupport.h"
 #include "online/Json.h"
 #include "platform/PlatformDefines.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -31,6 +35,10 @@
 #include <utility>
 #include <vector>
 
+#if !SCFA_PLATFORM_WINDOWS
+#include <sys/wait.h>
+#endif
+
 /**
  * A rule reads the texts of the checkout's files and lists what breaks it. No test here writes a file or starts a
  * program that writes one.
@@ -44,6 +52,8 @@
  */
 namespace rules
 {
+  using namespace architecture_check;
+
   /**
    * A place that breaks a rule, told so that somebody who never saw the rule can go on.
    */
@@ -57,13 +67,43 @@ namespace rules
   };
   using Breaches = std::vector<Breach>;
 
-  /**
-   * The texts by their path from the root of the checkout, without the CR that git adds on Windows.
-   */
-  using Texts = std::map<std::string, std::string>;
   using Rule = std::function<Breaches(const Texts&)>;
 
-  inline const std::filesystem::path kSource = SCFA_SOURCE_DIR;
+  inline const std::filesystem::path kSource = scfa::tests::InCheckout("");
+
+  /**
+   * The CMake, the build folder and the program of the architecture guard of the build that made this program.
+   */
+  inline std::string CMakeProgram()
+  {
+    return scfa::tests::PathFromBuild("cmake");
+  }
+  inline std::string BuildFolder()
+  {
+    return scfa::tests::PathFromBuild("build-folder");
+  }
+  inline std::string RulesProgram()
+  {
+    return scfa::tests::PathFromBuild("rules-program");
+  }
+
+  inline const std::vector<LaunchAllowance>& LaunchAllowances(
+    const std::string_view name
+  )
+  {
+    static const auto lists = [] {
+      std::ifstream file(kSource / kLaunchAllowanceFile, std::ios::binary);
+      if (!file) {
+        throw std::runtime_error(std::string(kLaunchAllowanceFile) + " is missing");
+      }
+      return ReadLaunchAllowances(std::string(std::istreambuf_iterator<char>(file), {}));
+    }();
+    const auto list = lists.find(name);
+    if (list == lists.end()) {
+      throw std::runtime_error("No declaration for the launch allowance list " + std::string(name));
+    }
+    return list->second;
+  }
 
   /**
    * A folder for the files of a program that a test starts, outside the checkout. It belongs to this process alone, as
@@ -99,33 +139,79 @@ namespace rules
   }
 
   /**
-   * Adds the files of `part`, a file or a folder, whose path from the root matches `which`.
+   * Takes the CR out of every CRLF in <text>: the end of a line as Windows writes it. A return alone stays.
    */
-  inline void Read(
-    Texts& texts,
-    const std::string& part,
-    const std::regex& which = std::regex(".*")
+  inline void LevelLineEnds(
+    std::string& text
+  )
+  {
+    std::string levelled;
+    levelled.reserve(text.size());
+    for (std::size_t at = 0; at < text.size(); ++at) {
+      if (text[at] != '\r' || at + 1 == text.size() || text[at + 1] != '\n') {
+        levelled += text[at];
+      }
+    }
+    text = std::move(levelled);
+  }
+
+  /**
+   * The paths from the root of the files of `part`, a file or a folder. None if it is not there: Git's index can still
+   * name a file deleted from the working tree.
+   */
+  inline std::vector<std::string> FilesOf(
+    const std::string& part
   )
   {
     namespace fs = std::filesystem;
-    const auto add = [&](const fs::path& file) {
-      const std::string name = file.lexically_relative(kSource).generic_string();
-      if (std::regex_match(name, which)) {
-        std::ifstream in(file, std::ios::binary);
-        std::string text{std::istreambuf_iterator<char>(in), {}};
-        std::erase(text, '\r');
-        texts[name] = std::move(text);
-      }
-    };
-    if (fs::is_regular_file(kSource / part)) {
-      add(kSource / part);
-      return;
-    }
-    for (const auto& file : fs::recursive_directory_iterator(kSource / part)) {
-      if (file.is_regular_file()) {
-        add(file.path());
+    std::vector<std::string> names;
+    const auto status = fs::status(kSource / part);
+    if (fs::is_regular_file(status)) {
+      names.push_back((kSource / part).lexically_relative(kSource).generic_string());
+    } else if (fs::exists(status)) {
+      for (const auto& file : fs::recursive_directory_iterator(kSource / part)) {
+        if (file.is_regular_file()) {
+          names.push_back(file.path().lexically_relative(kSource).generic_string());
+        }
       }
     }
+    return names;
+  }
+
+  inline std::string TextOfFile(
+    const std::string& name
+  )
+  {
+    std::ifstream in(kSource / name, std::ios::binary);
+    std::string text{std::istreambuf_iterator<char>(in), {}};
+    LevelLineEnds(text);
+    return text;
+  }
+
+  /**
+   * Adds the files of `part`, a file or a folder, to whose path from the root `which` says yes.
+   */
+  inline void ReadWhere(
+    Texts& texts,
+    const std::string& part,
+    const auto& which
+  )
+  {
+    for (const std::string& name : FilesOf(part)) {
+      if (which(name)) {
+        texts[name] = TextOfFile(name);
+      }
+    }
+  }
+
+  inline bool Has(
+    const Command& command,
+    const auto& pattern
+  )
+  {
+    return std::ranges::any_of(command.words, [&](const Word& word) {
+      return std::regex_search(word.text, pattern);
+    });
   }
 
   /**
@@ -152,39 +238,92 @@ namespace rules
             "docs/development/COMMANDS.md",
             "docs/reference/COMMAND-REFERENCE.md",
             "docs/development/TOOLCHAINS.md",
+            "tests/launch/known-commands.txt",
             ".gitattributes",
             ".gitignore",
             ".shellcheckrc",
             "ruff.toml",
             ".github/zizmor.yml",
             ".github/scripts/pr-labels.js",
+            "tools/fa-lua/refresh.cmake",
+            "tools/coverage/report.cmake",
             ".github/scripts/pr-sim-impact.js",
             ".github/scripts/shipped-form.js",
-            "tools/release/Release.cmake",
-            "tools/fa-lua/Refresh.cmake",
-            "tools/coverage/Report.cmake",
+            "tools/release/inspect-release.cmake",
+            "tools/release/notes-history.cmake",
             "tools/release/linux/scfa-launch",
             "tools/release/windows/scfa-launch.cmake"}) {
-        Read(
+        ReadWhere(
           all,
           part,
-          std::regex(
-            R"((launch/.*|scfa(\.cmd)?|.*(\.(cmake|sh|txt|json|md|ya?ml|js|kts|py|toml|ps1|psd1)|/Dockerfile|/scfa-launch|\.gitattributes|\.gitignore|\.shellcheckrc)))"
-          )
+          [](const std::string& name) {
+            return name.starts_with("launch/") || name == "scfa" || name == "scfa.cmd" ||
+              name.ends_with(".cmake") || name.ends_with(".sh") || name.ends_with(".txt") ||
+              name.ends_with(".json") || name.ends_with(".md") || name.ends_with(".yml") ||
+              name.ends_with(".yaml") || name.ends_with(".js") || name.ends_with(".kts") ||
+              name.ends_with(".py") || name.ends_with(".toml") || name.ends_with(".ps1") ||
+              name.ends_with(".psd1") || name.ends_with("/Dockerfile") || name.ends_with("/scfa-launch") ||
+              name.ends_with(".gitattributes") || name.ends_with(".gitignore") ||
+              name.ends_with(".shellcheckrc");
+          }
         );
       }
-      Read(all, "tests", std::regex(R"(.*CMakeLists\.txt)"));
+      ReadWhere(all, "tests", [](const std::string& name) { return name.ends_with("CMakeLists.txt"); });
       for (const char* const part : {"tools", "scripts"}) {
-        Read(all, part, std::regex(R"(.*\.(sh|ps1))"));
+        ReadWhere(
+          all, part, [](const std::string& name) { return name.ends_with(".sh") || name.ends_with(".ps1"); }
+        );
       }
       for (const auto& file : std::filesystem::directory_iterator(kSource)) {
         if (file.is_regular_file()) { // what somebody can start in the root with a double-click
-          Read(all, file.path().filename().string(), std::regex(R"(.*\.(bat|cmd|command|ps1|sh))"));
+          ReadWhere(
+            all,
+            file.path().filename().string(),
+            [](const std::string& name) {
+              return name.ends_with(".bat") || name.ends_with(".cmd") || name.ends_with(".command") ||
+                name.ends_with(".ps1") || name.ends_with(".sh");
+            }
+          );
         }
       }
       return all;
     }();
     return texts;
+  }
+
+  /**
+   * The commands of a CMake file, and behind each call of scfa_run, scfa_ask and scfa_write the command of CMake that
+   * it stands for: what a rule says of execute_process and file(WRITE) holds for them too.
+   */
+  inline Commands ReadCommands(
+    const std::string& file,
+    const std::string& text
+  )
+  {
+    Commands all;
+    for (Command& command : ReadCMake(file, text)) {
+      Command bare = command;
+      const bool program = command.name == "scfa_run" || command.name == "scfa_ask";
+      const bool writes = command.name == "scfa_write";
+      all.push_back(std::move(command));
+      if (program) {
+        bare.name = "execute_process";
+        // Where no end is a fault, <out>_END has it.
+        const auto starts = std::ranges::find(bare.words, "COMMAND", &Word::text);
+        const bool goesOn = std::ranges::find(bare.words.begin(), starts, "EACH_END_BECAUSE", &Word::text) != starts;
+        const std::string end = bare.At(0) + "_END";
+        bare.words.erase(bare.words.begin(), starts);
+        bare.words.push_back({goesOn ? "RESULT_VARIABLE" : "COMMAND_ERROR_IS_FATAL", bare.begin, bare.begin});
+        bare.words.push_back({goesOn ? end : "ANY", bare.begin, bare.begin});
+      } else if (writes) {
+        bare.name = "file";
+        bare.words.insert(bare.words.begin(), {"WRITE", bare.begin, bare.begin});
+      }
+      if (program || writes) {
+        all.push_back(std::move(bare));
+      }
+    }
+    return all;
   }
 
   /**
@@ -200,20 +339,6 @@ namespace rules
       lines.emplace_back(static_cast<int>(lines.size()) + 1, line);
     }
     return lines;
-  }
-
-  /**
-   * The number of the line at `at`.
-   */
-  inline int LineAt(
-    const std::string& text,
-    const std::size_t at
-  )
-  {
-    return static_cast<int>(
-             std::count(text.begin(), text.begin() + static_cast<long>(std::min(at, text.size())), '\n')
-           ) +
-      1;
   }
 
   // ---- C++ texts: tokens, the bodies they span, and the definitions behind a name ----
@@ -966,175 +1091,6 @@ namespace rules
     return any ? commas + 1 : 0;
   }
 
-  // ---- Commands ----
-
-  struct Word
-  {
-    std::string text; ///< without the quotes around it
-    std::size_t begin = 0;
-    std::size_t end = 0;
-  };
-
-  /**
-   * One command of a CMake file, or a whole shell script as the command `sh`.
-   */
-  struct Command
-  {
-    std::string file;
-    std::string name;     ///< in lower case, as CMake sees it
-    std::string function; ///< the function or macro around it, or ""
-    int line = 0;
-    std::size_t begin = 0;
-    std::size_t end = 0;
-    std::vector<Word> words;
-
-    [[nodiscard]] bool Has(
-      const std::regex& pattern
-    ) const
-    {
-      return std::ranges::any_of(words, [&](const Word& word) {
-        return std::regex_search(word.text, pattern);
-      });
-    }
-    [[nodiscard]] std::string At(
-      const std::size_t index
-    ) const
-    {
-      return index < words.size() ? words[index].text : "";
-    }
-  };
-  using Commands = std::vector<Command>;
-
-  /**
-   * The commands of a CMake file. Comments, spaces, line breaks and quotes make no difference.
-   */
-  inline Commands ReadCMake(
-    const std::string& file,
-    const std::string& text
-  )
-  {
-    Commands commands;
-    std::string function;
-    std::size_t at = 0;
-    const std::size_t size = text.size();
-    const auto bracket = [&](const std::size_t open) -> std::size_t { // the end of [==[ ... ]==], or 0
-      std::size_t equals = open + 1;
-      while (equals < size && text[equals] == '=') {
-        ++equals;
-      }
-      if (equals >= size || text[equals] != '[') {
-        return 0;
-      }
-      const std::string close = "]" + std::string(equals - open - 1, '=') + "]";
-      const std::size_t end = text.find(close, equals);
-      return end == std::string::npos ? size : end + close.size();
-    };
-    const auto skip = [&] { // spaces and comments
-      while (at < size) {
-        if (std::isspace(static_cast<unsigned char>(text[at])) != 0) {
-          ++at;
-        } else if (text[at] == '#') {
-          const std::size_t end = at + 1 < size && text[at + 1] == '[' ? bracket(at + 1) : 0;
-          at = end != 0 ? end : std::min(text.find('\n', at), size);
-        } else {
-          return;
-        }
-      }
-    };
-    for (skip(); at < size; skip()) {
-      const std::size_t begin = at;
-      while (at < size && (std::isalnum(static_cast<unsigned char>(text[at])) != 0 || text[at] == '_')) {
-        ++at;
-      }
-      if (at == begin) {
-        ++at; // no CMake; go on behind it
-        continue;
-      }
-      Command command{file, text.substr(begin, at - begin), "", 0, begin, begin, {}};
-      std::ranges::transform(command.name, command.name.begin(), [](const unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-      });
-      skip();
-      if (at >= size || text[at] != '(') {
-        continue;
-      }
-      ++at;
-      int depth = 1;
-      for (skip(); at < size; skip()) {
-        const std::size_t start = at;
-        if (text[at] == '(' || text[at] == ')') {
-          depth += text[at] == '(' ? 1 : -1;
-          ++at;
-          if (depth == 0) {
-            break;
-          }
-          continue;
-        }
-        if (const std::size_t end = text[at] == '[' ? bracket(at) : 0; end != 0) {
-          at = end;
-          command.words.push_back({text.substr(start, at - start), start, at});
-          continue;
-        }
-        if (text[at] == '"') {
-          for (++at; at < size && text[at] != '"'; ++at) {
-            at += text[at] == '\\' ? 1 : 0;
-          }
-          command.words.push_back({text.substr(start + 1, at - start - 1), start + 1, at});
-          ++at;
-          continue;
-        }
-        while (at < size && std::isspace(static_cast<unsigned char>(text[at])) == 0 && text[at] != '(' &&
-               text[at] != ')' && text[at] != '#') {
-          if (text[at] == '"') { // name="a b"
-            at = std::min(text.find('"', at + 1), size - 1);
-          }
-          at += text[at] == '\\' ? 2 : 1;
-        }
-        at = std::min(at, size);
-        command.words.push_back({text.substr(start, at - start), start, at});
-      }
-      command.line = LineAt(text, begin);
-      command.end = at;
-      if (command.name == "function" || command.name == "macro") {
-        function = command.At(0);
-      } else if (command.name == "endfunction" || command.name == "endmacro") {
-        function.clear();
-      }
-      command.function = function;
-      commands.push_back(std::move(command));
-    }
-    return commands;
-  }
-
-  /**
-   * A shell script as one command with all its words, without comments and quotes.
-   */
-  inline Commands ReadShell(
-    const std::string& file,
-    const std::string& text
-  )
-  {
-    Command all{file, "sh", "", 1, 0, text.size(), {}};
-    for (std::size_t at = 0; at < text.size();) {
-      if (std::isspace(static_cast<unsigned char>(text[at])) != 0) {
-        ++at;
-        continue;
-      }
-      if (text[at] == '#') {
-        at = std::min(text.find('\n', at), text.size());
-        continue;
-      }
-      const std::size_t begin = at;
-      at = std::min(text.find_first_of(" \t\n", at), text.size());
-      std::string word = text.substr(begin, at - begin);
-      std::erase_if(word, [](const char c) {
-        return c == '"' || c == '\'';
-      });
-      all.words.push_back({word, begin, at});
-    }
-    return {all};
-  }
-
   /**
    * What `look` finds in one file, kept for the next rule or planted defect that asks for the same text.
    *
@@ -1159,7 +1115,7 @@ namespace rules
   }
 
   /**
-   * The commands of the CMake files and of ScfaCompile.sh whose path matches `which`.
+   * The commands of the CMake files and of the shell scripts whose path matches `which`.
    */
   inline Commands CommandsOf(
     const Texts& texts,
@@ -1174,11 +1130,31 @@ namespace rules
       }
       const Commands& commands = OfFile(file, text, [](const std::string& path, const std::string& content) {
         const bool cmake = path.ends_with(".cmake") || path.ends_with("CMakeLists.txt");
-        return cmake ? ReadCMake(path, content) : ReadShell(path, content);
+        return cmake ? ReadCommands(path, content) : ReadShell(path, content);
       });
       all.insert(all.end(), commands.begin(), commands.end());
     }
     return all;
+  }
+
+  inline const Commands& CMakeCommands(
+    const std::string& file,
+    const std::string& text
+  )
+  {
+    return OfFile(file, text, [](const std::string& path, const std::string& content) {
+      return ReadCommands(path, content);
+    });
+  }
+
+  inline const Commands& CMakeCommands(
+    const Texts& texts,
+    const std::string& file
+  )
+  {
+    static const Commands none;
+    const auto text = texts.find(file);
+    return text == texts.end() ? none : CMakeCommands(text->first, text->second);
   }
 
   // ---- Presets ----
@@ -1189,8 +1165,8 @@ namespace rules
   /**
    * The names of the commands' build and test presets. Another preset is none of these rules' business.
    */
-  inline constexpr const char* kOurPresets = "(macos|linux|windows)-(arm64|x64|x86)-(play|dev|dev-tests|debug|debug-"
-                                             "tests|profile|coverage|races|memory|shipped)";
+  inline constexpr const char* kOurPresets =
+    "(macos|linux|windows|android)-(arm64|x64|x86)-(play|dev|debug|profile|coverage|races|memory|shipped)(-tests)?";
 
   /**
    * The configure presets of CMakePresets.json.
@@ -1406,6 +1382,40 @@ namespace rules
   }
 
   /**
+   * The answers of a row of cmake/settings: the system, and each option that it gets. PROOF and UNPROVED name systems
+   * too, and end with the text behind SEEN or BECAUSE.
+   */
+  inline std::vector<std::pair<std::string, std::string>> AnswersOf(
+    const Command& row
+  )
+  {
+    static const std::set<std::string> systems{"WINDOWS", "LINUX", "MACOS", "ANDROID"};
+    static const std::set<std::string> fields{
+      "PROOF", "UNPROVED", "AGAIN", "WHY", "MANUAL", "GUARD", "FOR", "WHEN", "UNLESS"
+    };
+    std::vector<std::pair<std::string, std::string>> answers;
+    std::string system;
+    bool shown = false; // inside PROOF or UNPROVED
+    bool last = false;  // the text that ends it comes next
+    for (const Word& word : row.words) {
+      if (last) {
+        shown = false;
+        last = false;
+      } else if (shown) {
+        last = word.text == "SEEN" || word.text == "BECAUSE";
+      } else if (fields.contains(word.text)) {
+        shown = word.text == "PROOF" || word.text == "UNPROVED";
+        system.clear();
+      } else if (systems.contains(word.text)) {
+        system = word.text;
+      } else if (!system.empty() && !word.text.starts_with("-- ")) {
+        answers.emplace_back(system, word.text);
+      }
+    }
+    return answers;
+  }
+
+  /**
    * Something that must not be there: a command with a word like this, outside of the places that may.
    */
   struct Never
@@ -1418,17 +1428,6 @@ namespace rules
     const char* todo;
     const char* planted; ///< a command that breaks it
   };
-
-  inline std::string Line(
-    const Command& command
-  )
-  {
-    std::string line;
-    for (const Word& word : command.words) {
-      line += (line.empty() ? "" : " ") + word.text;
-    }
-    return line;
-  }
 
   inline Breaches Found(
     const Texts& texts,
@@ -1491,7 +1490,7 @@ namespace rules
     Breaches breaches;
     for (const Order& order : orders) {
       const auto text = texts.find(order.file);
-      const Commands commands = text == texts.end() ? Commands{} : ReadCMake(order.file, text->second);
+      const Commands commands = text == texts.end() ? Commands{} : ReadCommands(order.file, text->second);
       const Command* const first = FindCommand(commands, order.function, order.first);
       const Command* const then = FindCommand(commands, order.function, order.then);
       if (first == nullptr || then == nullptr || first->begin > then->begin) {
@@ -1521,7 +1520,8 @@ namespace rules
     std::string text;
     for (const Breach& breach : breaches) {
       text += breach.file + ":" + std::to_string(breach.line) + ": " + breach.what +
-        "\n  Why it matters: " + breach.why + ".\n  What to do: " + breach.todo + ".\n";
+        "\n  Why it matters: " + breach.why + ".\n  What to do: " + breach.todo + ".\n  " +
+        std::string(architecture_check::kNoWayRound) + "\n";
     }
     return text;
   }
@@ -1597,6 +1597,10 @@ namespace rules
           });
           const std::string core = Core(pattern);
           std::string& text = texts[need.file];
+          if (word->begin == word->end) { // ReadCommands has added it, so it cannot be taken out of the file
+            ADD_FAILURE() << "name a word that stands in the file, or the call of scfa_ask itself";
+            break;
+          }
           const std::size_t at = text.find(core, word->begin);
           if (at == std::string::npos) {
             text.erase(word->begin, word->end - word->begin); // a script's word with quotes in it
@@ -1619,7 +1623,7 @@ namespace rules
     for (const Order& order : orders) {
       SCOPED_TRACE(std::string(order.file) + " " + order.function + " " + order.first);
       const std::string& text = Checkout().at(order.file);
-      const Commands commands = ReadCMake(order.file, text);
+      const Commands commands = ReadCommands(order.file, text);
       const Command* const first = FindCommand(commands, order.function, order.first);
       const Command* const then = FindCommand(commands, order.function, order.then);
       if (first == nullptr || then == nullptr || first->begin > then->begin) {
@@ -1633,7 +1637,7 @@ namespace rules
       std::string without = text;
       for (Commands left = commands; const Command* const one = FindCommand(left, order.function, order.first);) {
         without.erase(one->begin, one->end - one->begin);
-        left = ReadCMake(order.file, without);
+        left = ReadCommands(order.file, without);
       }
       EXPECT_FALSE(OutOfOrder({{order.file, without}}, {order}).empty());
     }
@@ -1683,37 +1687,80 @@ namespace rules
     return answers;
   }
 
+  struct ProgramResult
+  {
+    bool started = false;
+    int exitCode = -1;
+    std::string output;
+  };
+
   /**
-   * What a program prints, its errors included. A failure is said at the end.
+   * The program status and its captured diagnostics.
    */
+  inline ProgramResult CaptureProgram(
+    const std::string& command,
+    const bool binary
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    std::FILE* const program = _popen(("\"" + command + " 2>&1\"").c_str(), binary ? "rb" : "r");
+#else
+    std::FILE* const program = popen((command + " 2>&1").c_str(), "r");
+#endif
+    ProgramResult result;
+    if (program != nullptr) {
+      result.started = true;
+      char part[4096];
+      while (const std::size_t size = std::fread(part, 1, sizeof part, program)) {
+        result.output.append(part, size);
+      }
+#if SCFA_PLATFORM_WINDOWS
+      result.exitCode = _pclose(program);
+#else
+      const int status = pclose(program);
+      if (status != -1 && WIFEXITED(status)) {
+        result.exitCode = WEXITSTATUS(status);
+      }
+#endif
+    } else {
+      result.output = "(it did not start)";
+    }
+    if (!binary) {
+      LevelLineEnds(result.output);
+    }
+    return result;
+  }
+
+  inline std::string CaptureOutput(
+    const std::string& command,
+    const bool binary
+  )
+  {
+    ProgramResult result = CaptureProgram(command, binary);
+    if (result.started && result.exitCode != 0) {
+      result.output += "\n(it ended with a failure)\n";
+    }
+    return std::move(result.output);
+  }
+
   inline std::string Output(
     const std::string& command
   )
   {
+    return CaptureOutput(command, false);
+  }
+
+  inline std::string CmakeCommand(
+    const std::string& arguments
+  )
+  {
 #if SCFA_PLATFORM_WINDOWS
-    std::FILE* const program = _popen(("\"" + command + " 2>&1\"").c_str(), "r"); // cmd.exe takes off the outer quotes
+    return "\"" + CMakeProgram() + "\" " + arguments;
 #else
-    std::FILE* const program = popen((command + " 2>&1").c_str(), "r");
+    // Without the settings of whoever runs it, but with git's own: in a container git reads a checkout of another user
+    // only when they name it (safe.directory), and `package` asks git for the version.
+    return R"(GIT_CONFIG_GLOBAL="$HOME/.gitconfig" HOME=/nonexistent ")" + CMakeProgram() + "\" " + arguments;
 #endif
-    std::string text;
-    if (program != nullptr) {
-      char part[4096];
-      while (const std::size_t size = std::fread(part, 1, sizeof part, program)) {
-        text.append(part, size);
-      }
-#if SCFA_PLATFORM_WINDOWS
-      const int status = _pclose(program);
-#else
-      const int status = pclose(program);
-#endif
-      if (status != 0) { // else a test that looks for some words would take the start of a failure for a success
-        text += "\n(it ended with a failure)\n";
-      }
-    } else {
-      text = "(it did not start)";
-    }
-    std::erase(text, '\r');
-    return text;
   }
 
   /**
@@ -1723,12 +1770,6 @@ namespace rules
     const std::string& arguments
   )
   {
-#if SCFA_PLATFORM_WINDOWS
-    return Output("\"" SCFA_TEST_CMAKE "\" " + arguments);
-#else
-    // Without the settings of whoever runs it, but with git's own: in a container git reads a checkout of another user
-    // only when they name it (safe.directory), and `package` asks git for the version.
-    return Output(R"(GIT_CONFIG_GLOBAL="$HOME/.gitconfig" HOME=/nonexistent ")" SCFA_TEST_CMAKE "\" " + arguments);
-#endif
+    return Output(CmakeCommand(arguments));
   }
 } // namespace rules

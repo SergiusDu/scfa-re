@@ -6,8 +6,8 @@
 #include "platform/EnvNames.h"
 #include "scfa/gal/DynLightPass.h"
 
-#include <Windows.h>
-#include <ShlObj.h>
+#include <windows.h>
+#include <shlobj.h>
 
 #include <algorithm>
 #include <atomic>

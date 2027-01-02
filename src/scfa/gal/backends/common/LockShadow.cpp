@@ -5,7 +5,7 @@
 #include "LockShadow.h"
 #include "platform/EnvNames.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <atomic>

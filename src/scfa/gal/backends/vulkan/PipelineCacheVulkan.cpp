@@ -4,7 +4,7 @@
 
 #include "scfa/gal/backends/vulkan/PipelineCacheVulkan.h"
 
-#include <Windows.h> // GetCommandLineW (the POSIX shim provides it too)
+#include <windows.h> // GetCommandLineW (the POSIX shim provides it too)
 
 #include <atomic>
 #include <cstring>

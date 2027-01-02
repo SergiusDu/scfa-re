@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -96,7 +97,7 @@ namespace
           GameInfo = function() return info end, NumSlots = function() return 12 end } }
       host = false
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/hostbrowser.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/hostbrowser.lua")) + R"LUA(
       -- A guest: two players of twelve slots, Return keeps the room, Leave asks and Cancel stays.
       Open(view)
       assert(lastText == 'In a lobby   2/12', tostring(lastText))
@@ -226,7 +227,7 @@ namespace
       function FafOnline_ServerGames() return { { key = '2', name = 'Server game', state = 'lobby' } } end
       function LOG() end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local returned, switched = 0, 0
       -- Only the window construction and painting are replaced; selection and joins are the launcher's own.
       Build = function(menu)
@@ -304,7 +305,7 @@ namespace
       function FafOnline_ServerGames() return {} end
       function LOG() end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local joined = {}
       local function NewLauncher(match)
           local menu = setmetatable({ lastStatus = { lobby = 'signedin', match = match } }, Launcher)
@@ -364,7 +365,7 @@ namespace
       end
       function LOG(text) logged = (logged or '') .. text end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local joined = {}
       local menu = setmetatable({ lastStatus = { lobby = 'offline', match = 'idle' } }, Launcher)
       menu.Join = function(self, game, password) table.insert(joined, game.uid .. '/' .. tostring(password)) end
@@ -516,7 +517,7 @@ namespace
       function LOG() end
       WARN = LOG
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local room = { key = 'room/ab12', name = 'A room', state = 'lobby', kind = 'room', humans = 1, humanSeats = 4,
           joinable = true, map = '', host = 'h' }
       local function Footer(status, games, width, selected)
@@ -575,7 +576,7 @@ namespace
       function LOG() end
       function WARN(text) warned = text end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionspage.lua")) + R"LUA(
       -- The game's options window has no launcher: the restart prompt shows.
       local window = { data = {}, Paint = noop }
       Model(window)
@@ -620,7 +621,7 @@ namespace
       function StopSound(cue) assert(playing[cue], cue) playing[cue] = nil end
       function IsDestroyed(control) return control.destroyed == true end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local function Sounds() return (playing.Main_Menu and 'music ' or '') .. (playing.AMB_Menu_Loop and 'movie' or '') end
       local hidden = false
       local menu = setmetatable({ movie = {}, pages = {}, screen = false,

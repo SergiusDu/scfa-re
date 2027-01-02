@@ -3,8 +3,8 @@
 #include "headless/ReplayFpuReport.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
-#include <TlHelp32.h>
+#include <windows.h>
+#include <tlhelp32.h>
 #elif SCFA_PLATFORM_MACOS // Mach thread state
 #include <string>
 

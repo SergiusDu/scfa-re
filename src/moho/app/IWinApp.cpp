@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "IWinApp.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <array>
 #include <cstdint>
@@ -22,10 +22,9 @@
 #include "moho/core/Thread.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/resource/ResourceManager.h"
+#include "platform/ProgramArguments.h"
 
 using namespace moho;
-
-extern char** __argv;
 
 namespace
 {

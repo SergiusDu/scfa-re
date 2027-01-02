@@ -1,0 +1,170 @@
+name: Benchmark in a fork
+
+# `scfa benchmark --runner github` in a person's own fork: one machine makes both builds, several measure the same two
+# programs, and the command joins what they found. It never runs in the main repository, reads no secret and has no file of
+# the game. https://github.com/Draiget/scfa-re/blob/master/docs/development/build/proof/benchmarking-two-builds.md
+on:
+  push:
+    branches: ["try/benchmark-*"]
+
+permissions: {}
+
+concurrency: # each benchmark has a branch of its own: one is never ended by another
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+cache-mode: none
+jobs:
+  build:
+    if: github.event.repository.fork && !startsWith(github.ref, 'refs/heads/try/benchmark-build-')
+    permissions:
+      contents: read # the checkout
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the commits that are compared
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          sudo bash tools/linux/toolchain.sh --client
+      - name: Admit the runner before preparing either side
+        shell: bash
+        run: &admit_benchmark_host |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            ./scfa.cmd benchmark --admit-runner </dev/null
+          else
+            ./scfa benchmark --admit-runner </dev/null
+          fi
+      - run: ./scfa benchmark --asked-by-commit --build-only tmp/benchmark/in-fork
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: builds
+          path: tmp/benchmark/in-fork
+          retention-days: 1
+
+  measure:
+    needs: build
+    permissions:
+      contents: read # the checkout
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the measuring machine reconstructs both builds
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          sudo bash tools/linux/toolchain.sh --client
+      - name: Admit the measuring runner
+        shell: bash
+        run: *admit_benchmark_host
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: tmp/downloaded-builds
+      - name: Measure the package and its build recipes
+        env:
+          SCFA_BUILD_BENCHMARK_MACHINE: ${{ matrix.machine }}
+          SCFA_BUILD_BENCHMARK_MACHINES: ${{ strategy.job-total }}
+          BENCHMARK_STAGE: --measure
+          BENCHMARK_RESULTS: tmp/downloaded-builds
+        run: &measure_benchmark |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/try/benchmark-build-windows-x64-* &&
+                  "$GITHUB_REF" != refs/heads/try/benchmark-build-windows-x86-* ]]; then
+              export SCFA_BUILD_BENCHMARK_MACHINES=$((SCFA_BUILD_BENCHMARK_MACHINES / 2))
+            fi
+            SCFA_BUILD_BENCHMARK_WINDOWS_PROCESSOR="$BENCHMARK_PROCESSOR" ./scfa.cmd benchmark --asked-by-commit --build-only "$BENCHMARK_RESULTS" </dev/null
+            exit
+          fi
+          if [[ "$BENCHMARK_STAGE" == --measure ]]; then
+            ./scfa benchmark --asked-by-commit --measure "$BENCHMARK_RESULTS" </dev/null
+          else
+            ./scfa benchmark --asked-by-commit --build-only "$BENCHMARK_RESULTS" </dev/null
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: result-${{ matrix.machine }}
+          path: |
+            tmp/downloaded-builds/result.txt
+            tmp/downloaded-builds/build-result.fb
+            tmp/downloaded-builds/build-schedule.fb
+            tmp/downloaded-builds/build-command.log
+            tmp/downloaded-builds/build-steps.log
+          retention-days: 1
+
+  admit-build:
+    if: github.event.repository.fork && startsWith(github.ref, 'refs/heads/try/benchmark-build-')
+    permissions:
+      contents: read # both frozen revisions are ancestors of the question
+    strategy:
+      matrix:
+        processor: ${{ fromJSON(startsWith(github.ref, 'refs/heads/try/benchmark-build-windows-x86-') && '["x86"]' || startsWith(github.ref, 'refs/heads/try/benchmark-build-windows-') && !startsWith(github.ref, 'refs/heads/try/benchmark-build-windows-x64-') && '["x64", "x86"]' || '["x64"]') }}
+    runs-on: ${{ startsWith(github.ref, 'refs/heads/try/benchmark-build-windows-') && 'windows-2025' || 'ubuntu-26.04' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - if: runner.os == 'Linux'
+        run: sudo bash tools/linux/toolchain.sh --client
+      - name: Admit the runner before preparing either side
+        shell: bash
+        run: *admit_benchmark_host
+      - shell: bash
+        env:
+          SCFA_BUILD_BENCHMARK_PREFLIGHT: '1'
+          BENCHMARK_PROCESSOR: ${{ matrix.processor }}
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            SCFA_BUILD_BENCHMARK_WINDOWS_PROCESSOR="$BENCHMARK_PROCESSOR" ./scfa.cmd benchmark --asked-by-commit --build-only tmp/benchmark/build-in-fork </dev/null
+          else
+            ./scfa benchmark --asked-by-commit --build-only tmp/benchmark/build-in-fork </dev/null
+          fi
+
+  measure-build:
+    needs: admit-build
+    permissions:
+      contents: read # both frozen revisions are ancestors of the question
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        processor: ${{ fromJSON(startsWith(github.ref, 'refs/heads/try/benchmark-build-windows-x64-') && '["x64"]' || startsWith(github.ref, 'refs/heads/try/benchmark-build-windows-x86-') && '["x86"]' || startsWith(github.ref, 'refs/heads/try/benchmark-build-windows-') && '["x64", "x86"]' || '["linux-x64"]') }}
+    runs-on: ${{ matrix.processor == 'linux-x64' && 'ubuntu-26.04' || 'windows-2025' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - if: runner.os == 'Linux'
+        run: sudo bash tools/linux/toolchain.sh --client
+      - name: Admit the measuring runner
+        shell: bash
+        run: *admit_benchmark_host
+      - name: Measure the two build recipes
+        shell: bash
+        env:
+          SCFA_BUILD_BENCHMARK_MACHINE: ${{ matrix.machine }}
+          SCFA_BUILD_BENCHMARK_MACHINES: ${{ strategy.job-total }}
+          BENCHMARK_PROCESSOR: ${{ matrix.processor }}
+          BENCHMARK_STAGE: --build-only
+          BENCHMARK_RESULTS: tmp/benchmark/build-in-fork
+        run: *measure_benchmark
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: result-${{ matrix.processor }}-${{ matrix.machine }}
+          path: |
+            tmp/benchmark/build-in-fork/study/build-study.fb
+            tmp/benchmark/build-in-fork/study/build-schedule.fb
+            tmp/benchmark/build-in-fork/study/machine-inputs.fb
+            tmp/benchmark/build-in-fork/study/command.log
+          retention-days: 1

@@ -4,7 +4,7 @@
 // shipped one after the merge. When that fails, one issue says so.
 // https://github.com/Draiget/scfa-re/issues/1076
 //
-// `reaches` runs in .github/workflows/linux-client.yml, android-client.yml and shipped-tests.yml, `tell` in shipped-form.yml and `release` in
+// `reaches` runs in .github/workflows/linux-client.yml, android-client.yml and shipped-tests.yml, `tell` in shipped-form-issue.yml and `release` in
 // nightly-release.yml, all through actions/github-script. `node .github/scripts/shipped-form.js` tries the three.
 
 const fs = require('fs');
@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..', '..');
 // folder does too until somebody has looked at it.
 const OUTSIDE = [
   /^(docs|tests|android|decomp|launch|mcp|docker)\//,
-  /^tools\/(?!linux\/)/,
+  /^tools\/(?!(release\/)?linux\/)/,
   /^\.github\/(?!actions\/|workflows\/(linux-client|android-client|shipped-tests)\.yml$|scripts\/shipped-form\.js$)/,
   /^cmake\/launch\//,
   /^data\//, // scripts, effects and pictures. SIM_PATHS has those of the simulation
@@ -37,7 +37,6 @@ const WORKFLOWS = {
   'android-sim.yml': /^(build \(.+\)|test-arm64)$/,
   'shipped-tests.yml': /^(linux|windows \(.+\)|macos)$/, // ALL_TESTS: every test, after merges and at night
   'linux-arm64.yml': /^(tests|package|check-package)$/, // the same on ARM64, and its package. A release does not ask for it
-  'windows-arm64.yml': /^tests$/, // nor for this one
   'net-compat.yml': /^links$/, // a few programs each, for what the optimizer does with them
   'release-checks.yml': /^setup-windows$/,
   'x87-reference.yml': /^build$/,
@@ -66,8 +65,8 @@ function clientOnly(text) {
    * @param {string} name
    */
   const list = (name) => {
-    const block = new RegExp(`^set\\(${name}\\n([\\s\\S]*?"\\))$`, 'm').exec(text.replaceAll('\r\n', '\n'));
-    const patterns = [...(block?.[1] ?? '').matchAll(/^ {2}"(.+)"\)?$/gm)].map((m) => new RegExp(m[1].replaceAll('\\\\', '\\')));
+    const block = new RegExp(`^ *set\\(${name}\\n([\\s\\S]*?"\\))$`, 'm').exec(text.replaceAll('\r\n', '\n'));
+    const patterns = [...(block?.[1] ?? '').matchAll(/^ {2,4}"(.+)"\)?$/gm)].map((m) => new RegExp(m[1].replaceAll('\\\\', '\\')));
     if (patterns.length === 0) throw new Error(`src/sim_sources.cmake has no list ${name}`);
     return patterns;
   };
@@ -268,13 +267,13 @@ async function test() {
   const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
 
   // The workflow listens to those that this script asks about, by their names, and each has the jobs.
-  const listens = read('.github/workflows/shipped-form.yml');
+  const listens = read('.github/workflows/shipped-form-issue.yml');
   for (const [workflow, which] of Object.entries(WORKFLOWS)) {
     const text = read(`.github/workflows/${workflow}`).replaceAll('\r\n', '\n');
     const name = /^name: (.+)$/m.exec(text)?.[1];
     const jobs = [...text.slice(text.search(/^jobs:$/m)).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map((m) => m[1]);
     assert(jobs.some((job) => which.test(job) || which.test(`${job} (arm64)`)), `${workflow} has no job ${which}`);
-    assert(name && listens.includes(`"${name}"`), `shipped-form.yml does not listen to ${workflow}`);
+    assert(name && listens.includes(`"${name}"`), `shipped-form-issue.yml does not listen to ${workflow}`);
   }
   const known = JSON.parse(read('.github/labels.json')).labels.map((/** @type {Label} */ label) => label.name);
   for (const label of LABELS) assert(known.includes(label), `"${label}" is not in .github/labels.json`);
@@ -294,7 +293,7 @@ async function test() {
     'src/moho/sim/Sim.cpp', 'src/moho/sim/UserArmy.h.in', 'src/moho/render/CDecalBuffer.cpp', 'src/lua/lvm.c', 'src/legacy/math/X87Soft.cpp',
     'src/legacy/containers/Vector.h', 'src/moho/render/camera/VTransform.h', 'src/scfa/core/utils/Hash.cpp', 'src/sources.cmake', 'src/sim_sources.cmake', 'src/CMakeLists.txt',
     'src/editor/CMakeLists.txt', 'src/server/ServerMain.cpp', 'data/scfa/lua/simInit.lua', 'data/scfa/modules/lua/sim/Orders.lua',
-    'cmake/settings/fast.cmake', 'cmake/pgo/headless-linux-x64.profdata', 'cmake/ScfaPosixClient.cmake', 'CMakePresets.json', 'CMakeLists.txt',
+    'cmake/settings/fast.cmake', 'cmake/options/pgo/headless-linux-x64.profdata', 'cmake/programs/client.cmake', 'CMakePresets.json', 'CMakeLists.txt',
     'dependencies/SDL3', '.gitmodules', 'tools/linux/toolchain.sh', '.github/actions/android-build/action.yml',
     '.github/workflows/android-client.yml', '.github/workflows/shipped-tests.yml', 'cmake/launch/commands/test/shipped.cmake',
     '.github/scripts/shipped-form.js', 'a-new-folder/file.cpp',

@@ -4,7 +4,9 @@
 // to the one worked out whole (FieldCS, FieldVS), frame after frame, on a software Direct3D 11 device (WARP). What
 // the shaders read of the two atlases has to be the same.
 
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>

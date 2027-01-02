@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <Windows.h>
+#include <windows.h>
 
 namespace platform::window
 {

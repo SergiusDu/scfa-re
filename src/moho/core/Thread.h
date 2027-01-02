@@ -12,7 +12,7 @@
 #include <functional>
 #include "moho/math/AxisAlignedBox3.h"
 #include <winsock2.h>
-#include <Windows.h>
+#include <windows.h>
 
 namespace moho
 {

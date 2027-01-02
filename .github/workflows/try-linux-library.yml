@@ -1,0 +1,241 @@
+name: Try the Linux C++ library (trial)
+
+# The smallest whole proof of the C++ library of the pinned LLVM row on Linux, for our fork: no file of the game is
+# built or run. One job for x64 and one for ARM64, in the image of the row LINUX image of cmake/settings/tools.cmake:
+# the tools by the repository's own script, the library made by the recipe and looked at, a fixture linked and run
+# through the judge with each breach planted on its own, the shared cache taken a second time, a reconfigure that
+# must take the new bundle, and ThinLTO's joined trial on the bundle's fat objects. Every step says what it does and
+# ends by itself; the logs are kept whole when a step is red. Starts by a push to try/claude-linux-library.
+on:
+  push:
+    branches:
+      - try/claude-linux-library
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-linux-library-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  library:
+    name: Linux ${{ matrix.arch }} library
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f # the row LINUX image
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-26.04
+            triple: x86_64-unknown-linux-gnu
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+            triple: aarch64-unknown-linux-gnu
+    env:
+      TRIAL_ARCH: ${{ matrix.arch }}
+      TRIAL_TRIPLE: ${{ matrix.triple }}
+    steps:
+      - &system
+        name: Install git for the checkout and zstd for the downloads
+        run: |
+          set -euo pipefail
+          apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - &checkout
+        name: Check out the tree under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &toolchain
+        name: Install the pinned Linux tools by the repository's own script
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tools/linux/toolchain.sh --client
+      - name: Write the smallest projects and the bundle scripts (no file of the game)
+        run: |
+          set -euo pipefail
+          mkdir -p build/trial-src
+          cat > build/trial-src/CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.25)
+          include("${TRIAL_ROOT}/cmake/base/toolchains/take-changed-words.cmake")
+          scfa_take_changed_toolchain_words()
+          project(scfa_engine LANGUAGES C CXX)
+          add_executable(tiny_trial main.cpp callback.c)
+          EOF
+          cat > build/trial-src/callback.c <<'EOF'
+          int scfa_call_through_c(int (*function)(void)) { return function(); }
+          EOF
+          cat > build/trial-src/main.cpp <<'EOF'
+          #include <stdexcept>
+          #include <string>
+          #include <thread>
+          #include <vector>
+          extern "C" int scfa_call_through_c(int (*function)());
+          namespace {
+          int boom() { throw std::runtime_error("tiny"); }
+          int through_c() {
+            try { return scfa_call_through_c(&boom); }
+            catch (const std::runtime_error&) { return 7; }
+          }
+          }
+          int main() {
+            std::vector<std::string> words{"a", "b"};
+            if (words.at(0).empty() || through_c() != 7) return 1;
+            int value = 0;
+            std::thread worker([&value] { value = 7; });
+            worker.join();
+            return value == 7 ? 0 : 2;
+          }
+          EOF
+          cat > build/make-bundle.cmake <<'EOF'
+          include("${TRIAL_ROOT}/cmake/deps/cxx-library/make-once-for-windows.cmake")
+          scfa_prepare_linux_stack("${TRIAL_ARCH}" "")
+          file(WRITE "${TRIAL_ROOT}/build/bundle.env"
+            "BUNDLE=${SCFA_CXX_LIBRARY}\nLLVM_ROOT=${SCFA_LINUX_LLVM_ROOT}\nLEVEL=${SCFA_CXX_LIBRARY_PROCESSOR}\n")
+          message(STATUS "BUNDLE=${SCFA_CXX_LIBRARY}")
+          EOF
+          cat > build/verify-bundle.cmake <<'EOF'
+          include("${TRIAL_ROOT}/cmake/deps/cxx-library/verify-the-cxx-library.cmake")
+          scfa_verify_cxx_library_bundle("${TRIAL_BUNDLE}" LINUX "${TRIAL_TRIPLE}" "")
+          message(STATUS "the bundle is whole: ${TRIAL_BUNDLE}")
+          EOF
+          cat > build/look-at-mixed.cmake <<'EOF'
+          include("${TRIAL_ROOT}/cmake/deps/cxx-library/look-at-finished-library.cmake")
+          scfa_look_at_finished_cxx_library("${TRIAL_ROOT}/build/fake-made" "" "${TRIAL_ROOT}/build" LINUX "${TRIAL_TRIPLE}")
+          EOF
+          cat > build/thin.cpp <<'EOF'
+          #include <stdexcept>
+          #include <string>
+          int main() {
+            std::string words = "scfa";
+            try { throw std::runtime_error(words + " library"); }
+            catch (const std::runtime_error& error) { return error.what()[0] != '\0' ? 0 : 1; }
+          }
+          EOF
+      - name: Make the C++ library from the pinned LLVM source, once, and remember where it stands
+        timeout-minutes: 120
+        run: |
+          set -euo pipefail
+          cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_ARCH=$TRIAL_ARCH" -P build/make-bundle.cmake 2>&1 | tee build/make-bundle.log
+          cat build/bundle.env >> "$GITHUB_ENV"
+          set -a
+          . build/bundle.env
+          set +a
+          cp build/bundle.env build/bundle-first.env
+          echo "bundle: $BUNDLE (LLVM $LLVM_ROOT)"
+          test -f "$BUNDLE/runtime-verified"
+      - name: Look at the finished library again, then refuse a mixed archive (planted)
+        run: |
+          set -euo pipefail
+          cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_BUNDLE=$BUNDLE" "-DTRIAL_TRIPLE=$TRIAL_TRIPLE" -P build/verify-bundle.cmake
+          mkdir -p build/fake-made/lib build/mixed-obj
+          printf 'int scfa_mixed(void) { return 1; }\n' > build/mixed-obj/mixed.c
+          "$LLVM_ROOT/bin/clang" -O2 -ffat-lto-objects -c build/mixed-obj/mixed.c -o build/mixed-obj/fat.o
+          "$LLVM_ROOT/bin/clang" -O2 -c build/mixed-obj/mixed.c -o build/mixed-obj/plain.o
+          "$LLVM_ROOT/bin/llvm-ar" rcs build/fake-made/lib/libunwind.a build/mixed-obj/fat.o build/mixed-obj/plain.o
+          if cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_TRIPLE=$TRIAL_TRIPLE" -P build/look-at-mixed.cmake > build/mixed.log 2>&1; then
+            echo "a mixed archive was accepted" >&2
+            exit 1
+          fi
+          grep -q "mixes code forms" build/mixed.log
+          echo "planted mixed archive refused for its own reason"
+      - name: Configure and build the tiny project with the bundle, and run it
+        run: |
+          set -euo pipefail
+          cmake -S build/trial-src -B build/tiny -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)"
+            "-DTRIAL_ROOT=$PWD"
+            "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake"
+            "-DSCFA_CXX_LIBRARY=$BUNDLE" "-DSCFA_LINUX_LLVM_ROOT=$LLVM_ROOT" 2>&1 | tee build/tiny-configure.log
+          cmake --build build/tiny 2>&1 | tee build/tiny-build.log
+          ./build/tiny/tiny_trial
+      - name: Link and run the fixture with the bundle through the judge, each planted breach refused for its own reason
+        run: |
+          set -euo pipefail
+          oldest_glibc=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P cmake/base/tools/tool-of.cmake)
+          cmake "-DBUNDLE=$BUNDLE" "-DCXX=$LLVM_ROOT/bin/clang++" "-DBUILD=$PWD/build/fixture"
+            "-DTRIPLE=$TRIAL_TRIPLE" "-DNM=$LLVM_ROOT/bin/llvm-nm" "-DREADELF=$LLVM_ROOT/bin/llvm-readelf"
+            "-DOLDEST_GLIBC=$oldest_glibc" "-DREAL_BUILD=$PWD/build/tiny"
+            -P tests/launch/link-optimization/prove-linux-cxx-library.cmake 2>&1 | tee build/prove.log
+      - name: Take the shared cache a second time (the library is not made again, and stands where it stood)
+        run: |
+          set -euo pipefail
+          cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_ARCH=$TRIAL_ARCH" -P build/make-bundle.cmake > build/make-again.log 2>&1
+          if grep -q "Making the C++ library" build/make-again.log; then
+            echo "the library was made a second time" >&2
+            exit 1
+          fi
+          diff build/bundle-first.env build/bundle.env
+          echo "the second take found the same bundle: $BUNDLE"
+      - name: Refuse a wrong bundle identity at a child configure (planted)
+        run: |
+          set -euo pipefail
+          mkdir -p build/wrong-parent
+          cp -r "$BUNDLE" "build/wrong-parent/$(basename "$BUNDLE")"
+          rm "build/wrong-parent/$(basename "$BUNDLE")/runtime-verified"
+          if cmake -S build/trial-src -B build/wrong -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)"
+              "-DTRIAL_ROOT=$PWD"
+              "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake"
+              "-DSCFA_CXX_LIBRARY=$PWD/build/wrong-parent/$(basename "$BUNDLE")"
+              "-DSCFA_LINUX_LLVM_ROOT=$LLVM_ROOT" > build/wrong.log 2>&1; then
+            echo "a bundle copy without its receipt configured" >&2
+            exit 1
+          fi
+          grep -q "runtime-verified" build/wrong.log
+          echo "planted wrong identity refused at the child configure"
+      - name: Reconfigure in the same build folder onto another bundle (a stale archive list is refused here)
+        run: |
+          set -euo pipefail
+          mkdir -p build/second-parent
+          cp -r "$BUNDLE" "build/second-parent/$(basename "$BUNDLE")"
+          second="$PWD/build/second-parent/$(basename "$BUNDLE")"
+          if [ "$second" = "$BUNDLE" ]; then echo "the second bundle is the first" >&2; exit 1; fi
+          cmake -S build/trial-src -B build/tiny -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)"
+            "-DTRIAL_ROOT=$PWD"
+            "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake"
+            "-DSCFA_CXX_LIBRARY=$second" "-DSCFA_LINUX_LLVM_ROOT=$LLVM_ROOT" > build/reconfigure.log 2>&1
+          cmake --build build/tiny >> build/reconfigure.log 2>&1
+          ./build/tiny/tiny_trial
+          ninja -C build/tiny -t commands > build/reconfigure.lines 2>> build/reconfigure.log
+          grep -Fq "$second/lib/libc++.a" build/reconfigure.lines
+          if grep -Fq "$BUNDLE/lib/libc++.a" build/reconfigure.lines; then
+            echo "the reconfigured build still links the first bundle" >&2
+            exit 1
+          fi
+          echo "the reconfigured build links the second bundle only"
+      - name: ThinLTO's joined trial on the bundle's fat objects (joined against apart, by the symbols that remain)
+        run: |
+          set -euo pipefail
+          cxx="$LLVM_ROOT/bin/clang++"
+          archives=("$BUNDLE/lib/libc++.a" "$BUNDLE/lib/libc++abi.a" "$BUNDLE/lib/libunwind.a" "$BUNDLE/lib/$TRIAL_TRIPLE/libclang_rt.builtins.a")
+          "$cxx" -nostdinc++ -stdlib++-isystem "$BUNDLE/include/c++/v1" -O2 -flto=thin -pthread -c build/thin.cpp -o build/thin.o
+          "$cxx" build/thin.o -nostdlib++ -fuse-ld=lld -pthread -Wl,--start-group "${archives[@]}" -Wl,--end-group -o build/thin-apart
+          "$cxx" build/thin.o -nostdlib++ -fuse-ld=lld -pthread -Wl,--fat-lto-objects -Wl,--start-group "${archives[@]}" -Wl,--end-group -o build/thin-joined
+          ./build/thin-apart
+          ./build/thin-joined
+          apart_count=$("$LLVM_ROOT/bin/llvm-nm" --defined-only build/thin-apart | grep -c " T _ZNSt3__1" || true)
+          joined_count=$("$LLVM_ROOT/bin/llvm-nm" --defined-only build/thin-joined | grep -c " T _ZNSt3__1" || true)
+          echo "std::__1 definitions: apart $apart_count, joined $joined_count"
+          if [ "$joined_count" -ge "$apart_count" ]; then
+            echo "the linker did not join the bundle's bitcode: --fat-lto-objects changed nothing" >&2
+            exit 1
+          fi
+      - name: The test registration and its READS are there (a deletion is named, not passed over)
+        run: |
+          set -euo pipefail
+          grep -q "cxx_library_from_llvm_row" tests/launch/link-optimization/register-link-optimization-test.cmake
+          grep -q "cmake/deps/cxx-library" tests/launch/link-optimization/register-link-optimization-test.cmake
+          grep -q "prove-linux-cxx-library.cmake" tests/launch/link-optimization/register-link-optimization-test.cmake
+          echo "cxx_library_from_llvm_row is registered over the recipe, the rows and the toolchain"
+      - if: failure()
+        name: Keep the logs whole when red
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-linux-${{ matrix.arch }}-library
+          path: |
+            build/*.log
+            build/fixture/
+          if-no-files-found: ignore
+          retention-days: 7

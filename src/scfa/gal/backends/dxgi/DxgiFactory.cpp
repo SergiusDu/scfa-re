@@ -3,7 +3,7 @@
 #include "DxgiFactory.h"
 
 #include <cstdlib>
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/EnvNames.h"
 #include "scfa/core/utils/Logging.h"

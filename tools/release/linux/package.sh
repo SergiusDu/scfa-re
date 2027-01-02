@@ -10,7 +10,7 @@
 # The download must run on the oldest glibc that players have, the row LINUX oldest-glibc of
 # cmake/settings/tools.cmake (issue #394): the engine is checked to need nothing newer, and on x64
 # Microsoft's DXC libraries, built on glibc 2.38, get libfaf-glibc-compat.so (glibc_compat.c) and
-# weak GLIBC_2.35+ requirements (tools/release/Release.cmake). The step fails when any file still needs a
+# weak GLIBC_2.35+ requirements (tools/release/inspect-release.cmake). The step fails when any file still needs a
 # newer glibc, or when DXC needs a function from a newer glibc that the compat library lacks. For ARM64
 # Microsoft has none: the build made DXC from its source, with the glibc of the engine (issue #1159).
 # tools/release/linux/check-package.sh then loads the result on several distributions.
@@ -31,9 +31,14 @@ case "$machine" in
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-glibc_max=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P "$root/cmake/ScfaTools.cmake")
-llvm=$(cmake "-DTOOL=LINUX llvm RELEASE" -P "$root/cmake/ScfaTools.cmake")
+glibc_max=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P "$root/cmake/base/tools/tool-of.cmake")
+llvm=$(cmake "-DTOOL=LINUX llvm RELEASE" -P "$root/cmake/base/tools/tool-of.cmake")
 llvm="/usr/lib/llvm-${llvm%%.*}/bin"
+
+inspect_glibc() (
+  cd "$root"
+  cmake -P tools/release/inspect-release.cmake glibc "$@"
+)
 
 stage="$(mktemp -d)/pkg"
 mkdir -p "$stage" "$out"
@@ -42,12 +47,12 @@ install -m 0755 "$build/server" "$stage/server" # the game starts it to host a g
 if [ "$computer" == x64 ]; then
   install -m 0755 "$root/dependencies/dxc-linux/lib/libdxcompiler.so" "$root/dependencies/dxc-linux/lib/libdxil.so" "$stage/"
 else
-  install -m 0755 "$build/libdxcompiler.so" "$stage/" # cmake/ScfaPosixClient.cmake
+  install -m 0755 "$build/libdxcompiler.so" "$stage/" # cmake/deps/dxc/build.cmake
 fi
 cp -r "$root/data/scfa" "$stage/"
 install -m 0644 "$build/scfa-lua.nx2" "$stage/"
-cp -R "$build/licenses" "$stage/" # cmake/ScfaLicences.cmake
-install -m 0644 "$build/scfa-ui.nx2" "$stage/" # cmake/ScfaUiArchive.cmake
+cp -R "$build/licenses" "$stage/" # cmake/assets/package-licences.cmake
+install -m 0644 "$build/scfa-ui.nx2" "$stage/" # cmake/assets/ui-archive.cmake
 install -m 0755 "$here/scfa-launch" "$stage/scfa-launch"
 # The oldest and the newest game version of FAF that this engine plays: scfa-launch reads it when FAF's client starts it.
 tr -d '\r' < "$root/src/moho/sim/FafGameVersionNumber.h" |
@@ -67,11 +72,38 @@ today=$(date +%F)
 } > "$stage/INSTALL.txt"
 
 # The engine and its server must not need more than that.
-cmake -P "$root/tools/release/Release.cmake" glibc report "$stage/ForgedAlliance" "$stage/server"
+inspect_glibc report "$stage/ForgedAlliance" "$stage/server"
 "$llvm/llvm-readelf" -d "$stage/ForgedAlliance" "$stage/server" | grep NEEDED
 
+# The shipped closure, asked of every file that ships: no shared C++ runtime but the system's C library. The
+# prebuilt DXC libraries are the one named exception for libstdc++ -- Microsoft builds them for x64 and they
+# cannot be relinked here -- and only they may need it; the game and its server take the bundle's static libc++.
+for file in "$stage/ForgedAlliance" "$stage/server" "$stage"/*.so; do
+  [ -f "$file" ] || continue
+  while IFS= read -r needed; do
+    case "$needed" in
+      libc.so.6|libm.so.6|libgcc_s.so.1|libpthread.so.0|libdl.so.2|librt.so.1|libutil.so.1|ld-linux-*.so.*|libfaf-glibc-compat.so)
+        ;;
+      libstdc++.so.6)
+        case "$(basename "$file")" in
+          libdxcompiler.so|libdxil.so) ;;
+          *) echo "package.sh: $(basename "$file") needs $needed, a C++ runtime from elsewhere: the game ships the bundle's static libc++ only" >&2; exit 1 ;;
+        esac
+        ;;
+      libc++_shared.so*|libc++.so*|libc++abi.so*)
+        echo "package.sh: $(basename "$file") needs $needed, a shared C++ library: the game ships the bundle's static libc++ only" >&2
+        exit 1
+        ;;
+      *)
+        echo "package.sh: $(basename "$file") needs $needed, which is not the C library of the system or a file of this package" >&2
+        exit 1
+        ;;
+    esac
+  done < <("$llvm/llvm-readelf" -d "$file" | sed -n 's/.*Shared library: \[\([^]]*\)\].*/\1/p')
+done
+
 if [ "$computer" == arm64 ]; then
-  cmake -P "$root/tools/release/Release.cmake" glibc report "$stage/libdxcompiler.so"
+  inspect_glibc report "$stage/libdxcompiler.so"
   # What the game asks it for (src/platform/posix/dxc/DxcGlue.cpp); the linker hid everything else.
   offered="$(nm -D --defined-only "$stage/libdxcompiler.so")"
   grep -q " DxcCreateInstance$" <<< "$offered" || {
@@ -88,8 +120,8 @@ else
     existing="$(patchelf --print-rpath "$stage/$lib")"
     patchelf --set-rpath "\$ORIGIN${existing:+:$existing}" "$stage/$lib"
   done
-  cmake -P "$root/tools/release/Release.cmake" glibc weaken "$stage/libdxcompiler.so" "$stage/libdxil.so"
-  cmake -P "$root/tools/release/Release.cmake" glibc report \
+  inspect_glibc weaken "$stage/libdxcompiler.so" "$stage/libdxil.so"
+  inspect_glibc report \
     "$stage/libdxcompiler.so" "$stage/libdxil.so" "$stage/libfaf-glibc-compat.so"
   # Every symbol bound to a weakened (newer) version must be one the compat library defines.
   provided="$(nm -D --defined-only "$stage/libfaf-glibc-compat.so" | awk '{print $3}' | sort -u)"

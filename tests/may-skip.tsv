@@ -10,6 +10,11 @@
 #           elsewhere  GitHub runs it, where a skip fails; another computer may lack what it needs
 #           sometimes  perhaps, on any computer
 #   why     what is missing, in a sentence, or the open issue that brings the test back
+#
+# A test that is no GoogleTest program has no row here: a row names a <Suite>.<Case>, and it has none. A ctest script
+# that prints "skipped: " and a plain program that returns its skip code are named in tests/launch/SkipRules.cpp, and
+# `scfa check` still fails a GitHub job where one of them is skipped, as no row here can allow it
+# (cmake/launch/skipped.cmake reads this one list).
 
 # The game's own files
 EffectCoverPatch.StockFiles	all	elsewhere	needs the game's effect files: SCFA_STOCK_FX_DIR (cmake/ScfaStockEffects.cmake)
@@ -217,5 +222,4 @@ SteamPipeGame.AFileOfTheRightSizeButWithoutBytesNeedsRoom	all	sometimes	the disk
 KeptReplays.GamesThatSeveralProgramsKeepAllStay	all	sometimes	no program can be started here
 LuaGcUpdate.TheThreadBetweenYieldsWhenItWakes	linux	sometimes	the tests were started with another policy of the scheduler
 EntryRules.TheRootHoldsOnlyWhatIsListed*	all	elsewhere	git does not know this folder, as in an archive of the sources
-GuideRules.EachLinkLeadsSomewhere*	all	elsewhere	git does not know this folder, as in an archive of the sources
 ScriptRules.EachProgramHasItsLineEndsInEveryCheckout	all	elsewhere	git does not know this folder, as in an archive of the sources

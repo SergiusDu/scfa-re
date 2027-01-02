@@ -4,7 +4,7 @@
 #include "platform/EnvNames.h"
 #include "scfa/core/profiling/Profiler.h"
 
-#include <Windows.h>
+#include <windows.h>
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
 #include <d3d9.h>

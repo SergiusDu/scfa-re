@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #if SCFA_PLATFORM_WINDOWS
 #include <shellapi.h>
 #else

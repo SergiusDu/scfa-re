@@ -70,7 +70,9 @@ namespace
   constexpr std::uint32_t kIndefinite = 0xFFC00000u;
 } // namespace
 
-// The float arithmetic of the routines without a transcendental instruction must equal the exact model.
+/**
+ * The float arithmetic of the routines without a transcendental instruction must equal the exact model.
+ */
 TEST(
   X87Soft,
   FastPathMatchesExactModel

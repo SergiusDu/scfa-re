@@ -8,6 +8,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -42,7 +43,7 @@ namespace
       "local Prefs = import('/lua/user/prefs.lua')\n"
       "function Read(key) return Prefs.GetFromCurrentProfile(key) end\n"
       "function Option() return Prefs.GetOption('any') end\n" +
-      ReadLuaFile(std::string(SCFA_HOOK_LUA_DIR) + "/keymap/hotkeylabels.lua")
+      ReadLuaFile(scfa::tests::InCheckout("data/scfa/lua/keymap/hotkeylabels.lua"))
     );
     EXPECT_EQ(Str("return Read('UserKeyMap').A"), "attack");
     EXPECT_EQ(Str("return Read('options')"), "the options");
@@ -94,7 +95,8 @@ namespace
       function WARN() end
     )LUA");
     Run(
-      ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + "\nfunction FirstStart() EnsureProfile() end"
+      ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) +
+      "\nfunction FirstStart() EnsureProfile() end"
     );
     Run("FirstStart()");
     EXPECT_TRUE(Bool("return Options().show_hotkeylabels == true"));

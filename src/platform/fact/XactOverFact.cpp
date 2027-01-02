@@ -10,7 +10,7 @@
 //    engine sees is wrapped once, and notifications get the wrappers in place of FACT's objects
 //    (and descriptors the engine registers get FACT's objects back).
 //  - The engine opens streaming wave banks itself, not for overlapped reads, and passes a Win32 file handle,
-//    which outside Windows is the POSIX <Windows.h>'s. FACT reads through file callbacks; these read that handle at the
+//    which outside Windows is the POSIX <windows.h>'s. FACT reads through file callbacks; these read that handle at the
 //    requested offset with SetFilePointerEx and ReadFile, one read at a time.
 //  - The renderer ID is a wchar_t string, 32-bit outside Windows; FACT wants UTF-16.
 //  - A sound bank play its instance limit refuses fails and hands back no cue, as XACT's does;
@@ -28,7 +28,7 @@
 
 #include <FACT.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/audio/AudioEngine.h"
 

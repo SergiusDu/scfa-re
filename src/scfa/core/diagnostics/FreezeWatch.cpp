@@ -5,7 +5,7 @@
 #include "platform/PlatformDefines.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 
 #include <atomic>
 #include <chrono>

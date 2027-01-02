@@ -50,19 +50,15 @@ add_library(scfa_online STATIC
 scfa_ours(scfa_online)
 # Zip.cpp takes the refusal of the memory that an archive asks for; the root CMakeLists.txt leaves exceptions to each
 # target.
-if(MSVC)
-  set_source_files_properties(Zip.cpp "${PROJECT_SOURCE_DIR}/src/scfa/core/memory/MemoryRefusal.cpp"
-    PROPERTIES COMPILE_OPTIONS "/EHsc")
-endif()
-# Utf8Path.cpp reads the environment with plain _wgetenv, as scfa_update does.
-set_source_files_properties("${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" PROPERTIES
-  COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
-target_include_directories(scfa_online PUBLIC "${PROJECT_SOURCE_DIR}/src")
-# FAF's public key for the lobby's unique_id, read from FAF's faf-uid program at configure time (issue #542).
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaFafUidKey.cmake")
-scfa_faf_uid_key("${CMAKE_CURRENT_BINARY_DIR}/generated/online/FafUidKey.h")
-target_include_directories(scfa_online PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-if(SCFA_PLATFORM_WINDOWS)
+function(scfa_online_zip_exceptions)
+  if(MSVC)
+    set_source_files_properties(Zip.cpp "${PROJECT_SOURCE_DIR}/src/scfa/core/memory/MemoryRefusal.cpp"
+      PROPERTIES COMPILE_OPTIONS "/EHsc")
+  endif()
+endfunction()
+scfa_online_zip_exceptions()
+# The platform files of scfa_online itself: on Windows the ones of src/platform/windows, else the POSIX ones.
+function(scfa_online_windows_sources)
   target_sources(scfa_online PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/windows/FileLockWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/HttpWindows.cpp"
@@ -71,12 +67,8 @@ if(SCFA_PLATFORM_WINDOWS)
     "${PROJECT_SOURCE_DIR}/src/platform/windows/ProcessWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/SecretStoreWindows.cpp"
     FafUidMachineWindows.cpp)
-  # oleaut32 and wbemuuid: WMI for the unique_id's computer details; Mbed TLS: its RSA and AES (FafUid.cpp); iphlpapi:
-  # this computer's networks (OwnNetworks.cpp).
-  target_link_libraries(scfa_online PUBLIC winhttp crypt32 ws2_32 shell32 ole32 oleaut32 wbemuuid iphlpapi)
-  target_link_libraries(scfa_online PRIVATE scfa_mbedtls)
-else()
-  # Linux and macOS: BSD sockets with Mbed TLS (the build's scfa_mbedtls, cmake/deps/libdatachannel).
+endfunction()
+function(scfa_online_posix_sources)
   target_sources(scfa_online PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/posix/FileLockPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/HttpPosix.cpp"
@@ -84,6 +76,24 @@ else()
     "${PROJECT_SOURCE_DIR}/src/platform/posix/NewFilePosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/ProcessPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/SecretStorePosix.cpp")
+endfunction()
+# Utf8Path.cpp reads the environment with plain _wgetenv, as scfa_update does.
+set_source_files_properties("${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" PROPERTIES
+  COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
+target_include_directories(scfa_online PUBLIC "${PROJECT_SOURCE_DIR}/src")
+# FAF's public key for the lobby's unique_id, read from FAF's faf-uid program at configure time (issue #542).
+include("${PROJECT_SOURCE_DIR}/cmake/deps/faf-uid-key.cmake")
+scfa_faf_uid_key("${CMAKE_CURRENT_BINARY_DIR}/generated/online/FafUidKey.h")
+target_include_directories(scfa_online PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+if(SCFA_PLATFORM_WINDOWS)
+  scfa_online_windows_sources()
+  # oleaut32 and wbemuuid: WMI for the unique_id's computer details; Mbed TLS: its RSA and AES (FafUid.cpp); iphlpapi:
+  # this computer's networks (OwnNetworks.cpp).
+  target_link_libraries(scfa_online PUBLIC winhttp crypt32 ws2_32 shell32 ole32 oleaut32 wbemuuid iphlpapi)
+  target_link_libraries(scfa_online PRIVATE scfa_mbedtls)
+else()
+  # Linux and macOS: BSD sockets with Mbed TLS (the build's scfa_mbedtls, cmake/deps/libdatachannel).
+  scfa_online_posix_sources()
   if(SCFA_PLATFORM_ANDROID)
     target_sources(scfa_online PRIVATE FafUidMachineAndroid.cpp)
   else()
@@ -102,7 +112,7 @@ if(NOT SCFA_PLATFORM_ANDROID AND NOT TARGET scfa_plum AND NOT EXISTS "${SCFA_DEP
   message(STATUS "scfa_online: no port mapping, no libplum in ${SCFA_DEPENDENCIES_DIR}/libplum")
 elseif(NOT SCFA_PLATFORM_ANDROID)
   if(NOT TARGET scfa_plum)
-    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libplum" "${CMAKE_BINARY_DIR}/deps/libplum")
+    add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libplum" "${PROJECT_BINARY_DIR}/deps/libplum")
   endif()
   target_link_libraries(scfa_online PRIVATE scfa_plum)
   target_compile_definitions(scfa_online PRIVATE SCFA_PORT_MAPPING=1)

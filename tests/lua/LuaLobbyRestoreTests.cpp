@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -48,7 +49,7 @@ namespace
           Comm = function() return { BroadcastData = function() end } end,
         }
       )");
-      const std::string path = SCFA_GAME_UI_LUA_DIR "/../lobby/restore.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/lobby/restore.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});

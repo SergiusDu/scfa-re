@@ -3,9 +3,9 @@
 module architecture-guard
 duty   Refuses what a module of a C++ project does against its own declaration of parts and directions.
 file   CMakeLists.txt
-file   Check.cmake
+file   check-declared-architecture.cmake
 file   adapters/outbound/store/schema/KeptFacts.fbs
-file   adapters/outbound/store/libraries/PartLibraries.cmake
+file   adapters/outbound/store/libraries/part-libraries.cmake
 
 layer  core/model
 duty   What everything else speaks about: names, paths, findings and the declaration of a module.
@@ -231,7 +231,7 @@ duty   Keeps facts in one file until the next run.
 public FlatBuffersStore.h StoredBytesOnDisk.h
 use    application/ports/outbound core/model/names core/facts/table
 header bit cstddef cstdint filesystem fstream memory random span string_view system_error utility vector
-header KeptFacts_generated.h flatbuffers/flatbuffers.h
+header kept-facts-generated.h flatbuffers/flatbuffers.h
 part   adapters/outbound/report
 duty   Tells people the outcome in sentences.
 public TextReport.h

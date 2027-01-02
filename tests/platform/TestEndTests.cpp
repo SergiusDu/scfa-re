@@ -25,6 +25,7 @@
 namespace
 {
   std::string gSelf;
+  std::string gLauncher;
 
   struct Ended
   {
@@ -40,7 +41,7 @@ namespace
     const std::string& program = gSelf
   )
   {
-    const std::string words = std::string("\"") + SCFA_TEST_END + "\" \"" + program + "\" --planted " + how + " 2>&1";
+    const std::string words = "\"" + gLauncher + "\" \"" + program + "\" --planted " + how + " 2>&1";
 #if SCFA_PLATFORM_WINDOWS
     std::FILE* const pipe = popen(("\"" + words + "\"").c_str(), "r");
 #else
@@ -340,6 +341,11 @@ int main(
       }
       );
     }
+  } else if (count > 1) {
+    gLauncher = arguments[1];
+  } else {
+    std::fputs("The test requires the path of its completion launcher.\n", stderr);
+    return 2;
   }
   testing::InitGoogleTest(&count, arguments);
   if (planted) {

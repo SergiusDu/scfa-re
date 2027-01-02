@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -17,11 +18,11 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       source_ = {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-      LoadModule("arrange", SCFA_LAUNCHER_LUA_DIR "/../room/arrange.lua");
+      LoadModule("arrange", scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/arrange.lua"));
       Run(
         R"(
         function LOG() end
@@ -129,7 +130,7 @@ namespace
       function FafOnline_Status() return { match = 'running', matchGame = '7', serverGame = server } end
       function FafOnline_Games() return { { uid = '7', password = true, visibility = 'friends' } } end
     )");
-    LoadModule("steamInvites", SCFA_LAUNCHER_LUA_DIR "/steaminvites.lua");
+    LoadModule("steamInvites", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/steaminvites.lua"));
     Run(source_ + R"(
       lines = {}
       view = setmetatable({ api = { IsSinglePlayer = function() return alone end },
@@ -582,7 +583,7 @@ namespace
         return plain(path)
       end
     )");
-    LoadModule("classic", SCFA_LAUNCHER_LUA_DIR "/classic.lua");
+    LoadModule("classic", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/classic.lua"));
     Run(R"(
       -- The area of the pieces is the frame's less its middle, and none is turned inside out.
       function Covered(width, height)

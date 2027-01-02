@@ -6,7 +6,7 @@
 
 #include "platform/PlatformDefines.h"
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #endif
 
 std::filesystem::path moho::PathFromUtf8(

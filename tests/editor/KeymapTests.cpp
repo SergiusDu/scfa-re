@@ -24,13 +24,28 @@ using scfa::editor::WriteKeymap;
 
 namespace
 {
+  EdCommand Command(
+    const std::string& id,
+    const std::string& title,
+    const std::string& category,
+    const std::string& keys
+  )
+  {
+    EdCommand command;
+    command.id = id;
+    command.title = title;
+    command.category = category;
+    command.keys = keys;
+    return command;
+  }
+
   EdCommands Registry()
   {
     EdCommands commands;
-    commands.Add(EdCommand{"file.save", "Save", "File", "Ctrl+S"});
-    commands.Add(EdCommand{"edit.redo", "Redo", "Edit", "Ctrl+Y, Ctrl+Shift+Z"});
-    commands.Add(EdCommand{"tool.0", "Select tool", "Tools", "1"});
-    commands.Add(EdCommand{"view.log", "Log", "View", ""});
+    commands.Add(Command("file.save", "Save", "File", "Ctrl+S"));
+    commands.Add(Command("edit.redo", "Redo", "Edit", "Ctrl+Y, Ctrl+Shift+Z"));
+    commands.Add(Command("tool.0", "Select tool", "Tools", "1"));
+    commands.Add(Command("view.log", "Log", "View", ""));
     return commands;
   }
 

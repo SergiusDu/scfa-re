@@ -21,7 +21,7 @@
 # Exit:      The game's own status, or that of the step that failed; 1 when the
 #            game ended well and there is no report.
 
-include("${SCFA_ROOT}/cmake/ScfaSmallTool.cmake")
+include("${SCFA_ROOT}/cmake/deps/host-check-program.cmake")
 
 function(scfa_perf)
   scfa_read_words(it perf ${ARGV})
@@ -30,11 +30,11 @@ function(scfa_perf)
   string(RANDOM LENGTH 4 letters) # for two that start in the same second
   scfa_own_folder(tmp/perf)
   if(SCFA_PROFILER_SOURCE AND SCFA_DRY_RUN)
-    scfa_print("> cmake -P ${SCFA_PROFILER_SOURCE}/Build.cmake")
+    scfa_print("> cmake -P ${SCFA_PROFILER_SOURCE}/build-sampler.cmake")
   elseif(SCFA_PROFILER_SOURCE)
     list(GET SCFA_PROFILER 0 program)
-    get_filename_component(target "${program}" NAME)
-    get_filename_component(folder "${program}" DIRECTORY)
+    cmake_path(GET program FILENAME target)
+    cmake_path(GET program PARENT_PATH folder)
     scfa_small_tool(_ "${target}" "${SCFA_PROFILER_SOURCE}" "${SCFA_ROOT}/${folder}")
   endif()
   string(JOIN " " profiler ${SCFA_PROFILER} "tmp/perf/${start}-${letters}.txt")

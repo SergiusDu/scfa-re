@@ -2,10 +2,16 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/run/environment.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/benchmark/package-digests.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../base/files/write.cmake")
+
 # Sets <out> to the folder of Forged Alliance that the game would start with.
 function(scfa_find_forged_alliance out)
-  if(IS_DIRECTORY "$ENV{SCFA_FA_PATH}/gamedata")
-    set(${out} "$ENV{SCFA_FA_PATH}" PARENT_SCOPE) # the launcher would also ask for FAF's data
+  scfa_environment(env_scfa_fa_path SCFA_FA_PATH)
+  if(IS_DIRECTORY "${env_scfa_fa_path}/gamedata")
+    scfa_environment(env_scfa_fa_path SCFA_FA_PATH)
+    set(${out} "${env_scfa_fa_path}" PARENT_SCOPE) # the launcher would also ask for FAF's data
     return()
   endif()
   execute_process(COMMAND ${SCFA_LAUNCHER} --show WORKING_DIRECTORY "${SCFA_ROOT}"
@@ -20,8 +26,8 @@ function(scfa_find_forged_alliance out)
   endif()
 endfunction()
 
-include("${SCFA_ROOT}/cmake/ScfaSmallTool.cmake")
-include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+include("${SCFA_ROOT}/cmake/deps/host-check-program.cmake")
+include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
 include("${SCFA_ROOT}/cmake/launch/stretch.cmake")
 
 # Sets <out> to scfa_replays (tools/replays), which chooses the games, plays them with headless and judges them. It is
@@ -34,7 +40,7 @@ function(scfa_replays_tool out)
     return()
   endif()
   if(SCFA_DRY_RUN)
-    scfa_print("> cmake -P tools/replays/Build.cmake")
+    scfa_print("> cmake -P cmake/launch/build-replays-program.cmake")
   else()
     scfa_small_tool(_ scfa_replays tools/replays "${SCFA_ROOT}/${folder}")
   endif()
@@ -44,7 +50,8 @@ endfunction()
 # Sets <out> to why no recorded game can be played on this computer, or to "".
 function(scfa_replays_lack out)
   set(${out} "" PARENT_SCOPE)
-  if(SCFA_DRY_RUN OR IS_DIRECTORY "$ENV{SCFA_FA_PATH}/gamedata")
+  scfa_environment(env_scfa_fa_path SCFA_FA_PATH)
+  if(SCFA_DRY_RUN OR IS_DIRECTORY "${env_scfa_fa_path}/gamedata")
     return()
   endif()
   execute_process(COMMAND ${SCFA_LAUNCHER} --show WORKING_DIRECTORY "${SCFA_ROOT}"
@@ -79,7 +86,7 @@ function(scfa_ready_replays out set ids slots forged_alliance version again_comm
   set(lists tools/parity-data)
   set(work tmp/replays)
   scfa_remove("${work}/plan")
-  scfa_run("" cmake -E make_directory "${work}/plan" "${work}/downloads")
+  scfa_run_shown("" cmake -E make_directory "${work}/plan" "${work}/downloads")
   # `plan` spreads the replays over GitHub's machines (its --jobs) and minutes. Here this machine plays them all.
   set(machines 1)
   set(plan "${replays}" plan --corpus "${lists}/corpus/${version}.tsv.gz" --index "${work}/plan" --set "${set}"
@@ -89,7 +96,8 @@ function(scfa_ready_replays out set ids slots forged_alliance version again_comm
     string(REGEX REPLACE "([0-9]+)" "{\"id\": \\1}" json "${ids}")
     string(REPLACE ";" ", " json "${json}")
     if(NOT SCFA_DRY_RUN)
-      file(WRITE "${SCFA_ROOT}/${work}/plan/ids.json" "{\"shards\": [{\"replays\": [${json}]}]}\n")
+      scfa_write("${SCFA_ROOT}/${work}/plan/ids.json" CONTENT "{\"shards\": [{\"replays\": [${json}]}]}\n"
+        WHY "the ids of the replays to play, as `plan` reads them with --replays-of")
     endif()
     list(APPEND plan --replays-of "${work}/plan/ids.json")
   endif()
@@ -129,10 +137,11 @@ function(scfa_ready_replays out set ids slots forged_alliance version again_comm
     scfa_remove("${work}/unfinished" "${pack}/fa")
     scfa_run_logged("" replays-your-game "${replays}" pack retail --fa "${forged_alliance}"
       --out "${work}/unfinished")
-    scfa_run("" cmake -E make_directory "${pack}")
+    scfa_run_shown("" cmake -E make_directory "${pack}")
     scfa_rename("${work}/unfinished/fa" "${pack}/fa")
     if(NOT SCFA_DRY_RUN)
-      file(WRITE "${SCFA_ROOT}/${pack}-fa.txt" "${retail}")
+      scfa_write("${SCFA_ROOT}/${pack}-fa.txt" CONTENT "${retail}"
+        WHY "the next run takes your game's part again while the game has these files")
     endif()
   endif()
   scfa_run_logged("" replays-downloads "${replays}" prewarm game --game-version ${version} --out "${pack}")
@@ -165,6 +174,10 @@ function(scfa_play_replays kind set ids slots headless options forged_alliance v
   set(lists tools/parity-data)
   set(work tmp/replays)
   set(stretch ${ARGN})
+  if(again_command STREQUAL "benchmark")
+    set(benchmark_digest "${ARGN}")
+    set(stretch "")
+  endif()
   set(points "${work}/points")
   if(stretch)
     set(results "${work}/${kind}/stretch")
@@ -188,6 +201,9 @@ function(scfa_play_replays kind set ids slots headless options forged_alliance v
     scfa_run_logged("" replays-points ${play} --name-points)
     scfa_fetch_points(written largest "${points}" "${first}")
     list(APPEND play --points-fetched ${written} --points-largest ${largest} --points-share ${SCFA_POINTS_SHARE})
+  endif()
+  if(again_command STREQUAL "benchmark" AND NOT SCFA_DRY_RUN)
+    scfa_verify_benchmark_executable("${headless}" "${benchmark_digest}")
   endif()
   scfa_run_logged("" replays ${play})
   if(stretch)
@@ -230,4 +246,5 @@ Only these again: ${SCFA_COMMAND} ${again_command}${again}")
   elseif(NOT status EQUAL 0)
     scfa_failed("${status}" "" ${report})
   endif()
+  scfa_did("${count} recorded games")
 endfunction()

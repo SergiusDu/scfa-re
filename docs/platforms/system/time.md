@@ -24,7 +24,7 @@ A script of the simulation can read the clock, to measure.
 | **Right** | nothing of the game follows from it. |
 | **Use** | it to print how long something took. |
 | **Never** | a decision by it: GetGameTick has the time of the game. |
-| **Test** | [`ClockRules.NoScriptOfOursReadsTheClockInTheSimulation`](../../../tests/launch/ClockRules.cpp). GitHub runs it on Linux x64, Windows x64, Windows ARM64 |
+| **Test** | [`ClockRules.NoScriptOfOursReadsTheClockInTheSimulation`](../../../tests/launch/ClockRules.cpp). GitHub runs it on Linux x64, Windows x64, Windows ARM64, macOS ARM64 |
 
 ### Clock of the engine
 

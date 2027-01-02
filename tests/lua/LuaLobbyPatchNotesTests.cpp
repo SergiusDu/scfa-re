@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -53,7 +54,9 @@ namespace
           return dialog == 'faf' and 'faf' or CurrentLauncherChangelog() == dialog and 'ours' or 'nothing'
         end
       )");
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/ui/lobby/changelog/changelogdialog.lua", std::ios::binary);
+      std::ifstream in(
+        scfa::tests::InCheckout("data/scfa/lua/ui/lobby/changelog/changelogdialog.lua"), std::ios::binary
+      );
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()}.c_str());
     }

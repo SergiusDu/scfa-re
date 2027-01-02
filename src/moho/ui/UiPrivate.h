@@ -14,7 +14,7 @@
 #include "platform/Window.h"
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <bit>

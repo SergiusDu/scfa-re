@@ -76,7 +76,9 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "tests", std::regex(R"(.*\.(cpp|h|inl))"));
+      ReadWhere(all, "tests", [](const std::string& name) {
+        return name.ends_with(".cpp") || name.ends_with(".h") || name.ends_with(".inl");
+      });
       std::erase_if(all, [](const auto& one) {
         return one.first.starts_with("tests/launch/"); // whose texts are examples
       });
@@ -194,7 +196,9 @@ namespace
   Texts TestsAndTheirSkips()
   {
     Texts texts = Tests();
-    Read(texts, "tests", std::regex(R"(.*may-skip\.tsv|tests/launch/[^/]*\.cpp)"));
+    ReadWhere(texts, "tests", [](const std::string& name) {
+      return name == "tests/may-skip.tsv" || (name.starts_with("tests/launch/") && name.ends_with(".cpp"));
+    });
     return texts;
   }
 
@@ -380,12 +384,10 @@ namespace
   )
   {
     static const std::map<std::string, const char*> known{
-      {"dynamic_lights_stock", "the game's effect files, on a computer of our own alone (tests/StockEffects.h)"},
+      {"dynamic_lights_stock", "the game's effect files, on a computer of our own alone (tests/stock_effects/StockEffects.h)"},
       {"shadow_filter_stock", "the same"},
-      {"with_pull_requests", "git is older than `with` needs, which the command says too"},
+      {"with_pull_requests_${part}", "git is older than `with` needs, which the command says too"},
       {"compiler_cache", "the build has no compiler cache"},
-      {"${name}.${case}",
-       "a GoogleTest program in parts, whose skips are looked up in the list (cmake/ScfaTestParts.cmake)"},
     };
     Breaches breaches;
     for (const auto& [file, text] : texts) {
@@ -432,7 +434,7 @@ namespace
     NoOtherTestIsSkippedInSilence_FindsEach
   )
   {
-    const std::string file = "tests/launch/CMakeLists.txt";
+    const std::string file = "tests/launch/register-tests-of-caches.cmake";
     ExpectFound(
       SkipsOutsideTheList,
       Planted(
@@ -443,11 +445,10 @@ namespace
     );
   }
 
-  /**
-   * The game's effect files are not ours, so a machine may lack them, and some machine has to have them
-   * (https://github.com/Draiget/scfa-re/issues/1271).
-   */
-  constexpr const char* kReader = "tests/StockEffects.h";
+
+  // The game's effect files are not ours, so a machine may lack them, and some machine has to have them
+  // (https://github.com/Draiget/scfa-re/issues/1271).
+  constexpr const char* kReader = "tests/stock_effects/StockEffects.h";
   constexpr const char* kWorkflow = ".github/workflows/linux-client.yml";
 
   Breaches EffectFilesMissedInSilence(
@@ -463,7 +464,7 @@ namespace
              1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(at), '\n')),
              "a test looks for the game's effect files itself",
              "it can pass without them, or with one that is missing",
-             "Take them with stock_effects::Read (tests/StockEffects.h)"}
+             "Take them with stock_effects::Read (tests/stock_effects/StockEffects.h)"}
           );
         } else if (
           text.contains("stock_effects::Read") && !text.contains("stock_effects::kNoFolder") &&
@@ -500,8 +501,12 @@ namespace
   )
   {
     Texts texts;
-    Read(texts, "tests", std::regex(R"(.*\.(cpp|h))"));
-    Read(texts, ".github/workflows", std::regex(R"(.*\.yml)"));
+    ReadWhere(texts, "tests", [](const std::string& name) {
+      return name.ends_with(".cpp") || name.ends_with(".h");
+    });
+    ReadWhere(texts, ".github/workflows", [](const std::string& name) {
+      return name.ends_with(".yml");
+    });
     ASSERT_TRUE(texts.contains(kReader));
     const Breaches breaches = EffectFilesMissedInSilence(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);
