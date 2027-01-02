@@ -38,11 +38,11 @@ else()
     endif()
   endforeach()
 endif()
-if(NOT only_lines AND (NOT EXISTS "${MAP}" OR NOT EXISTS "${PROGRAM}"))
-  scfa_fault(option-effect FOUND "the Linux C++ library judge cannot read ${MAP} or ${PROGRAM}"
-    NEEDED "a finished link and its map" NEXT "Run it through prove-linux-cxx-library.cmake")
-endif()
 if(NOT only_lines)
+  if(NOT EXISTS "${MAP}" OR NOT EXISTS "${PROGRAM}")
+    scfa_fault(option-effect FOUND "the Linux C++ library judge cannot read ${MAP} or ${PROGRAM}"
+      NEEDED "a finished link and its map" NEXT "Run it through prove-linux-cxx-library.cmake")
+  endif()
   file(READ "${MAP}" map)
   # The bundle's folder first, as one word: a folder with a blank in its name then leaves no fragment behind, and
   # every archive path that is left names somewhere else.
@@ -74,6 +74,7 @@ endif()
 if(DEFINED LINES AND NOT LINES STREQUAL "" AND EXISTS "${LINES}")
   file(READ "${LINES}" lines)
   string(REPLACE "${BUNDLE}" "<bundle>" lines "${lines}")
+  string(REPLACE "\"" "" lines "${lines}")
   file(STRINGS "${LINES}" raw_lines)
   # Line by line, as each target of the build is compiled and linked: one correct header folder anywhere in the
   # file, or one link line with the bundle among many without it, is not this proof. A line that names a response
@@ -81,6 +82,7 @@ if(DEFINED LINES AND NOT LINES STREQUAL "" AND EXISTS "${LINES}")
   # build to this file, and the provenance loop below asks those contents.
   foreach(raw_line IN LISTS raw_lines)
     string(REPLACE "${BUNDLE}" "<bundle>" line "${raw_line}")
+    string(REPLACE "\"" "" line "${line}") # a build quotes each folder
     if(line MATCHES "patched-source")
       scfa_fault(option-effect FOUND "a line uses patched-source, the private staging folder of the recipe, as a consumer's folder: ${line}"
         NEEDED "only the finished bundle, never the staged sources the recipe made it from"
@@ -100,7 +102,7 @@ if(DEFINED LINES AND NOT LINES STREQUAL "" AND EXISTS "${LINES}")
       if(is_cxx AND NOT line MATCHES "-x c ")
         if(NOT line MATCHES "<bundle>/include/c[+][+]/v1")
           scfa_fault(option-effect FOUND "a compile line does not name the bundle's headers: ${line}"
-            NEEDED "-nostdinc++ with -stdlib++-isystem <bundle>/include/c++/v1 on every C++ compile line"
+            NEEDED "-stdlib++-isystem <bundle>/include/c++/v1 on every C++ compile line"
             NEXT "Look at CMAKE_CXX_FLAGS_INIT in cmake/base/toolchains/linux-clang-common.cmake")
         endif()
       endif()

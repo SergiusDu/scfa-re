@@ -138,7 +138,7 @@ jobs:
           cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_BUNDLE=$BUNDLE" "-DTRIAL_TRIPLE=$TRIAL_TRIPLE" -P build/verify-bundle.cmake
           mkdir -p build/fake-made/lib build/mixed-obj
           printf 'int scfa_mixed(void) { return 1; }\n' > build/mixed-obj/mixed.c
-          "$LLVM_ROOT/bin/clang" -O2 -ffat-lto-objects -c build/mixed-obj/mixed.c -o build/mixed-obj/fat.o
+          "$LLVM_ROOT/bin/clang" -O2 -flto=thin -ffat-lto-objects -c build/mixed-obj/mixed.c -o build/mixed-obj/fat.o
           "$LLVM_ROOT/bin/clang" -O2 -c build/mixed-obj/mixed.c -o build/mixed-obj/plain.o
           "$LLVM_ROOT/bin/llvm-ar" rcs build/fake-made/lib/libunwind.a build/mixed-obj/fat.o build/mixed-obj/plain.o
           if cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_TRIPLE=$TRIAL_TRIPLE" -P build/look-at-mixed.cmake > build/mixed.log 2>&1; then
@@ -151,9 +151,9 @@ jobs:
         if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
-          cmake -S build/trial-src -B build/tiny -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)"
-            "-DTRIAL_ROOT=$PWD"
-            "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake"
+          cmake -S build/trial-src -B build/tiny -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)" \
+            "-DTRIAL_ROOT=$PWD" \
+            "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake" \
             "-DSCFA_CXX_LIBRARY=$BUNDLE" "-DSCFA_LINUX_LLVM_ROOT=$LLVM_ROOT" 2>&1 | tee build/tiny-configure.log
           cmake --build build/tiny 2>&1 | tee build/tiny-build.log
           ./build/tiny/tiny_trial
@@ -184,10 +184,10 @@ jobs:
           mkdir -p build/wrong-parent
           cp -r "$BUNDLE" "build/wrong-parent/$(basename "$BUNDLE")"
           rm "build/wrong-parent/$(basename "$BUNDLE")/runtime-verified"
-          if cmake -S build/trial-src -B build/wrong -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)"
-              "-DTRIAL_ROOT=$PWD"
-              "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake"
-              "-DSCFA_CXX_LIBRARY=$PWD/build/wrong-parent/$(basename "$BUNDLE")"
+          if cmake -S build/trial-src -B build/wrong -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)" \
+              "-DTRIAL_ROOT=$PWD" \
+              "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake" \
+              "-DSCFA_CXX_LIBRARY=$PWD/build/wrong-parent/$(basename "$BUNDLE")" \
               "-DSCFA_LINUX_LLVM_ROOT=$LLVM_ROOT" > build/wrong.log 2>&1; then
             echo "a bundle copy without its receipt configured" >&2
             exit 1
@@ -202,9 +202,9 @@ jobs:
           cp -r "$BUNDLE" "build/second-parent/$(basename "$BUNDLE")"
           second="$PWD/build/second-parent/$(basename "$BUNDLE")"
           if [ "$second" = "$BUNDLE" ]; then echo "the second bundle is the first" >&2; exit 1; fi
-          cmake -S build/trial-src -B build/tiny -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)"
-            "-DTRIAL_ROOT=$PWD"
-            "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake"
+          cmake -S build/trial-src -B build/tiny -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)" \
+            "-DTRIAL_ROOT=$PWD" \
+            "-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/base/toolchains/linux-clang-$TRIAL_ARCH.cmake" \
             "-DSCFA_CXX_LIBRARY=$second" "-DSCFA_LINUX_LLVM_ROOT=$LLVM_ROOT" > build/reconfigure.log 2>&1
           cmake --build build/tiny >> build/reconfigure.log 2>&1
           ./build/tiny/tiny_trial
@@ -221,7 +221,7 @@ jobs:
           set -euo pipefail
           cxx="$LLVM_ROOT/bin/clang++"
           archives=("$BUNDLE/lib/libc++.a" "$BUNDLE/lib/libc++abi.a" "$BUNDLE/lib/libunwind.a" "$BUNDLE/lib/$TRIAL_TRIPLE/libclang_rt.builtins.a")
-          "$cxx" -nostdinc++ -stdlib++-isystem "$BUNDLE/include/c++/v1" -O2 -flto=thin -pthread -c build/thin.cpp -o build/thin.o
+          "$cxx" -stdlib++-isystem "$BUNDLE/include/c++/v1" -O2 -flto=thin -pthread -c build/thin.cpp -o build/thin.o
           "$cxx" build/thin.o -nostdlib++ -fuse-ld=lld -pthread -Wl,--start-group "${archives[@]}" -Wl,--end-group -o build/thin-apart
           "$cxx" build/thin.o -nostdlib++ -fuse-ld=lld -pthread -Wl,--fat-lto-objects -Wl,--start-group "${archives[@]}" -Wl,--end-group -o build/thin-joined
           ./build/thin-apart

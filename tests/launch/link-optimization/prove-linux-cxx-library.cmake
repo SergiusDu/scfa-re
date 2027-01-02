@@ -31,16 +31,18 @@ endif()
 file(MAKE_DIRECTORY "${BUILD}")
 set(fixture "${CMAKE_CURRENT_LIST_DIR}/LinuxCxxLibraryGame.cpp")
 set(callback "${CMAKE_CURRENT_LIST_DIR}/LinuxCxxLibraryCallback.c")
-set(headers "-nostdinc++" "-stdlib++-isystem" "${BUNDLE}/include/c++/v1")
+set(headers "-stdlib++-isystem" "${BUNDLE}/include/c++/v1")
 set(archives "${BUNDLE}/lib/libc++.a" "${BUNDLE}/lib/libc++abi.a" "${BUNDLE}/lib/libunwind.a"
   "${BUNDLE}/lib/${TRIPLE}/libclang_rt.builtins.a")
-set(compile_line "\"${CXX}\" ${headers} -O2 -pthread -c \"${fixture}\" -o \"${BUILD}/game.o\"")
+list(JOIN headers " " header_words)
+list(JOIN archives " " archive_words)
+set(compile_line "\"${CXX}\" ${header_words} -O2 -pthread -c \"${fixture}\" -o \"${BUILD}/game.o\"")
 set(callback_line "\"${CXX}\" -x c -O2 -pthread -c \"${callback}\" -o \"${BUILD}/callback.o\"")
 scfa_run(WHY "compile the fixture game with the bundle's headers"
   COMMAND "${CXX}" ${headers} -O2 -pthread -c "${fixture}" -o "${BUILD}/game.o")
 scfa_run(WHY "compile the C callback separately, as C"
   COMMAND "${CXX}" -x c -O2 -pthread -c "${callback}" -o "${BUILD}/callback.o")
-set(link_line "\"${CXX}\" \"${BUILD}/game.o\" \"${BUILD}/callback.o\" -fuse-ld=lld -nostdlib++ -pthread -Wl,--start-group ${archives} -Wl,--end-group -Wl,-Map=${BUILD}/good.map -o \"${BUILD}/good\"")
+set(link_line "\"${CXX}\" \"${BUILD}/game.o\" \"${BUILD}/callback.o\" -fuse-ld=lld -nostdlib++ -pthread -Wl,--start-group ${archive_words} -Wl,--end-group -Wl,-Map=${BUILD}/good.map -o \"${BUILD}/good\"")
 scfa_run(WHY "link the fixture game with the bundle's archives named in full"
   COMMAND "${CXX}" "${BUILD}/game.o" "${BUILD}/callback.o" -fuse-ld=lld -nostdlib++ -pthread
     -Wl,--start-group ${archives} -Wl,--end-group "-Wl,-Map=${BUILD}/good.map" -o "${BUILD}/good")
@@ -91,22 +93,22 @@ endif()
 message(STATUS "planted refused: ${rejection}")
 
 # Headers from outside the bundle, beside the bundle's own: one correct folder anywhere satisfies no line.
-set(foreign_line "\"${CXX}\" -nostdinc++ -stdlib++-isystem \"${BUNDLE}/include/c++/v1\" -stdlib++-isystem \"${BUILD}/elsewhere/include/c++/v1\" -O2 -pthread -c \"${fixture}\" -o \"${BUILD}/foreign.o\"")
+set(foreign_line "\"${CXX}\" -stdlib++-isystem \"${BUNDLE}/include/c++/v1\" -stdlib++-isystem \"${BUILD}/elsewhere/include/c++/v1\" -O2 -pthread -c \"${fixture}\" -o \"${BUILD}/foreign.o\"")
 file(WRITE "${BUILD}/foreign-headers.lines" "${foreign_line}\n${link_line}\n")
 scfa_expect_lines_refused("headers from outside the bundle" "${BUILD}/foreign-headers.lines" "headers from outside the bundle")
 
 # The recipe's private staging folder, used as a consumer's include folder.
-set(staging_line "\"${CXX}\" -nostdinc++ -stdlib++-isystem \"${BUILD}/runtimes/patched-source/include/c++/v1\" -O2 -pthread -c \"${fixture}\" -o \"${BUILD}/staging.o\"")
+set(staging_line "\"${CXX}\" -stdlib++-isystem \"${BUILD}/runtimes/patched-source/include/c++/v1\" -O2 -pthread -c \"${fixture}\" -o \"${BUILD}/staging.o\"")
 file(WRITE "${BUILD}/staging.lines" "${staging_line}\n${link_line}\n")
 scfa_expect_lines_refused("the recipe's staging folder" "${BUILD}/staging.lines" "patched-source")
 
 # The program start adapter on the simulation.
-set(sim_line "\"${CXX}\" \"${BUILD}/game.o\" -fuse-ld=lld -nostdlib++ -pthread ${archives} \"${BUILD}/elsewhere/libscfa_initializers_in_link_order.a\" -o \"${BUILD}/scfa_sim/fake\"")
+set(sim_line "\"${CXX}\" \"${BUILD}/game.o\" -fuse-ld=lld -nostdlib++ -pthread ${archive_words} \"${BUILD}/elsewhere/libscfa_initializers_in_link_order.a\" -o \"${BUILD}/scfa_sim/fake\"")
 file(WRITE "${BUILD}/sim-adapter.lines" "${compile_line}\n${callback_line}\n${sim_line}\n")
 scfa_expect_lines_refused("the build adapter on the simulation" "${BUILD}/sim-adapter.lines" "simulation is linked with libscfa_initializers_in_link_order")
 
 # libstdc++ named beside the bundle.
-set(std_line "\"${CXX}\" \"${BUILD}/game.o\" -fuse-ld=lld -nostdlib++ -pthread ${archives} -lstdc++ -o \"${BUILD}/stdcxx\"")
+set(std_line "\"${CXX}\" \"${BUILD}/game.o\" -fuse-ld=lld -nostdlib++ -pthread ${archive_words} -lstdc++ -o \"${BUILD}/stdcxx\"")
 file(WRITE "${BUILD}/libstdcxx.lines" "${compile_line}\n${callback_line}\n${std_line}\n")
 scfa_expect_lines_refused("libstdc++ beside the bundle" "${BUILD}/libstdcxx.lines" "names libstdc[+]\\+")
 

@@ -80,7 +80,8 @@ function(scfa_linux_toolchain processor)
   # ar, ranlib and nm are the system's binutils: the LLVM packages have no llvm-ar.
   set(CMAKE_C_COMPILER "${SCFA_LINUX_LLVM_ROOT}/bin/clang" ${SCFA_COMPILER_OPTION} PARENT_SCOPE)
   set(CMAKE_CXX_COMPILER "${SCFA_LINUX_LLVM_ROOT}/bin/clang++" ${SCFA_COMPILER_OPTION} PARENT_SCOPE)
-  # The C++ library of the bundle, and no other: headers by -nostdinc++ with our include folder before the driver's,
+  # The C++ library of the bundle, and no other: headers by -stdlib++-isystem, which takes the place of the
+  # driver's own (beside -nostdinc++ Clang drops it without a word, and finds no header at all),
   # archives named in full, and -nostdlib++ so the driver adds no C++ library of its own (an installed LLVM's, on a
   # contributor's computer, would be linked without a word). -static-libstdc++ and -stdlib=libc++ are not told for
   # the same reason: either lets the driver add the archives of its own install. glibc and libm stay shared; the
@@ -89,7 +90,7 @@ function(scfa_linux_toolchain processor)
   # bundle stand in the group too: an archive member is taken only for a symbol somebody still needs, so the
   # driver's own builtins remain the last resort for what the bundle lacks, and its resource folder (profile and
   # sanitizer archives) is untouched. A C link gets the same unwinder and builtins by name, and no C++ library.
-  set(CMAKE_CXX_FLAGS_INIT "-nostdinc++ -stdlib++-isystem \"${SCFA_CXX_LIBRARY}/include/c++/v1\"" PARENT_SCOPE)
+  set(CMAKE_CXX_FLAGS_INIT "-stdlib++-isystem \"${SCFA_CXX_LIBRARY}/include/c++/v1\"" PARENT_SCOPE)
   set(CMAKE_CXX_STANDARD_LIBRARIES_INIT "-Wl,--start-group \"${SCFA_CXX_LIBRARY}/lib/libc++.a\" \
 \"${SCFA_CXX_LIBRARY}/lib/libc++abi.a\" \"${SCFA_CXX_LIBRARY}/lib/libunwind.a\" \
 \"${SCFA_CXX_LIBRARY}/lib/${triple}/libclang_rt.builtins.a\" -Wl,--end-group" PARENT_SCOPE)
