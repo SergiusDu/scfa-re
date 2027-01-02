@@ -10,7 +10,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/every-tool.cmake")
 # Fills <made> with what the C++ library for Windows is made from (cmake/deps/cxx-library/make-once-for-windows.cmake).
 function(scfa_make_llvm_source_folder made release archive)
   set(parts "llvm-project-${release}.src/LICENSE.TXT")
-  foreach(folder IN ITEMS cmake runtimes compiler-rt libunwind libcxxabi libcxx libc llvm/cmake llvm/utils/llvm-lit)
+  foreach(folder IN ITEMS cmake runtimes compiler-rt libunwind libcxxabi libcxx libc llvm/cmake llvm/utils/llvm-lit
+    third-party/siphash/include)
     list(APPEND parts "llvm-project-${release}.src/${folder}")
   endforeach()
   _scfa_unpack_tool("${archive}" "${made}" ${parts})

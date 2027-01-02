@@ -55,6 +55,8 @@ function(scfa_stage_runtime_sources pinned staged system processor)
   # (for Windows, by the instrumentation part; on Linux they stay the pinned install's, see named.cmake).
   file(COPY "${pinned}/compiler-rt/cmake" DESTINATION "${staged}/compiler-rt")
   file(COPY "${pinned}/compiler-rt/lib/builtins" DESTINATION "${staged}/compiler-rt/lib")
+  # What signs a pointer on ARM64 takes its header (compiler-rt/lib/builtins/CMakeLists.txt names the folder for each processor).
+  file(COPY "${pinned}/third-party/siphash/include" DESTINATION "${staged}/third-party/siphash")
   cmake_path(GET staged PARENT_PATH ceiling)
   scfa_runtime_patches(patches "${system}" "${processor}")
   scfa_run(WHY "applies the ${system} runtime patch to a private copy of the pinned LLVM sources"

@@ -14,9 +14,10 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../base/marks/fault.cmake")
 # folder name carries none of them: the folder is cxx-library-<release>-...-<level>-<digest>.
 function(scfa_cxx_library_level_of_bundle out bundle)
   cmake_path(GET bundle FILENAME base)
+  string(REPEAT "[0-9a-f]" 16 digest) # the regular expressions of CMake have no count such as {16}
   set(found "")
   foreach(level IN LISTS ARGN)
-    if(base MATCHES "-${level}-[0-9a-f]{16}$")
+    if(base MATCHES "-${level}-${digest}$")
       set(found "${level}")
     endif()
   endforeach()
@@ -58,7 +59,8 @@ function(scfa_verify_cxx_library_bundle bundle system triple digest)
   set(wanted "${digest}")
   if(wanted STREQUAL "")
     cmake_path(GET bundle FILENAME base)
-    if(NOT base MATCHES "-([0-9a-f]{16})$")
+    string(REPEAT "[0-9a-f]" 16 form) # the regular expressions of CMake have no count such as {16}
+    if(NOT base MATCHES "-(${form})$")
       scfa_fault(compiler-not-pinned FOUND "the folder ${base} carries no digest of _scfa_cxx_library in its name, so its receipt can be checked against nothing"
         NEEDED "a bundle folder the recipe named (cxx-library-<release>-...-<digest>)"
         NEXT "Point -DSCFA_CXX_LIBRARY at the folder the recipe made, or remove it")

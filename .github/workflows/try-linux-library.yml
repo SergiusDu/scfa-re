@@ -132,6 +132,7 @@ jobs:
           echo "bundle: $BUNDLE (LLVM $LLVM_ROOT)"
           test -f "$BUNDLE/runtime-verified"
       - name: Look at the finished library again, then refuse a mixed archive (planted)
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_BUNDLE=$BUNDLE" "-DTRIAL_TRIPLE=$TRIAL_TRIPLE" -P build/verify-bundle.cmake
@@ -147,6 +148,7 @@ jobs:
           grep -q "mixes code forms" build/mixed.log
           echo "planted mixed archive refused for its own reason"
       - name: Configure and build the tiny project with the bundle, and run it
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           cmake -S build/trial-src -B build/tiny -G Ninja "-DCMAKE_MAKE_PROGRAM=$(command -v ninja)"
@@ -156,6 +158,7 @@ jobs:
           cmake --build build/tiny 2>&1 | tee build/tiny-build.log
           ./build/tiny/tiny_trial
       - name: Link and run the fixture with the bundle through the judge, each planted breach refused for its own reason
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           oldest_glibc=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P cmake/base/tools/tool-of.cmake)
@@ -164,6 +167,7 @@ jobs:
             "-DOLDEST_GLIBC=$oldest_glibc" "-DREAL_BUILD=$PWD/build/tiny" \
             -P tests/launch/link-optimization/prove-linux-cxx-library.cmake 2>&1 | tee build/prove.log
       - name: Take the shared cache a second time (the library is not made again, and stands where it stood)
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           cmake "-DTRIAL_ROOT=$PWD" "-DTRIAL_ARCH=$TRIAL_ARCH" -P build/make-bundle.cmake > build/make-again.log 2>&1
@@ -174,6 +178,7 @@ jobs:
           diff build/bundle-first.env build/bundle.env
           echo "the second take found the same bundle: $BUNDLE"
       - name: Refuse a wrong bundle identity at a child configure (planted)
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           mkdir -p build/wrong-parent
@@ -190,6 +195,7 @@ jobs:
           grep -q "runtime-verified" build/wrong.log
           echo "planted wrong identity refused at the child configure"
       - name: Reconfigure in the same build folder onto another bundle (a stale archive list is refused here)
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           mkdir -p build/second-parent
@@ -210,6 +216,7 @@ jobs:
           fi
           echo "the reconfigured build links the second bundle only"
       - name: ThinLTO's joined trial on the bundle's fat objects (joined against apart, by the symbols that remain)
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           cxx="$LLVM_ROOT/bin/clang++"
@@ -227,6 +234,7 @@ jobs:
             exit 1
           fi
       - name: The test registration and its READS are there (a deletion is named, not passed over)
+        if: ${{ !cancelled() }} # one run names every fault
         run: |
           set -euo pipefail
           grep -q "cxx_library_from_llvm_row" tests/launch/link-optimization/register-link-optimization-test.cmake
