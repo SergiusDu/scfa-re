@@ -18,6 +18,10 @@ concurrency:
   group: try-linux-library-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash # a container takes sh, which knows no pipefail
+
 jobs:
   library:
     name: Linux ${{ matrix.arch }} library
