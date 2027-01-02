@@ -4,7 +4,7 @@
 
 #include "ShaderWorkers.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <chrono>
 #include <system_error>

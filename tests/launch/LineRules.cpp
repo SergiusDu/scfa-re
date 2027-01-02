@@ -99,14 +99,19 @@ namespace
     if (std::regex_search(deed, std::regex(" (OUTPUT|ERROR)_FILE "))) {
       return false;
     }
-    // scfa_lock_holder of cmake/ScfaLock.cmake: who holds a lock file that is there. One that takes a lock says `busy`.
+    // scfa_lock_holder of cmake/base/files/lock.cmake: who holds a lock file that is there. One that takes a lock says
+    // `busy`.
     if (
       std::regex_search(deed, std::regex(R"(^file LOCK \S+ (GUARD PROCESS RESULT_VARIABLE held TIMEOUT 0|RELEASE)\])"))
     ) {
       return true;
     }
-    // The file on which _scfa_no_locks tried it.
-    if (std::regex_search(deed, std::regex(R"(^file REMOVE_RECURSE \S*/scfa-lock-[0-9a-f]{12}\])"))) {
+    // _scfa_no_locks there: whether the disk of a lock has locks at all, which Windows says only of a file that
+    // somebody locks. The file has a name of its own and is gone behind the answer.
+    static const std::regex probe(
+      R"(^(execute_process COMMAND \S*cmake(\.exe)? -P \S*/cmake/base/files/lock\.cmake -- |file REMOVE_RECURSE )\S*/scfa-lock-[0-9a-f]{12}(\]| ))"
+    );
+    if (std::regex_search(deed, probe)) {
       return true;
     }
     static const std::regex questions(
@@ -119,9 +124,7 @@ namespace
       // works in it
       R"(|cmd /d /v:on /c ren !SCFA_FROM! !SCFA_TO! )"
       R"(|xcrun .*--(find|show-))"
-      R"(|(/\S*/)?find(\.exe)? (?!.*( -delete| rm )))"
-      // _scfa_no_locks of cmake/ScfaLock.cmake: whether Windows has locks in a folder, tried on a file of a random name
-      R"(|\S*cmake(\.exe)? -P \S*/cmake/ScfaLock\.cmake -- \S*/scfa-lock-[0-9a-f]{12} RESULT_VARIABLE )"
+      R"(|(\S*/)?find(\.exe)? (?!.*( -delete| rm | -(exec|execdir|ok|okdir) (?!(\S*/)?stat(\.exe)? ))))"
       R"(|git (-[cC] \S+ )*(--exec-path|rev-parse|remote --verbose|merge-base|ls-files|diff|describe|show|status|log|check-attr|ls-tree|cat-file|rev-list) )"
       R"(|\S+ --version )"
       R"(|.*scfa-launch(\.cmake)?( --)? --show ))"
@@ -138,8 +141,8 @@ namespace
     const std::string& words
   )
   {
-    const std::string command =
-      "\"" SCFA_TEST_CMAKE "\" --trace-expand --trace-format=json-v1 " + Scfa(SCFA_TEST_HOST, words) + " 2>&1";
+    const std::string command = "\"" + rules::CMakeProgram() + "\" --trace-expand --trace-format=json-v1 " +
+      Scfa(SCFA_TEST_HOST, words) + " 2>&1";
 #if SCFA_PLATFORM_WINDOWS
     std::FILE* const program = _popen(("\"" + command + "\"").c_str(), "r");
 #else
@@ -222,7 +225,7 @@ namespace
       const std::string command = entry.path().stem().string();
       if (
         entry.path().extension() == ".cmake" &&
-        takes.contains(" " + command + " ") == table.contains("\nset(SCFA_WITHOUT_" + command + " ")
+        takes.contains(" " + command + " ") == table.contains("\nscfa_takes_no_pull_requests(" + command + " ")
       ) {
         without.insert(command);
       }
@@ -245,13 +248,14 @@ namespace
     const std::string& table = texts.at("cmake/settings/flags.cmake");
     for (const auto& [file, text] : texts) {
       const std::string command = std::filesystem::path(file).stem().string();
-      const bool itself = file.starts_with("cmake/launch/commands/") && table.contains("SCFA_WITHOUT_" + command + " ");
+      const bool itself =
+        file.starts_with("cmake/launch/commands/") && table.contains("scfa_takes_no_pull_requests(" + command + " ");
       // The linter names `format` for the files of a pull request. That it refuses says who formats them.
       if (!file.starts_with("cmake/") || itself || file == "cmake/launch/lint.cmake") {
         continue;
       }
       for (std::sregex_iterator at(text.begin(), text.end(), hint), end; at != end; ++at) {
-        if (table.contains("\nset(SCFA_WITHOUT_" + (*at)[1].str() + " ")) {
+        if (table.contains("\nscfa_takes_no_pull_requests(" + (*at)[1].str() + " ")) {
           hints.insert(file + ": " + at->str());
         }
       }
@@ -297,7 +301,9 @@ TEST(
   EXPECT_EQ(
     CommandsWithoutAnAnswer(std::regex_replace(table, std::regex(" perf test"), " test")), std::set<std::string>{"perf"}
   );
-  EXPECT_EQ(CommandsWithoutAnAnswer(table + "\nset(SCFA_WITHOUT_play \"\")\n"), std::set<std::string>{"play"});
+  EXPECT_EQ(
+    CommandsWithoutAnAnswer(table + "\nscfa_takes_no_pull_requests(play \"\")\n"), std::set<std::string>{"play"}
+  );
 }
 
 /**
@@ -366,7 +372,7 @@ TEST(
   const std::vector<std::string> lines{
     "build dev all",
     "test dev all",
-    "test release changed",
+    "test dev changed",
     "test memory",
     "test races",
     "test coverage",
@@ -410,7 +416,9 @@ TEST(
         R"("git","checkout","x")",
         R"("find","tmp","-delete")",
         R"("C:/Program Files/Git//usr/bin/find.exe","tmp","-delete")",
-        R"("C:/x/cmake.exe","-P","C:/x/cmake/ScfaLock.cmake","--","C:/x/locks/dev")",
+        R"("C:/x/cmake.exe","-P","C:/x/cmake/base/files/lock.cmake","--","C:/x/locks/dev")",
+        R"("find","tmp","-exec","mv","{}","x","+")",
+        R"("C:/Program Files/Git//usr/bin/find.exe","tmp","-exec","C:/Program Files/Git//usr/bin/mv.exe","{}","x","+")",
         R"("cmake","-E","rm","-rf","x")",
         R"("cmake","-E","env","LC_ALL=C","ninja","all")",
         R"("powershell","-Command","Get-CimInstance Win32_Process | Stop-Process")",
@@ -420,14 +428,23 @@ TEST(
   EXPECT_TRUE(Asks(run(R"("git","-c","core.quotePath=off","ls-files;--cached")")));
   EXPECT_TRUE(Asks(run(R"("git","rev-parse","HEAD")")));
   EXPECT_TRUE(Asks(run(R"("git","--exec-path")"))); // on Windows, before each command
+  EXPECT_TRUE(
+    Asks(run(R"("cmake.exe","-P","D:/a/cmake/base/files/lock.cmake","--","D:/a/tmp/locks/scfa-lock-1d64e2bb6493")"))
+  );
+  EXPECT_FALSE(Asks(run(R"("cmake.exe","-P","D:/a/cmake/base/files/lock.cmake","--","D:/a/tmp/locks/build")")));
+  EXPECT_FALSE(Asks("file REMOVE_RECURSE D:/a/tmp/locks/build]"));
   EXPECT_FALSE(Asks(run(R"("git","rev-parse","HEAD","OUTPUT_FILE","x")")));
   EXPECT_TRUE(Asks(run(R"("C:/Program Files/CMake/bin/cmake.exe","-E","echo","x")")));
   EXPECT_FALSE(Asks(run(R"("C:/Program Files/CMake/bin/cmake.exe","--build","x")")));
   EXPECT_TRUE(Asks(run(R"("C:/Program Files/Git//usr/bin/stat.exe","-c","%h","x")")));
+  EXPECT_TRUE(Asks(run(R"("find","tmp","-type","f","-exec","stat","-c","%h","{}","+")")));
+  EXPECT_TRUE(Asks(run(
+    R"("C:/Program Files/Git//usr/bin/find.exe","tmp","-exec","C:/Program Files/Git//usr/bin/stat.exe","-c","%h","{}","+")"
+  )));
   EXPECT_TRUE(Asks(run(R"("C:/Program Files/Git//usr/bin/find.exe","C:/x/downloads","-links","1")")));
-  EXPECT_TRUE(
-    Asks(run(R"("C:/x/cmake.exe","-P","C:/x/cmake/ScfaLock.cmake","--","C:/x/locks/scfa-lock-0123456789ab")"))
-  );
+  EXPECT_TRUE(Asks(
+    run(R"("C:/x/cmake.exe","-P","C:/x/cmake/base/files/lock.cmake","--","C:/x/locks/scfa-lock-0123456789ab")")
+  ));
   for (const auto& [name, asks] :
        {std::pair{"scfa-lock-0123456789ab", true}, {"dev", false}, {"scfa-lock-1/dev", false}}) {
     const std::string removed =

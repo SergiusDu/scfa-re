@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -83,7 +84,7 @@ namespace
         end
         modules['/scfa/modules/lua/ui/launcher/lang.lua'] = launcherLang
       )");
-      LoadModule("JoinObserve", std::string(SCFA_LAUNCHER_LUA_DIR) + "/joinobserve.lua");
+      LoadModule("JoinObserve", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/joinobserve.lua"));
       Run("modules['/scfa/modules/lua/ui/launcher/joinobserve.lua'] = JoinObserve");
     }
   };
@@ -110,7 +111,7 @@ namespace
     FullCustomLobbiesAcceptJoinAndObserve
   )
   {
-    LoadModule("Cards", std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua");
+    LoadModule("Cards", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/gamecards.lua"));
     Run(R"(
       status = { loadedMod = 'faf' }
       full = { source = 'faf', state = 'open', featuredMod = 'faf', maxPlayers = 2, players = 2 }
@@ -156,7 +157,7 @@ namespace
           SetVisible = function(cell, visible) cell.visible = visible end,
           SetText = function(cell, text) cell.shown = text end, SetColor = function() end }
       )");
-      Run(ReadFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua"));
+      Run(ReadFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua")));
       Run(R"(
         local Room
         for i = 1, 100 do

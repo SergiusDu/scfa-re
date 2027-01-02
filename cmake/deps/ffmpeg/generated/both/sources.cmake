@@ -101,6 +101,7 @@ set(SCFA_FFMPEG_avutil_SOURCES
   libavutil/xtea.c)
 
 set(SCFA_FFMPEG_avutil_SYSTEM
+  m
   user32
   bcrypt)
 
@@ -117,7 +118,7 @@ set(SCFA_FFMPEG_swresample_SOURCES
   libswresample/version.c)
 
 set(SCFA_FFMPEG_swresample_SYSTEM
-  )
+  m)
 
 set(SCFA_FFMPEG_swscale_SOURCES
   libswscale/alphablend.c
@@ -155,11 +156,8 @@ set(SCFA_FFMPEG_swscale_SOURCES
   libswscale/x86/yuv2rgb.c
   libswscale/yuv2rgb.c)
 
-set(SCFA_FFMPEG_swscale_SYSTEM_x64
-  clang_rt.builtins-x86_64)
-
-set(SCFA_FFMPEG_swscale_SYSTEM_x86
-  )
+set(SCFA_FFMPEG_swscale_SYSTEM
+  m)
 
 set(SCFA_FFMPEG_avcodec_SOURCES
   libavcodec/ac3_parser.c
@@ -193,7 +191,6 @@ set(SCFA_FFMPEG_avcodec_SOURCES
   libavcodec/faandct.c
   libavcodec/faanidct.c
   libavcodec/fdctdsp.c
-  libavcodec/file_open.c
   libavcodec/get_buffer.c
   libavcodec/h2645_parse.c
   libavcodec/h264chroma.c
@@ -260,6 +257,7 @@ set(SCFA_FFMPEG_avcodec_SOURCES
   libavcodec/xiph.c)
 
 set(SCFA_FFMPEG_avcodec_SYSTEM
+  m
   ole32
   user32)
 
@@ -277,7 +275,6 @@ set(SCFA_FFMPEG_avformat_SOURCES
   libavformat/dump.c
   libavformat/dv.c
   libavformat/file.c
-  libavformat/file_open.c
   libavformat/format.c
   libavformat/id3v1.c
   libavformat/id3v2.c
@@ -306,16 +303,15 @@ set(SCFA_FFMPEG_avformat_SOURCES
   libavformat/vpcc.c)
 
 set(SCFA_FFMPEG_avformat_SYSTEM
-  )
+  m)
 
 set(SCFA_FFMPEG_DEFINITIONS_x64
   _ISOC11_SOURCE
   _FILE_OFFSET_BITS=64
   _LARGEFILE_SOURCE
   WIN32_LEAN_AND_MEAN
-  _USE_MATH_DEFINES
-  _CRT_SECURE_NO_WARNINGS
-  _CRT_NONSTDC_NO_WARNINGS
+  _POSIX_C_SOURCE=200112
+  _XOPEN_SOURCE=600
   PIC)
 
 set(SCFA_FFMPEG_DEFINITIONS_x86
@@ -323,23 +319,16 @@ set(SCFA_FFMPEG_DEFINITIONS_x86
   _FILE_OFFSET_BITS=64
   _LARGEFILE_SOURCE
   WIN32_LEAN_AND_MEAN
-  _USE_MATH_DEFINES
-  _CRT_SECURE_NO_WARNINGS
-  _CRT_NONSTDC_NO_WARNINGS)
+  _POSIX_C_SOURCE=200112
+  _XOPEN_SOURCE=600)
 
 set(SCFA_FFMPEG_FOLDERS
   compat/stdbit)
 
 set(SCFA_FFMPEG_COMPILE
-  -options:strict
-  /std:c17
-  -W3
-  -wd4018
-  -wd4146
-  -wd4244
-  -wd4305
-  -wd4554
-  -wd4267
+  -std=c17
+  -U__STRICT_ANSI__
+  -Wall
   -Wdisabled-optimization
   -Wpointer-arith
   -Wredundant-decls
@@ -360,5 +349,8 @@ set(SCFA_FFMPEG_COMPILE
   -Wno-char-subscripts
   -Wno-implicit-const-int-float-conversion
   -Wno-microsoft-enum-forward-reference
-  -O2
-  -utf-8)
+  -O3
+  -Qunused-arguments
+  -Werror=implicit-function-declaration
+  -Werror=missing-prototypes
+  -Werror=return-type)

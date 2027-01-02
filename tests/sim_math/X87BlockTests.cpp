@@ -6,7 +6,7 @@
 //
 // Run by itself a test here shows that only under Rosetta, that is with this program under Wine on a Mac with Apple
 // silicon: a processor passes with and without the cure. So the link of the program looks at its code
-// (cmake/ScfaX87Registers.cmake), and that fails without the cure on every computer.
+// (cmake/engine/gates/x87-registers.cmake), and that fails without the cure on every computer.
 
 #include "legacy/math/X87Block.h"
 #include "legacy/math/X87Math.h"

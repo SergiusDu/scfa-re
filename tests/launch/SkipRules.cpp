@@ -183,11 +183,9 @@ namespace
     ExpectFound(LeftOutOfTheRacesUnsaid, texts, kRaces, "the race tests leave out core without its reason");
   }
 
-  /**
-   * The game's effect files are not ours, so a machine may lack them, and some machine has to have them
-   * (https://github.com/Draiget/scfa-re/issues/1271).
-   */
-  constexpr const char* kReader = "tests/StockEffects.h";
+  // The game's effect files are not ours, so a machine may lack them, and some machine has to have them
+  // (https://github.com/Draiget/scfa-re/issues/1271).
+  constexpr const char* kReader = "tests/stock_effects/StockEffects.h";
   constexpr const char* kWorkflow = ".github/workflows/linux-client.yml";
 
   Breaches EffectFilesMissedInSilence(
@@ -203,7 +201,7 @@ namespace
              1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(at), '\n')),
              "a test looks for the game's effect files itself",
              "it can pass without them, or with one that is missing",
-             "Take them with stock_effects::Read (tests/StockEffects.h)"}
+             "Take them with stock_effects::Read (tests/stock_effects/StockEffects.h)"}
           );
         } else if (
           text.contains("stock_effects::Read") && !text.contains("stock_effects::kNoFolder") &&
@@ -240,8 +238,12 @@ namespace
   )
   {
     Texts texts;
-    Read(texts, "tests", std::regex(R"(.*\.(cpp|h))"));
-    Read(texts, ".github/workflows", std::regex(R"(.*\.yml)"));
+    ReadWhere(texts, "tests", [](const std::string& name) {
+      return name.ends_with(".cpp") || name.ends_with(".h");
+    });
+    ReadWhere(texts, ".github/workflows", [](const std::string& name) {
+      return name.ends_with(".yml");
+    });
     ASSERT_TRUE(texts.contains(kReader));
     const Breaches breaches = EffectFilesMissedInSilence(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);

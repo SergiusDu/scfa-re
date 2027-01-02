@@ -52,6 +52,9 @@ Third-party libraries keep their own licenses, found in their folders and named 
 
 Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 
+The architecture checker uses rapidyaml. Its release header carries the MIT license and copyright notices for rapidyaml and its bundled code.
+The checker also uses cmark-gfm. Its release source includes the BSD 2-Clause and MIT terms and the copyright notices for cmark-gfm and its bundled code.
+
 ## Credits
 
 The engine was built and optimized over about a year, almost entirely by one person, with help from the contributors named in the README. Hdt80bro, 4z0t and others spent years reverse-engineering how the original game works, and their research was the starting point for this engine, with thanks.

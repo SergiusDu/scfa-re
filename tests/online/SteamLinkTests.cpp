@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "FakeSteamClient.h"
+#include "Checkout.h"
 #include "online/SteamInterfaces.h"
 #include "online/SteamLink.h"
 #include "platform/PlatformDefines.h"
@@ -20,13 +21,17 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #else
 #include <dlfcn.h>
 #endif
 
 namespace
 {
+  /** The library that stands for Steam's client, and the one for its overlay. */
+  const std::string kSteamClient = scfa::tests::PathFromBuild("stand-in-steam-client");
+  const std::string kSteamOverlay = scfa::tests::PathFromBuild("stand-in-steam-overlay");
+
   using scfa::online::SteamClientFiles;
   using scfa::online::SteamLink;
   namespace steamapi = scfa::online::steamapi;
@@ -82,11 +87,11 @@ namespace
   protected:
     void SetUp() override
     {
-      const auto control = reinterpret_cast<FakeSteamControlFn>(Symbol(SCFA_FAKE_STEAMCLIENT, "FakeSteam_Control"));
-      ASSERT_NE(control, nullptr) << SCFA_FAKE_STEAMCLIENT;
+      const auto control = reinterpret_cast<FakeSteamControlFn>(Symbol(kSteamClient.c_str(), "FakeSteam_Control"));
+      ASSERT_NE(control, nullptr) << kSteamClient;
       fake = control();
       *fake = FakeSteamControl{};
-      files.clientLibrary = SCFA_FAKE_STEAMCLIENT;
+      files.clientLibrary = kSteamClient;
     }
 
     void Queue(
@@ -228,7 +233,7 @@ namespace
     EXPECT_EQ(missing.Connect(nowhere), SteamLink::State::NoSteam);
     // A library without the Steam client's functions (the overlay stand-in) is none either.
     SteamClientFiles other;
-    other.clientLibrary = SCFA_FAKE_STEAMOVERLAY;
+    other.clientLibrary = kSteamOverlay;
     EXPECT_EQ(missing.Connect(other), SteamLink::State::NoSteam);
   }
 
@@ -349,13 +354,13 @@ namespace
     EXPECT_FALSE(link.LoadOverlay(SteamClientFiles{files.clientLibrary, {}})); // none on this platform
     EXPECT_FALSE(link.OverlayLoaded());
 
-    SteamClientFiles withOverlay{files.clientLibrary, SCFA_FAKE_STEAMOVERLAY};
-    SteamClientFiles badOverlay{files.clientLibrary, std::string(SCFA_FAKE_STEAMOVERLAY) + ".missing"};
+    SteamClientFiles withOverlay{files.clientLibrary, kSteamOverlay};
+    SteamClientFiles badOverlay{files.clientLibrary, kSteamOverlay + ".missing"};
     EXPECT_FALSE(link.LoadOverlay(badOverlay));
 
     EXPECT_TRUE(link.LoadOverlay(withOverlay));
     EXPECT_TRUE(link.OverlayLoaded());
-    EXPECT_TRUE(Loaded(SCFA_FAKE_STEAMOVERLAY));
+    EXPECT_TRUE(Loaded(kSteamOverlay.c_str()));
     EXPECT_TRUE(link.LoadOverlay(withOverlay));
 
     // Another link finds it in the process already (as when Steam started the game).

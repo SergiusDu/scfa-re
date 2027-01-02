@@ -34,7 +34,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #include <zstd.h>
 #include <zstd_errors.h>
 

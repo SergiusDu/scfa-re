@@ -15,7 +15,8 @@
 
 #include <gtest/gtest.h>
 
-#include "../CppText.h"
+#include "../launch/CppTextSupport.h"
+#include "Checkout.h"
 #include "moho/render/PerformanceReading.h"
 
 namespace
@@ -123,7 +124,7 @@ namespace
     EachTextOfTheRowsIsInTheTable
   )
   {
-    std::ifstream file(std::string(SCFA_SOURCE_DIR) + "/src/moho/render/PerformanceReading.cpp", std::ios::binary);
+    std::ifstream file(scfa::tests::InCheckout("src/moho/render/PerformanceReading.cpp"), std::ios::binary);
     ASSERT_TRUE(file.good());
     const std::string code{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
     const Asked asked = Untranslated(code);

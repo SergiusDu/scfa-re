@@ -1,11 +1,11 @@
 name: Record profiles
 
-# Records the profiles of cmake/pgo again, on GitHub's machines: a build takes from one which code recorded games ran
+# Records the profiles of cmake/options/pgo again, on GitHub's machines: a build takes from one which code recorded games ran
 # often (docs/reference/SWITCHES.md, "Your own profile"). A maintainer starts it when a release warns that a profile has
 # aged, or before a raise of the compiler lands. Each job is `scfa profile` as at home: every beat of the games is compared,
 # and one that differs ends the job. Then it plays games that were not recorded with the old and the new profile in turns.
 #
-# It writes nothing to the repository: the artifact holds the files of cmake/pgo for a pull request.
+# It writes nothing to the repository: the artifact holds the files of cmake/options/pgo for a pull request.
 # The profile of Windows x86 is recorded by hand (SWITCHES.md, "The 32-bit profile").
 on:
   workflow_dispatch:
@@ -91,45 +91,47 @@ jobs:
         with:
           name: retail
           path: tmp/retail
-      # To a file and then unpacked by CMake, as in replay-check.yml: Windows' tar hung on the pipe from openssl.
-      - env:
-          KEY: ${{ secrets.PARITY_RETAIL_KEY }}
+      - uses: $/.github/actions/unpack-original-game
         timeout-minutes: 10
-        run: |
-          KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"; export KEY
-          cd tmp/retail
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in retail.enc -out retail.tar.xz
-          cmake -E tar xf retail.tar.xz
-          rm retail.enc retail.tar.xz
-          test -d fa/gamedata
+        with:
+          key: ${{ secrets.PARITY_RETAIL_KEY }}
+          archive: tmp/retail/retail.enc
+          into: tmp/retail
+      - run: test -d tmp/retail/fa/gamedata
       - name: Record
         id: record
         timeout-minutes: 190 # macOS took 118; the comparison has its time too
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then scfa=./scfa.cmd; else scfa=./scfa; fi
           export SCFA_FA_PATH="$PWD/tmp/retail/fa"
-          "$scfa" profile
+          case "$RUNNER_OS" in
+            Windows) ./scfa.cmd profile ;;
+            *) ./scfa profile ;;
+          esac
       - name: Compare
         timeout-minutes: 150 # macOS: two builds of 42 minutes each and six rounds of four
         env:
           SYSTEM: ${{ matrix.system }}
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then scfa=./scfa.cmd; else scfa=./scfa; fi
           export SCFA_FA_PATH="$PWD/tmp/retail/fa"
-          "$scfa" profile --compare
+          case "$RUNNER_OS" in
+            Windows) ./scfa.cmd profile --compare ;;
+            *) ./scfa profile --compare ;;
+          esac
           { echo "### $SYSTEM"; cat tmp/replays/compare/compare.md; } >> "$GITHUB_STEP_SUMMARY"
       # Hours of games are not lost to what comes after them.
       - name: Store
         if: ${{ !cancelled() && steps.record.outcome == 'success' }}
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then scfa=./scfa.cmd; else scfa=./scfa; fi
-          "$scfa" profile --store --released
-          git status --short -- cmake/pgo
+          case "$RUNNER_OS" in
+            Windows) ./scfa.cmd profile --store --released ;;
+            *) ./scfa profile --store --released ;;
+          esac
+          git status --short -- cmake/options/pgo
       - if: ${{ !cancelled() && steps.record.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: profile-${{ matrix.system }}
           path: |
-            cmake/pgo
+            cmake/options/pgo
             tmp/replays/compare/compare.md
           retention-days: 30 # a record: whoever stores the profiles takes them from here

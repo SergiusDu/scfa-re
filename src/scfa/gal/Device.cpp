@@ -17,7 +17,7 @@
 #include "scfa/gal/effects/EffectRuntime.h"
 #include "legacy/containers/AutoPtr.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <condition_variable>
 #include <mutex>
 #include <new>

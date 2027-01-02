@@ -1,6 +1,6 @@
 # libjuice (MPL-2.0, dependencies/libjuice/LICENSE): the ICE agent
 # (RFC 8445, STUN, TURN) behind src/netlink. dependencies/libjuice is the
-# unmodified tag archive, see cmake/ScfaDependencies.cmake. Built here as one
+# unmodified tag archive, see cmake/deps/dependencies.cmake. Built here as one
 # static library with the engine's code generation; libjuice's own
 # CMakeLists.txt is not used, so its options are the definitions below.
 #
@@ -8,9 +8,10 @@
 #   NO_SERVER      the built-in STUN/TURN server is left out (tests use
 #                  tools/turnsrv)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../c-library-target.cmake")
 set(_juice_src "${SCFA_DEPENDENCIES_DIR}/libjuice")
 if(NOT EXISTS "${_juice_src}/src/agent.c")
-  message(FATAL_ERROR "libjuice sources not found in ${_juice_src} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "libjuice sources not found in ${_juice_src} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 add_library(scfa_juice STATIC
@@ -26,14 +27,14 @@ target_include_directories(scfa_juice PRIVATE "${_juice_src}/include/juice" "${_
 target_compile_definitions(scfa_juice PUBLIC JUICE_STATIC)
 target_compile_definitions(scfa_juice PRIVATE JUICE_EXPORTS USE_NETTLE=0 NO_SERVER
   $<$<CONFIG:Release>:RELEASE=1>)
-set_target_properties(scfa_juice PROPERTIES C_STANDARD 11 FOLDER "dependencies")
+scfa_c_library_target(scfa_juice 11)
 if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_juice PRIVATE -w)
   find_package(Threads REQUIRED)
   target_link_libraries(scfa_juice PRIVATE Threads::Threads)
 else()
   target_compile_definitions(scfa_juice PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
-  target_compile_options(scfa_juice PRIVATE /W0)
+  target_compile_options(scfa_juice PRIVATE -w)
   target_link_libraries(scfa_juice PUBLIC ws2_32 bcrypt)
 endif()
 target_link_libraries(scfa_juice PRIVATE scfa_codegen)

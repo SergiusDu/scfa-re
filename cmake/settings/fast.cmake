@@ -2,145 +2,88 @@
 # goes without has a fact for its reason, with the place where it was seen: a page, or a file of this repository. docs/reference/SWITCHES.md, "What a released game is built with", has the
 # measurements. The form of a row is explained in docs/development/BUILDING.md, "Settings".
 
-# ---- Which stored profile a system takes: files in cmake/pgo, recorded with `scfa profile` ----
-# A row of cmake/settings/processors.cmake can name one of its own. A file that is named here and is not there stops each
-# configure, so a system without a recording gets a "-- <reason>", and cmake/settings/released.cmake decides whether
-# people get it.
-scfa_stored_profile(
-  WINDOWS headless-windows-x64.profdata
-  LINUX headless-linux-x64.profdata
-  LINUX+ARM64 headless-macos-arm64.profdata # the same software x87, and libc++ names its functions as on a Mac
-  MACOS headless-macos-arm64.profdata
-  ANDROID headless-macos-arm64.profdata # the same processor family and the same software x87
-  ANDROID+X64 "-- only emulators run it (cmake/settings/processors.cmake)"
-  # Microsoft writes the size of a pointer into the name of a function
-  # (https://learn.microsoft.com/cpp/build/reference/decorated-names): about one in six of those in the 64-bit profile has
-  # the same name in a 32-bit build, with less than a tenth of the counts.
-  WINDOWS+X86 headless-windows-x86.profdata)
-
 # ---- The compiler ----
 
-scfa_setting(optimize compile "the compiler optimizes for speed" FOR everything WHEN OPTIMIZED
-  WINDOWS /O2 # -O3 for clang-cl
+scfa_setting(optimize TAKEN compile "the compiler optimizes for speed" FOR everything WHEN OPTIMIZED
+  WHY "the highest level that keeps the arithmetic of the standard"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-O"
+  GUARD cmake/options/try-settings.cmake
+  UNPROVED LINUX MACOS ANDROID BECAUSE "nobody has compared it with the level below"
+  UNPROVED WINDOWS BECAUSE "it was shown with the same option in the words of clang-cl, and not again since the compiler takes the words of the other systems"
+  WINDOWS -O3
   LINUX -O3
   MACOS -O3
   ANDROID -O3)
 
-scfa_setting(inline compile "any function may be inlined, not only those that ask for it" FOR everything WHEN OPTIMIZED
-  WINDOWS /Ob2
-  LINUX "-- part of -O3 (https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)"
-  MACOS "-- part of -O3 (https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)"
-  ANDROID "-- part of -O3 (https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)")
-
-scfa_setting(no-assert compile "no assert" FOR everything WHEN OPTIMIZED
-  WINDOWS /DNDEBUG
+scfa_setting(no-assert TAKEN compile "no assert of the C library is in the program" FOR everything WHEN OPTIMIZED
+  WHY "an assert costs a branch wherever it stands"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-D-macro"
+    "msvc/d-preprocessor-definitions#remarks"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has timed a game with them"
+  WINDOWS -DNDEBUG
   LINUX -DNDEBUG
   MACOS -DNDEBUG
   ANDROID -DNDEBUG)
 
-scfa_setting(function-sections compile "each function apart, so that the linker drops what nobody calls" FOR engine
-  WINDOWS /Gy
+scfa_setting(function-sections TAKEN compile "each function apart, so that the linker drops what nobody calls" FOR everything
+  WHY "the linker drops and folds whole sections only"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-ffunction-sections"
+    "msvc/gy-enable-function-level-linking#remarks"
+  GUARD cmake/options/try-settings.cmake
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has compared the size of the programs"
+  WINDOWS -ffunction-sections
   LINUX -ffunction-sections
   MACOS -ffunction-sections
   ANDROID -ffunction-sections)
 
-scfa_setting(data-sections compile "each variable apart, for the same reason" FOR engine
-  WINDOWS /Gw
+scfa_setting(data-sections TAKEN compile "each variable apart, so that the linker drops what nobody reads" FOR everything
+  WHY "the linker drops whole sections only"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fdata-sections"
+    "msvc/gw-optimize-global-data#remarks"
+  GUARD cmake/options/try-settings.cmake
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has compared the size of the programs"
+  WINDOWS -fdata-sections
   LINUX -fdata-sections
   MACOS -fdata-sections
   ANDROID -fdata-sections)
 
-# ---- The profile of recorded games ----
-
-scfa_setting(profile compile "optimized for what recorded games ran" FOR everything WHEN PROFILE
-  WINDOWS -fprofile-use=<profile>
-  LINUX -fprofile-use=<profile>
-  MACOS -fprofile-use=<profile>
-  ANDROID -fprofile-use=<profile>)
-
-# GUARDED(speed): a function that only its own file sees is found in the profile without the folder of that file.
-#   Why, evidence, guard: cmake/ScfaPgoNames.cmake
-scfa_setting(profile-names compile "a profile fits every checkout" FOR everything WHEN PROFILE_NAMES
-  WINDOWS "-mllvm -static-func-full-module-prefix=false"
-  LINUX "-mllvm -static-func-full-module-prefix=false"
-  MACOS "-mllvm -static-func-full-module-prefix=false"
-  ANDROID "-mllvm -static-func-full-module-prefix=false")
-
-scfa_setting(profile-of-another-library compile "names of Apple's C++ library are found as the NDK writes them"
-  FOR everything WHEN PROFILE PROFILE_OF_APPLE
-  WINDOWS "-- it has a profile of its own (cmake/pgo/headless-windows-x64.profdata)"
-  LINUX "-- it has a profile of its own (cmake/pgo/headless-linux-x64.profdata)"
-  LINUX+ARM64 "-- its libc++ has the functions in std::__1, where Apple's has them (https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/libcxx/CMakeLists.txt#L229)"
-  MACOS "-- the profile is its own (cmake/pgo)"
-  ANDROID -fprofile-remapping-file=<profile-names>)
-
-scfa_setting(profile-quiet compile "code that changed since the recording is no fault" FOR everything WHEN PROFILE
-  WINDOWS -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin
-  LINUX -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin
-  MACOS -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin
-  ANDROID -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin)
-
-# An instruction of the Lua interpreter ends in a jump to the next one's function through a table (lua_TailDispatch). The
-# profile says which of them follow, and the compiler compared each target with those first and copied them in, one into
-# the other: a multiplication took 3,836 instructions in place of 35, and a game with AIs 1 % more in all. Without that
-# part of the profile, which only this file goes without, the same game takes 4 % fewer than with one large function.
-set(SCFA_INTERPRETER_SOURCES lua/LuaObject.cpp) # below src
-scfa_setting(interpreter-jumps compile "an instruction of the Lua interpreter jumps to the next without guessing it"
-  FOR interpreter WHEN PROFILE
-  X64 -mllvm=-disable-vp
-  ARM64 -mllvm=-disable-vp
-  X86 "-- the interpreter is one large function there (https://github.com/Draiget/scfa-re/blob/master/src/lua/LuaExecuteTail.inl)")
-
-scfa_setting(cold-code compile "code that no recorded game ran stands apart from the hot code" FOR everything WHEN PROFILE
-  WINDOWS "-- the compiler does it for ELF programs only (https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)"
-  LINUX -fsplit-machine-functions
-  MACOS "-- the compiler does it for ELF programs only (https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)"
-  ANDROID -fsplit-machine-functions)
-scfa_setting(cold-code-link link "the same, for what is compiled in the linker" FOR everything WHEN PROFILE THINLTO
-  WINDOWS "-- the compiler does it for ELF programs only (https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)"
-  LINUX -fsplit-machine-functions
-  MACOS "-- the compiler does it for ELF programs only (https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)"
-  ANDROID -fsplit-machine-functions)
-
-# Only the programs that the checks run on a Linux host. The system calls of the static bionic for ARM64 branch to
-# __set_errno_internal, which has to lie within 1 MB. With a profile the linker lays functions by who calls whom, and moved
-# the calls 2.8 MB away from it. What people get takes bionic from the phone and keeps that order.
-scfa_setting(static-libc-together link "the static C library reaches its own functions" FOR everything WHEN STATIC_LIBC PROFILE
-  WINDOWS "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
-  LINUX "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
-  MACOS "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
-  ANDROID -Wl,--call-graph-profile-sort=none)
-
-# The second option changes no byte of an object. ccache takes its value for the place of the counts, in place of the build
-# folder (https://github.com/ccache/ccache/blob/v4.14.4/src/ccache/ccache.cpp#L2599-L2618): without it no other checkout
-# finds an object.
-scfa_setting(record compile "counts what the code does, for a new profile" FOR everything WHEN PROFILE_COUNTS
-  WINDOWS -fprofile-generate -fcoverage-compilation-dir=.
-  LINUX -fprofile-generate -fcoverage-compilation-dir=.
-  MACOS -fprofile-generate -fcoverage-compilation-dir=.
-  ANDROID -fprofile-generate -fcoverage-compilation-dir=.)
-scfa_setting(record-link link "the same" FOR everything WHEN PROFILE_COUNTS
-  WINDOWS /INCLUDE:__llvm_profile_runtime
-  WINDOWS+X86 /INCLUDE:___llvm_profile_runtime
-  LINUX -fprofile-generate
-  MACOS -fprofile-generate
-  ANDROID -fprofile-generate)
-
 # ---- Across files, in the linker ----
 
-scfa_setting(thinlto compile "optimized across files" FOR everything WHEN THINLTO
+scfa_setting(thinlto TAKEN compile "optimized across files" FOR everything WHEN THINLTO
+  WHY "a function can be inlined into a caller of another file. Full LTO would compile the program in one piece, for each change anew"
+  MANUAL "clang/ThinLTO.html#introduction"
+  GUARD cmake/options/try-settings.cmake
+  PROOF LINUX+X64 OF dd33db9582af WITH "llvm 18.1.8" ON 2026-12-11
+    GIVES "with the profile, one simulation thread: 5.3 % and 4.7 % less time in two games"
+    NOT "nobody has measured it without the profile, or beside full LTO"
+    SEEN "docs/reference/SWITCHES.md#what-a-released-game-is-built-with"
+  UNPROVED WINDOWS BECAUSE "the comparison used the Microsoft ABI and its recorded profile. The current GNU Windows links pass without establishing the effect in a game"
+  UNPROVED MACOS ANDROID LINUX+ARM64 BECAUSE "nobody has timed a game there with and without it"
   WINDOWS -flto=thin
   LINUX -flto=thin
   MACOS -flto=thin
   ANDROID -flto=thin)
-scfa_setting(thinlto-link link "the same" FOR everything WHEN THINLTO
-  WINDOWS "-- lld-link sees it in the objects (https://clang.llvm.org/docs/ThinLTO.html)"
+scfa_setting(thinlto-link TAKEN link "the linker compiles across files" FOR everything WHEN THINLTO
+  WHY "the driver has to tell the linker that the objects hold bitcode"
+  MANUAL "clang/ThinLTO.html#linkers"
+  GUARD cmake/options/try-settings.cmake
+  PROOF LINUX+X64 OF 98dd1e39f02a WITH "llvm 18.1.8" ON 2026-12-11
+    GIVES "with the profile, one simulation thread: 5.3 % and 4.7 % less time in two games"
+    NOT "nobody has measured it without the profile, or beside full LTO"
+    SEEN "docs/reference/SWITCHES.md#what-a-released-game-is-built-with"
+  UNPROVED MACOS ANDROID LINUX+ARM64 BECAUSE "nobody has timed a game there with and without it"
+  UNPROVED WINDOWS BECAUSE "the row had no option there until the systems got one compiler, and nobody has tried it alone since"
+  WINDOWS -flto=thin
   LINUX -flto=thin
   MACOS -flto=thin
   ANDROID -flto=thin)
-# Without ThinLTO too: Apple's linker does a part of its work only when it is told so, by its manual (-O).
-scfa_setting(optimize-link link "the linker optimizes as much as the compiler" FOR everything WHEN OPTIMIZED
-  WINDOWS /opt:lldlto=3
+scfa_setting(optimize-link TAKEN link "the linker optimizes as much as the compiler" FOR everything WHEN OPTIMIZED
+  WHY "with ThinLTO the linker makes the machine code, by a level of its own. Apple's linker does a part of its work only when it is told so, also without ThinLTO"
+  MANUAL "llvm/lld/MinGW/Options.td#L159-L160"
+    "llvm/lld/docs/ld.lld.1#lto-O"
+    "ld-apple#O"
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "nobody has compared it with the level that each linker takes by itself"
+  WINDOWS -Wl,--lto-O3
   LINUX -O3
   MACOS -O3
   ANDROID -O3)
@@ -150,15 +93,91 @@ scfa_setting(optimize-link link "the linker optimizes as much as the compiler" F
 #   Evidence: without the mark the library's object got the engine's function.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/OptimizeRules.cpp
 #   To change it: an interface with __declspec(uuid), so each of COM, is seen as shared on Windows, and so are the
-#     classes of std. Mark another one [[clang::lto_visibility_public]].
-scfa_setting(direct-calls compile "a virtual call with one target in the program is a direct one, and can be inlined"
+#     classes of std, by the row library-classes-stay-open. Mark another one [[clang::lto_visibility_public]].
+scfa_setting(direct-calls TAKEN compile "a virtual call with one target in the program is a direct one, and can be inlined"
   FOR everything WHEN THINLTO VTABLES
+  WHY "a call through the table of a class cannot be inlined"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fwhole-program-vtables"
+    "clang/LTOVisibility.html#lto-visibility"
+  GUARD cmake/options/try-settings.cmake
+  PROOF LINUX+X64 OF 9e02fcb8f6fe WITH "llvm 18.1.8" ON 2026-12-11
+    GIVES "four runs each with one simulation thread: 1.05 % and 0.9 % less time in two games"
+    NOT "each object was split into two then, which the row split-units has switched off since"
+    SEEN "docs/reference/SWITCHES.md#what-a-released-game-is-built-with"
+  UNPROVED WINDOWS MACOS ANDROID LINUX+ARM64 BECAUSE "the trial of the configure sees the direct call. Nobody has timed a game"
   WINDOWS -fwhole-program-vtables
   LINUX -fwhole-program-vtables
   MACOS -fwhole-program-vtables
   ANDROID -fwhole-program-vtables)
-scfa_setting(direct-calls-link link "the same" FOR everything WHEN THINLTO VTABLES
-  WINDOWS "-- lld-link sees it in the objects (https://clang.llvm.org/docs/ThinLTO.html)"
+scfa_setting(library-classes-stay-open TAKEN compile "no virtual call into the C++ library is made a direct one" FOR everything
+  WHEN THINLTO VTABLES
+  WHY "a link that takes the library's machine code sees its classes in our objects alone: std::cout wrote through the code of std::ofstream and ended the program. With its bitcode each direct call was right, and nothing would tell when that is missing"
+  MANUAL "clang/LTOVisibility.html#lto-visibility"
+  GUARD cmake/options/try-settings.cmake
+  PROOF WINDOWS OF 6cca1a982263 WITH "llvm 23.1.7 windows-gnu ucrt mingw-w64 20261215 llvm-source 23.1.7" ON 2026-12-27
+    GIVES "a program that opens a file and prints: 16 direct calls into std::ofstream become 1, on x64 and x86 alike"
+    NOT "how much slower a stream is. The game prints with others"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#classes-of-the-library-and-direct-calls"
+  WINDOWS -Xclang=-flto-visibility-public-std
+  LINUX "-- the library marks its classes as seen from outside, and ELF keeps that. The library joins the game there with https://github.com/Draiget/scfa-re/issues/1076 (https://clang.llvm.org/docs/LTOVisibility.html)"
+  MACOS "-- the library marks its classes as seen from outside, and Mach-O keeps that. The library joins the game there with https://github.com/Draiget/scfa-re/issues/1076 (https://clang.llvm.org/docs/LTOVisibility.html)"
+  ANDROID "-- the library marks its classes as seen from outside, and ELF keeps that. The library joins the game there with https://github.com/Draiget/scfa-re/issues/1076 (https://clang.llvm.org/docs/LTOVisibility.html)")
+scfa_setting(cxx-library-bitcode-link TAKEN link "the linker optimizes the C++ library with the game" FOR everything WHEN THINLTO
+  WHY "it takes the machine code of an object that has both, unless it is told to look for the bitcode"
+  MANUAL "llvm/lld/MinGW/Options.td#L171-L173"
+  GUARD cmake/options/try-settings.cmake
+  PROOF WINDOWS OF 688ee0dcb7b2 WITH "llvm 23.1.7 windows-gnu ucrt mingw-w64 20261215 llvm-source 23.1.7" ON 2026-12-27
+    GIVES "in the program that probes a server, on x64: 54675 calls into the library become 51499, 247 of its functions that are called become 173, and none asks for the handler of a failed `new` any more, before 1918"
+    NOT "nobody has timed a game with it. The program is 1.1 % larger"
+    SEEN "docs/measurements/BUILD_OPTIONS.md#the-c-library-in-the-link-of-the-game"
+  WINDOWS -Wl,--fat-lto-objects
+  LINUX "-- its library comes finished in LLVM's archive. Whether it still has bitcode is not known: the release script takes that out of lib/*.a. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/cmake/caches/release_cpack_pre_build_strip_lto.cmake)"
+  MACOS "-- its library is the system's own dynamic one, which every program there shares. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/macos-clang-arm64.cmake)"
+  ANDROID "-- the NDK's library has bitcode, made with -mbranch-protection=standard, and the compiler inlines nothing of it into code without that option: on ARM64 the trial stays `apart`. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (docs/measurements/BUILD_OPTIONS.md)")
+scfa_setting(windows-crt-whole-archive REFUSED link "admit all Windows CRT overlay members before ThinLTO" FOR everything
+  WHY "the members can require the stack protector runtime even when a freestanding settings probe calls none of them"
+  MANUAL "llvm/lld/MinGW/Driver.cpp#L544-L565"
+  GUARD cmake/options/try-settings.cmake
+  AGAIN "when targeted roots cannot supply a newly emitted backend libcall"
+  PROOF WINDOWS+X64 OF e36e60520017 WITH "llvm 23.1.7 windows-gnu ucrt mingw-w64 20261215 llvm-source 23.1.7" ON 2026-12-27
+    GIVES "with the expanded overlay the freestanding link reports two unresolved stack canary symbols"
+    NOT "no workload execution"
+    SEEN "docs/development/build/README.md#windows-crt-link-controls"
+  PROOF WINDOWS+X86+CLANG OF 26666a932fd8 WITH "llvm 23.1.7 windows-gnu ucrt mingw-w64 20261215 llvm-source 23.1.7" ON 2026-12-27
+    GIVES "the freestanding probe links with the whole archive and also with the three targeted roots alone"
+    NOT "no need to admit the other 13 members in the freestanding link"
+    SEEN "docs/development/build/README.md#windows-crt-link-controls"
+  WINDOWS -Wl,--whole-archive -Wl,--no-whole-archive
+  LINUX "-- its C functions still come from the system's library, not from LLVM's libc in the game. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/linux-clang-x64.cmake)"
+  MACOS "-- its C functions still come from the system's library, not from LLVM's libc in the game. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/macos-clang-arm64.cmake)"
+  ANDROID "-- its C functions still come from the system's library, not from LLVM's libc in the game. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/android-common.cmake)")
+scfa_setting(windows-crt-late-libcalls TAKEN link "keep the Windows memory libcalls available after ThinLTO" FOR everything WHEN THINLTO
+  WHY "the backend can introduce references to these three functions after the linker has compiled bitcode"
+  MANUAL "llvm/lld/MinGW/Options.td#L137-L138"
+  GUARD cmake/options/try-settings.cmake
+  PROOF WINDOWS+X64+CLANG OF 24d948d22443 WITH "llvm 23.1.7 windows-gnu ucrt mingw-w64 20261215 llvm-source 23.1.7" ON 2026-12-27
+    GIVES "the freestanding control and both positive executables link with three targeted roots and no whole-archive pair"
+    NOT "no Windows differential execution"
+    SEEN "docs/development/build/README.md#windows-crt-link-controls"
+  PROOF WINDOWS+X86+CLANG OF 103179b23a5b WITH "llvm 23.1.7 windows-gnu ucrt mingw-w64 20261215 llvm-source 23.1.7" ON 2026-12-27
+    GIVES "the freestanding control and both positive executables link with three decorated i386 roots"
+    NOT "no Windows differential execution"
+    SEEN "docs/development/build/README.md#windows-crt-link-controls"
+  WINDOWS -Wl,--require-defined=memcpy -Wl,--require-defined=memmove -Wl,--require-defined=memset
+  WINDOWS+X86 -Wl,--require-defined=_memcpy -Wl,--require-defined=_memmove -Wl,--require-defined=_memset
+  LINUX "-- its C functions still come from the system's library, not from LLVM's libc in the game. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/linux-clang-x64.cmake)"
+  MACOS "-- its C functions still come from the system's library, not from LLVM's libc in the game. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/macos-clang-arm64.cmake)"
+  ANDROID "-- its C functions still come from the system's library, not from LLVM's libc in the game. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/android-common.cmake)")
+scfa_setting(direct-calls-link TAKEN link "the linker makes a virtual call with one target a direct one" FOR everything WHEN THINLTO VTABLES
+  WHY "the linker looks at the classes of all files. In the MinGW driver the COFF linker reads the virtual call information already in the ThinLTO objects"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fwhole-program-vtables"
+  GUARD cmake/options/try-settings.cmake
+  PROOF LINUX+X64 OF 45abc5ec41c9 WITH "llvm 18.1.8" ON 2026-12-11
+    GIVES "four runs each with one simulation thread: 1.05 % and 0.9 % less time in two games"
+    NOT "each object was split into two then, which the row split-units has switched off since"
+    SEEN "docs/reference/SWITCHES.md#what-a-released-game-is-built-with"
+  UNPROVED WINDOWS MACOS ANDROID LINUX+ARM64 BECAUSE "the configure control checks the direct call"
+  WINDOWS "-- lld-link sees it in the objects (https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/lld/MinGW/Driver.cpp)"
   LINUX -fwhole-program-vtables
   MACOS -fwhole-program-vtables
   ANDROID -fwhole-program-vtables)
@@ -166,21 +185,30 @@ scfa_setting(direct-calls-link link "the same" FOR everything WHEN THINLTO VTABL
 #   Why: a file with a class table and no name that other files see can't be split. The linker makes one object of all such
 #     files and puts it before the others, so their static initializers run first, those of the client before those of the
 #     simulation. The registrations then have another order than on a system without the split, and the client can ask for
-#     a type that is not there yet: https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaPosixClient.cmake
+#     a type that is not there yet: https://github.com/Draiget/scfa-re/blob/master/cmake/engine/objects/client.cmake
 #   Evidence: with split objects each configure for Android stops at the look named here. A virtual call becomes a direct one
 #     without the split as well.
-#   Guard: https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaTrySettings.cmake looks at both in each configure,
-#     and https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaStartOrder.cmake at the order of each program.
+#   Guard: https://github.com/Draiget/scfa-re/blob/master/cmake/options/try-settings.cmake looks at both in each configure,
+#     and https://github.com/Draiget/scfa-re/blob/master/cmake/engine/start-order.cmake at the order of each program.
 #   To change it: every object needs the same form, or the linker refuses to mix them.
-scfa_setting(split-units compile "static initializers run in the order of the link" FOR everything
+scfa_setting(split-units TAKEN compile "static initializers run in the order of the link" FOR everything
   WHEN THINLTO VTABLES
+  WHY "the linker puts the halves of all split files in front, so their registrations run before the others. The client can then ask for a type that is not there yet"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fsplit-lto-unit"
+  GUARD cmake/engine/start-order.cmake
+  UNPROVED WINDOWS LINUX MACOS ANDROID BECAUSE "the configure stops without it when it looks at the order. No page of ours says what was measured"
   WINDOWS -fno-split-lto-unit
   LINUX -fno-split-lto-unit
   MACOS -fno-split-lto-unit
   ANDROID -fno-split-lto-unit)
 # The programs link everything statically, and what a library exports, as Android's client does, says so itself.
-scfa_setting(hidden compile "no library adds a class to the program, unless it is exported" FOR everything
+scfa_setting(hidden TAKEN compile "no library adds a class to the program, unless it is exported" FOR everything
   WHEN THINLTO VTABLES
+  WHY "a class that another library could extend has no last implementation, so its calls stay virtual"
+  MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-fvisibility"
+    "clang/LTOVisibility.html#lto-visibility"
+  GUARD cmake/options/try-settings.cmake
+  UNPROVED LINUX MACOS ANDROID BECAUSE "the trial of the configure sees the direct call. Nobody has timed a game with and without it"
   WINDOWS "-- a class is hidden there unless it is exported (https://clang.llvm.org/docs/LTOVisibility.html)"
   LINUX -fvisibility=hidden
   MACOS -fvisibility=hidden
@@ -188,110 +216,33 @@ scfa_setting(hidden compile "no library adds a class to the program, unless it i
 
 # ---- The linker ----
 
-# Some code names a function that no program has, and links only because nobody calls that code either: so every build does
-# it, except a Debug build on Windows.
-scfa_setting(drop-unused link "code that nobody calls is dropped" FOR everything
-  WINDOWS "-- the next row, a Debug build links with /INCREMENTAL, which excludes it (https://github.com/llvm/llvm-project/blob/main/lld/COFF/Driver.cpp)"
+scfa_setting(static-libc-together TAKEN link "the static C library reaches its own functions" FOR everything WHEN STATIC_LIBC PROFILE
+  WHY "a system call of the static bionic for ARM64 branches to __set_errno_internal, which has to lie within 1 MB. By the order of the profile the calls lay 2.8 MB away from it"
+  MANUAL "llvm/lld/ELF/Options.td#call_graph_profile_sort"
+  UNPROVED ANDROID BECAUSE "the distance was read when the row was written, and no page of ours has the message of the linker"
+  WINDOWS "-- only Android's programs for the checks have a static C library (cmake/options/posix.cmake)"
+  LINUX "-- only Android's programs for the checks have a static C library (cmake/options/posix.cmake)"
+  MACOS "-- only Android's programs for the checks have a static C library (cmake/options/posix.cmake)"
+  ANDROID -Wl,--call-graph-profile-sort=none)
+
+scfa_setting(drop-unused TAKEN link "code that nobody calls is dropped" FOR everything
+  WHY "some code names a function that no program has, and links only because nobody calls that code either"
+  MANUAL "llvm/lld/ELF/Options.td#gc_sections"
+    "ld-apple#dead_strip"
+  GUARD cmake/options/try-settings.cmake
+  UNPROVED LINUX MACOS ANDROID BECAUSE "nobody has compared the size of the programs"
+  UNPROVED WINDOWS BECAUSE "the row had no option there until the systems got one compiler, and nobody has tried it alone since"
+  WINDOWS -Wl,--gc-sections
   LINUX -Wl,--gc-sections
   MACOS -Wl,-dead_strip
   ANDROID -Wl,--gc-sections)
-scfa_setting(drop-unused-release link "the same, for Windows" FOR everything WHEN OPTIMIZED UNLESS LINE_COUNTS
-  WINDOWS /OPT:REF
-  LINUX "-- the row before does it (cmake/settings/fast.cmake)"
-  MACOS "-- the row before does it (cmake/settings/fast.cmake)"
-  ANDROID "-- the row before does it (cmake/settings/fast.cmake)")
-
-# Windows folds every pair of equal functions, as the shipped game did; lld's safe way leaves out those whose address the
-# program looks at.
-scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
-  WINDOWS /OPT:ICF
+scfa_setting(fold-equal TAKEN link "functions of equal code are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
+  WHY "LLD uses safe identical code folding, which preserves observable function addresses"
+  MANUAL "llvm/lld/ELF/Options.td#icf_safe"
+    "llvm/lld/MinGW/Options.td#L94"
+  UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has compared size or time"
+  WINDOWS -Wl,--icf=safe
   LINUX -Wl,--icf=safe
-  LINUX+RECORD "-- it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/ScfaLinuxLibcxx.cmake)"
+  LINUX+RECORD "-- it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/options/linux-libcxx.cmake)"
   MACOS "-- Apple's linker does it by itself (https://keith.github.io/xcode-man-pages/ld.1.html#no_deduplicate)"
   ANDROID -Wl,--icf=safe)
-
-# ---- The software x87 (src/legacy/math/x87) ----
-#
-# GUARDED(speed): every row here, and that they are the source files' own.
-#   Why: a source file's options follow the target's and the directory's, so they win whatever the build sets, and each
-#     target that compiles the files gets the same: the game, its tests and the comparison with an Intel CPU.
-#   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings
-#   Guard: x87_compile_commands names each option in its own list and reads the final command of every target:
-#     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Commands.cmake
-#   To change it: compare the bits (scfa_x87_soft_digest, scfa_x87_fast_proof) and the time of every routine, then
-#     update this file, the doc entry and the guard together.
-
-# In `test memory` and `test races` too, whose other files have less: these are the simulation's most called routines.
-scfa_setting(x87-optimize compile "the software x87 is optimized for speed in every build but Debug" FOR x87 UNLESS AS_WRITTEN
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -O3
-  MACOS -O3
-  ANDROID -O3)
-
-# Other files keep errno. A square root needs no call beside its instruction.
-scfa_setting(x87-errno compile "no routine of the software x87 reads errno" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -fno-math-errno
-  MACOS -fno-math-errno
-  ANDROID -fno-math-errno)
-
-# A routine and a loop start on a boundary that the processor fetches whole. No difference measured on an Apple M4.
-scfa_setting(x87-align compile "the routines and loops of the software x87 start on a fetch boundary" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -falign-functions=64 -falign-loops=32
-  MACOS -falign-functions=64 -falign-loops=32
-  ANDROID -falign-functions=64 -falign-loops=32)
-
-# No difference measured: the fast paths have no loops. For the exact model's, on compilers that unroll less.
-scfa_setting(x87-unroll compile "the loops of the exact model are unrolled" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -funroll-loops
-  MACOS -funroll-loops
-  ANDROID -funroll-loops)
-
-# Calls between the routines stay direct. No difference in the code of an executable.
-scfa_setting(x87-visibility compile "calls between the routines of the software x87 stay direct" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -fvisibility=hidden
-  MACOS -fvisibility=hidden
-  ANDROID -fvisibility=hidden)
-
-# Security options of a distribution's or the NDK's defaults, which cost a store and a compare per call. The files handle
-# numbers only: they have no buffer that input could overrun.
-scfa_setting(x87-no-guards compile "no check of buffers that the software x87 does not have" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -fno-stack-protector -ftrivial-auto-var-init=uninitialized
-  MACOS -fno-stack-protector -ftrivial-auto-var-init=uninitialized
-  ANDROID -fno-stack-protector -ftrivial-auto-var-init=uninitialized)
-
-# The exact model in few functions, in the cold section. A smaller value is slower, a larger one no faster.
-scfa_setting(x87-inline compile "the exact model of the software x87 is in few functions" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX "-mllvm -inline-threshold=5000"
-  MACOS "-mllvm -inline-threshold=5000"
-  ANDROID "-mllvm -inline-threshold=5000")
-
-# Shared instruction sequences would become calls inside the fast paths. No difference at -O3 today.
-scfa_setting(x87-outline compile "no piece of a fast path becomes a call" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX "-- it is for ARM64 only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX+ARM64 -mno-outline
-  MACOS -mno-outline
-  ANDROID -mno-outline
-  ANDROID+X64 "-- it is for ARM64 only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)")
-
-# ELF: a function of the files is never replaced by another library's of that name, so it can be inlined.
-scfa_setting(x87-interposition compile "a routine of the software x87 may be inlined into another" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -fno-semantic-interposition
-  MACOS "-- the compiler does it for ELF programs only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  ANDROID -fno-semantic-interposition)
-
-# x86-64: the compiler runtime is called through its address, without a jump in between.
-scfa_setting(x87-plt compile "the software x87 calls the compiler runtime directly" FOR x87
-  WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  LINUX -fno-plt
-  LINUX+ARM64 "-- a call there would load an address first (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  MACOS "-- the compiler does it for ELF programs only (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  ANDROID "-- a call there would load an address first (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
-  ANDROID+X64 -fno-plt)

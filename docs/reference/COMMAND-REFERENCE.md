@@ -17,6 +17,7 @@ engine, from any folder. Without a shell:
                    results and logs are, its exit status. <command> --help and
                    <command> -h are the same
   --dry-run        prints the programs it would run and runs none
+  --times          what took how long, and what came from the cache, when the command ends
   --quiet          the command in full when it starts, one line when it has
                    ended well, and else one for each failure, with its log. So
                    it is by itself when the output goes to no terminal, but to
@@ -109,18 +110,15 @@ For:       Being ready before you need it, such as before a journey without a
            network. Each command that builds does the same by itself, and
            `update` ends with it.
 Runs:      Fetches what is older here than its row in
-           cmake/settings/tools.cmake: CMake, Ninja, ccache, Python, LLVM,
-           and the libraries of the game. A newer tool of
+           cmake/settings/tools.cmake and the libraries of the game.
+           Windows also fetches MinGW-w64 and the pinned LLVM source. A newer tool of
            yours stays in use. Nothing goes into the system, and no
            administrator is asked: the tools are in the cache that all your
            checkouts share (`health` shows it).
-           Xcode and Visual Studio have installers of their own. On Windows,
-           in a terminal, it offers to start the one of Visual Studio.
+           Xcode has an installer of its own.
 Arguments: --dry-run says what it would fetch.
 Example:   scfa fetch
-Time:      A second when nothing is new; else the downloads, with a compiler of
-           440 MB (macOS), 900 MB (Windows) or 2000 MB (Linux);
-           with the program zstd 280 MB on Windows, 1200 MB on Linux.
+Time:      Depends on which tools and libraries are already in the shared cache.
 Results:   The folders of the tools, for a build with plain cmake.
 Exit:      0, or 1 when something could not be fetched.
 ```
@@ -277,6 +275,9 @@ Runs:      `test`, and for each workflow of a pull request on GitHub the part
            repeats only that, and what did not run here, with the reason.
 Arguments: The names of parts, to run only those, whatever changed. The
            command with --dry-run lists them, with the programs each runs.
+           --job <job>    of the one part named, only the commands of this
+                          job of its workflow. What the job lacks here is a
+                          failure then. The workflows run it so.
            --body <file>  the text of the pull request, which one part reads
            --kinds        runs nothing and prints the kinds of files that the
                           change has and script-lint looks at, for GitHub
@@ -319,8 +320,8 @@ Time:      The first parts take seconds; then as long as `test`, the builds
            for the other systems that this one can make, and the recorded
            games.
 Results:   On the screen, in tmp/logs, and where `test` and the recorded games
-           leave theirs. A part that builds uses build/check-<part>, which
-           `clean` deletes.
+           leave theirs. A part that builds uses folders
+           build/check-<part>-<job>, which `clean` deletes.
 Exit:      0 when everything that ran passed, else 1.
 New check: CONTRIBUTING.md, "How to connect a check".
 ```
@@ -388,7 +389,7 @@ Exit:      0; 1 when another hook is in the way, and at a push when
 Systems: Linux, macOS, Windows
 
 ```text
-test dev|release|debug [<part>...] [ctest options]: builds the tests and runs them
+test dev|debug [<part>...] [ctest options]: builds the tests and runs them
 
 Group:     Change the engine
 For:       Every change, before its commit.
@@ -401,10 +402,12 @@ Runs:      The tests of each part that `scfa help` names, all of them without a
            `cmake --preset` configures its folder; only `dev` and `debug` leave
            it out when nothing that it reads has changed.
 Arguments: dev      optimized, in the build folder of the game that `play dev`
-                    starts: while you work
-           release  optimized: what a change has to pass
+                    starts: while you work, and what a change has to pass. The
+                    checks of a pull request have the same build
            debug    not optimized, so slow: to look for a fault, or for one
                     that only one of the two builds has
+           release  only with the parts `replays` and `scripts`, which have a
+                    help of their own: scfa help test release replays
            memory, races, coverage and shipped have a help of their own:
                     scfa help test memory
            Behind it the parts, or `changed` alone: the C++ tests, of the rest
@@ -423,7 +426,7 @@ Arguments: dev      optimized, in the build folder of the game that `play dev`
 Example:   scfa test dev server
 Time:      Long in a new folder, where everything is built first; later only
            what changed is built, and the tests take minutes.
-Results:   In Testing/Temporary of build/<os>-<arch>-test, -dev or -debug:
+Results:   In Testing/Temporary of build/<os>-<arch>-dev or -debug:
            LastTest.log with the output of every test,
            LastTestsFailed.log with the names of the tests that failed. The
            parts have their own places.
@@ -474,7 +477,7 @@ Group:     Look for faults
 For:       Finding code that no test runs, for example the lines you changed.
 Runs:      The build of the profile coverage, which counts how often each line
            runs; every test, one for each hardware thread at a time; and
-           tools/coverage/Report.cmake. What does not build and tests that fail
+           tools/coverage/report.cmake. What does not build and tests that fail
            stop neither the rest nor the report.
 Arguments: ctest's, as for test. -R <regex> counts only those tests;
            --rerun-failed adds to the counts of the run before. -N only
@@ -506,8 +509,16 @@ Runs:      The build of every test with the compiler's AddressSanitizer, in a
            folder of its own, then all of them. A test with such an error
            fails, and its output names the line, and where the memory came
            from: https://clang.llvm.org/docs/AddressSanitizer.html
-           Small blocks of Lua and of the game's entities come from pages of
-           their own, inside which it sees nothing.
+           So does one that does what C++ leaves undefined, such as a number
+           too large for its type:
+           https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html
+           On Windows such a test ends with 0xc000001d and names no line.
+Sees not:  Small blocks of Lua and of the game's entities come from pages of
+           their own, inside which it sees nothing. Memory that is never
+           given back is no error. The order in which globals are made is
+           looked at on Linux only, a pointer to a local of an ended function
+           not on Windows. What is known already:
+           cmake/settings/memory-ignored.txt
 Arguments: ctest's options: -R <regex> runs the tests whose name matches,
            --rerun-failed those that failed last time.
 Example:   scfa test memory -R lua
@@ -642,11 +653,13 @@ For:       A change to a script, a workflow or Python. A fault there shows
            a change.
 Runs:      The linters and formatters that cmake/launch/linters names for the
            kinds of the changed files, and only those. The first run fetches
-           them into the shared cache.
+           them into the shared cache. Then the rules of the build, over all of
+           its files: layers, form and marks (docs/development/build/CHECKS.md).
+           Their program is made once, and needs a compiler for C++23.
 Arguments: --all   every file, not only the changed ones
 Example:   scfa test release scripts
 Time:      Seconds; with --all up to a minute.
-Results:   Each finding, with its file and line. `format` corrects the layout.
+Results:   Each finding, with its file and line, the reason and what to do. `format` corrects the layout.
 Exit:      0 when nothing was found and every program ran, else 1.
 ```
 
@@ -679,6 +692,93 @@ Exit:      0 when no test failed, else not 0.
 ```
 
 ## Make it faster
+
+### benchmark
+
+Systems: Linux, macOS, Windows
+
+```text
+benchmark <baseline> [<candidate>] [--differs <kind>...] | --option <row>[=<value>] | --report <folder>: compares two builds
+
+Group:     Make it faster
+For:       Knowing whether a commit, a branch or one build option makes the
+           game faster, or its build, and by how much.
+Runs:      Two builds in the released form, with every optimization. It reads
+           what the compilers and the linker of each really get and stops when
+           more differs than you asked about. Then both do the same work in
+           turns, in an order by chance. A recorded game has to be the same
+           game in both, beat by beat.
+           With --subject build nothing is played: each version is built by its
+           own build files. The defaults are a full build without a cache
+           and a build with one changed source.
+Arguments: <baseline>, <candidate>  a commit, a branch, a pull request (#123),
+                       a branch of a fork (<owner>:<branch>) or a link to one
+                       on GitHub. For the game and the library its sources are
+                       built by the build of this checkout, so an older commit
+                       gets today's options too; when that cannot be, it fails.
+                       With --subject build each one uses its own build files.
+                       Without <candidate>: this checkout as it is now
+           --differs <kind>...  two states using their own build recipes.
+                       Names allowed differences for the build subject, which
+                       is implicit when no subject is given. Kinds: sources,
+                       compiler, linker, cxx-library, c-runtime, sdk,
+                       dependencies, build-tools, build-files, settings,
+                       profile. Toolchain groups the compiler, linker,
+                       cxx-library, c-runtime and sdk. Dependencies and
+                       settings take optional scopes such as settings:optimize.
+                       The measuring host must prove the build inputs before an observation can start.
+           --option <row>[=<value>]  this checkout twice, the second time with
+                       one row of cmake/settings changed: left out when it is
+                       taken, taken when it was refused, or with <value>.
+                       Several with a space between them, in quotes, are
+                       one question about the set
+           --same      this checkout twice, with nothing changed: how large a
+                       difference the way of measuring makes by itself
+           --runner <where>  local or github (twelve machines in your fork).
+                       GitHub pushes a branch to your fork. Game and library default to local. Build defaults
+                       to github and needs explicit --runner local here.
+           --subject <what>  game, a recorded one, which is the default, or
+                       library, the parts of the C and C++ library that the
+                       game calls most, or build, which builds the product
+                       on each machine and starts no game or test
+           --form <word>  build subject only, dev by default. Each revision
+                       selects its own configure and build presets.
+           --cases <list>  comma-separated build cases: configure, reconfigure,
+                       uncached, empty, full, unchanged, source, header, link.
+           --game <number>  the recorded game, one of `test replays` that
+                       no profile of the compiler was recorded from
+           --pairs <number>  how often both play it on each machine: an even
+                       number, as each build comes first in half of them
+           --sheet-only  configures the products and prints their tool, target
+                       and command differences. It may build the report helper.
+           --build-only <folder>  measures nothing: leaves the two programs
+                       and what they are in this new folder, for several
+                       machines
+           --measure <folder> measures the programs that --build-only has
+                       left there and records one separate build pair on this
+                       machine, and writes result.txt beside them
+           --asked-by-commit  takes the question from the message of the
+                       newest commit, where --runner github has put it
+           --report <folder or file>  joins the receipts and gives the answer.
+                       It may build the report helper.
+           --resume-run <id>  observes an existing benchmark run in your fork,
+                       then collects its result when GitHub confirms its end.
+           --admit-runner  checks the fork runner before preparing a build.
+Systems:   Game and library package on supported Windows, Linux and macOS presets.
+           Build uses a Linux, macOS or native Windows host. The fork has build
+           jobs on Linux and Windows, and library jobs on Linux.
+Example:   scfa benchmark master --subject game
+           scfa benchmark --same --subject library
+           scfa benchmark master --subject build
+           scfa benchmark master --subject build --sheet-only
+Time:      Game and library prepare two programs, then measure their work. Build measures
+           multiple cases per version locally or on GitHub.
+Results:   tmp/benchmark/<date and time>-<letters>: a receipt for each
+           machine, and the options of both builds. The last lines are the
+           answer. One machine alone never decides it.
+Exit:      0 when it was measured or judged, else the status of the step that
+           failed.
+```
 
 ### perf
 
@@ -731,13 +831,14 @@ Arguments: --compare   records nothing: builds headless as people get the game,
                        this computer, and plays games that were not recorded
                        with both, in turns
            --store     records nothing: puts the profile of this computer into
-                       cmake/pgo, for a pull request: only the same kind of
+                       cmake/options/pgo, for a pull request: only the same kind of
                        processor and the same compiler take it
            --released  behind --store: under the name that releases and every
                        computer without a profile of its own take it by
 Example:   scfa profile
 Time:      The build, then one to several hours: the games run slower with the
-           counters, one at a time. The first run also downloads.
+           counters, one at a time. The first run also downloads. Leave the
+           code as it is meanwhile: after an edit the command stops.
 Results:   In the shared cache. The counts take at most 200 MB on the way, and
            are deleted after each game. The games' reports are in
            tmp/replays/profile. What --compare measured is printed and is in
@@ -776,6 +877,8 @@ Arguments: game, for this computer or for the system that --target names:
            --fa-lua <folder>  newer files of FAF for scfa-lua.nx2
            -D<name>=<value>   a setting of this build, as for `build`
            --list             only names the packages of every system, as JSON
+           --inspect <check> -- <args...>  checks packages or writes metadata
+                              as described in tools/release/inspect-release.cmake
 Example:   scfa package --version 2026.12.004
 Time:      As long as a first `build`: a package is made from its sources,
            without the compiled code of other builds.
@@ -805,8 +908,9 @@ Runs:      First it shows what goes and how much space that frees, then it
            folder in which a command works or from which a program runs. Crash
            reports stay too: those in a build folder move to the checkout's
            folder.
-Arguments: mode...   only the build folders of these: play, dev, test,
-                     debug, coverage, profile, races, memory, shipped.
+Arguments: mode...   only the build folders of these: play, dev, debug,
+                     coverage, profile, races, memory, shipped, and
+                     test, which older versions made.
            cache, unused and all are commands of their own:
            scfa help clean cache
            --dry-run, right after `clean`, shows all this and deletes nothing.
@@ -856,7 +960,9 @@ Runs:      It shows what would go, how much space that frees and what it costs
            it is, and so does what ccache keeps for other projects. An entry
            that a build uses right now stays too.
 Arguments: part...   only these: objects, this project's compiled code in
-                     ccache; linker, what the linker keeps; libraries, with
+                     ccache, in the folder of each kind of build (and in the
+                     one folder ccache has by itself, when it has one);
+                     linker, what the linker keeps; libraries, with
                      textures and answers of the compiler; downloads; points,
                      from which recorded games go on; profiles, recorded on
                      this computer. Without a part all of them but the

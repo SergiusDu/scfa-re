@@ -4,7 +4,7 @@
 #include "moho/audio/CUserSoundManager.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <objbase.h>
 
 #include <algorithm>

@@ -70,6 +70,9 @@ namespace scfa::replays
     } else if (const auto sums = Match(line, "] beats=%d last-beat=%d game-over=%w")) {
       reached((*sums)[1]);
       over = (*sums)[2] == "True";
+      if (const auto played = Match(line, " play=%fs")) {
+        playSeconds = NumberOf(played->front());
+      }
     } else if (const auto verdict = Match(line, "] VERDICT ended=%w %scrash=%w")) {
       crashed_ = (*verdict)[2] == "True";
     } else if (const auto seen = Match(line, "] oracle check: focus %d, %d beats, %d entity-beats differ")) {

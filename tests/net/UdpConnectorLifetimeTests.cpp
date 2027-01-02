@@ -40,7 +40,7 @@
 #include <vector>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #else
 #include <fcntl.h>
 #include <pthread.h>

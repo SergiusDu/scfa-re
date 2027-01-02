@@ -4,10 +4,10 @@
 
 #include "platform/CommandLineQuote.h"
 
-#include <Windows.h>
+#include <windows.h>
 
-#include <ShObjIdl.h>
-#include <ShlObj.h>
+#include <shlobj.h>
+#include <shobjidl.h>
 
 #include <algorithm>
 #include <array>
@@ -22,24 +22,35 @@ namespace scfa::replays
   {
     constexpr const wchar_t* kErrorBox = L"Ack!"; ///< the title of the engine's box with an error
 
+    /**
+     * The windows of a process, as EnumWindows goes through them all.
+     */
+    struct Search
+    {
+      DWORD process;
+      std::vector<HWND> found;
+    };
+
+    BOOL CALLBACK AddItsWindow(
+      HWND window,
+      LPARAM into
+    )
+    {
+      Search& all = *reinterpret_cast<Search*>(into); // what EnumWindows hands on
+      DWORD owner = 0;
+      ::GetWindowThreadProcessId(window, &owner);
+      if (owner == all.process) {
+        all.found.push_back(window);
+      }
+      return TRUE;
+    }
+
     std::vector<HWND> WindowsOf(
       DWORD process
     )
     {
-      struct Search
-      {
-        DWORD process;
-        std::vector<HWND> found;
-      } search{process, {}};
-      (void)::EnumWindows([](HWND window, LPARAM into) -> BOOL {
-        Search& all = *reinterpret_cast<Search*>(into); // what EnumWindows hands on
-        DWORD owner = 0;
-        ::GetWindowThreadProcessId(window, &owner);
-        if (owner == all.process) {
-          all.found.push_back(window);
-        }
-        return TRUE;
-      }, reinterpret_cast<LPARAM>(&search));
+      Search search{process, {}};
+      (void)::EnumWindows(&AddItsWindow, reinterpret_cast<LPARAM>(&search));
       return std::move(search.found);
     }
 

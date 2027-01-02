@@ -351,6 +351,7 @@ namespace scfa::replays
     Set(entry, "map", online::JsonString(*recorded.head.map));
     Set(entry, "m28", orNull(recorded.m28));
     Set(entry, "wall_s", Rounded(wall, 1));
+    Set(entry, "play_s", course.playSeconds ? Real(*course.playSeconds) : JsonNode{});
     Set(entry, "est_s", Whole(game.item.seconds));
     Set(entry, "downloaded", game.prepared.downloaded ? online::JsonBool(true) : JsonNode{});
     Set(entry, "notes", TextOrNone(course.notes));

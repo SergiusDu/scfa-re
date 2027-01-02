@@ -9,7 +9,7 @@
 
 #include "platform/speed/Speed.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <powersetting.h>
 #include <powrprof.h>
@@ -138,6 +138,15 @@ namespace platform::speed
     constexpr int kNotTold = -1;
     std::atomic<int> sEnergySaver{kNotTold}; ///< 0 it is off
 
+    // How Windows calls a function with a setting: DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS of powrprof.h and
+    // DEVICE_NOTIFY_CALLBACK of winuser.h, which mingw-w64's headers lack.
+    struct ToldByCall
+    {
+      ULONG(CALLBACK* callback)(void* context, ULONG type, void* setting);
+      void* context;
+    };
+    constexpr DWORD kByCall = 2;
+
     ULONG CALLBACK TakeEnergySaver(
       void*,
       const ULONG type,
@@ -164,9 +173,9 @@ namespace platform::speed
       if (hear == nullptr) {
         return;
       }
-      static DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS sTake{.Callback = &TakeEnergySaver, .Context = nullptr};
+      static ToldByCall sTake{.callback = &TakeEnergySaver, .context = nullptr};
       HPOWERNOTIFY registration = nullptr;
-      if (hear(&kEnergySaver, DEVICE_NOTIFY_CALLBACK, &sTake, &registration) != ERROR_SUCCESS) {
+      if (hear(&kEnergySaver, kByCall, &sTake, &registration) != ERROR_SUCCESS) {
         return;
       }
       for (int tries = 0; tries < 20 && sEnergySaver == kNotTold; ++tries) {

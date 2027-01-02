@@ -6,6 +6,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -57,7 +58,7 @@ namespace
         return text
       end }
     )");
-    LoadModule("changelog", std::string(SCFA_LAUNCHER_LUA_DIR) + "/changelog.lua");
+    LoadModule("changelog", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/changelog.lua"));
     Run(R"(
       local view = changelog.Build({}, Control())
       view:Sections({
@@ -93,7 +94,7 @@ namespace
         return { root = Control(), canvas = canvas, fixed = {}, Later = function(fill) fill() end }
       end }
     )");
-    LoadModule("factionglass", std::string(SCFA_GAME_UI_LUA_DIR) + "/factionglass.lua");
+    LoadModule("factionglass", scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/factionglass.lua"));
     Run(R"(
       factionglass.Open({ { key = 'uef', name = 'UEF', sound = 'uef_over' },
                           { key = 'aeon', name = 'Aeon', sound = 'aeon_over' } }, Noop)

@@ -18,7 +18,7 @@ if(SCFA_PLATFORM_POSIX)
   # build's spelling.
   target_compile_options(scfa_zlib PRIVATE -w)
 else()
-  target_compile_options(scfa_zlib PRIVATE /W0)
+  target_compile_options(scfa_zlib PRIVATE -w)
 endif()
 target_link_libraries(scfa_zlib PRIVATE scfa_codegen)
 set_target_properties(scfa_zlib PROPERTIES FOLDER "dependencies")

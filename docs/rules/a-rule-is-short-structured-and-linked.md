@@ -33,7 +33,7 @@ Each word costs people time and AI assistants tokens, and hides the condition th
 
 ## Guard
 
-[`GuideRules.EachRuleFileIsShortStructuredAndLinked`](../../tests/launch/GuideRules.cpp): parts, size, links and where they lead, bare paths, versions. [`GuideRules.EachRuleHasItsGuard`](../../tests/launch/GuideRules.cpp): the guard is there, and its message names the file.
+[`guide-rule-shape`](../../tools/project-rules/families/documents/shape.cpp): parts, size, links and where they lead, bare paths, versions. [`guide-rule-guard`](../../tools/project-rules/families/documents/guards.cpp): the guard is there, and its message names the file.
 
 ## Exception
 

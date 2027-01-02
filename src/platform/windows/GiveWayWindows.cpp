@@ -3,7 +3,7 @@
 // The Windows half of platform/GiveWay.h.
 #include "platform/GiveWay.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 platform::GiveWay::GiveWay(
   [[maybe_unused]] const Thread thread

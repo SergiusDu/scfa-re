@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 #include <fstream>
 #include <iterator>
@@ -126,10 +127,11 @@ namespace scfa_lua_tests
 
   void LuaFixture::LoadLauncherLang()
   {
-    LoadModule("launcherLang", std::string(SCFA_LAUNCHER_LUA_DIR) + "/lang.lua");
+    LoadModule("launcherLang", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/lang.lua"));
     // The engine's sentences come from the real list, whatever modules the test makes up for the rest.
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/enginetext.lua", std::ios::binary);
-    ASSERT_TRUE(in.good()) << SCFA_LAUNCHER_LUA_DIR << "/enginetext.lua";
+    const std::string engineText = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/enginetext.lua");
+    std::ifstream in(engineText, std::ios::binary);
+    ASSERT_TRUE(in.good()) << engineText;
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     state.GetGlobals().SetString("launcherEngineTextSource", source.c_str());
     Run(
@@ -143,8 +145,8 @@ namespace scfa_lua_tests
 
   void LuaFixture::LoadLauncherServers()
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/servers.lua", std::ios::binary);
-    ASSERT_TRUE(in.good()) << SCFA_LAUNCHER_LUA_DIR << "/servers.lua";
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/servers.lua"), std::ios::binary);
+    ASSERT_TRUE(in.good()) << scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/servers.lua");
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     state.GetGlobals().SetString("launcherServersSource", source.c_str());
     Run(

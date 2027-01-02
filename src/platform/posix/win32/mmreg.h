@@ -3,13 +3,13 @@
 #pragma once
 
 // Added in our engine implementation (dedicated-server plan WPL.5): <mmreg.h> for the Linux
-// build. What the shared code uses from it is declared in platform/posix/win32/Windows.h.
+// build. What the shared code uses from it is declared in platform/posix/win32/windows.h.
 //
 // The Linux client (issue #258) also takes the wave formats from here, with the Windows layout
 // (packed to one byte: WAVEFORMATEX is 18 bytes, WAVEFORMATEXTENSIBLE 40): the audio engine reads
 // the final mix format through them, as FAudio's FAudioWaveFormatEx(tensible) lays it out.
 
-#include <Windows.h>
+#include <windows.h>
 
 #pragma pack(push, 1)
 struct tWAVEFORMATEX

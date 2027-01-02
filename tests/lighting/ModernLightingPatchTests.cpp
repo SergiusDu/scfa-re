@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/lighting/ModernLighting.h"
 #include "scfa/gal/upscale/TemporalUpscalerShader.h"
@@ -76,7 +76,7 @@ TEST(
   RefusesUnknownTextAndLeavesItAlone
 )
 {
-  for (const std::string original : {std::string(), std::string("float4 main() : COLOR0 { return 0; }")}) {
+  for (const std::string& original : {std::string(), std::string("float4 main() : COLOR0 { return 0; }")}) {
     std::string mesh = original;
     const PatchResult m = PatchMeshLighting(mesh);
     EXPECT_FALSE(m.patched);

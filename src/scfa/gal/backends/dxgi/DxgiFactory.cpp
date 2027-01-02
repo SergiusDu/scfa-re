@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "DxgiFactory.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"

@@ -22,8 +22,9 @@ const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
  * @type {[RegExp, string][]}
  */
 const GUARDS = [
+  [/^tools\/project-rules\//, 'a rule that reads the project'],
   [/^\.github\//, 'a workflow or a script of one'],
-  [/^(cmake|launch)\/|^CMake(Presets\.json|Lists\.txt)$|^scfa(\.cmd)?$/, 'how the engine is built, checked and released'],
+  [/^(cmake\/(?!tests\/)|launch\/)|^CMake(Presets\.json|Lists\.txt)$|^scfa(\.cmd)?$/, 'how the engine is built, checked and released'],
   [/^tests\/(launch\/|.*(Rules?|Gate|Guard|ToolchainCheck)[A-Za-z]*\.(cpp|h|py)$)/, 'a rule that reads the project'],
   [/^tests\/((math_dump|replay_sets|x87_reference)\/|(?!.*(CMakeLists|README)\.txt$).*\.(txt|tsv|csv|json|sets|dat|bin)$)/, 'results that others are compared with'],
   [/^docs\/rules\//, 'a rule of the project'],
@@ -64,11 +65,12 @@ const TESTS = [
   /^ *(?:async )?def (test_\w+)\(/gm,
   /^func ((?:Test|Fuzz)\w+)\(/gm,
   /\badd_test\(\s*NAME\s+([\w-]+)/g,
+  /^scfa_test(?:_again|_script)?\((\S+)/gm,
   /^ *(?:it|test)\(\s*(['"`].+?['"`]),/gm,
 ];
 
 // These files name the tests. One more test there takes nothing away, so only a line that goes, or that narrows, counts.
-const REGISTERS = /^tests\/(.*\/)?CMakeLists\.txt$/;
+const REGISTERS = /^tests\/(.*\/)?CMakeLists\.txt$|^cmake\/tests\/[\w-]+\.cmake$/;
 const NARROWS = [
   /\b(DISABLED|WILL_FAIL|SKIP_(RETURN_CODE|REGULAR_EXPRESSION)|(PASS|FAIL)_REGULAR_EXPRESSION|CONFIGURATIONS|EXCLUDE_FROM_DEFAULT_BUILD|BUILD_TESTING|CTEST_\w+)\b/,
   /\b(return|remove_test|list\(\s*(REMOVE|FILTER|POP)\w*)\b/i,
@@ -79,6 +81,18 @@ const NARROWS = [
 // The other lists of what is built. A source that comes or goes is ordinary; how it is built is not.
 const LISTS = /(^|\/)CMakeLists\.txt$/;
 const SOURCE = /^\s*"?[\w./${}+-]+\.(c|cc|cpp|cxx|m|mm|h|hpp|inl|inc|rc|manifest|asm|S)"?\s*\)?\s*$/;
+
+// The words of a row in cmake/tests that say where, with what or how much of it a test runs.
+const SAYS_HOW = /(^|\s)(ONLY|ON|ENGINE|PROGRAM|MAIN|DEFINES|LIBRARIES|LINK_OPTIONS|ARGUMENTS|ENVIRONMENT|OF|PYTHON)(\s|$)/;
+
+/**
+ * The first of <lines>, added together, that says something else of a row that was there: it stands behind no row of theirs.
+ * @param {string[]} lines
+ */
+function saidElsewhere(lines) {
+  const row = lines.findIndex((line) => /^scfa_\w+\(/.test(line));
+  return lines.slice(0, row < 0 ? lines.length : row).find((line) => !/^\s*#/.test(line) && SAYS_HOW.test(line));
+}
 
 /**
  * @typedef {ChangedFile & { patch: string }} ShownFile one whose changes GitHub shows
@@ -143,6 +157,8 @@ function narrowed(file) {
     for (let up = 1; !whole && up < group.length && lines[start - up] === ` ${group[group.length - up]}`; up += 1) {
       whole = balanced([...group.slice(-up), ...group.slice(0, -up)]);
     }
+    const says = saidElsewhere(group);
+    if (says) say('a test that was there runs elsewhere or otherwise', says);
     if (!whole) say('a condition around tests that were there', group.find((line) => /^\s*(if|else|end|foreach|while|function|macro|block)/i.test(line)));
     start = end;
   }
@@ -356,20 +372,20 @@ if (require.main === module) {
    * @param {boolean} should
    */
   const expect = (what, is, should) => { if (is !== should) wrong.push(`${what}: ${is ? 'stops' : 'passes'}`); };
-  for (const path of ['.github/workflows/linux-client.yml', '.github/CODEOWNERS', 'CMakePresets.json', 'cmake/ScfaCheckSettings.cmake',
-    'cmake/ScfaCodegen.cmake', 'cmake/ScfaSettings.cmake', 'cmake/ScfaApplySettings.cmake', 'cmake/ScfaTools.cmake', '.github/actions/tools/action.yml', 'cmake/settings/exact.cmake', 'cmake/settings/a-new-one.cmake', 'cmake/toolchains/linux-clang-x64.cmake', 'cmake/pgo/headless-linux-x64.profdata',
+  for (const path of ['.github/workflows/linux-client.yml', '.github/CODEOWNERS', 'CMakePresets.json', 'cmake/options/check-settings.cmake',
+    'cmake/engine/codegen.cmake', 'cmake/options/settings.cmake', 'cmake/options/apply-settings.cmake', 'cmake/base/tools/versions.cmake', '.github/actions/tools/action.yml', 'cmake/settings/exact.cmake', 'cmake/settings/a-new-one.cmake', 'cmake/base/toolchains/linux-clang-x64.cmake', 'cmake/options/pgo/headless-linux-x64.profdata',
     'cmake/launch/check-files.cmake', 'cmake/launch/checks/linux-client.cmake', 'cmake/launch/linters/shellcheck.cmake',
     'docs/rules/a-warning-stops-the-build.md',
-    'tests/launch/ScriptRules.cpp', 'cmake/gates/MathCalls.cpp', 'cmake/gates/Gates.cpp', 'cmake/ScfaGates.cmake', 'tests/x87_reference/hard-cases.txt', '.clang-tidy', '.shellcheckrc']) {
+    'tests/launch/ScriptRules.cpp', 'cmake/engine/gates/MathCalls.cpp', 'cmake/engine/gates/Gates.cpp', 'cmake/engine/gates/gates.cmake', 'tests/x87_reference/hard-cases.txt', '.clang-tidy', '.shellcheckrc']) {
     expect(`${path} modified`, stranger([from(path, 'modified', 'x')]), true);
     expect(`${path} removed`, stranger([{ filename: path, status: 'removed', changes: 1, patch: '-x' }]), true);
     expect(`${path} renamed away`, stranger([{ filename: 'x.txt', previous_filename: path, status: 'renamed', changes: 0 }]), true);
   }
   // Files of these kinds are not named anywhere above: one that comes later is guarded too.
-  for (const path of ['cmake/ScfaNew.cmake', 'cmake/ScfaCompile.sh', 'cmake/launch/commands/new.cmake', 'cmake/launch/systems/linux.cmake', 'launch/linux/new.sh',
+  for (const path of ['cmake/ScfaNew.cmake', 'cmake/launch/commands/new.cmake', 'cmake/launch/systems/linux.cmake', 'launch/linux/new.sh',
     'cmake/settings/new.cmake', 'CMakeLists.txt', 'tests/launch/new.sh', 'tests/linux/ToolchainCheck.cpp', 'tests/sim_math/known_macos-arm64.txt',
     'tests/sim_math/golden.txt', 'tests/math_types/golden.txt', 'tests/math_dump/retail_values.txt', 'tests/linux/libm_allowlist.txt', 'tests/replay/zoo/golden_26930624.txt',
-    'tests/replay_sets/26881085.tsv', 'tools/parity-data/desynced/3841.txt', 'tools/replays/Shard.cpp', 'tools/sync-routing/policy/3841.tsv', 'tools/linux/toolchain.sh', 'cmake/ScfaCompilerCache.cmake',
+    'tests/replay_sets/26881085.tsv', 'tools/parity-data/desynced/3841.txt', 'tools/replays/Shard.cpp', 'tools/sync-routing/policy/3841.tsv', 'tools/linux/toolchain.sh', 'cmake/options/compile/compiler-cache.cmake',
     'tools/plan/policy.json', 'tools/plan/Plan.cpp', 'tests/plan/PlanTests.cpp',
     'tools/architecture-guard/core/checks/structure/place/FileLiesInAPart.cpp', 'tools/architecture-guard/architecture.module',
     'tools/architecture-guard/CMakeLists.txt', 'tests/architecture-guard/itself/OwnTreeTests.cpp', 'tools/another/architecture.module', 'architecture.module']) {
@@ -420,7 +436,7 @@ if (require.main === module) {
   expect('no check of the settings', change('CMakeLists.txt', '-scfa_check_settings()'), true);
   expect('no options for equal results', change('src/netlink/CMakeLists.txt', '-target_link_libraries(scfa_netlink PRIVATE scfa_codegen)', '+target_link_libraries(scfa_netlink PRIVATE)'), true);
   expect('a rule out of its program', change('tests/launch/CMakeLists.txt', '-  "${CMAKE_CURRENT_LIST_DIR}/OptimizeRules.cpp"'), true);
-  expect('a cache that ignores the compiler', change('cmake/ScfaCompilerCache.cmake', '-  compiler_check=content', '+  compiler_check=none'), true);
+  expect('a cache that ignores the compiler', change('cmake/options/compile/compiler-cache.cmake', '-  compiler_check=content', '+  compiler_check=none'), true);
   expect('a source more and one less', change('src/CMakeLists.txt', '+  "moho/sim/New.cpp"', '-  "${SRC}/moho/sim/Old.cpp")', '+)', '+  # a note', '+'), false);
   // The files that name the tests: what is added passes, what goes or narrows stops.
   for (const path of ['tests/CMakeLists.txt', 'tests/core/CMakeLists.txt']) {
@@ -452,6 +468,20 @@ if (require.main === module) {
     expect(`${path} removed`, stranger([{ filename: path, status: 'removed', changes: 1, patch: '@@ -1 +0,0 @@\n-x' }]), true);
     expect(`${path} added`, stranger([from(path, 'added', 'add_test(NAME a COMMAND a)')]), false);
   }
+  // The tables of tests, which every system reads.
+  const table = 'cmake/tests/core.cmake';
+  const row = ['scfa_test(b LABEL Core ENGINE none', '  BREAKS "a file is lost"', '  SOURCES tests/core/B.cpp', '  ONLY linux BECAUSE "it is of Linux")'];
+  for (const [what, should, ...lines] of [
+    ['one more row', false, '   SOURCES tests/core/A.cpp)', '+', ...row.map((line) => `+${line}`)],
+    ['one more row, as git may show it', false, '   ONLY linux BECAUSE "it is of Linux")', ...row.map((line) => `+${line}`), '+', ' scfa_test(c LABEL Core ENGINE none'],
+    ['one more file', false, '   SOURCES tests/core/A.cpp', '+    tests/core/B.cpp'],
+    ['a test on fewer systems', true, '   SOURCES tests/core/A.cpp', '+  ONLY windows BECAUSE "it is so"'],
+    ['a test with another engine there', true, '   SOURCES tests/core/A.cpp', '+  ON others ENGINE none BECAUSE "it is so"'],
+    ['some of its cases', true, '   SOURCES tests/core/A.cpp', '+  ARGUMENTS --gtest_filter=A.*'],
+    ['a row goes', true, ...row.map((line) => `-${line}`)],
+    ['a condition around rows', true, '+if(WIN32)', ' scfa_test(a LABEL Core ENGINE none', '+endif()'],
+  ]) expect(`${table}: ${what}`, change(table, ...lines), should);
+  expect('how rows are read', stranger([from('cmake/base/marks/test.cmake', 'modified', 'return()')]), true);
   // Each kind of test, taken out, and moved to another file.
   /**
    * @param {string} filename
@@ -459,7 +489,7 @@ if (require.main === module) {
    */
   const takes = (filename, ...lines) => ({ filename, status: 'modified', changes: lines.length, patch: ['@@ -1,9 +1 @@', ...lines].join('\n') });
   for (const lines of [['TEST(', '  Water,', '  IsWet', ')', '{', '}'], ['  Water,', '  IsWet', ')', '{', '}', 'TEST('], ['TEST_F(Water, IsWet)', '{}'],
-    ['    def test_water(self):'], ['func TestWater(t *testing.T) {'], ['add_test(NAME water COMMAND scfa_water_tests)'], ["  it('is wet', () => {"]]) {
+    ['    def test_water(self):'], ['func TestWater(t *testing.T) {'], ['add_test(NAME water COMMAND scfa_water_tests)'], ['scfa_test(water LABEL Render ENGINE none'], ["  it('is wet', () => {"]]) {
     const gone = takes('tests/a', ...lines.map((line) => `-${line}`));
     expect(`taken out: ${lines.join(' ')}`, stranger([gone]), true);
     expect(`moved: ${lines.join(' ')}`, stranger([gone, takes('tests/b', ...lines.map((line) => `+${line}`))]), false);
@@ -487,6 +517,9 @@ if (require.main === module) {
   expect('a call that is taken out', stranger([takes('src/a.cpp', '-  Draw(', '-    water,', '-    depth', '-  );')]), false);
   expect('a long file without its changes', stranger([{ filename: 'src/a.cpp', status: 'modified', changes: 9000 }]), true);
   expect('ordinary code', stranger([from('src/moho/sim/Sim.cpp', 'modified', 'const int x = a || b;', 'x -= Wnode;')]), false);
+  expect('a checker changes', stranger([from('tools/project-rules/core/rule.h', 'modified', 'x')]), true);
+  expect('a checker is added', stranger([from('tools/project-rules/families/build/new.cpp', 'added', 'x')]), true);
+  expect('a lookalike folder', stranger([from('tools/project-rules-notes/readme.md', 'modified', 'x')]), false);
   expect('a new test', stranger([from('tests/launch/NewRules.cpp', 'added', 'TEST(A, B) {}')]), false);
   expect('a test of a class', stranger([from('tests/core/CpuBudgetTests.cpp', 'modified', 'TEST(A, B) {}')]), false);
   expect('a guide that names a flag', stranger([from('docs/A.md', 'modified', 'never -ffast-math')]), false);

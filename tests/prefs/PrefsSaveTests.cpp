@@ -9,10 +9,10 @@
 #include <iterator>
 #include <string>
 
-#include <Windows.h>
+#include <windows.h>
 #include <gtest/gtest.h>
 
-#include "../FailedWrite.h"
+#include "../core/FailedWrite.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"

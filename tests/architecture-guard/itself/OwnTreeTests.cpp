@@ -261,10 +261,10 @@ TEST(
   std::set<std::string> planted;
   for (const auto& part : declared.parts) {
     const auto file = kOwnRoot + part + "/Planted.cpp";
-    run.tree.Write(file, "#include <flatbuffers/flatbuffers.h>\n#include \"KeptFacts_generated.h\"\n");
+    run.tree.Write(file, "#include <flatbuffers/flatbuffers.h>\n#include \"kept-facts-generated.h\"\n");
     if (part != store) {
       planted.insert(file + ":1 undeclared-header " + part + " > flatbuffers/flatbuffers.h");
-      planted.insert(file + ":2 undeclared-header " + part + " > KeptFacts_generated.h");
+      planted.insert(file + ":2 undeclared-header " + part + " > kept-facts-generated.h");
     }
   }
   const auto lines = LinesOf(run.CheckAnew(kNeeded));
@@ -385,7 +385,7 @@ TEST(
   EXPECT_EQ(
     RefusedAfter([](TreeInMemory& tree) {
     tree.Write(kOwnRoot + "Helpers.h", "");
-    tree.Write(kDeclared, Replaced(tree.TextOf(kDeclared), "file   Check.cmake\n", "file   Check.cmake Helpers.h\n"));
+    tree.Write(kDeclared, Replaced(tree.TextOf(kDeclared), "file   check-declared-architecture.cmake\n", "file   check-declared-architecture.cmake Helpers.h\n"));
   }),
     Refusals{"code-outside-the-parts"}
   );

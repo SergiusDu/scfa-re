@@ -20,7 +20,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"

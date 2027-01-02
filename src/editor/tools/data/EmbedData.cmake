@@ -3,8 +3,8 @@
 # file's text, or empty. Written again only when a file changed.
 
 function(scfa_embed_editor_data out_var)
-  set(_dir "${CMAKE_SOURCE_DIR}/src/editor/tools/data")
-  set(_out "${CMAKE_BINARY_DIR}/generated/EdEditorData.cpp")
+  set(_dir "${PROJECT_SOURCE_DIR}/src/editor/tools/data")
+  set(_out "${PROJECT_BINARY_DIR}/generated/EdEditorData.cpp")
   file(GLOB _files RELATIVE "${_dir}" CONFIGURE_DEPENDS "${_dir}/*.lua")
   list(SORT _files)
   set(_text "// Generated from src/editor/tools/data by EmbedData.cmake: do not edit.\n#include <string>\n\nnamespace scfa::editor\n{\n  const std::string& EmbeddedEditorData(const std::string& name)\n  {\n")

@@ -2,9 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#include <expected>
-#include <functional>
 #include <chrono>
+#include <expected>
+#include <filesystem>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>

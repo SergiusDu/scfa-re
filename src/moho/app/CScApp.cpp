@@ -5,7 +5,7 @@
 #include "moho/sim/ReplayTimeline.h"
 #include "scfa/core/profiling/Profiler.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>

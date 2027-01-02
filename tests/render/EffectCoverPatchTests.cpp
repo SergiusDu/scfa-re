@@ -5,7 +5,7 @@
 // SCFA_STOCK_FX_DIR names a folder with FAF's stock effect files, that those patch completely.
 
 #include <cstdlib>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <cstdio>
 #include <fstream>
 #include <iterator>

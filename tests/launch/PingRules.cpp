@@ -21,17 +21,19 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex kGuess(R"(\brtt(Smoothed|Min)Us\b)");
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      if (std::regex_search(text, kGuess)) {
-        breaches.push_back(
-          {file,
-           1,
-           "reads rttSmoothedUs or rttMinUs of a channel",
-           "before the first answer that is the channel's guess, and it is shown as a measured ping",
-           "Ask ChannelStats::RoundTrip, which has nothing until then"}
-        );
+      for (const Name& token : ReadCpp(file, text, CppDetail::Tokens).tokens) {
+        if (token.text == "rttSmoothedUs" || token.text == "rttMinUs") {
+          breaches.push_back(
+            {file,
+             token.line,
+             "reads rttSmoothedUs or rttMinUs of a channel",
+             "before the first answer that is the channel's guess, and it is shown as a measured ping",
+             "Ask ChannelStats::RoundTrip, which has nothing until then"}
+          );
+          break;
+        }
       }
     }
     return breaches;
@@ -41,7 +43,9 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "src", std::regex(R"(.*\.(cpp|h|inl))"));
+      ReadWhere(all, "src", [](const std::string_view file) {
+        return file.ends_with(".cpp") || file.ends_with(".h") || file.ends_with(".inl");
+      });
       std::erase_if(all, [](const auto& entry) {
         return entry.first.starts_with("src/remote/net/NetChannel.");
       });

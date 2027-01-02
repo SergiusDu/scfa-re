@@ -4,4 +4,4 @@ The shaders of the upscaler in AMD's FidelityFX SDK 1.1.4 (<https://github.com/G
 
 `passes/` is the SDK's `sdk/src/backends/dx12/shaders/fsr3upscaler`, the rest its `sdk/include/FidelityFX/gpu`. Only what the seven passes include is here. Left out are its frame generation, its own sharpening and debug passes, and the shaders for GLSL.
 
-`cmake/ScfaFsr3.cmake` puts the files into the program, and `src/scfa/gal/upscale/Fsr3Upscaler.cpp` runs them, in place of the SDK's own C++. To take a later release, copy the same files again and compare `ffx_fsr3upscaler.cpp` of both releases with what `Fsr3Upscaler.cpp` does.
+`cmake/deps/fsr3/shaders-as-a-header.cmake` puts the files into the program, and `src/scfa/gal/upscale/Fsr3Upscaler.cpp` runs them, in place of the SDK's own C++. To take a later release, copy the same files again and compare `ffx_fsr3upscaler.cpp` of both releases with what `Fsr3Upscaler.cpp` does.

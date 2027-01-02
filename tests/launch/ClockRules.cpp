@@ -47,7 +47,7 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "data", std::regex(R"(.*\.lua)"));
+      ReadWhere(all, "data", [](const std::string& path) { return path.ends_with(".lua"); });
       return all;
     }();
     return texts;

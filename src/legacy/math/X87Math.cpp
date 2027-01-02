@@ -1258,16 +1258,13 @@ namespace fa
 #endif
   }
 
-  // Never inlined: the host's function, which passes a NaN through, is called from one place, whatever a compiler
-  // inlines into the float form. tests/linux/libm_allowlist.txt names that place.
-  [[gnu::noinline]] double asin(
+  double asin(
     const double x
   ) noexcept
   {
-    // Added in our engine implementation (plan WPL.11): beyond |x| = 1, infinities too, the
-    // C runtime's domain error, spelled out (DomainErrorNaN). A NaN passes through the CRT.
+    // Match acos: quiet a NaN with its sign and payload, and return the domain NaN for other invalid values.
     if (std::isnan(x)) {
-      return std::asin(x);
+      return x + x;
     }
     if (!(x >= -1.0 && x <= 1.0)) {
       return DomainErrorNaN();
@@ -1317,10 +1314,28 @@ namespace fa
     const double y
   ) noexcept
   {
-    // Zero, infinite and NaN operands are left to the host CRT. A negative base with a
-    // fractional exponent is the CRT's domain error, spelled out (DomainErrorNaN).
-    if (!std::isfinite(x) || !std::isfinite(y) || x == 0.0) {
-      return std::pow(x, y);
+    // The IEC 60559 special results precede the original finite, nonzero x87 calculation.
+    if (y == 0.0 || x == 1.0) {
+      return 1.0;
+    }
+    if (std::isnan(x)) {
+      return x + x;
+    }
+    if (std::isnan(y)) {
+      return y + y;
+    }
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+    if (std::isinf(y)) {
+      const double magnitude = platform::Abs(x);
+      if (magnitude == 1.0) {
+        return 1.0;
+      }
+      return (magnitude > 1.0) == (y > 0.0) ? infinity : 0.0;
+    }
+    if (x == 0.0 || std::isinf(x)) {
+      const bool odd = y == std::floor(y) && y * 0.5 != std::floor(y * 0.5);
+      const double magnitude = (x != 0.0) == (y > 0.0) ? infinity : 0.0;
+      return platform::SignBit(x) && odd ? -magnitude : magnitude;
     }
     if (x < 0.0) {
       // Classify the exponent (then whether y * 0.5 is too), run the positive

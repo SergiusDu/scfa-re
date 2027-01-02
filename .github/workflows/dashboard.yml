@@ -7,8 +7,7 @@ on:
       - "tools/dashboard/**"
       - ".github/workflows/dashboard.yml"
       - ".github/actions/**"
-      - "cmake/settings/tools.cmake"
-      - "cmake/launch/checks/dashboard.cmake"
+      - "cmake/**"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -33,5 +32,4 @@ jobs:
       - uses: $/.github/actions/tools
         with:
           more: node
-      - run: npm --prefix tools/dashboard ci --ignore-scripts --no-audit --no-fund
-      - run: npm --prefix tools/dashboard run build
+      - run: ./scfa check dashboard --job build

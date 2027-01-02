@@ -186,7 +186,7 @@ TEST(
     run.tree.Write("clock/" + std::string(from) + "/Use.cpp", text);
     run.tree.Write("clock/" + std::string(from) + "/Face.h", "#pragma once\n");
   }
-  // The names that a run asks for stand in Check.cmake, so that a module that vanishes is missed: a new one is added
+  // The names that a run asks for stand in check-declared-architecture.cmake, so that a module that vanishes is missed: a new one is added
   // there too, and a run that does not ask for it says so.
   const auto unasked = run.CheckAnew({"architecture-guard"});
   ASSERT_EQ(unasked.hindrances.size(), 1U);

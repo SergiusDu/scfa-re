@@ -13,7 +13,7 @@
 #include "moho/app/WinApp.h"
 #include "moho/misc/WideStringRange.h"
 #include "platform/Platform.h"
-#include <DbgHelp.h>
+#include <dbghelp.h>
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
@@ -41,6 +41,11 @@ using moho::AppendWideSubstringRangeClamped;
 using moho::AssignWideStringFromNullTerminatedInput;
 using moho::CompareWideStringPrefixRange;
 using moho::CompareWideStringWithNullTerminatedInput;
+
+#if SCFA_ARCH_X86
+/** Built into clang, and <intrin.h> of the system layer names it for other compilers only. */
+extern "C" void* _AddressOfReturnAddress();
+#endif
 
 namespace
 {

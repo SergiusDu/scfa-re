@@ -1,0 +1,209 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// https://github.com/Draiget/scfa-re/blob/master/docs/development/build/proof/benchmarking-two-builds.md#states-and-events
+namespace benchmark_report.record;
+
+struct ReadFileDigest {
+  size: ulong;
+  first: ulong;
+  second: ulong;
+}
+
+table ReadFile {
+  path: string (required);
+  digest: ReadFileDigest;
+}
+
+table ReadingCommand {
+  output: string (required);
+  files: [uint] (required);
+  ordered: bool;
+  archive_members: [ArchiveMemberRead];
+}
+
+table ArchiveMemberRead {
+  position: uint;
+  member: string (required);
+}
+
+table NativeLinkInput {
+  file: string (required);
+  archive_member: string (required);
+}
+
+table NativeLinkReceipt {
+  version: uint;
+  output: string (required);
+  inputs: [NativeLinkInput] (required);
+}
+
+table BuildOutputEdge {
+  output: string (required);
+  input: string (required);
+}
+
+table FilesReadRecord {
+  version: uint;
+  begun: long;
+  linker_reported_inputs: bool;
+  files: [ReadFile] (required);
+  commands: [ReadingCommand] (required);
+  uses: [BuildOutputEdge] (required);
+  other_outputs: [BuildOutputEdge] (required);
+}
+
+table MachineReadEntry {
+  path: string (required);
+  digest: ReadFileDigest (required);
+  kind: string (required);
+  scope: string (required);
+  reporting_sources: ubyte;
+}
+
+table MachineBuildReads {
+  files_hashed: ulong;
+  file_bytes: ulong;
+  complete_sources: ubyte;
+  entries: [MachineReadEntry] (required);
+  actions: [ReadingCommand] (required);
+}
+
+enum ComparisonKind : ubyte {
+  Sources, Compiler, Linker, CxxLibrary, CRuntime, Sdk, Dependencies, BuildTools, BuildFiles, Settings, Profile, Toolchain
+}
+
+table ComparisonLabel {
+  kind: ComparisonKind;
+  scope: string (required);
+}
+
+table MachineReadDifference {
+  subject: string (required);
+  labels: [ComparisonLabel] (required);
+}
+
+table MachineReadReceipt {
+  version: uint;
+  baseline: MachineBuildReads (required);
+  candidate: MachineBuildReads (required);
+  declared: [ComparisonLabel] (required);
+  differences: [MachineReadDifference] (required);
+  uncached_baseline: MachineBuildReads (required);
+  uncached_candidate: MachineBuildReads (required);
+  experiment: string (required);
+  machine: string (required);
+  form: string (required);
+  baseline_revision: string (required);
+  candidate_revision: string (required);
+}
+
+enum ObservedMemorySource : ubyte { Unknown, ProcessResident, WindowsJobCommit }
+
+struct BuildCounters {
+  elapsed: ulong;
+  cpu: ulong;
+  largest: ulong;
+  peak: long;
+  written: long;
+  memory_limit: ulong;
+  process_limit: uint;
+  memory_source: ObservedMemorySource;
+}
+
+struct CompileCacheCounters {
+  hits: ulong;
+  misses: ulong;
+  uncacheable: ulong;
+}
+
+table CompileCacheSnapshot {
+  files: ulong;
+  counters: CompileCacheCounters (required);
+}
+
+enum ObservedBuildStep : ubyte { Unclassified, Compile, Link, BuildStep, Instrumentation, GlobCheck }
+
+table BuildStepObservation {
+  output: string (required);
+  kind: ObservedBuildStep;
+  start: ulong;
+  end: ulong;
+  modified: long;
+  command_hash: ulong;
+}
+
+table BuildObservation {
+  usage: BuildCounters (required);
+  cache: CompileCacheCounters (required);
+  cache_before: CompileCacheSnapshot (required);
+  cache_after: CompileCacheSnapshot (required);
+  longest: ulong;
+  steps: [BuildStepObservation] (required);
+  longest_chain: [string] (required);
+  cache_miss_files: [string] (required);
+}
+
+table BuildPairObservation {
+  candidate_first: bool;
+  fault: string (required);
+  baseline: [BuildObservation] (required);
+  candidate: [BuildObservation] (required);
+  package_differences: [string] (required);
+}
+
+table BuildCaseResult {
+  fault: string (required);
+  pairs: [BuildPairObservation] (required);
+}
+
+table BuildCaseSchedule {
+  case_index: ubyte;
+  candidate_first: [ubyte] (required);
+}
+
+table BuildStudySchedule {
+  version: uint;
+  experiment: string (required);
+  machine: string (required);
+  form: string (required);
+  baseline_revision: string (required);
+  candidate_revision: string (required);
+  machines: uint;
+  observations_per_side: uint;
+  package_build: bool;
+  cases: [BuildCaseSchedule] (required);
+  requires_read_evidence: bool;
+  control: bool;
+}
+
+table BuildStudyReceipt {
+  version: uint;
+  question: string (required);
+  experiment: string (required);
+  machine: string (required);
+  machine_description: string (required);
+  form: string (required);
+  baseline_revision: string (required);
+  candidate_revision: string (required);
+  baseline_plan: string (required);
+  candidate_plan: string (required);
+  pairs: uint;
+  machines: uint;
+  package_build: bool;
+  cases: [BuildCaseResult] (required);
+  finished: bool;
+  completed_cases: [ubyte] (required);
+  requires_read_evidence: bool;
+  control: bool;
+}
+
+table PackageBuildRecipe {
+  frozen: string (required);
+  baseline: string (required);
+  candidate: string (required);
+  package_digest: string (required);
+  option: string (required);
+}
+
+root_type FilesReadRecord;
+file_identifier "SBRD";
