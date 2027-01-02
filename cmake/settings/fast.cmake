@@ -119,7 +119,7 @@ scfa_setting(library-classes-stay-open TAKEN compile "no virtual call into the C
     NOT "how much slower a stream is. The game prints with others"
     SEEN "docs/measurements/BUILD_OPTIONS.md#classes-of-the-library-and-direct-calls"
   WINDOWS -Xclang=-flto-visibility-public-std
-  LINUX "-- the library marks its classes as seen from outside, and ELF keeps that; the library is now the bundle's own, with bitcode beside its machine code (cxx-library-bitcode), so the trial of try-function-in-the-cxx-library.cmake has to show `joined` on Linux at its first link or this row takes the Windows word (https://clang.llvm.org/docs/LTOVisibility.html)"
+  LINUX "-- the library marks its classes as seen from outside, and ELF keeps that. The library is now the bundle's own, with bitcode beside its machine code (cxx-library-bitcode), so the trial of try-function-in-the-cxx-library.cmake has to show `joined` on Linux at its first link or this row takes the Windows word (https://clang.llvm.org/docs/LTOVisibility.html)"
   MACOS "-- the library marks its classes as seen from outside, and Mach-O keeps that. The library joins the game there with https://github.com/Draiget/scfa-re/issues/1076 (https://clang.llvm.org/docs/LTOVisibility.html)"
   ANDROID "-- the library marks its classes as seen from outside, and ELF keeps that. The library joins the game there with https://github.com/Draiget/scfa-re/issues/1076 (https://clang.llvm.org/docs/LTOVisibility.html)")
 scfa_setting(cxx-library-bitcode-link TAKEN link "the linker optimizes the C++ library with the game" FOR everything WHEN THINLTO
@@ -130,7 +130,7 @@ scfa_setting(cxx-library-bitcode-link TAKEN link "the linker optimizes the C++ l
     GIVES "in the program that probes a server, on x64: 54675 calls into the library become 51499, 247 of its functions that are called become 173, and none asks for the handler of a failed `new` any more, before 1918"
     NOT "nobody has timed a game with it. The program is 1.1 % larger"
     SEEN "docs/measurements/BUILD_OPTIONS.md#the-c-library-in-the-link-of-the-game"
-  UNPROVED LINUX BECAUSE "ELF lld ignores the bitcode beside machine code by default, so the fat objects of the bundle joined the game only when this word is told; the trial of try-settings.cmake links the bundle itself in both controls and has to show `joined` on Linux at its first link"
+  UNPROVED LINUX BECAUSE "ELF lld ignores the bitcode beside machine code by default, so the fat objects of the bundle joined the game only when this word is told. The trial of try-settings.cmake links the bundle itself in both controls and has to show `joined` on Linux at its first link"
   WINDOWS -Wl,--fat-lto-objects
   LINUX -Wl,--fat-lto-objects
   MACOS "-- its library is the system's own dynamic one, which every program there shares. To be cured in https://github.com/Draiget/scfa-re/issues/1076 (cmake/base/toolchains/macos-clang-arm64.cmake)"
@@ -244,6 +244,6 @@ scfa_setting(fold-equal TAKEN link "functions of equal code are one" FOR everyth
   UNPROVED WINDOWS LINUX ANDROID BECAUSE "nobody has compared size or time"
   WINDOWS -Wl,--icf=safe
   LINUX -Wl,--icf=safe
-  LINUX+RECORD "-- it warns about LLVM's profile library that writes the counts, which still comes from the resource folder of the pinned LLVM (compiler-rt-instrumentation-link), and a warning stops the link; the bundle's own C++ library keeps its lists and needs no copy stripped for it"
+  LINUX+RECORD "-- it warns about LLVM's profile library that writes the counts, which still comes from the resource folder of the pinned LLVM (compiler-rt-instrumentation-link), and a warning stops the link. The bundle's own C++ library keeps its lists and needs no copy stripped for it"
   MACOS "-- Apple's linker does it by itself (https://keith.github.io/xcode-man-pages/ld.1.html#no_deduplicate)"
   ANDROID -Wl,--icf=safe)

@@ -92,7 +92,7 @@ scfa_setting(cxx-library-objects TAKEN compile "an object of the C++ library nam
     GIVES "made in two folders with other names, all 1836 files are equal, byte for byte"
     NOT "whether another computer with LLVM's own archive makes them equal too"
     SEEN "docs/measurements/BUILD_OPTIONS.md#the-c-library-in-the-link-of-the-game"
-  UNPROVED LINUX BECAUSE "the two-folder equality is shown for the Windows bundle; the Linux bundle is made by the same recipe, judged by look-at-finished-library.cmake, and its recorded games are not yet played"
+  UNPROVED LINUX BECAUSE "the two-folder equality is shown for the Windows bundle. The Linux bundle is made by the same recipe, judged by look-at-finished-library.cmake, and its recorded games are not yet played"
   WINDOWS --no-default-config -D_WIN32_WINNT=0x0A00 -ffunction-sections -fdata-sections -fno-ident -ffile-prefix-map=<source>=llvm
     -ffile-prefix-map=<layer>=mingw-w64 -ffile-prefix-map=<work>=made
   LINUX --no-default-config -ffunction-sections -fdata-sections -fno-ident -ffile-prefix-map=<source>=llvm
@@ -108,7 +108,7 @@ scfa_setting(cxx-library-bitcode TAKEN compile "an object of libc++ and libc++ab
     GIVES "programs equal, byte for byte, to those with a library of bitcode alone, on x64 and x86, and one library for builds with ThinLTO and without"
     NOT "nobody has timed a game with it"
     SEEN "docs/measurements/BUILD_OPTIONS.md#the-c-library-in-the-link-of-the-game"
-  UNPROVED LINUX BECAUSE "fat objects enter libc++ and libc++abi on Linux here for the first time, and recorded games with the own library are not yet played; until they give the checksums of before, the machine code of Linux as it was is the fallback: take the LINUX word away here and let look-at-finished-library.cmake want machine code for libc++ on Linux"
+  UNPROVED LINUX BECAUSE "fat objects enter libc++ and libc++abi on Linux here for the first time, and recorded games with the own library are not yet played. Until they give the checksums of before, the machine code of Linux as it was is the fallback: take the LINUX word away here and let look-at-finished-library.cmake want machine code for libc++ on Linux"
   WINDOWS -ffat-lto-objects
   LINUX -ffat-lto-objects
   MACOS "-- its library is the system's own dynamic one, which every program there shares (cmake/base/toolchains/macos-clang-arm64.cmake)"
@@ -119,7 +119,7 @@ scfa_setting(cxx-library-checks TAKEN link "LLVM's build links its small tests w
   MANUAL "clang/ClangCommandLineReference.html#cmdoption-clang-resource-dir"
     "clang/ClangCommandLineReference.html#cmdoption-clang-rtlib"
   UNPROVED WINDOWS BECAUSE "without it no test of that build links, as there is no library to link"
-  UNPROVED LINUX BECAUSE "the test links of the Linux bundle are not yet run; the compiler of the row has builtins for this triple in its own resource folder, which is why no resource folder is named here, and the unwinder under test is the one being made"
+  UNPROVED LINUX BECAUSE "the test links of the Linux bundle are not yet run. The compiler of the row has builtins for this triple in its own resource folder, which is why no resource folder is named here, and the unwinder under test is the one being made"
   WINDOWS --no-default-config -fuse-ld=lld -resource-dir=<library> -rtlib=compiler-rt -unwindlib=none
   LINUX --no-default-config -fuse-ld=lld -unwindlib=none
   MACOS "-- its library is the system's (cmake/base/toolchains/macos-clang-arm64.cmake)"
