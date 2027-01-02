@@ -103,7 +103,7 @@ TEST(
   TextReport(said).Explain(AllRules());
   const auto page = Page("RULES.md");
   EXPECT_EQ(page.substr(page.find("## Words")), said.str())
-    << "Write the page anew: cmake -P tools/architecture-guard/Check.cmake page";
+    << "Write the page anew: cmake -P tools/architecture-guard/check-declared-architecture.cmake page";
 }
 
 TEST(

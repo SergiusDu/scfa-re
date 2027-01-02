@@ -25,7 +25,6 @@
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaScriptEnd.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/command/CmdDefs.h"
 #include "moho/command/SSTICommandConstantData.h"
 #include "moho/command/SSTICommandVariableData.h"
@@ -885,8 +884,8 @@ namespace moho
    * - `sim_LocalLead` (single player, default 2): a command still lands on the next issued beat,
    *   so a larger lead would delay the player's orders by that many beats; keep it small.
    */
-  extern scfa::TSharedSetting<int> sim_ReplayLead;
-  extern scfa::TSharedSetting<int> sim_LocalLead;
+  extern int sim_ReplayLead;
+  extern int sim_LocalLead;
 
   /**
    * Added in our engine implementation: user-side console variable, used while a lead applies. 1
@@ -895,7 +894,7 @@ namespace moho
    * dequeued beat, which lets a frame take at most about that many beats and caps the session at
    * lead x frame rate.
    */
-  extern scfa::TSharedSetting<int> sim_LeadOnSchedule;
+  extern int sim_LeadOnSchedule;
 
   /**
    * Added in our engine implementation: user-side console variables for the display-clock skew correction.
@@ -917,12 +916,12 @@ namespace moho
    *   built, and the ready message (with `wld_ReadyAfterFirstFrame`) waits for a frame whose draws all had theirs,
    *   each at most this long.
    */
-  extern scfa::TSharedSetting<int> wld_SkewCorrection;
-  extern scfa::TSharedSetting<float> wld_SkewMaxLag;
-  extern scfa::TSharedSetting<int> wld_SkewLog;
-  extern scfa::TSharedSetting<int> wld_PreciseSharedStart;
-  extern scfa::TSharedSetting<int> wld_ReadyAfterFirstFrame;
-  extern scfa::TSharedSetting<float> wld_GraphicsWait;
+  extern int wld_SkewCorrection;
+  extern float wld_SkewMaxLag;
+  extern int wld_SkewLog;
+  extern int wld_PreciseSharedStart;
+  extern int wld_ReadyAfterFirstFrame;
+  extern float wld_GraphicsWait;
 
   /**
    * Added in our engine implementation: while a lead paces the session (see above), the sim's measured speed (game time

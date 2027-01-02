@@ -8,11 +8,11 @@
 #include <array>
 #include <cstdlib>
 #include <cstring>
-#include <cwchar>
 #include <mutex>
 #include <span>
-#include <Windows.h>
-#if SCFA_SOUND_XACT
+#include <string_view>
+#include <windows.h>
+#if SCFA_PLATFORM_WINDOWS
 #include <objbase.h>
 #endif
 
@@ -20,9 +20,9 @@
 #include "moho/audio/AudioEngine.h"
 #include "moho/misc/StartupHelpers.h"
 
-#if SCFA_SOUND_XACT
+#if SCFA_PLATFORM_WINDOWS
 /**
- * XACT's clock is patched through the KERNEL32 imports of its DLL. Elsewhere XACT is
+ * XACT's clock is patched through the KERNEL32 imports of its DLL. The Linux client's XACT is
  * FAudio, linked in, with no import table to patch (issue #258); SND_InstallXactClock does nothing
  * there.
  */
@@ -187,7 +187,7 @@ namespace
     return patched;
   }
 } // namespace
-#endif // SCFA_SOUND_XACT
+#endif // SCFA_PLATFORM_WINDOWS
 
 namespace moho
 {
@@ -195,21 +195,25 @@ namespace moho
     const GUID* const engineClass
   )
   {
-#if !SCFA_SOUND_XACT
+#if !SCFA_PLATFORM_WINDOWS
     (void)engineClass;
     scfa::Logf("SND: FAudio keeps its own clock; nothing to patch");
 #else
     // COM loaded the DLL registered for the engine's class; find it by the
     // file name registered under CLSID\{class}\InprocServer32.
     HMODULE module = nullptr;
-    wchar_t classText[64]{};
+    constexpr wchar_t classPrefix[] = L"CLSID\\";
+    constexpr wchar_t serverSuffix[] = L"\\InprocServer32";
+    constexpr int classCapacity = 64;
+    constexpr std::size_t prefixLength = std::size(classPrefix) - 1;
+    wchar_t serverKey[prefixLength + classCapacity - 1 + std::size(serverSuffix)]{};
     wchar_t serverPath[MAX_PATH]{};
     DWORD serverPathBytes = sizeof(serverPath);
-    if (
-      engineClass != nullptr && ::StringFromGUID2(*engineClass, classText, static_cast<int>(std::size(classText))) != 0
-    ) {
-      wchar_t serverKey[128]{};
-      ::swprintf_s(serverKey, L"CLSID\\%ls\\InprocServer32", classText);
+    const int classLength = engineClass != nullptr ? ::StringFromGUID2(*engineClass, serverKey + prefixLength, classCapacity)
+                                                  : 0;
+    if (classLength > 0) {
+      std::memcpy(serverKey, classPrefix, prefixLength * sizeof(wchar_t));
+      std::memcpy(serverKey + prefixLength + (classLength - 1), serverSuffix, sizeof(serverSuffix));
       if (
         ::RegGetValueW(
           HKEY_CLASSES_ROOT,
@@ -221,8 +225,10 @@ namespace moho
           &serverPathBytes
         ) == ERROR_SUCCESS
       ) {
-        const wchar_t* const separator = std::wcsrchr(serverPath, L'\\');
-        module = ::GetModuleHandleW(separator != nullptr ? separator + 1 : serverPath);
+        const std::wstring_view path(serverPath);
+        const auto separator = path.find_last_of(L'\\');
+        const wchar_t* const name = separator == std::wstring_view::npos ? serverPath : serverPath + separator + 1;
+        module = ::GetModuleHandleW(name);
       }
     }
     if (module == nullptr) {

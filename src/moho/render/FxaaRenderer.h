@@ -4,8 +4,6 @@
 
 #include <memory>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace scfa::gal
 {
   class Device;
@@ -15,8 +13,8 @@ namespace scfa::gal
 
 namespace moho
 {
-  extern scfa::TSharedSetting<int> ren_Fxaa;
-  extern scfa::TSharedSetting<int> ren_FxaaQuads;
+  extern int ren_Fxaa;
+  extern int ren_FxaaQuads;
 
   /**
    * Added in our engine implementation (`ren_Fxaa`): anti-aliasing of the finished world views on Direct3D 11, 12 and

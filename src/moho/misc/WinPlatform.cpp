@@ -13,7 +13,7 @@
 #include "moho/app/WinApp.h"
 #include "moho/misc/WideStringRange.h"
 #include "platform/Platform.h"
-#include <DbgHelp.h>
+#include <dbghelp.h>
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
@@ -28,7 +28,6 @@
 #include <string>
 #include <vector>
 #include <mutex>
-#include "scfa/core/diagnostics/CpuContext.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Vector.h"
@@ -42,6 +41,11 @@ using moho::AppendWideSubstringRangeClamped;
 using moho::AssignWideStringFromNullTerminatedInput;
 using moho::CompareWideStringPrefixRange;
 using moho::CompareWideStringWithNullTerminatedInput;
+
+#if SCFA_ARCH_X86
+/** Built into clang, and <intrin.h> of the system layer names it for other compilers only. */
+extern "C" void* _AddressOfReturnAddress();
+#endif
 
 namespace
 {
@@ -379,7 +383,7 @@ std::uint32_t moho::PLAT_GetCallStack(
   }
 
   return frameCount;
-#else
+#elif SCFA_ARCH_X64
   CONTEXT context{};
   if (contextRecord != nullptr) {
     context = *static_cast<const CONTEXT*>(contextRecord);
@@ -389,17 +393,17 @@ std::uint32_t moho::PLAT_GetCallStack(
 
   STACKFRAME64 stackFrame{};
   stackFrame.AddrPC.Mode = AddrModeFlat;
-  stackFrame.AddrPC.Offset = scfa::diag::ProgramCounter(context);
+  stackFrame.AddrPC.Offset = context.Rip;
   stackFrame.AddrStack.Mode = AddrModeFlat;
-  stackFrame.AddrStack.Offset = scfa::diag::StackPointer(context);
+  stackFrame.AddrStack.Offset = context.Rsp;
   stackFrame.AddrFrame.Mode = AddrModeFlat;
-  stackFrame.AddrFrame.Offset = scfa::diag::FramePointer(context);
+  stackFrame.AddrFrame.Offset = context.Rbp;
 
   std::uint32_t frameCount = 0;
   while (frameCount < maxFrames) {
     if (
       ::StackWalk64(
-        scfa::diag::kCpuOfContext,
+        IMAGE_FILE_MACHINE_AMD64,
         ::GetCurrentProcess(),
         ::GetCurrentThread(),
         &stackFrame,
@@ -413,7 +417,6 @@ std::uint32_t moho::PLAT_GetCallStack(
       break;
     }
 
-    scfa::diag::TakeSignatureOff(stackFrame.AddrPC.Offset, context);
     DWORD64 frameAddress = stackFrame.AddrPC.Offset;
     if (frameAddress == 0) {
       break;
@@ -429,6 +432,11 @@ std::uint32_t moho::PLAT_GetCallStack(
   }
 
   return frameCount;
+#else
+  (void)contextRecord;
+  (void)maxFrames;
+  (void)outFrames;
+  return 0;
 #endif
 }
 

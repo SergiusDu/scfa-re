@@ -6,7 +6,6 @@
 #include <memory>
 
 #include "moho/math/VMatrix4.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/SunDiscMath.h"
 
 namespace scfa::gal
@@ -21,7 +20,7 @@ namespace moho
   class IWldTerrainRes;
   struct GeomCamera3;
 
-  extern scfa::TSharedSetting<int> ren_SunDisc;
+  extern int ren_SunDisc;
 
   /**
    * Added in our engine implementation (`ren_SunDisc`): a sun with a corona and a halo in the sky, by night the moon,
@@ -40,16 +39,14 @@ namespace moho
       sundisc::Triple direction{};
       float radius = 0.0f; // radians
       float slope = 0.0f;  // what to add to a direction's height (its sine) for the air its light came through
-      float bright = 1.0f; // what a low sun keeps of its brightness
       float shown = 0.0f;  // how much of it the hour and the weather leave, 0 to 1
       bool moon = false;
-      sundisc::Triple colour{1.0f, 1.0f, 1.0f}; // the sun's, before the air takes its share, brightest channel 1
     };
 
     [[nodiscard]] static SunDisc& Get();
 
     /**
-     * How much the clouds let through towards the disc, 0 to 1 (ren_SunDiscGap).
+     * How far the clouds open round the disc, 0 to 1 (ren_SunDiscGap).
      */
     [[nodiscard]] static float CloudGap() noexcept;
 

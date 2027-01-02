@@ -1,0 +1,15 @@
+// Keep the game's bootstrap outcome readable before its build tools exist.
+namespace BootstrapTrial;
+
+enum Outcome : byte { Begun, Failed, Interrupted, Confirmed }
+
+table BootstrapReceipt {
+  schema_version:ushort;
+  attempt:string (required);
+  outcome:Outcome;
+  confirmed_prefix:ubyte;
+  child_exit:int;
+}
+
+root_type BootstrapReceipt;
+file_identifier "SCBR";

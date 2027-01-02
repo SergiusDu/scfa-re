@@ -1,7 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-
-#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 namespace moho
@@ -17,38 +15,38 @@ namespace moho
   /**
    * Draw range rings for the current selection.
    */
-  extern scfa::TSharedSetting<bool> range_RenderSelected;
+  extern bool range_RenderSelected;
 
   /**
    * Draw range rings for the hovered/highlighted unit.
    */
-  extern scfa::TSharedSetting<bool> range_RenderHighlighted;
+  extern bool range_RenderHighlighted;
 
   /**
    * Draw range rings for the pending build placement.
    */
-  extern scfa::TSharedSetting<bool> range_RenderBuild;
+  extern bool range_RenderBuild;
 
   /**
    * Fill ring interiors instead of drawing outlines only.
    */
-  extern scfa::TSharedSetting<bool> range_Fill;
+  extern bool range_Fill;
 
   /**
    * Inner ring thickness coefficient (default 1/1024).
    */
-  extern scfa::TSharedSetting<float> range_InnerThicknessCoeff;
+  extern float range_InnerThicknessCoeff;
 
   /**
    * Outer ring thickness coefficient (default 1/1024).
    */
-  extern scfa::TSharedSetting<float> range_OuterThicknessCoeff;
+  extern float range_OuterThicknessCoeff;
 
   /**
    * Draws the current selection's rings at the cursor, so that a UI mod can ask for the engine's real ring geometry
    * there, as `range_RenderBuild` gives it for a building being placed.
    */
-  extern scfa::TSharedSetting<bool> range_RenderSelectedAtCursor;
+  extern bool range_RenderSelectedAtCursor;
 
   /**
    * Draws the selection's *reclaim* reach at the cursor, which is a different
@@ -64,7 +62,7 @@ namespace moho
    * against an engineer's 6 even though both blueprints leave
    * `MaxBuildDistance` at the engine default of 5.
    */
-  extern scfa::TSharedSetting<bool> range_RenderReclaimAtCursor;
+  extern bool range_RenderReclaimAtCursor;
 
   /**
    * Draws the attack range of the unit under the cursor - one ring, the widest
@@ -79,7 +77,7 @@ namespace moho
    * player hovering something they have not selected is usually asking about a
    * threat.
    */
-  extern scfa::TSharedSetting<bool> range_RenderHoveredAttack;
+  extern bool range_RenderHoveredAttack;
 
   /**
    * FAF FA-Binary-Patches #149 (range ring stencil overflow), extended to the
@@ -90,7 +88,7 @@ namespace moho
    * true; false keeps the original 1000-payload batches and single passes.
    * Render only.
    */
-  extern scfa::TSharedSetting<bool> range_StencilFlush;
+  extern bool range_StencilFlush;
 
   /**
    * Performance switch: `func_RenderRings` drops the ring volumes "Cast" would
@@ -100,14 +98,14 @@ namespace moho
    * large selection, nearly all of them). Default true; false casts every
    * volume as the original does. Render only.
    */
-  extern scfa::TSharedSetting<bool> range_ViewCull;
+  extern bool range_ViewCull;
 
   /**
    * Merge allied Radar, Sonar, Omni, and CounterIntel range rings into active overlays (0=off, 1=buildings,
    * 2=all).
    */
-  extern scfa::TSharedSetting<int> range_RenderAlliedIntel;
+  extern int range_RenderAlliedIntel;
 
-  extern scfa::TSharedSetting<bool> ren_Ranges;
+  extern bool ren_Ranges;
 
 } // namespace moho

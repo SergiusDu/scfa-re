@@ -18,10 +18,9 @@
 
 namespace moho::lights
 {
-  scfa::TSharedSetting<int> ren_DynLightsView{0};
+  int ren_DynLightsView = 0;
 
   static TConVar<int> gTConVar_ren_DynLightsView(
-    EConOwner::Window,
     "ren_DynLightsView",
     "Debug view of the dynamic light grid: 1 draws every grid cell that lists a light on the ground (green = 1 light, "
     "red = the 8 a cell "

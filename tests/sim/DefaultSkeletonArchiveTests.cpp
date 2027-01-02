@@ -12,7 +12,18 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "moho/animation/CAniDefaultSkel.h"
 #include "moho/animation/CAniSkel.h"
-#include "../TemporaryFile.h"
+
+namespace
+{
+  std::shared_ptr<std::FILE> TempFile()
+  {
+    return std::shared_ptr<std::FILE>(std::tmpfile(), [](std::FILE* const file) {
+      if (file != nullptr) {
+        std::fclose(file);
+      }
+    });
+  }
+} // namespace
 
 // Two poses on it, then a load.
 TEST(
@@ -22,7 +33,8 @@ TEST(
 {
   const std::shared_ptr<const moho::CAniSkel> skeleton = moho::CAniSkel::GetDefaultSkeleton();
   ASSERT_NE(skeleton, nullptr);
-  const std::shared_ptr<std::FILE> file = scfa::test::TemporaryFile();
+  const std::shared_ptr<std::FILE> file = TempFile();
+  ASSERT_NE(file, nullptr);
   {
     std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(file));
     // As CAniPose::MemberSerialize writes its skeleton.

@@ -277,7 +277,7 @@ void lua_pushnil(
 
 /**
  * Pushes a number. The parameter is lua_Number, which the build defines as
- * float (LUA_NUMBER=float in src/CMakeLists.txt).
+ * float (LUA_NUMBER=float in cmake/engine/objects).
  */
 void lua_pushnumber(
   lua_State* const state,

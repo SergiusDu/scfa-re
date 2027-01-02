@@ -14,6 +14,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 ### Workflows you cannot run by hand in a fork
 
 - **AddressSanitizer**: looks at upstream `master` alone, after a merge and every night. `scfa test memory` runs the same tests on your computer.
+- **Benchmark in a fork**: `scfa benchmark --runner github` starts it in your fork, with your question.
 - **Change plan**: needs the build graphs from upstream master.
 - **Commit titles**: checks titles using the pull request's base branch.
 - **Docs**: uses the site's deploy key and publishes to GitHub Pages.
@@ -45,14 +46,40 @@ This holds for people and for AI agents alike: wherever [`scfa`](README.md#one-c
 
 To add to them: [a new command](docs/rules/one-command-does-each-task.md), [a new check](#how-to-connect-a-check), [the names of a new command](#code-format), and [why the commands are as they are](docs/development/COMMANDS.md).
 
+## How code is written here
+
+Two things hold for every change, by a person or an AI assistant, in the engine, the tools, the checks and the tests. A pull request that breaks one of them is not ready.
+
+### The data and the processor decide the design, not objects
+
+- **Before the first type:** how many of them are there, which pass reads and writes which fields, how often? The layout follows from the answers.
+- **The algorithm first:** no work twice, none for what did not change, an index instead of a search.
+- **What is many lies in plain arrays,** by what is read together, and is worked on in one pass: a function from arrays to arrays. A small number names a thing, not a pointer or a text.
+- **In a loop over many:** no allocation, no virtual call, no lock, no look-up by text.
+- **No abstraction for its own sake:** no class for each thing with a getter for each field, no base class with one child, no manager that only hands on. One stays when it refuses a mistake and costs nothing for each thing.
+- **The borders stay clean:** a core with ports and adapters, crossed once for the whole array.
+- **The simulation gives the same bits** for every player, whatever the layout.
+- **Show it:** the pull request says how many things there are, the bytes of each, and what one pass touches, before and after.
+
+The way in steps, with measurements: [laying out data for the processor](docs/development/architecture/laying-out-data-for-the-processor.md). The rules: [code is laid out by its data](docs/rules/code-is-laid-out-by-its-data.md), [the fastest right way is taken](docs/rules/the-fastest-right-way-is-taken.md), [architecture comes before code](docs/rules/architecture-comes-before-code.md).
+
+### C++ is the language, and nothing is added in another one
+
+- **New programs, tools, checks and tests are C++.** What only tells the build what to do is CMake.
+- **What stands here in Python, Rust, Go, JavaScript, PowerShell, shell or batch is a debt.** It does not grow. Who changes more than a small thing in it moves that piece to C++ in the same pull request, and the old file goes.
+- **The few exceptions** are a closed list, each with its reason: TypeScript of the web page, the start files of a command shell, the game's Lua, shaders, the Android side of the app: [every program is written in C++](docs/rules/every-program-is-written-in-cpp.md#exception).
+
 ## Rules
 
 One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, so that people, tools and AI assistants know the rules from the list of files. Inside: why, how, an example, what guards it, and the way to an exception.
 
 - **[Every fact has one source of truth](docs/rules/every-fact-has-one-source-of-truth.md)**: the main rule. Many of the others apply it.
 - [A change to a check needs a maintainer](docs/rules/a-change-to-a-check-needs-a-maintainer.md)
+- **[A check is never weakened](docs/rules/a-check-is-never-weakened.md)**: stricter, finer and faster is welcome; a way round it is not
+- **[A check runs only for what changed](docs/rules/a-check-runs-only-for-what-changed.md)**: a full run is an option, and rare
 - [A command deletes for good](docs/rules/a-command-deletes-for-good.md)
 - [A command says what it does and guesses nothing](docs/rules/a-command-says-what-it-does-and-guesses-nothing.md)
+- **[A hole in a check is closed at once](docs/rules/a-hole-in-a-check-is-closed-at-once.md)**: for its whole class, through `project-rules`
 - [A document links what changes](docs/rules/a-document-links-what-changes.md)
 - [A module stays within its declared architecture](docs/rules/a-module-stays-within-its-declared-architecture.md): where a file goes, and what it may use.
 - [A program prints only what one acts on](docs/rules/a-program-prints-only-what-one-acts-on.md)
@@ -61,20 +88,36 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [A test is seen failing before it counts](docs/rules/a-test-is-seen-failing-before-it-counts.md)
 - [A version is a minimum](docs/rules/a-version-is-a-minimum.md)
 - [A warning stops the build](docs/rules/a-warning-stops-the-build.md)
+- **[Architecture comes before code](docs/rules/architecture-comes-before-code.md)**: core, ports and adapters, without costing the game time
 - [Every build setting stands in `cmake/settings`](docs/rules/every-build-setting-stands-in-cmake-settings.md)
+- [A Windows CRT import must match its provider](docs/rules/a-windows-crt-import-must-match-its-provider.md)
+- [An architecture check reads words](docs/rules/an-architecture-guard-reads-words.md)
+- [An option is taken or refused with its proof](docs/rules/an-option-is-taken-or-refused-with-its-proof.md)
 - [Every command serves every system or says why](docs/rules/every-command-serves-every-system-or-says-why.md)
 - [Every default key is on a small keyboard](docs/rules/every-default-key-is-on-a-small-keyboard.md)
 - [Every gain stays and the cause is cured](docs/rules/every-gain-stays-and-the-cause-is-cured.md)
+- **[Every name is specific](docs/rules/every-name-is-specific.md)**: as narrow as the thing itself and unlike its neighbours; files, folders, classes, functions, options, tests and whatever else gets a name
 - **[Every platform difference has one owner and a mark](docs/rules/every-platform-difference-has-one-owner-and-a-mark.md)**: where a system, processor, compiler or library could change a result. [The list](docs/platforms/README.md).
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
 - [Every raise brings its new abilities](docs/rules/every-raise-brings-its-new-abilities.md)
 - [Every script passes its linter](docs/rules/every-script-passes-its-linter.md)
+- **[Every stage is as strict as it can be](docs/rules/every-stage-is-as-strict-as-it-can-be.md)**: nothing is only shown.
 - **[Every version stands in one file](docs/rules/every-version-stands-in-one-file.md)**: `cmake/settings/tools.cmake`, for tools, libraries, images and SDKs.
+- **[Everything is built with the pinned tools or not at all](docs/rules/everything-is-built-with-the-pinned-tools-or-not-at-all.md)**: no older one, for no helper program either
+- **[Every system is checked alike](docs/rules/every-system-is-checked-alike.md)**: what one system checks, all check
+- **[A rule is held by code](docs/rules/a-rule-is-held-by-code.md)**: a sentence that nothing refuses to break holds nothing
+- **[A fault that can come back is refused by a check](docs/rules/a-fault-that-can-come-back-is-refused-by-a-check.md)**: the fix alone is half of the cure
+- **[Code is laid out by its data](docs/rules/code-is-laid-out-by-its-data.md)**: arrays and passes for what is many, objects for what is one
+- **[The fastest right way is taken](docs/rules/the-fastest-right-way-is-taken.md)**: of all ways that keep the simulation equal
+- **[Every program is written in C++](docs/rules/every-program-is-written-in-cpp.md)**: another language only by its closed list of exceptions
+- [Folders have many levels](docs/rules/folders-have-many-levels.md)
+- **[No check is bypassed](docs/rules/no-check-is-bypassed.md)**: strictly forbidden, for agents too; the only exception is code older than the check
 - [No compiler option may change simulation results](docs/rules/no-compiler-option-may-change-simulation-results.md)
 - **[One command does each task](docs/rules/one-command-does-each-task.md)**: where a new command goes, and what refuses a second way.
 - [Released games are built by the package command](docs/rules/released-games-are-built-by-the-package-command.md)
 - [The best design comes before a trade](docs/rules/the-best-design-comes-before-a-trade.md)
+- [What is known early is checked first](docs/rules/what-is-known-early-is-checked-first.md)
 - [Workflows take versions and settings from their source](docs/rules/workflows-take-versions-and-settings-from-their-source.md)
 
 ## What every pull request needs
@@ -109,7 +152,7 @@ A feature that only works when other players run our engine asks one shared anno
 The original game's behaviour is the reference: what players see, and what replays and multiplayer games show (the parity rules above).
 
 - Containers use the project's types (`fa::vector`, `fa::string`, `scfa::` containers). Struct layouts are free to change: a `static_assert` on a size or offset belongs only where a format depends on it (shader constant buffers, network packets, file headers).
-- Use named fields and real virtual calls, not pointer arithmetic or offsets (`*(int*)(p + 0x78)`).
+- Read and call by name, never by pointer arithmetic or offsets (`*(int*)(p + 0x78)`). A class of the original keeps its virtual functions; new code has none in a loop over many things.
 - No stub or placeholder functions.
 
 ## Code format
@@ -126,6 +169,10 @@ What people start or install carries the project's name, `scfa`. The launch comm
 | A preset | `<system>-<architecture>-<profile>` | `macos-arm64-play` |
 
 A guide names the command wherever one does the task, so that everyone builds with the same settings and the shared cache. A build by hand stays only where no command does the same, and the guide says so. `scfa check check-files` finds the others, and so does the workflow of that name.
+
+For changes to input ownership, dependencies or the architecture checker, run the
+[architecture verification](docs/development/build/proof/architecture-rule-verification.md) and include its passing case
+and expected refusal in the pull request evidence.
 
 C and C++ code under `src/`, `tests/` and `tools/` is formatted with the repository's [.clang-format](.clang-format), in the release that `ALL clang-format` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) names: each release formats some lines in another way. The `Format` check fails a pull request when a line it adds or changes is not formatted. Lines the PR doesn't touch are not checked, so older code is not a reason to reformat whole files.
 
@@ -149,7 +196,7 @@ Not `/** ... */` on one line, `///` or `//`. Notes inside a function stay `//`, 
 
 ### Language level
 
-The code is C++23. Each system compiles it with the standard library of its own compiler, in the versions of [`tools.cmake`](cmake/settings/tools.cmake): Microsoft's on Windows, libc++ on Linux, macOS and Android, which has less of the C++23 library. Use only what all have; the jobs of the others fail otherwise.
+The code is C++23. Each system builds it with LLVM's libc++, using the toolchain and library pins in [`tools.cmake`](cmake/settings/tools.cmake). Use facilities supported by every target, including the Android NDK.
 
 Prefer the C++23 spelling where it fits:
 
@@ -165,7 +212,7 @@ Keep `SCFA_UNREACHABLE`, which reports an error and carries on. For a point no i
 
 ### Platform guards
 
-Platform code tests the macros in [src/platform/PlatformDefines.h](src/platform/PlatformDefines.h), never the compilers' own (`_WIN32`, `__linux__`, `__ANDROID__`, `__APPLE__`): `#if SCFA_PLATFORM_WINDOWS` and `#if SCFA_PLATFORM_POSIX`. Code that every POSIX system shares (the SDL window layer, `src/platform/posix/`, sockets, threads) tests `SCFA_PLATFORM_POSIX`, so the macOS port gets it too. `SCFA_PLATFORM_LINUX`, `SCFA_PLATFORM_MACOS` and `SCFA_PLATFORM_ANDROID` (Android, which is Linux to the other macros: what its C library, bionic, has or lacks) are only for something one system has, named in a comment on the same line: `#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS sets SO_NOSIGPIPE`. The `platform-macros` check fails a pull request that adds a line breaking this; run it before pushing with `cmake -P cmake/gates/Check.cmake platform-macros origin/master HEAD`.
+Platform code tests the macros in [src/platform/PlatformDefines.h](src/platform/PlatformDefines.h), never the compilers' own (`_WIN32`, `__linux__`, `__ANDROID__`, `__APPLE__`): `#if SCFA_PLATFORM_WINDOWS` and `#if SCFA_PLATFORM_POSIX`. Code that every POSIX system shares (the SDL window layer, `src/platform/posix/`, sockets, threads) tests `SCFA_PLATFORM_POSIX`, so the macOS port gets it too. `SCFA_PLATFORM_LINUX`, `SCFA_PLATFORM_MACOS` and `SCFA_PLATFORM_ANDROID` (Android, which is Linux to the other macros: what its C library, bionic, has or lacks) are only for something one system has, named in a comment on the same line: `#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS sets SO_NOSIGPIPE`. The `platform-macros` check fails a pull request that adds a line breaking this; run it before pushing with `cmake -P cmake/engine/gates/check-sources.cmake platform-macros origin/master HEAD`.
 
 ## Writing tests
 
@@ -174,23 +221,19 @@ Use **GoogleTest (GTest)** for all unit and integration tests. Do not roll custo
 - **Standard assertions and fixtures**: Use standard GTest macros (`TEST`, `TEST_F`, `EXPECT_TRUE`, `EXPECT_EQ`, `ASSERT_TRUE`, etc.). They provide structured output, accurate failure source locations, and automatic failure propagation.
 - **Entry point**: Link against `gtest_main` whenever the test executable does not require special command-line handling. If custom CLI arguments are required (e.g. data file paths or flags), call `::testing::InitGoogleTest(&argc, argv)` and return `RUN_ALL_TESTS()` from `main()`.
 - **CMake & CTest integration**:
-  - Link test executables against `gtest` or `gtest_main` (`target_link_libraries(<target> PRIVATE ... gtest_main)`).
-  - Register the executable with `add_test(NAME <name> COMMAND <target>)`.
-  - Set IDE grouping: `set_target_properties(<target> PROPERTIES FOLDER "Tests/<Subgroup>")`.
-  - Label tests for CTest selection: `set_tests_properties(<name> PROPERTIES LABELS "<Label>")`.
-  - The `scfa_tests` target builds every executable of the engine build that links `gtest` or `gtest_main` ([cmake/ScfaTests.cmake](cmake/ScfaTests.cmake)), so a new test needs no list entry.
+  - A test is one row, `scfa_test(...)`, in [cmake/tests](cmake/tests), read by every system ([how](docs/development/build/MARKS_AND_RECORD.md#tests)). It says what breaks when the test fails, links GoogleTest, and gives the label and the folder.
+  - The `scfa_tests` target builds every executable of the engine build that links `gtest` or `gtest_main` ([cmake/programs/test-programs.cmake](cmake/programs/test-programs.cmake)), so a new test needs no list entry. Standalone test projects are built on their own.
 - **Existing tests group**: All existing test suites converted from custom harnesses belong to the `Existing` group (suite names prefixed with `Existing_`, CTest label `Existing`, CMake folder `Tests/Existing`, and grouped under the `existing_tests` custom build target). New tests should define clear suite names for their module without the `Existing_` prefix.
 - **Running tests** ([all commands](README.md#one-command-for-each-task)):
   | Command | Builds and runs |
   |---|---|
-  | `scfa test dev` | every test, while you work |
-  | `scfa test release` | every test, before the pull request; the recorded games are played with the released form. `scfa check` runs it too |
+  | `scfa test dev` | every test, while you work and before the pull request, with the build that its checks have; `scfa check` runs it too |
   | `scfa test dev -R sim_math` | the tests whose name matches |
   | `scfa test dev -L Existing` | the existing group |
 
   For one case of a program, start the program from the build folder after that:
   ```powershell
-  .\build\windows-x64-dev\tests\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.LuaValidValues
+  .\build\windows-x64-dev\scfa_net_tests.exe --gtest_filter=Existing_NetRobustness.LuaValidValues
   ```
 - **Client fixes come with a test**: when a fix has logic that can run without a window or a GPU (coordinate conversion, a resize queue, a path or prefs rule), move that logic into a function or small class that a test can call without the window. The `Linux client` check builds the Linux client and every test program, and runs ctest, on each pull request that changes code or build files.
 - **Coverage**: `scfa test coverage` builds with llvm-cov counters ([cmake/settings/diagnose.cmake](cmake/settings/diagnose.cmake)), runs every test and writes a per-file and per-folder line coverage report of `src/` to `tmp/coverage/`.
@@ -201,21 +244,26 @@ Before a push, `scfa check` runs what the workflows of a pull request run on Git
 
 Add `workflow_dispatch:` under `on:` to let contributors run the check by hand. Use the `scfa_check_condition` from [`workflows.cmake`](cmake/launch/workflows.cmake) as the job's `if:`. It allows the configured events upstream and only a manual run in a fork. For a job with a secret or write permissions, require `github.repository == 'Draiget/scfa-re'` instead.
 
-The file says what it needs, then runs the workflow's own commands. This one belongs to a workflow `example.yml`:
+The file has the commands, and the workflow runs them by it, so they stand in one place. `example.yml` says when, on which computer and with which rights, and its job `test` ends with `run: ./scfa check example --job test`. This file belongs to it:
 
 ```cmake
+include_guard()
 # What it looks for, in one sentence.
-scfa_check_needs(SYSTEM linux PROGRAMS go)
-scfa_check_run(python3 tools/example.py --check)
+function(scfa_run_check_recipe)
+  scfa_check_job(test)
+  scfa_check_needs(SYSTEM linux PROGRAMS go)
+  scfa_check_run(python3 tools/example.py --check)
+endfunction()
 ```
 
 - **`scfa_check_needs`** names what a computer must have for the commands after it: a system, a processor, programs, the Android NDK, the text of the pull request. Where something is missing, `check` says at its end what did not run, why, and how to install it. It never counts that part as passed. All needs are explained above that function in [`check.cmake`](cmake/launch/commands/check.cmake).
-- **`scfa_check_run`** runs a command, `scfa_check_step` one without which the next ones mean nothing. The words have to be those of the workflow, options included. Only the folder of a build, the number of jobs and a limit of time may differ.
-- **`scfa_check_configure`** and **`scfa_check_build`** do what `cmake --preset` and `cmake --build --preset` do in the workflow, in a build folder of the part, `SCFA_CHECK_BUILD`.
+- **`scfa_check_job`** begins the commands of one job of the workflow, up to the next such line. The workflow runs them with `./scfa check <workflow> --job <job>`, and never starts `cmake`, `ctest` or a compiler itself: [why, and what else a job can say](docs/development/WORKFLOWS.md#a-workflow-says-when-where-and-with-which-rights).
+- **`scfa_check_run`** runs a command, `scfa_check_step` one without which the next ones mean nothing, `scfa_check_step_that_downloads` the same for a command that downloads by itself: when it fails, it runs once more after a minute. In a file without jobs the words have to be those of the workflow, options included. Only the folder of a build and the number of jobs may differ.
+- **`scfa_check_configure`** and **`scfa_check_build`** do what `cmake --preset` and `cmake --build --preset` do, in a build folder of the job, `SCFA_CHECK_BUILD`.
 - **What `check` does not run** has to be named with some words of the command: `scfa_check_setup("<words>")` for one that only makes GitHub's computer ready, `scfa_check_only_on_github("<reason>" "<words>")` for one that can run only there, or without words for a whole workflow. Words that are a whole command stand for that one alone.
-- **Nothing else** may stand in the file, no `if` and no `return`: they could leave something out without a word. When a part starts is read from the workflow's `paths`. `check` has no list of its parts.
+- **One recipe function** named `scfa_run_check_recipe` holds the commands. `check` calls it immediately after including the file, so each command can set state for the next command in the same recipe. The body may use only the check commands. When a part starts is read from the workflow's `paths`. `check` has no list of its parts.
 
-**Two guards watch each other.** `check-files.yml` runs [`check-files.cmake`](cmake/launch/check-files.cmake), in seconds and without a build. It fails for a workflow without a file, a file without its workflow, a command that only one of the two has, a need that is not named before the command, and when the tests of `tests/launch` no longer run for each pull request. [`CheckRules.cpp`](tests/launch/CheckRules.cpp) in those tests fails when `check-files.yml` is gone, switched off or no longer starts for each pull request. It has no list of paths, because the rules read files everywhere, and a rule whose file is missing in such a list never says anything. Both prove themselves: they take the files that are there, plant one mistake after the other in memory, and expect each to be found.
+**Two guards watch each other.** `check-files.yml` runs [`check-files.cmake`](cmake/launch/check-files.cmake), in seconds and without a build. It fails for a workflow without a file, a file without its workflow, a job that only one of the two has, a command of the workflow that `check` does not name, a need that is not named before the command, and when the tests that need no engine, those of `tests/launch` among them, no longer run for each pull request. `linux-client.yml` runs it too, because a pull request that takes `check-files.yml` away does not start that one. The rule [`workflow-check-guard`](tools/project-rules/families/workflows/check-guard.h) fails when `check-files.yml` is gone, switched off or no longer starts for each pull request. Each configure asks it, and so do those tests. It has no list of paths, because the rules read files everywhere, and a rule whose file is missing in such a list never says anything. Both prove themselves: the first plants one mistake after the other in the files that are there, in memory, and the rule carries its planted mistakes with it.
 
 **To change this rule on purpose,** change both guards and this section in one pull request, and say in its text what tells an author from then on that a workflow is not connected.
 

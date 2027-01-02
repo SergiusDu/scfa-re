@@ -1,0 +1,103 @@
+name: Windows causes (trial)
+
+# One run that shows what each of the eleven red Windows tests on the joined tree (8f366478e3) actually does:
+# where the four silent tests wait, with which exception the two launch shards fault, what the data_folder fixture
+# generated and built, which environment value the benchmark verifier loses, and the first failure of core,
+# launcher_files and net_peer_transport in whole output. fit_pass is settled and left out. Nothing here is merged.
+#
+# Started by a push to try/claude-windows-causes only (see the push block below). No other workflow starts on that
+# branch, checked at 8f366478e3 by reading every workflow's push trigger: each one is either branches: [master]
+# (android-client, android-sim, architecture-guard, asan, build-settings, cache-downloads, check-files, commit-lint,
+# dashboard, docs, faf-game-version, game-hosting, license-header, linux-client, macos-vulkan, net-compat,
+# pr-labels, release-checks, script-lint, shared-fields, simspeed, tests-of-architecture-guard, windows-commands,
+# x87-reference), try/benchmark-* (benchmark-in-fork), or try/claude-joined-6 (try-joined-5, try-rules); the rest
+# have no push trigger, and the workflow_run triggers are scoped to branches: [master]. try/claude-windows-causes
+# matches none of those patterns.
+#
+# One Windows x64 job (windows-2025, the WINDOWS runner row of cmake/settings/tools.cmake), the same preset and
+# build steps as the red job of try-joined-5.yml at 8f366478e3 up to the built tests, cache-mode: read and the
+# windows-build action with ccache: true, so the cache entries of that job fit by their keys. The test step of the
+# red job is replaced by groups A, C, D, E, F (see .github/workflows/windows-causes/Run-WindowsCauses.ps1), each
+# with if: always(), so one group going red never stops the next.
+#
+# The debugger is the runner's own cdb.exe: the windows-2025 image installs SDK 10.0.26100.0 and its build script
+# (actions/runner-images, images/windows/scripts/build/Install-VisualStudio.ps1) enables OptionId.WindowsDesktopDebuggers
+# on Win25 x64, which puts cdb.exe at Windows Kits\10\Debuggers\x64\cdb.exe. The Debugger step checks that file and
+# prints its version; nothing is downloaded for debugging. Symbols: windows-x64-dev is the DEV mode, whose line tables
+# on Windows are -gline-tables-only -gcodeview (cmake/settings/diagnose.cmake), so LLD leaves a .pdb beside each test
+# program, which cdb reads with the build folder as its symbol path.
+#
+# What decides a wait is not a wall clock: the script samples the summed processor time of the test processes every
+# five seconds and only when it has not moved between six looks with the same processes does it take every thread's
+# stack and end those own processes, so the job ends by itself. The step timeouts below bound the job only.
+on:
+  push:
+    branches: ["try/claude-windows-causes"]
+permissions:
+  contents: read
+concurrency:
+  group: try-windows-causes
+  cancel-in-progress: false
+cache-mode: read
+jobs:
+  windows:
+    if: github.repository != 'Draiget/scfa-re'
+    runs-on: windows-2025
+    timeout-minutes: 330
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/windows-build
+        with:
+          ccache: true
+      # Same step as the red job: the trial asks what the tests do, not whether the rules stand (the 790 breaches
+      # are known from the run before and cured beside it; nothing of this line leaves the trial).
+      - shell: bash
+        run: sed -i.before "s|if(NOT EXISTS .*CMAKE_CURRENT_SOURCE_DIR}/.git.*|if(ON)|" cmake/launch/rules.cmake && grep -n "if(ON)" cmake/launch/rules.cmake
+      - name: Configure windows-x64-dev (same preset as the red job)
+        run: cmake --preset windows-x64-dev
+      - name: Build the game and the tests (same steps as the red job)
+        run: cmake --build build/windows-x64-dev --target scfa_main server scfa_tests -- -k 0
+      - name: "Debugger: the runner's cdb.exe and the PDB files of the preset"
+        if: always()
+        timeout-minutes: 20
+        run: pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./.github/workflows/windows-causes/Run-WindowsCauses.ps1 -Group Debugger
+      - name: 'A: the four silent tests together, then each alone, stacks of every waiting process'
+        if: always()
+        timeout-minutes: 120
+        run: pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./.github/workflows/windows-causes/Run-WindowsCauses.ps1 -Group A
+      - name: 'C: launch_2 and launch_3 under cdb, last case, faulting process, exception code, stack'
+        if: always()
+        timeout-minutes: 90
+        run: pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./.github/workflows/windows-causes/Run-WindowsCauses.ps1 -Group C
+      - name: 'D: data_folder graph, commands, explain and file list'
+        if: always()
+        timeout-minutes: 30
+        run: pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./.github/workflows/windows-causes/Run-WindowsCauses.ps1 -Group D
+      - name: 'E: the five environment values, through cmake -E env and inherited directly'
+        if: always()
+        timeout-minutes: 30
+        run: pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./.github/workflows/windows-causes/Run-WindowsCauses.ps1 -Group E
+      - name: 'F: core, launcher_files, net_peer_transport one at a time, whole output'
+        if: always()
+        timeout-minutes: 90
+        run: pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./.github/workflows/windows-causes/Run-WindowsCauses.ps1 -Group F
+      - name: Summary table, one line per test
+        if: always()
+        timeout-minutes: 10
+        run: pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./.github/workflows/windows-causes/Run-WindowsCauses.ps1 -Group Summary
+      - name: Keep every group's output, stacks and whole LastTest.log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-causes-evidence
+          path: |
+            causes-evidence/**
+            build/windows-x64-dev/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
+          retention-days: 30

@@ -17,14 +17,13 @@
 #include "lua/LuaObject.h"
 #include "lua/LuaPrimitives.h"
 #include "scfa/core/reflection/Reflection.h"
-#include "scfa/core/utils/SharedSetting.h"
 #if SCFA_PLATFORM_WINDOWS
 #include "moho/ui/CUIManager.h"
 #endif
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> lua_FastTableLength;
+  extern bool lua_FastTableLength;
 } // namespace moho
 
 namespace

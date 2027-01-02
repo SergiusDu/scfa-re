@@ -77,9 +77,8 @@ namespace moho
 {
   scfa::RType* CEffectImpl::sType = nullptr;
 
-  scfa::TSharedSetting<bool> sim_EffectInputsOnDemand{true};
+  bool sim_EffectInputsOnDemand = true;
   TConVar<bool> gTConVar_sim_EffectInputsOnDemand(
-    EConOwner::Simulation,
     "sim_EffectInputsOnDemand",
     "An emitter or trail makes its textures and curves when it is first drawn, read by a script or saved, instead of "
     "when it is created (same effects).",

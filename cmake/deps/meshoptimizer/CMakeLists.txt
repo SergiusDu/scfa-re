@@ -11,7 +11,7 @@ else()
 endif()
 set(_meshopt_src "${SCFA_MESHOPTIMIZER_DIR}/src")
 if(NOT EXISTS "${_meshopt_src}/meshoptimizer.h")
-  message(FATAL_ERROR "Dependencies: meshoptimizer not found in ${SCFA_MESHOPTIMIZER_DIR} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "Dependencies: meshoptimizer not found in ${SCFA_MESHOPTIMIZER_DIR} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 add_library(scfa_meshoptimizer STATIC
@@ -19,10 +19,6 @@ add_library(scfa_meshoptimizer STATIC
   "${_meshopt_src}/simplifier.cpp"
   "${_meshopt_src}/vcacheoptimizer.cpp")
 target_include_directories(scfa_meshoptimizer SYSTEM PUBLIC "${_meshopt_src}")
-if(SCFA_PLATFORM_POSIX)
-  target_compile_options(scfa_meshoptimizer PRIVATE -w)
-else()
-  target_compile_options(scfa_meshoptimizer PRIVATE /W0)
-endif()
+target_compile_options(scfa_meshoptimizer PRIVATE -w)
 target_link_libraries(scfa_meshoptimizer PRIVATE scfa_codegen)
 set_target_properties(scfa_meshoptimizer PROPERTIES FOLDER "dependencies")

@@ -1,0 +1,35 @@
+name: What the rules and their tests say of the joined tree (trial)
+on:
+  push:
+    branches: [try/claude-joined-6]
+permissions:
+  contents: read
+cache-mode: read
+jobs:
+  rules:
+    if: github.repository != 'Draiget/scfa-re'
+    runs-on: ubuntu-26.04
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tools/linux/toolchain.sh --client
+      - name: The rules, as configure asks them
+        run: cmake --preset linux-x64-dev
+      # The tests of the rules and of the command, also when a rule refused above: this line stays in the trial.
+      - if: always()
+        shell: bash
+        run: |
+          sed -i.before "s|if(NOT EXISTS .*CMAKE_CURRENT_SOURCE_DIR}/.git.*|if(ON)|" cmake/launch/rules.cmake
+          cmake --preset linux-x64-dev && cmake --build build/linux-x64-dev --target scfa_launch_tests && mv cmake/launch/rules.cmake.before cmake/launch/rules.cmake
+      - if: always()
+        shell: bash
+        run: |
+          "$(find build/linux-x64-dev -name scfa_launch_tests -type f | head -1)" > launch.txt 2>&1 || bad=1
+          grep -vE "^\[ +(OK|RUN) |^\[-----" launch.txt | head -c 900000
+          exit ${bad:-0}

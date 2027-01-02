@@ -680,7 +680,7 @@ namespace
     struct Int
     {
       const char* name;
-      scfa::TSharedSetting<std::int32_t>* var;
+      std::int32_t* var;
     };
     static const Int ints[] = {
       {"net_AckDelay", &net_AckDelay},

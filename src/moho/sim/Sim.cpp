@@ -24,7 +24,6 @@
 #include "platform/NanSign.h"
 #include "platform/SimulationThread.h"
 #include "platform/NumberText.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
@@ -34,7 +33,7 @@ namespace moho
    * Added in our engine implementation: the light recon refreshes before the heavy army run
    * next to its ReconTick.
    */
-  extern scfa::TSharedSetting<bool> sim_ReconOverlap;
+  extern bool sim_ReconOverlap;
 } // namespace moho
 
 namespace
@@ -100,9 +99,9 @@ namespace
 moho::SoundEnabledHook moho::sSoundEnabled = nullptr;
 bool moho::sSimSoundsForClients = false;
 
-scfa::TSharedSetting<bool> moho::ren_Steering{false};
-scfa::TSharedSetting<bool> moho::sim_KeepAllLogFiles{false};
-scfa::TSharedSetting<bool> moho::sim_ShowDamage{false};
+bool moho::ren_Steering = false;
+bool moho::sim_KeepAllLogFiles = false;
+bool moho::sim_ShowDamage = false;
 const char* moho::sim_LuaPairsDumpPath = nullptr;
 namespace moho
 {

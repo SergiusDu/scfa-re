@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/containers/String.h"
 
 namespace moho
@@ -19,7 +18,7 @@ namespace moho
    * Added in our engine implementation: Direct3D 12 and Vulkan terrain tessellation
    * (terrain_tess.fx); off by default.
    */
-  extern scfa::TSharedSetting<bool> ren_TerrainTessellation;
+  extern bool ren_TerrainTessellation;
 
   /**
    * Added in our engine implementation (ren_TerrainTessellation).

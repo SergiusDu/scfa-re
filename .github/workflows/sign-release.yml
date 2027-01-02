@@ -58,7 +58,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p release.json
+          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | select(.name == "release.json") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H "Accept: application/octet-stream" > release.json
           commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
           jq -e --arg tag "$TAG" --arg commit "$commit" '.tag == $tag and .commit == $commit' release.json
           # The exes that also ship on their own come out of the packages, as in nightly-release.yml.

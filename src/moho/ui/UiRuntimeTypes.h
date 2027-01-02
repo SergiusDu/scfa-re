@@ -34,7 +34,6 @@
 #include "moho/ui/UiQuietFrames.h"
 #include "moho/ui/ListRows.h"
 #include "moho/ui/UiStateTypes.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Quaternion.h"
 
 #include "platform/shell/Shell.h"
@@ -59,7 +58,7 @@ namespace scfa
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> ui_LayoutCache; // CMauiControl.cpp; CMauiControl::Layout reads it
+  extern bool ui_LayoutCache; // CMauiControl.cpp; CMauiControl::Layout reads it
 
   class CScrLuaInitForm;
   class CUIManager;
@@ -222,19 +221,19 @@ namespace moho
   /**
    * Global camera free-look toggle used by world-view dragger logic.
    */
-  extern scfa::TSharedSetting<bool> cam_Free;
+  extern bool cam_Free;
   /**
    * Zoom threshold below which the world view stops treating a space-drag as a
    * camera rotation. `CUIWorldView::HandleEvent` compares it against
    * `CameraImpl::CameraGetTargetZoom()` and only spins the camera while
    * free-look is on or the camera is still zoomed in past this bound.
    */
-  extern scfa::TSharedSetting<float> ren_BgLowerBound;
+  extern float ren_BgLowerBound;
   /**
    * Global toggle lane that disables mouse recentering while UI drag-scrub
    * mode is active.
    */
-  extern scfa::TSharedSetting<bool> ui_DisableCursorFixing;
+  extern bool ui_DisableCursorFixing;
   /**
    * Selects the sign the middle-mouse scrub accumulation is applied with, driven by the `SetInvertMidMouseButton` Lua
    * global.
@@ -244,92 +243,92 @@ namespace moho
    * World-view unit pick tolerance (pixels); seeded to 4.0, overridden from
    * `/lua/ui/controls/worldview.lua`'s WorldViewParams by CUIWorldView's ctor.
    */
-  extern scfa::TSharedSetting<float> ui_SelectTolerance;
+  extern float ui_SelectTolerance;
   /**
    * Camera zoom threshold below which props (trees, rocks, wrecks) can be
    * picked for reclaim. Default is 150.0.
    */
-  extern scfa::TSharedSetting<float> ui_ReclaimPropZoom;
+  extern float ui_ReclaimPropZoom;
   /**
    * World-view extractor snap tolerance (world units); seeded to 20.0,
    * overridden from WorldViewParams by CUIWorldView's ctor.
    */
-  extern scfa::TSharedSetting<float> ui_ExtractSnapTolerance;
+  extern float ui_ExtractSnapTolerance;
   /**
    * Minimum on-screen extractor snap-search radius (pixels), clamping
    * `ui_ExtractSnapTolerance`'s depth-scaled projection in
    * `CUIWorldView::UpdateSelection`. Byte-verified shipped default is 20.0.
    */
-  extern scfa::TSharedSetting<float> ui_MinExtractSnapPixels;
+  extern float ui_MinExtractSnapPixels;
   /**
    * Maximum on-screen extractor snap-search radius (pixels), clamping
    * `ui_ExtractSnapTolerance`'s depth-scaled projection in
    * `CUIWorldView::UpdateSelection`. Byte-verified shipped default is 90.0.
    */
-  extern scfa::TSharedSetting<float> ui_MaxExtractSnapPixels;
+  extern float ui_MaxExtractSnapPixels;
   /**
    * Added in our engine implementation: a building whose place another one takes goes to the nearest place beside it
    * (moho/ui/BuildSnap.h). Off as shipped; an option turns it on.
    */
-  extern scfa::TSharedSetting<bool> ui_SnapBlockedBuildings;
+  extern bool ui_SnapBlockedBuildings;
   /**
    * Minimum on-screen thickness (in the prim batcher's post-perspective units)
    * of the footprint outline `DrawUnitSkirt` emits, so a skirt stays visible
    * when the camera is far away. Registered as the `ui_FootprintMinThickness`
    * console variable by the `TConVar<float>` block.
    */
-  extern scfa::TSharedSetting<float> ui_FootprintMinThickness;
+  extern float ui_FootprintMinThickness;
   /**
    * Default LOD scale (1.8) applied to a minimap CUIWorldView's camera.
    */
-  extern scfa::TSharedSetting<float> cam_DefaultMiniLOD;
+  extern float cam_DefaultMiniLOD;
   /**
    * Forces cursor visibility when the primary render head runs fullscreen.
    */
-  extern scfa::TSharedSetting<bool> ui_WindowedAlwaysShowsCursor;
+  extern bool ui_WindowedAlwaysShowsCursor;
   /**
    * Selects which selection dragger `NewSelectionDragger` constructs for a
    * left-mouse drag in select mode: `SelectionDragger2D` (screen-space
    * rubber-band) when true, `SelectionDragger3D` (world-space volume,
    * highlighted with terrain decals) when false. Default `true`.
    */
-  extern scfa::TSharedSetting<bool> ui_DragSelect2D;
+  extern bool ui_DragSelect2D;
 
   /**
    * World-units-per-frame the world view pans when a scroll key is held or the
    * cursor sits on a screen edge. Default `90.0f`.
    */
-  extern scfa::TSharedSetting<float> ui_KeyboardPanSpeed;
+  extern float ui_KeyboardPanSpeed;
 
   /**
    * Factor `ui_KeyboardPanSpeed` is multiplied by while Ctrl is held.
    * Byte-verified shipped default `4.0f` (0x40800000).
    */
-  extern scfa::TSharedSetting<float> ui_KeyboardPanAccelerateMultiplier;
+  extern float ui_KeyboardPanAccelerateMultiplier;
 
   /**
    * Spin delta the world view feeds `CameraImpl::CameraSpin` per frame while
    * Insert/Delete is held. Byte-verified shipped default `10.0f` (0x41200000).
    */
-  extern scfa::TSharedSetting<float> ui_KeyboardRotateSpeed;
+  extern float ui_KeyboardRotateSpeed;
 
   /**
    * Factor `ui_KeyboardRotateSpeed` is multiplied by while Ctrl is held.
    * Byte-verified shipped default `2.0f` (0x40000000).
    */
-  extern scfa::TSharedSetting<float> ui_KeyboardRotateAccelerateMultiplier;
+  extern float ui_KeyboardRotateAccelerateMultiplier;
 
   /**
    * Enables edge scrolling: with the cursor parked against a windowed head's
    * outer pixel row/column, the world view pans away from that edge.
    * Default `true`.
    */
-  extern scfa::TSharedSetting<bool> ui_ScreenEdgeScrollView;
+  extern bool ui_ScreenEdgeScrollView;
 
   /**
    * Enables arrow-key scrolling of the world view. Default `true`.
    */
-  extern scfa::TSharedSetting<bool> ui_ArrowKeysScrollView;
+  extern bool ui_ArrowKeysScrollView;
 
   extern IWldUIProvider* sWldUIProvider;
 
@@ -1792,7 +1791,7 @@ namespace moho
   /**
    * Added in our engine implementation: controls that can't show aren't drawn (`ui_CoverCull`, CMauiFrame.cpp).
    */
-  extern scfa::TSharedSetting<bool> ui_CoverCull;
+  extern bool ui_CoverCull;
 
   class CMauiBitmap : public CMauiControl
   {

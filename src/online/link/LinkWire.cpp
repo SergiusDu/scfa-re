@@ -4,8 +4,6 @@
 
 #include <cstring>
 
-#include "scfa/core/utils/Utf8.h"
-
 namespace scfa::online::link
 {
   namespace
@@ -154,9 +152,7 @@ namespace scfa::online::link
       } else if (a.kind == LinkArg::Kind::Data) {
         s += "<data " + std::to_string(a.text.size()) + " bytes>";
       } else if (a.text.size() > 120) {
-        s += '"';
-        s += scfa::Utf8Prefix(a.text, 120);
-        s += "\"...";
+        s += '"' + a.text.substr(0, 120) + "\"...";
       } else {
         s += '"' + a.text + '"';
       }

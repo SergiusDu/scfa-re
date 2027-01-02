@@ -47,7 +47,7 @@ Vulkan: ready (...)
 
 The options entry comes from the engine's own Lua, never from edits to FAF's gamedata:
 
-- **Source:** `data/scfa/` holds engine-owned scripts that extend gamedata scripts. The build packs it with the interface's typeface and logo into `scfa.nx2`, which the Windows executables carry inside them (issue #700, `cmake/ScfaDataArchive.cmake`), and also copies it next to the executable (`src/CMakeLists.txt`); `build.ps1` copies it into the run folder.
+- **Source:** `data/scfa/` holds engine-owned scripts that extend gamedata scripts. The build packs it with the interface's typeface and logo into `scfa.nx2`, which the Windows executables carry inside them (issue #700, `cmake/assets/data-archive.cmake`), and also copies it next to the executable (`src/CMakeLists.txt`); `build.ps1` copies it into the run folder.
 - **Mount:** at startup the engine mounts the `scfa.nx2` it carries (unpacked once under `%LOCALAPPDATA%\scfa-re`) at `/scfa` and registers it as a hook directory. In a development build a `<exe folder>/scfa` folder replaces it, so an edited script is used without building again; a release build always uses its own data and logs a warning when a folder is there. Executables without the data (Linux, macOS, Android) mount the folder. This comes after the init file's own `path` and `hook` entries (`AppendEngineHookFolder` in `src/moho/misc/StartupHelpers.cpp`). The engine does this itself because the init files (`init_faf.lua` and the rest) belong to the FAF client.
 - **Hook:** a hook file is appended to the gamedata file of the same path, so `scfa/lua/options/options.lua` runs at the end of `/lua/options/options.lua` and inserts the entry after Vertical Sync. The log says `engine hooks: ... mounted at /scfa` and `Hooked /lua/options/options.lua with /scfa/lua/options/options.lua`.
 - **Modules:** files that only the hooks import (the replay timeline and its controls) lie under `data/scfa/modules/`, a path no gamedata file has. Under `lua/` they would be taken as hooks of a FAF file of the same name and appended to it.
@@ -172,7 +172,7 @@ The earlier shader comparison used a release build on Apple M4 with Vulkan on Mo
 
 ## Toolchain setup
 
-Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
+Configuring the CMake build fetches all three into `dependencies/` (`cmake/deps/dependencies.cmake`):
 
 - **FX11 (Direct3D 11):** git submodule `dependencies/FX11`, of `microsoft/FX11`. The engine compiles FX11's sources directly (C++17, two-phase lookup off).
 - **DXC (Direct3D 12, Vulkan):** the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) (`LIBRARY dxc` of [`tools.cmake`](../../cmake/settings/tools.cmake)), unpacked to `dependencies/dxc`. At run time the game loads `dxcompiler.dll` and `dxil.dll` (the DXIL signer) from its own directory, from `SCFA_DXC_DIR`, or else from the copy the executable carries (issue #315). The build packs both DLLs into the exe (10.4 MB compressed on x64), and the first start of Direct3D 12 or Vulkan unpacks them into `%LOCALAPPDATA%\scfa-re\dxc-<hash>\`. DLLs next to the executable win, so a different DXC can be tried without a rebuild.
@@ -228,7 +228,7 @@ Since #1413 the engine no longer asks for it on a child window: full screen is t
 
 What the switch does is rebuild the chain at the chosen size (1920 x 1080, 1280 x 720, then 1920 x 1080 again, then `windowed`). The window frame follows that size and stays a window in the corner of the monitor it is on, it does not cover the screen. (This run was made before #481: `windowed` then gave the engine's 1024 x 768 window and the frame sat at the top left of the desktop. With #481 `windowed` restores the saved `Windows.Main` size and position, 1024 x 768 only when none is saved, and the frame goes to the corner of its own monitor.) Alt-tab away and back keeps the game running without a Reset and without a debug-layer message.
 
-Real full screen on D3D11 and D3D12 is not part of this change. The pure decisions (`ClassifyPresent`, `PresentFlags`, `PlanReset`) have host tests: `scfa test release -R dxgi` on Windows.
+Real full screen on D3D11 and D3D12 is not part of this change. The pure decisions (`ClassifyPresent`, `PresentFlags`, `PlanReset`) have host tests: `scfa test dev -R dxgi` on Windows.
 
 **Verified on NVIDIA (TITAN RTX, driver 572.70, x64 Release, a replay in a 1600 x 900 window)**: vsync toggled 8 times, then the window resized to 1280 x 720 and 1800 x 1000, minimised for 6 s, restored, maximised and restored. Direct3D 12 (debug layer) and Direct3D 11 (debug layer): a vsync-only Reset keeps the chain, a resize is one `ResizeBuffers`, minimising makes no Reset and no new chain, and the debug layer says nothing about swap chains, presents or back buffers.
 
@@ -262,7 +262,6 @@ If a crash on those still shows up, the log names the HRESULT and the step.
 | `SCFA_GAL_UPLOAD_SUBMIT_KB=<n>` | Direct3D 12: submits the recorded commands after every n KB of uploads (default 48 MB on x86, 96 MB on x64), which exercises the mid-frame submission paths |
 | `SCFA_GAL_SHADER_DIR=<folder>` | Direct3D 12: a GPU program whose name has a file `<name>.hlsl` in the folder is compiled from that file instead of its built-in source, so a shader can be tuned without a rebuild. The log names each program taken from a file; one that does not compile is logged and the program is missing for that run |
 | `SCFA_CRASH_NO_DIALOG=1` | The crash report and minidump are written, but no dialog waits for a click (unattended test runs) |
-| `SCFA_GAL_SOFTWARE=1`, `=<path of d3d10warp.dll>` | Direct3D 11 and 12 draw with Windows' software renderer (WARP), as on a computer without a graphics card and on GitHub's. With a path: with that version of it, from Microsoft's package `Microsoft.Direct3D.WARP` |
 | `SCFA_GAL_FAIL_SETUP=1`, `=d3d12,vulkan` | Device creation fails (every newer backend, or the listed ones), which exercises the renderer fallback |
 | `SCFA_GAL_SURFACE_LOSS=<seconds>` | Vulkan: each window surface goes after that many seconds, and the window has none for a second after it, the route an Android activity's surface takes when the activity goes to the back and comes again: the game draws nothing until the head has the next surface (`TestCooperativeLevel`) |
 | `SCFA_IMAGECODEC_DIRECTXTEX=1` | Direct3D 12 and Vulkan: textures decode and encode with DirectXTex even when `d3dx11_43.dll` is installed, the route players without the DirectX runtime take (issue #318) |

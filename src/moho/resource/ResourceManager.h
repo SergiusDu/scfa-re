@@ -18,7 +18,6 @@
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/CDiskWatch.h"
 #include "moho/resource/RResId.h"
@@ -272,8 +271,8 @@ namespace moho
    */
   void RES_Exit();
 
-  extern scfa::TSharedSetting<bool> res_EnablePrefetching;
-  extern scfa::TSharedSetting<int> res_PrefetcherActivityDelay;
-  extern scfa::TSharedSetting<int> res_AfterPrefetchDelay;
-  extern scfa::TSharedSetting<bool> res_SpewLoadSpam;
+  extern bool res_EnablePrefetching;
+  extern int res_PrefetcherActivityDelay;
+  extern int res_AfterPrefetchDelay;
+  extern bool res_SpewLoadSpam;
 } // namespace moho

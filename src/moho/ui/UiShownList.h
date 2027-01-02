@@ -10,8 +10,6 @@
 #include <cstdint>
 #include <vector>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho
 {
   class CMauiControl;
@@ -19,27 +17,27 @@ namespace moho
   /**
    * `ui_ShownList`: 1 (the default) walks the kept list of shown controls, 0 every control.
    */
-  extern scfa::TSharedSetting<int> ui_ShownList;
+  extern int ui_ShownList;
 
   /**
    * `ui_PassLists`: 1 (the default) keeps each draw pass's shown controls, 0 only the whole list.
    */
-  extern scfa::TSharedSetting<bool> ui_PassLists;
+  extern bool ui_PassLists;
 
   /**
    * `ui_DepthDirty`: 1 (the default) refreshes the depth of only the shown controls whose layout changed.
    */
-  extern scfa::TSharedSetting<bool> ui_DepthDirty;
+  extern bool ui_DepthDirty;
 
   /**
    * `ui_LayoutCache`: 1 (the default) keeps each control's layout values; ui_DepthDirty works only with it on.
    */
-  extern scfa::TSharedSetting<bool> ui_LayoutCache;
+  extern bool ui_LayoutCache;
 
   /**
    * `ui_DepthDirtyVerify`: 1 checks each such refresh against a read of every shown control (slower).
    */
-  extern scfa::TSharedSetting<bool> ui_DepthDirtyVerify;
+  extern bool ui_DepthDirtyVerify;
 
   /**
    * The generation `root`'s kept list was last built at; 0 when it has none.

@@ -22,7 +22,6 @@
 #include "moho/render/WeatherClock.h"
 #include "moho/render/environment/Glide.h"
 #include "moho/render/environment/LowGround.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/lightning/Lightning.h"
 
 namespace scfa::gal
@@ -41,7 +40,7 @@ namespace moho
   class TerrainCommon;
   class CD3DPrimBatcher;
 
-  extern scfa::TSharedSetting<int> ren_Weather;
+  extern int ren_Weather;
 
   /**
    * The terrain effect was built with the ground's snow pass (`TWeatherSnow`, WeatherSnow.h), and with the one that

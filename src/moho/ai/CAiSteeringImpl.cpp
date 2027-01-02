@@ -1620,9 +1620,8 @@ bool CAiSteeringImpl::FlyToNextWaypoint()
 #if SCFA_ARCH_64BIT
 namespace
 {
-  scfa::TSharedSetting<bool> sim_SteeringSleep{true};
+  bool sim_SteeringSleep = true;
   TConVar<bool> gTConVar_sim_SteeringSleep(
-    EConOwner::Simulation,
     "sim_SteeringSleep",
     "With sim_TaskSleep: the steering task of a unit with nowhere to go leaves its stage's walk until a waypoint, a "
     "push, a collision, a stun or an immobile state wakes it (same order, same results). A unit already asleep when "

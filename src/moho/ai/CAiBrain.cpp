@@ -432,17 +432,15 @@ namespace moho
      * Added in our engine implementation: a brain's search around a point goes through the list of units, category
      * first, when its circle spans much of the map (LOUD's AI asks with a radius of 999999).
      */
-    scfa::TSharedSetting<bool> sim_AroundPointUnitList{true};
+    bool sim_AroundPointUnitList = true;
     TConVar<bool> gTConVar_sim_AroundPointUnitList(
-      EConOwner::Simulation,
       "sim_AroundPointUnitList",
       "An AI's search for units around a point walks the unit list instead of the grid when few units on it can match "
       "(same units, same order).",
       &sim_AroundPointUnitList
     );
-    scfa::TSharedSetting<bool> sim_AroundPointUnitListCheck{false};
+    bool sim_AroundPointUnitListCheck = false;
     TConVar<bool> gTConVar_sim_AroundPointUnitListCheck(
-      EConOwner::Simulation,
       "sim_AroundPointUnitListCheck",
       "With sim_AroundPointUnitList, also search the grid and log an AROUNDPOINT mismatch when the units differ (slow; "
       "for tests).",

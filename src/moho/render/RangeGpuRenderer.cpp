@@ -14,10 +14,9 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<int> ren_GpuRanges{-1};
+  int ren_GpuRanges = -1;
 
   TConVar<int> gTConVar_ren_GpuRanges(
-    EConOwner::Window,
     "ren_GpuRanges",
     "Stencil range rings with one instanced draw per batch from a GPU buffer instead of the range effect. "
     "-1 (auto, the default) turns it on where the backend has verified this path, 1 wherever it can, 0 never.",

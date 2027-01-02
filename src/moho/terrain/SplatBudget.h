@@ -10,7 +10,6 @@
 
 #include "scfa/core/containers/FastVector.h"
 #include "moho/terrain/splat/CWldSplat.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
@@ -18,7 +17,7 @@ namespace moho
   /**
    * Rendering-only preference. A collector snapshots it once per view.
    */
-  extern scfa::TSharedSetting<int> ren_SplatBudgetTier;
+  extern int ren_SplatBudgetTier;
 
   struct SplatOutputBudget
   {

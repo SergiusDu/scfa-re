@@ -9,7 +9,7 @@ Each direction in which the checker can grow has its place and a contract, and a
 | [A language](#a-kind-of-check-with-its-language-facts-and-word) | a folder below `adapters/outbound/readers` | [`LanguageReader`](../../../tools/architecture-guard/application/ports/outbound/LanguageReader.h) | [`AllReaders.cpp`](../../../tools/architecture-guard/assembly/readers/AllReaders.cpp) |
 | [A kind of facts](#a-kind-of-check-with-its-language-facts-and-word) | a folder below `core/facts/kinds` | a struct with `kKind` and `Fields()` | nowhere: its reader and its rules include it |
 | [A word of the declaration](#a-kind-of-check-with-its-language-facts-and-word) | the rule that reads it | [`Word`](../../../tools/architecture-guard/core/model/declaration/Declaration.h) | in that rule |
-| [A module](README.md#how-a-module-joins) | the module's own folder | a file `architecture.module` | [`Check.cmake`](../../../tools/architecture-guard/Check.cmake), as `--needs` |
+| [A module](README.md#how-a-module-joins) | the module's own folder | a file `architecture.module` | [`check-declared-architecture.cmake`](../../../tools/architecture-guard/check-declared-architecture.cmake), as `--needs` |
 | [Another project](#another-project) | nothing here | the names of its files | the command |
 | [A source of files](#a-source-of-files) | a folder below `adapters/outbound` | [`SourceTree`](../../../tools/architecture-guard/application/ports/outbound/SourceTree.h) | [`Main.cpp`](../../../tools/architecture-guard/assembly/program/Main.cpp) |
 | [A store](#a-store) | a folder below `adapters/outbound` | [`FactStore`](../../../tools/architecture-guard/application/ports/outbound/FactStore.h) | `Main.cpp` |
@@ -20,10 +20,10 @@ Each direction in which the checker can grow has its place and a contract, and a
 
 A new folder is a new part. Its steps are the same in every direction:
 
-1. Declare it in [the checker's declaration](../../../tools/architecture-guard/architecture.module), below its layer: `part`, `duty`, its `public` header, a `use` for each part and a `header` for each header from outside that its files include and that its layer does not permit already. A part that needs a library of others brings it into the build by a file `libraries/PartLibraries.cmake` in its folder, as [that of the store](../../../tools/architecture-guard/adapters/outbound/store/libraries/PartLibraries.cmake) does, and the declaration names that file by `file`: no other part is compiled with the library.
+1. Declare it in [the checker's declaration](../../../tools/architecture-guard/architecture.module), below its layer: `part`, `duty`, its `public` header, a `use` for each part and a `header` for each header from outside that its files include and that its layer does not permit already. A part that needs a library of others brings it into the build by a file `libraries/part-libraries.cmake` in its folder, as [that of the store](../../../tools/architecture-guard/adapters/outbound/store/libraries/part-libraries.cmake) does, and the declaration names that file by `file`: no other part is compiled with the library.
 2. Permit it to the part that names it: `use <the new part>` at `assembly/rules`, `assembly/readers` or `assembly/program`, and there the include and the line in `AllRules.cpp`, `AllReaders.cpp` or `Main.cpp`. The header of a rule or a reader is called like the function or class in it, for by that name the check sees that it is collected.
-3. Run `cmake -P tools/architecture-guard/Check.cmake`. It names what is forgotten and what is permitted for nothing. [`CMakeLists.txt`](../../../tools/architecture-guard/CMakeLists.txt) reads the parts from the declaration and needs no line.
-4. Run `cmake -P tests/architecture-guard/RunTests.cmake`.
+3. Run `cmake -P tools/architecture-guard/check-declared-architecture.cmake`. It names what is forgotten and what is permitted for nothing. [`CMakeLists.txt`](../../../tools/architecture-guard/CMakeLists.txt) reads the parts from the declaration and needs no line.
+4. Run `cmake -P tests/architecture-guard/run-tests.cmake`.
 
 ## A rule
 
@@ -82,7 +82,7 @@ Steps:
 
 1. Make [the part](#each-new-part) with the samples and an empty function as judge. The check then says which of the samples the rule does not find, and judges nothing else.
 2. Write the judge. It gets [`ModuleEvidence`](../../../tools/architecture-guard/core/evidence/ModuleEvidence.h): the files of the module with their parts, what each include reaches, and the facts of each file. `Judged()` counts each thing that it looks at, so that a rule that looks at nothing is not taken for one that found nothing.
-3. Write [the page of the rules](RULES.md) anew: `cmake -P tools/architecture-guard/Check.cmake page`.
+3. Write [the page of the rules](RULES.md) anew: `cmake -P tools/architecture-guard/check-declared-architecture.cmake page`.
 
 ## A kind of check, with its language, facts and word
 
@@ -217,11 +217,11 @@ A kind of facts is a struct of names, whole numbers and yes-or-no; a member of a
 Steps:
 
 1. Make three [parts](#each-new-part): the facts below `core/facts/kinds`, which nobody has to collect, the reader below `adapters/outbound/readers`, and the rule with its word below `core/checks`. The last two get `use` for the part of the facts.
-2. Write [the page of the rules](RULES.md) anew: `cmake -P tools/architecture-guard/Check.cmake page`.
+2. Write [the page of the rules](RULES.md) anew: `cmake -P tools/architecture-guard/check-declared-architecture.cmake page`.
 
 ## Another project
 
-The checker knows nothing of the project around it: which files there are, it is told by names on its input, and which modules there are by `--needs`. `Check.cmake` builds it at `build/architecture-guard`; in a project that uses git it is started like this:
+The checker knows nothing of the project around it: which files there are, it is told by names on its input, and which modules there are by `--needs`. `check-declared-architecture.cmake` builds it at `build/architecture-guard`; in a project that uses git it is started like this:
 
 ```sh
 git ls-files -z --cached --others --exclude-standard | build/architecture-guard/architecture-guard check --project=. --needs=clock

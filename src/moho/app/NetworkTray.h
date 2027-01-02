@@ -13,14 +13,13 @@
 #include <string>
 
 #include "platform/PlatformDefines.h"
-#include "scfa/core/utils/SharedSetting.h"
 #if SCFA_PLATFORM_WINDOWS
 #include "moho/app/NetworkPanelClipboard.h"
 #endif
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> net_TrayIcon;
+  extern bool net_TrayIcon;
 
   /**
    * Shared by the tray menu and the network panel (#322). `owner` is a window of the calling thread (an HWND): the

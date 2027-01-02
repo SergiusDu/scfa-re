@@ -12,7 +12,6 @@
 #include "moho/render/CDecalTypes.h"
 #include "moho/sim/IdPool.h"
 #include "moho/math/Vector2.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/containers/Rect2.h"
 
 namespace scfa
@@ -189,9 +188,9 @@ namespace moho
    * Added in our engine implementation: see `CDecalBuffer::mActive`
    * (64-bit).
    */
-  extern scfa::TSharedSetting<bool> sim_DecalSettledSkip;
+  extern bool sim_DecalSettledSkip;
   /**
    * With it: a visit that the decal's gate settles does not read the decal.
    */
-  extern scfa::TSharedSetting<bool> sim_DecalGates;
+  extern bool sim_DecalGates;
 } // namespace moho

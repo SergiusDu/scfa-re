@@ -21,18 +21,16 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_EffectSteps{true};
+  bool sim_EffectSteps = true;
   TConVar<bool> gTConVar_sim_EffectSteps(
-    EConOwner::Simulation,
     "sim_EffectSteps",
     "64-bit: active effects as one dense array of small records; a step in which an emitter or beam only ages runs "
     "on its record, without reading the effect. Same particles, same destroyed effects, in the same order.",
     &sim_EffectSteps
   );
 
-  scfa::TSharedSetting<bool> sim_EffectStepsAttached{true};
+  bool sim_EffectStepsAttached = true;
   TConVar<bool> gTConVar_sim_EffectStepsAttached(
-    EConOwner::Simulation,
     "sim_EffectStepsAttached",
     "64-bit, with sim_EffectSteps: also an emitter on an entity (outside its every-third-step position refresh) and a "
     "beam following an entity step on their records when there is no camera; they read only their attachment and "
@@ -41,18 +39,16 @@ namespace moho
     &sim_EffectStepsAttached
   );
 
-  scfa::TSharedSetting<bool> sim_EffectStepsTarget{true};
+  bool sim_EffectStepsTarget = true;
   TConVar<bool> gTConVar_sim_EffectStepsTarget(
-    EConOwner::Simulation,
     "sim_EffectStepsTarget",
     "64-bit, with sim_EffectStepsAttached: the record of an emitter on an entity or a beam following one names the "
     "entity itself, so its step on the record reads the entity but not the effect (same effects).",
     &sim_EffectStepsTarget
   );
 
-  scfa::TSharedSetting<bool> sim_EffectStepsOnWorkers{true};
+  bool sim_EffectStepsOnWorkers = true;
   TConVar<bool> gTConVar_sim_EffectStepsOnWorkers(
-    EConOwner::Simulation,
     "sim_EffectStepsOnWorkers",
     "64-bit, with sim_EffectSteps and sim_ParallelEffects: the worker that ticks an effect also writes its record back "
     "before and reads it again after, so the sim thread does not touch the effects it hands out (same effects).",
@@ -447,9 +443,8 @@ namespace moho
     step.mFlags = type == typeid(CEfxTrailEmitter) ? kWorkerClass : 0u;
   }
 
-  scfa::TSharedSetting<bool> sim_EffectStepsBeamsLifetimeOnly{true};
+  bool sim_EffectStepsBeamsLifetimeOnly = true;
   TConVar<bool> gTConVar_sim_EffectStepsBeamsLifetimeOnly(
-    EConOwner::Simulation,
     "sim_EffectStepsBeamsLifetimeOnly",
     "With sim_EffectSteps, beams step on their records in the lifetime-only effect mode too (headless, the server), as "
     "they already may with no camera (same effects).",

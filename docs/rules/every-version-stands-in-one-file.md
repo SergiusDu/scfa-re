@@ -1,6 +1,6 @@
 # Every version stands in one file
 
-> **Every version comes from [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake)**: of a tool, a library, an image, an SDK and anything else that is downloaded. It is the **newest stable release** and stands there with its digest, **nowhere else**, in no script, workflow, comment or text.
+> **Every downloaded tool, library, image and SDK takes its version and digest from [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake).** Pin the **newest stable release** there.
 
 ## Why
 
@@ -12,7 +12,7 @@ Copies drifted apart unseen ([#825](https://github.com/Draiget/scfa-re/issues/82
 
    | You need | Take it with |
    |---|---|
-   | a tool | `scfa_tool_of` of [`ScfaTools.cmake`](../../cmake/ScfaTools.cmake), whose head says how a script asks |
+   | a tool | `scfa_tool_of` of [`cmake/base/tools/versions.cmake`](../../cmake/base/tools/versions.cmake), see its head |
    | a library | `scfa_library_of` there; for a build `scfa_dependency_download` |
    | a tool, in a workflow | [this action](../../.github/actions/tools/action.yml) |
    | a number, in Gradle | `releaseOf` |
@@ -38,7 +38,7 @@ scfa_library(lib RELEASE 1.2.3
 
 ## Guard
 
-[`VersionRules.EachVersionHasOneHome`](../../tests/launch/VersionRules.cpp) finds each declaration, each new way to download and each release that a guide repeats.
+[`VersionRules.EachVersionHasOneHome`](../../tests/launch/VersionRules.cpp) and the rule `workflow-tool-values` guard declarations and downloads. [`guide-tool-version`](../../tools/project-rules/families/documents/versions.cpp) checks Markdown.
 
 ## Exception
 

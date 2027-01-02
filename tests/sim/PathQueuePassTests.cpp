@@ -8,8 +8,6 @@
 
 #if SCFA_ARCH_64BIT
 
-#include <algorithm>
-#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -25,7 +23,6 @@
 #include <thread>
 #include <tuple>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -60,7 +57,6 @@
 #include "moho/unit/core/UnitWeapon.h"
 #include "scfa/core/algorithms/AStarSearch.h"
 #include "scfa/core/memory/MemoryRefusal.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/Global.h"
 #include "../core/CommitLimit.h"
 #include "HeldWorkers.h"
@@ -69,10 +65,10 @@
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> sim_PathCapEarly;
-  extern scfa::TSharedSetting<bool> sim_PathCapEarlyCheck;
-  extern scfa::TSharedSetting<bool> sim_PathReplay;
-  extern scfa::TSharedSetting<bool> sim_PathReplayCheck;
+  extern bool sim_PathCapEarly;
+  extern bool sim_PathCapEarlyCheck;
+  extern bool sim_PathReplay;
+  extern bool sim_PathReplayCheck;
 } // namespace moho
 
 namespace
@@ -1851,48 +1847,6 @@ namespace
   };
 
   /**
-   * Room for requests up to <Bytes> in a program without memory. The pieces lie between blocks that stay, so that no
-   * two of them grow into one that holds a larger request.
-   */
-  template <std::size_t Bytes>
-  class RoomInPieces
-  {
-  public:
-    RoomInPieces()
-    {
-      std::ranges::generate(mBlocks, [] {
-        return static_cast<std::byte*>(::operator new(Bytes));
-      });
-      std::ranges::sort(mBlocks);
-    }
-
-    ~RoomInPieces()
-    {
-      std::ranges::for_each(mBlocks, [](std::byte* const block) {
-        ::operator delete(block);
-      });
-    }
-
-    RoomInPieces(const RoomInPieces&) = delete;
-    RoomInPieces& operator=(const RoomInPieces&) = delete;
-
-    void Open()
-    {
-      const auto touch = [this](const std::size_t left) {
-        return static_cast<std::size_t>(mBlocks[left + 1] - mBlocks[left]) < 2 * Bytes;
-      };
-      for (std::size_t piece = 1; piece + 1 < mBlocks.size(); piece += 2) {
-        if (touch(piece - 1) && touch(piece)) {
-          ::operator delete(std::exchange(mBlocks[piece], nullptr));
-        }
-      }
-    }
-
-  private:
-    std::array<std::byte*, 129> mBlocks{};
-  };
-
-  /**
    * The first search of a new thread, which asks for the memory that the thread's later ones use again. The program has
    * none, and gets back a block at a time. In the simulation (`ends`) the game ends at that request; on a worker that
    * works ahead the search is left out, and one with enough memory finds its way.
@@ -1922,12 +1876,10 @@ namespace
       // Of all that such a search asks for, only what it keeps for the thread's next ones is as large.
       constexpr std::size_t kKept = 4096 * 12;
       bool refused = false;
-      RoomInPieces<32768> rooms;
       NoMemoryLeft none(32768); // what is smaller the heap may still have: Android's has more blocks than fit its list
       if (!none.Holds()) {
         std::_Exit(3);
       }
-      rooms.Open();
       for (bool found = false; !found;) {
         try {
           const scfa::MayBeRefused ahead(scfa::RefusableRequest::WorkAhead);

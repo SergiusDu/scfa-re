@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/command/CmdDefs.h"
 
 namespace moho
@@ -26,8 +25,8 @@ namespace moho
    *
    * Plans: `moho/ui/QueueReorderPlan.h`.
    */
-  extern scfa::TSharedSetting<bool> ui_QueueReorder;
-  extern scfa::TSharedSetting<bool> ui_QueueTakeFirstKeepsRest;
+  extern bool ui_QueueReorder;
+  extern bool ui_QueueTakeFirstKeepsRest;
 
   /**
    * True when queue editing is on for this session (not a replay or an observer) and `commandId` is an order of the

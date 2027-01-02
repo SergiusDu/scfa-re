@@ -15,10 +15,9 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_EntityPools{false};
+  bool sim_EntityPools = false;
 
   TConVar<bool> gTConVar_sim_EntityPools(
-    EConOwner::Simulation,
     "sim_EntityPools",
     "Use 64-KB slab memory pools for Unit and all other Entity-derived instances (projectiles keep their own "
     "allocator).",

@@ -2,9 +2,9 @@
 # with the reason. LEGACY means: it is built, tested and released with everything that the others have, and gets no
 # processor rows of its own. The build, the commands, the packages and the table in docs/development/COMMANDS.md read it from here.
 
-scfa_support(WINDOWS X86 CLANG_CL LEGACY)
-scfa_support(WINDOWS X64 CLANG_CL)
-scfa_support(WINDOWS ARM64 CLANG_CL)
+scfa_support(WINDOWS X86 CLANG LEGACY)
+scfa_support(WINDOWS X64 CLANG)
+scfa_support(WINDOWS ARM64 "-- the port has not begun: the assembler files and the software x87 are not tried there")
 
 scfa_support(LINUX X86 "-- no distribution that has the libraries of the client is 32-bit any more")
 scfa_support(LINUX X64 CLANG)

@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "legacy/containers/String.h" // fa::string
-#include "scfa/core/utils/SharedSetting.h"
 #include "platform/NanSign.h"
 
 namespace scfa
@@ -280,7 +279,7 @@ namespace scfa
    * the table-driven loop. Same digest either way; the `sim_MD5Unrolled` console variable
    * (registered in Sim.cpp).
    */
-  extern scfa::TSharedSetting<bool> md5_UnrolledBlocks;
+  extern bool md5_UnrolledBlocks;
 
   /**
    * MD5 works on 64-byte blocks; the last 8 bytes of the final block hold the message length.

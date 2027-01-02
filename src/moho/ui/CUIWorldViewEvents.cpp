@@ -10,7 +10,6 @@
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/sim/UserArmy.h"
 #include "platform/NanSign.h"
-#include <algorithm>
 #include <utility>
 #include <chrono>
 #include <unordered_map>
@@ -237,13 +236,12 @@ namespace
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> ren_BuildGhostsPerBeat{true};
-  scfa::TSharedSetting<bool> ren_BuildGhostPrefetch{true};
+  bool ren_BuildGhostsPerBeat = true;
+  bool ren_BuildGhostPrefetch = true;
 
   namespace
   {
     TConVar<bool> gTConVar_ren_BuildGhostPrefetch(
-      EConOwner::Window,
       "ren_BuildGhostPrefetch",
       "A planned building's ghost appears once a worker has read its textures (1, the default), instead of reading and "
       "unpacking them in the frame that first draws it (0).",
@@ -251,7 +249,6 @@ namespace moho
     );
 
     TConVar<bool> gTConVar_ren_BuildGhostsPerBeat(
-      EConOwner::Window,
       "ren_BuildGhostsPerBeat",
       "The ghosts at queued build orders are rebuilt once per sim beat (1, the default), or for each view of each "
       "frame as in the original (0). Read each frame.",
@@ -2794,8 +2791,9 @@ void moho::CUIWorldView::UpdateSelection(
           }
         }
 
-        // Where the unit is drawn in this frame: a moving one is not measured at its place of the tick before.
-        moho::math::Vector3f seenPosition = candidate->GetInterpolatedPosition(mWldSession->mTimeSinceLastTick);
+        // Interpolation alpha reads the still-zero (from entry) `mIsDragger`
+        // scratch slot - i.e. always 0.0f (last-known/non-interpolated pose).
+        moho::math::Vector3f seenPosition = candidate->GetInterpolatedPosition(0.0f);
         // Changed in our engine implementation (`ui_StrategicIconsOnBody`): the nearest is the one whose icon the
         // cursor is on, not whose feet, which a large unit has further from its icon than a small one beside it.
         seenPosition.y += ShownIconLift(*candidate, *mCamera);
@@ -2813,14 +2811,8 @@ void moho::CUIWorldView::UpdateSelection(
       }
       return nearest;
     };
-    // Changed in our engine implementation: the distance is in the interface's units, as its pointer and its icons grow
-    // with the interface and the same distance in pixels is then a smaller part of them. A finger's is in pixels
-    // already.
-    const float tolerance = platform::window::touch::TakesFingers()
-      ? ui_SelectTolerance
-      : ui_SelectTolerance * std::max(1.0f, UI_PixelsPerUnit());
-    bestCandidate = nearestWithin(tolerance, false);
-    if (!mIsMiniMap && sCursorPull.reach > tolerance) {
+    bestCandidate = nearestWithin(ui_SelectTolerance, false);
+    if (!mIsMiniMap && sCursorPull.reach > ui_SelectTolerance) {
       if (bestCandidate == nullptr) {
         bestCandidate = nearestWithin(sCursorPull.reach, true);
       } else if (
@@ -2955,7 +2947,7 @@ void moho::CUIWorldView::UpdateSelection(
         const GeomCamera3& cameraView = mCamera->CameraGetView();
         const float depthW = cameraView.viewport.ProjectViewportWidthRow2(hit.mMouseWorldPos);
         float snapPixels = ui_ExtractSnapTolerance / depthW;
-        snapPixels = std::clamp<float>(snapPixels, ui_MinExtractSnapPixels, ui_MaxExtractSnapPixels);
+        snapPixels = std::clamp(snapPixels, ui_MinExtractSnapPixels, ui_MaxExtractSnapPixels);
         const float snapRadius = snapPixels * depthW;
 
         // Search center: the raycast hit position, inset by half the

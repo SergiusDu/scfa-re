@@ -384,18 +384,16 @@ bool CDecalBuffer::IsDecalVisibleForArmy(
   return reconDb->ReconCanDetect(queryRect, info.mPos.y, 8) != 0;
 }
 
-scfa::TSharedSetting<bool> moho::sim_DecalSettledSkip{true};
+bool moho::sim_DecalSettledSkip = true;
 TConVar<bool> gTConVar_sim_DecalSettledSkip(
-  EConOwner::Simulation,
   "sim_DecalSettledSkip",
   "64-bit: the per-tick decal walk skips decals to which a visit can add no visibility bit and whose focus state "
   "matches, until alliances, the army list or the focus army change (same sim).",
   &sim_DecalSettledSkip
 );
 
-scfa::TSharedSetting<bool> moho::sim_DecalGates{true};
+bool moho::sim_DecalGates = true;
 TConVar<bool> gTConVar_sim_DecalGates(
-  EConOwner::Simulation,
   "sim_DecalGates",
   "64-bit, with sim_DecalSettledSkip: the walk keeps each decal's army flags, last tick and place on the map in lists "
   "of its own and reads the decal only when a visit changes it (same sim; sim_EntitySubsetsCheck compares).",

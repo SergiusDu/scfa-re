@@ -6,8 +6,6 @@
 
 #include <memory>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace scfa::gal
 {
   class Device;
@@ -18,7 +16,7 @@ namespace moho
 {
   class ID3DRenderTarget;
 
-  extern scfa::TSharedSetting<float> ren_BloomWide;
+  extern float ren_BloomWide;
 
   /**
    * Added in our engine implementation (`ren_BloomWide`): a wide, soft glow added after the

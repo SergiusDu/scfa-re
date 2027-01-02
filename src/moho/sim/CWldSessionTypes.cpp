@@ -1,6 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/CWldSessionPrivate.h"
 
 namespace
@@ -332,7 +331,7 @@ fa::string scfa::RMultiMapType_EntId_string::GetLexical(
 }
 namespace moho
 {
-  scfa::TSharedSetting<bool> UI_RenResources{true};
+  bool UI_RenResources = true;
 
   /**
    * See the declaration in UserTarget.h.

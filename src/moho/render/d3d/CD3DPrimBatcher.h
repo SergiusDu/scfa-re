@@ -15,7 +15,6 @@
 #include "moho/render/d3d/CD3DFontTypes.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
 #include "moho/math/Box3.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Quaternion.h"
 
 namespace moho
@@ -23,7 +22,7 @@ namespace moho
   /**
    * `ren_UiRgbaAtlas`: small uncompressed pictures share one atlas (mRgbaAtlas).
    */
-  extern scfa::TSharedSetting<bool> ren_UiRgbaAtlas;
+  extern bool ren_UiRgbaAtlas;
 
   class CHeightField;
   class CUIManager;

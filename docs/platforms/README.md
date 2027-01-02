@@ -26,7 +26,7 @@ All players compute the whole game, and one other bit on one computer ends it fo
 | Order | [Containers and sorting](order/containers-and-sorting.md) | 5 | 0 |
 | Order | [Threads and memory](order/threads-and-memory.md) | 3 | 0 |
 | System | [Files and paths](system/files-and-paths.md) | 5 | 0 |
-| System | [Threads and programs](system/threads-and-programs.md) | 3 | 0 |
+| System | [Threads and programs](system/threads-and-programs.md) | 4 | 0 |
 | System | [Network](system/network.md) | 2 | 0 |
 | System | [Time](system/time.md) | 3 | 0 |
 | System | [Window and input](system/window-and-input.md) | 0 | 0 |
@@ -34,18 +34,17 @@ All players compute the whole game, and one other bit on one computer ends it fo
 
 ## Where GitHub runs the tests
 
-The marks name 73 tests.
+The marks name 74 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 71 |
+| Linux x64 | 74 |
 | Android x64 | 34 |
 | ARM64 with Android's C library | 30 |
-| Windows x64 | 65 |
+| Windows x64 | 70 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| Windows ARM64 | 68 |
-| macOS ARM64 | 62 |
+| macOS ARM64 | 64 |
 
 ## Branches without a mark
 
@@ -69,4 +68,4 @@ What a class forbids in a decision, in the simulation's files: a clock for a mea
 | [`order/containers-and-sorting`](order/containers-and-sorting.md) | 48 |
 | [`system/files-and-paths`](system/files-and-paths.md) | 7 |
 | [`system/network`](system/network.md) | 9 |
-| [`system/time`](system/time.md) | 126 |
+| [`system/time`](system/time.md) | 128 |

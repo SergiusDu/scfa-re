@@ -49,12 +49,11 @@
 #include "moho/unit/UnitTickCompute.h"
 #include "moho/unit/UnitTickPlace.h"
 #include "moho/unit/UnitTickStamps.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/core/UnitWeapon.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> sim_CategoryCallInPlace; // SimLuaFunctions.cpp
+  extern bool sim_CategoryCallInPlace; // SimLuaFunctions.cpp
 } // namespace moho
 
 namespace

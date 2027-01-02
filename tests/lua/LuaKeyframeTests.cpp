@@ -16,7 +16,6 @@
 #include "lua/LuaGcSwitches.h"
 #include "lua/LuaJoinedOps.h"
 #include "lua/LuaRuntimeTypes.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/CPlatoon.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimThreadRole.h"
@@ -26,7 +25,7 @@
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> lua_JoinedOps;
+  extern bool lua_JoinedOps;
 } // namespace moho
 
 namespace

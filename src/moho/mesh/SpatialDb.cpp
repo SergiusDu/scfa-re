@@ -1,10 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/mesh/MeshPrivate.h"
 #include <utility>
 
-scfa::TSharedSetting<bool> moho::ren_ParallelCull{true};
+bool moho::ren_ParallelCull = true;
 namespace
 {
 
@@ -523,7 +522,6 @@ namespace
   }
 
   moho::TConVar<bool> gTConVar_ren_ParallelCull(
-    moho::EConOwner::Window,
     "ren_ParallelCull",
     "Run large view queries (visible meshes and decals, fog-of-war circles) on user worker threads "
     "(see user_Workers). Collects exactly what the serial queries collect, in the same order.",
@@ -543,10 +541,9 @@ namespace
    * the query runs on the calling thread. 0 keeps only the group count test. 1000 measured: projectile
    * icons and minimap faster, mesh queries unchanged.
    */
-  scfa::TSharedSetting<int> ren_ParallelCullMinItems{1000};
+  int ren_ParallelCullMinItems = 1000;
 
   moho::TConVar<int> gTConVar_ren_ParallelCullMinItems(
-    moho::EConOwner::Window,
     "ren_ParallelCullMinItems",
     "View queries with fewer entries than this under the shards they reach run on the calling thread "
     "(0 = decide by shard count only).",

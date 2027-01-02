@@ -47,7 +47,6 @@
 #include "moho/task/CTaskEvent.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "platform/NanSign.h"
 
@@ -58,7 +57,7 @@ namespace moho
   moho::math::Quaternionf ConjugateQuat(const moho::math::Quaternionf& q) noexcept;
 } // namespace moho
 
-scfa::TSharedSetting<bool> moho::dbg_Ballistics{false};
+bool moho::dbg_Ballistics = false;
 scfa::RType* moho::CAimManipulator::sType = nullptr;
 moho::CScrLuaMetatableFactory<moho::CAimManipulator> moho::CScrLuaMetatableFactory<moho::CAimManipulator>::sInstance{};
 

@@ -15,7 +15,6 @@
 
 #include <memory>
 #include "moho/misc/RangeExtractor.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/GpuArrayStream.h"
 
 namespace scfa::gal
@@ -31,7 +30,7 @@ namespace moho
   class RangeRenderer;
   struct GeomCamera3;
 
-  extern scfa::TSharedSetting<int> ren_GpuRanges;
+  extern int ren_GpuRanges;
 
   class RangeGpuRenderer
   {

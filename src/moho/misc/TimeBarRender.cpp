@@ -5,7 +5,6 @@
 // moved unchanged out of TimeBar.cpp, which keeps the time-bar sections and events the
 // simulation records.
 #include "legacy/containers/Map.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/misc/TimeBar.h"
 
 #include "platform/Platform.h"
@@ -35,7 +34,7 @@
  */
 namespace moho
 {
-  extern scfa::TSharedSetting<float> ren_FrameTimeSeconds;
+  extern float ren_FrameTimeSeconds;
 
   namespace
   {
@@ -273,7 +272,7 @@ namespace moho
     }
 
     const std::int64_t nowCycles = QueryCurrentCycles();
-    const float windowSeconds = std::max<float>(ren_FrameTimeSeconds, kMinWindowSeconds);
+    const float windowSeconds = std::max(ren_FrameTimeSeconds, kMinWindowSeconds);
     const std::int64_t windowCycles = std::max<std::int64_t>(1, scfa::time::SecondsToCycles(windowSeconds));
     const float timelineLeft = left + maxLabelWidth;
     const float timelineRight = right;

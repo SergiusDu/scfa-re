@@ -2404,9 +2404,8 @@ namespace moho
    * keeps each thread's answers per pair of types. Live; the same object comes back, and
    * nothing is allocated in Lua either way.
    */
-  scfa::TSharedSetting<bool> lua_FastBindings{true};
+  bool lua_FastBindings = true;
   TConVar<bool> gTConVar_lua_FastBindings(
-    EConOwner::Simulation,
     "lua_FastBindings",
     "Find the engine object behind a Lua object without temporary Lua references, and remember type casts (same "
     "results).",
@@ -2426,9 +2425,8 @@ namespace moho
    * Added in our engine implementation: a state or enum name an engine call parses from Lua (`IsUnitState`,
    * `SCR_GetEnum`) comes from each thread's memo of recent names instead of a scan of every option. Live; same value.
    */
-  scfa::TSharedSetting<bool> lua_FastEnumNames{true};
+  bool lua_FastEnumNames = true;
   TConVar<bool> gTConVar_lua_FastEnumNames(
-    EConOwner::Simulation,
     "lua_FastEnumNames",
     "Remember the value each enum name parsed to, per thread (same values).",
     &lua_FastEnumNames

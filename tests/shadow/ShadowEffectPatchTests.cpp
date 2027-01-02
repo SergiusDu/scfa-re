@@ -6,7 +6,7 @@
 // consistently, and chain with the dynamic light patch in either order.
 
 #include <cstdio>
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -231,7 +231,7 @@ int main(
     const std::string mesh = stock_effects::Read("mesh.fx");
     if (mesh.empty()) {
       std::printf("skipped: %s\n", stock_effects::kNoFolder);
-      return stock_effects::Skipped();
+      return stock_effects::kSkipped;
     }
     const std::string terrain = stock_effects::Read("terrain.fx");
     for (const bool tileAware : {false, true}) {

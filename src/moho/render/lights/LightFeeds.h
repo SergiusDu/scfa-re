@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "moho/render/lights/LightCollector.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/lights/LightGrid.h"
 
 namespace moho
@@ -33,12 +32,12 @@ namespace moho::lights
    * Quality level, model::kOff..model::kUltra (Options > Video > Dynamic Lights later; console variable ren_DynLights
    * meanwhile).
    */
-  extern scfa::TSharedSetting<int> ren_DynLights;
+  extern int ren_DynLights;
 
   /**
    * 1 (the default): the pool of the frame is worked out on a worker while the main thread draws the shadows.
    */
-  extern scfa::TSharedSetting<int> ren_LightsAhead;
+  extern int ren_LightsAhead;
 
   /**
    * The one pool of the render thread. Waits for a worker that reads it (StartFrame).
@@ -113,7 +112,7 @@ namespace moho::lights
   /**
    * 1 (the default): with ren_LightsAhead the plan of the light field too.
    */
-  extern scfa::TSharedSetting<int> ren_LightFieldAhead;
+  extern int ren_LightFieldAhead;
 
   /**
    * Added in our engine implementation (ren_LightsAhead): lets a worker begin what BeginFrame does for the same clock,
@@ -154,13 +153,13 @@ namespace moho::lights
    * Console variable ren_DynLightsTest N: every N ticks a flash (size 12, 2 seconds) appears on the ground in the
    * middle of the view.
    */
-  extern scfa::TSharedSetting<int> ren_DynLightsTest;
+  extern int ren_DynLightsTest;
 
   /**
    * Console variable ren_DynLightsShadows (default 1): the shadow casters of the view shade the dynamic lights
    * (docs/graphics/DYNAMIC_LIGHTS.md, "Shadows").
    */
-  extern scfa::TSharedSetting<int> ren_DynLightsShadows;
+  extern int ren_DynLightsShadows;
 
   /**
    * The shadow casters of the last FeedMeshes (the previous frame's batch: the terrain is lit before this frame's

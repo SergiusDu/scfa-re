@@ -1,0 +1,32 @@
+name: Files of the original game
+description: >-
+  Decrypts the game's own files, which a job has fetched before, unpacks them into a folder and deletes the encrypted
+  copy. Only master's runs have the key. docs/development/PR_REPLAY_CHECK.md
+inputs:
+  key:
+    description: The key, a secret of the environment `parity`
+    required: true
+  archive:
+    description: The encrypted archive, from the root of the checkout
+    required: true
+  into:
+    description: The folder that it is unpacked into, from the root of the checkout
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/tools
+    # To a file and then unpacked by CMake, the same on every system: on Windows its tar.exe hung on the pipe from Git
+    # Bash's openssl (https://github.com/Draiget/scfa-re/actions/runs/41297054548).
+    - shell: bash
+      env:
+        KEY: ${{ inputs.key }}
+        ARCHIVE: ${{ inputs.archive }}
+        INTO: ${{ inputs.into }}
+      run: |
+        KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"; export KEY
+        openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in "$ARCHIVE" -out "$ARCHIVE.tar.xz"
+        rm "$ARCHIVE"
+        mkdir -p "$INTO"
+        cmake -E chdir "$INTO" cmake -E tar xf "$PWD/$ARCHIVE.tar.xz"
+        rm "$ARCHIVE.tar.xz"

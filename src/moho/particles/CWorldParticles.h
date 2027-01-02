@@ -12,7 +12,6 @@
 #include "moho/render/d3d/CD3DVertexSheet.h"
 #include "moho/particles/BeamRenderHelpers.h"
 #include "moho/particles/SWorldBeam.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/particles/SWorldParticle.h"
 
 namespace scfa::gal
@@ -80,7 +79,7 @@ namespace moho
 
   using TrailBucketMap = fa::map<STrailBucketKey, STrailRenderBucket*, TrailBucketKeyLess>;
 
-  extern scfa::TSharedSetting<int> ren_RefractionCopyRect; // added in our engine implementation
+  extern int ren_RefractionCopyRect; // added in our engine implementation
 
   class CWorldParticles
   {

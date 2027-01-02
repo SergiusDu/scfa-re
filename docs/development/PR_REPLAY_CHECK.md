@@ -74,6 +74,15 @@ Every replay here plays back on master with every recorded checksum matching, so
 
 ## Playing a replay
 
+### Windows LLVM release evidence
+
+Play the core and extended sets on `main_x64.exe` and `main.exe`. Repeat checksum playback and the server focus gate
+with `headless_x64.exe` and `headless.exe`, including each release processor variant. Run the retail call-hash set with
+the instrumented x86 `headless.exe`. Verify hosted play with `server_x64.exe` and `headless_live_x64.exe`, and with
+`server.exe` and `headless_live.exe` on x86. Start each checksum check with a replay whose recorded checksum is changed
+and verify that it fails. Record save and reload results for both clients and symbolize a native crash with the shipped PDB.
+The Windows LLVM release still needs those runs and a replay-qualified profile for each architecture that requires PGO.
+
 `scfa test release replays` does steps 1 to 4 for a few of these games on its own: it builds the game without a window, gets the games and the data of their version, plays them and writes a report. Run it after a change to the simulation, a container, the network code or the replay code: it shows early whether the game still computes the same. A pull request's table still needs the x64 and x86 builds.
 
 1. **Build** your branch for both architectures: `.\build.ps1 -Arch both -Name main_test` copies the x64 build to `C:\ProgramData\FAForever\bin_x64\main_test.exe` and the x86 build to `C:\ProgramData\FAForever\bin\main_test_x86.exe`. Play each replay with both.
@@ -97,7 +106,7 @@ Every replay here plays back on master with every recorded checksum matching, so
 When a pull request adds or changes a parallel phase of the sim (`CSimWorkerPool`, `CSimJobStream`), also play a game that runs it with [`sim_WorkerOrderCheck`](../reference/SWITCHES.md) 1, 2 and 3, which no release build has. A phase whose result depends on the order of its pieces then gives the same wrong result each time:
 
 ```
-scfa build dev headless
+scfa build dev headless -DSCFA_WORKER_ORDER_CHECK=ON
 headless --replay 26881085.fafreplay /init init.lua /nosound /simworkers 3 /con "sim_WorkerOrderCheck=1" --state-digests order1.txt
 ```
 

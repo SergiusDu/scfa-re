@@ -4,7 +4,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <cstring>
 #include <new>

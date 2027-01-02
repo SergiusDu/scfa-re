@@ -5,14 +5,13 @@
 #include <string>
 #include <gtest/gtest.h>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 #include "lua/LuaRuntimeTypes.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> lua_Profile;      // LuaObjectBaseLib.inl
-  extern scfa::TSharedSetting<bool> lua_TailDispatch; // LuaObjectBaseLib.inl
+  extern bool lua_Profile;      // LuaObjectBaseLib.inl
+  extern bool lua_TailDispatch; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace

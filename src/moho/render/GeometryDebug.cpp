@@ -20,18 +20,17 @@
 
 namespace moho
 {
-  extern scfa::TSharedSetting<float> ren_TerrainNearDetail;
-  extern scfa::TSharedSetting<float> ren_TerrainFarDetail;
-  extern scfa::TSharedSetting<bool> ren_ShowWireframe;
-  extern scfa::TSharedSetting<bool> ui_RenderIcons;
+  extern float ren_TerrainNearDetail;
+  extern float ren_TerrainFarDetail;
+  extern bool ren_ShowWireframe;
+  extern bool ui_RenderIcons;
 } // namespace moho
 
 namespace moho::geomdebug
 {
-  scfa::TSharedSetting<bool> ren_GeometryDebug{false};
+  bool ren_GeometryDebug = false;
 
   static TConVar<bool> gTConVar_ren_GeometryDebug(
-    EConOwner::Window,
     "ren_GeometryDebug",
     "The geometry debug view (also Ctrl+Shift+F10): models' team colours show the triangle list each is drawn with "
     "(white all of its own, then green, yellow, orange, red for ren_MeshAutoLod's coarser levels), the ground is "

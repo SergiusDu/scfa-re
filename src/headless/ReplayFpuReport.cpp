@@ -3,8 +3,8 @@
 #include "headless/ReplayFpuReport.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
-#include <TlHelp32.h>
+#include <windows.h>
+#include <tlhelp32.h>
 #elif SCFA_PLATFORM_MACOS // Mach thread state
 #include <string>
 
@@ -351,9 +351,6 @@ namespace scfa::headless
 #if SCFA_ARCH_X64
       controlWord = context.FltSave.ControlWord;
       mxcsr = context.MxCsr;
-#elif SCFA_ARCH_ARM64
-      controlWord = context.Fpcr;
-      mxcsr = 0;
 #else
       controlWord = context.FloatSave.ControlWord & 0xFFFFu;
       mxcsr = 0; // the x86 CONTEXT has no MXCSR outside the extended registers
@@ -404,11 +401,7 @@ namespace scfa::headless
       std::snprintf(line, sizeof(line), "thread %lu user cpu %.2fs:", entry.id, entry.cpu100ns / 1.0e7);
       text += line;
       for (const auto& [value, count] : entry.values) {
-#if SCFA_ARCH_ARM64
-        std::snprintf(line, sizeof(line), " fpcr=0x%08X x%d", value.first, count);
-#else
         std::snprintf(line, sizeof(line), " fcw=0x%04X mxcsr=0x%04X x%d", value.first, value.second, count);
-#endif
         text += line;
       }
       text += "\n";

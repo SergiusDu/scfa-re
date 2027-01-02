@@ -7,13 +7,11 @@
 #include <memory>
 #include <vector>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho
 {
   class FixedSlabPool;
 
-  extern scfa::TSharedSetting<bool> sim_EntityPools;
+  extern bool sim_EntityPools;
 
   /**
    * High-level manager coordinating FixedSlabPool instances for each Entity size class.

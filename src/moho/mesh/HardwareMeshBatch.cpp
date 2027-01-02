@@ -68,9 +68,8 @@ namespace moho
 {
   namespace
   {
-    scfa::TSharedSetting<bool> ren_MeshParallelRecords{true};
+    bool ren_MeshParallelRecords = true;
     TConVar<bool> gTConVar_ren_MeshParallelRecords(
-      EConOwner::Window,
       "ren_MeshParallelRecords",
       "Direct3D 11, 12 and Vulkan, with ren_MeshBoneTexture: the bones and the vertex record of every mesh a pass "
       "gathered are written on the user worker pool, once a frame, unskinned meshes included (1, the default), or "
@@ -733,9 +732,8 @@ namespace moho
       return *ring;
     }
 
-    scfa::TSharedSetting<bool> ren_MeshPackedVertices{true};
+    bool ren_MeshPackedVertices = true;
     TConVar<bool> gTConVar_ren_MeshPackedVertices(
-      EConOwner::Window,
       "ren_MeshPackedVertices",
       "Direct3D 12 / Vulkan: a static mesh vertex takes 36 bytes where its values fit, 44 where its texture "
       "coordinates leave "
@@ -1254,11 +1252,10 @@ namespace moho
    * Returns the number of instances actually packed, which is what
    * `MeshBatch::Render` hands to `DrawBatch`.
    */
-  scfa::TSharedSetting<bool> ren_MeshPaletteUsedOnly{true};
+  bool ren_MeshPaletteUsedOnly = true;
   namespace
   {
     TConVar<bool> gTConVar_ren_MeshPaletteUsedOnly(
-      EConOwner::Window,
       "ren_MeshPaletteUsedOnly",
       "Direct3D 12 / Vulkan: a mesh batch sends only the bones its instances use (1, the default), or both whole bone "
       "palettes (0). Read at each batch.",

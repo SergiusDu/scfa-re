@@ -18,7 +18,6 @@
 
 #include <atomic>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/FrameCounters.h"
 
 namespace moho
@@ -31,7 +30,7 @@ namespace moho::perfpanel
   /**
    * The panel is open.
    */
-  extern scfa::TSharedSetting<bool> ren_PerformancePanel;
+  extern bool ren_PerformancePanel;
 
   /**
    * ren_PerformancePanelReset was called, on any thread, and the window's has not done it yet.

@@ -19,7 +19,6 @@
 #include "moho/audio/IUserSoundManager.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/containers/TDatList.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 struct lua_State;
@@ -74,7 +73,7 @@ namespace moho
    * Added in our engine implementation: seconds the world's sounds take to fade out once the game is over. 0 lets them
    * play on, as the original does.
    */
-  extern scfa::TSharedSetting<float> snd_GameOverFade;
+  extern float snd_GameOverFade;
 
   class CUserSoundManager final : public IUserSoundManager
   {

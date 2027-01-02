@@ -11,15 +11,14 @@
 #include <cstring>
 #include <new>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "platform/EnvNames.h"
 
 namespace scfa::gal
 {
-  scfa::TSharedSetting<int> gD3D12DrawThread{1};
-  scfa::TSharedSetting<int> gD3D12ShowAhead{0};
-  scfa::TSharedSetting<int> gD3D12StateFilter{1};
-  scfa::TSharedSetting<int> gD3D12DepthShared{2};
+  int gD3D12DrawThread = 1;
+  int gD3D12ShowAhead = 0;
+  int gD3D12StateFilter = 1;
+  int gD3D12DepthShared = 2;
 } // namespace scfa::gal
 
 namespace scfa::gal::d3d12

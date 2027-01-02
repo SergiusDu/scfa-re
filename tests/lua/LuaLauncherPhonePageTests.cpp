@@ -8,6 +8,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -17,7 +18,7 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/phonepage.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/phonepage.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};

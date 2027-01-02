@@ -1,0 +1,77 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Reads the Windows CRT ownership rows for both the runtime build and the link check.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#windows-c-runtime-ownership
+include("${CMAKE_CURRENT_LIST_DIR}/windows-crt-symbols.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/marks/fault.cmake")
+
+function(scfa_check_windows_crt_ownership group reason reach row)
+  set(groups convert environment filesystem heap locale math multibyte private runtime stdio string time utility)
+  if(NOT group IN_LIST groups OR NOT reason MATCHES "[^ \t\r\n]" OR NOT reach MATCHES "^(direct|indirect|outside-simulation)$")
+    scfa_fault(option-row FOUND "${row}" NEEDED "a known CRT group, a reason and a traced simulation reach"
+      NEXT "Name where the symbol comes from and how its result reaches the game in windows-crt-symbols.cmake")
+  endif()
+endfunction()
+
+function(scfa_windows_crt_inventory out)
+  set(crt_names "")
+  set(libc_names "")
+  scfa_windows_crt_programs(known_programs)
+  set(row_programs ${known_programs} headless-baseline)
+  scfa_windows_crt_rows(rows)
+  foreach(row IN LISTS rows)
+    string(REPLACE "|" ";" fields "${row}")
+    list(LENGTH fields size)
+    if(NOT size EQUAL 7)
+      scfa_fault(option-row FOUND "${row}" NEEDED "seven Windows CRT ownership fields"
+        NEXT "See windows-crt-symbols.cmake")
+    endif()
+    list(GET fields 0 name)
+    list(GET fields 1 architecture)
+    list(GET fields 2 group)
+    list(GET fields 3 provider)
+    list(GET fields 4 reason)
+    list(GET fields 5 reach)
+    list(GET fields 6 program_names)
+    string(REPLACE "," ";" programs "${program_names}")
+    if(name IN_LIST crt_names OR program_names STREQUAL "" OR NOT name MATCHES "^[A-Za-z_][A-Za-z_0-9]*$"
+        OR NOT architecture MATCHES "^(x64|x86|both)$" OR NOT provider MATCHES "^(llvm-libc|windows-ucrt)$")
+      scfa_fault(option-row FOUND "${row}" NEEDED "a unique CRT symbol, architecture and recognized provider"
+        NEXT "See windows-crt-symbols.cmake")
+    endif()
+    scfa_check_windows_crt_ownership("${group}" "${reason}" "${reach}" "${row}")
+    foreach(scope IN LISTS programs)
+      string(REGEX REPLACE "@(x64|x86)$" "" program "${scope}")
+      if(NOT program IN_LIST row_programs)
+        scfa_fault(option-row FOUND "${row}" NEEDED "explicit names of the checked Windows programs"
+          NEXT "See windows-crt-symbols.cmake")
+      endif()
+      if(scope MATCHES "@(x64|x86)$" AND NOT (architecture STREQUAL "both" OR architecture STREQUAL CMAKE_MATCH_1))
+        scfa_fault(option-row FOUND "${row}" NEEDED "a program scope inside the symbol's architecture"
+          NEXT "Check the architecture after @ in windows-crt-symbols.cmake")
+      endif()
+    endforeach()
+    list(APPEND crt_names "${name}")
+    if(provider STREQUAL "llvm-libc")
+      list(APPEND libc_names "${name}")
+    endif()
+    set(${out}_${name}_PROVIDER "${provider}" PARENT_SCOPE)
+    set(${out}_${name}_ARCHITECTURE "${architecture}" PARENT_SCOPE)
+    set(${out}_${name}_GROUP "${group}" PARENT_SCOPE)
+    set(${out}_${name}_PROGRAMS "${programs}" PARENT_SCOPE)
+  endforeach()
+  set(${out}_NAMES "${crt_names}" PARENT_SCOPE)
+  set(${out}_LLVM_LIBC "${libc_names}" PARENT_SCOPE)
+  set(${out}_PROGRAMS "${known_programs}" PARENT_SCOPE)
+endfunction()
+
+function(scfa_windows_crt_program_allowed out inventory name program arch)
+  set(allowed OFF)
+  if((program IN_LIST ${inventory}_${name}_PROGRAMS OR "${program}@${arch}" IN_LIST ${inventory}_${name}_PROGRAMS)
+      AND (${inventory}_${name}_ARCHITECTURE STREQUAL arch OR ${inventory}_${name}_ARCHITECTURE STREQUAL "both"))
+    set(allowed ON)
+  endif()
+  set(${out} ${allowed} PARENT_SCOPE)
+endfunction()

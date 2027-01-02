@@ -16,12 +16,11 @@
 #include "moho/sim/SimJobStream.h"
 #include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<int> sim_JobStreamPublishBatch; // SimJobStream.cpp's console variable
+  extern int sim_JobStreamPublishBatch; // SimJobStream.cpp's console variable
 } // namespace moho
 
 namespace

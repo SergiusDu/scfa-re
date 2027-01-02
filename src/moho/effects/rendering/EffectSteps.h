@@ -7,8 +7,6 @@
 #include <cstdint>
 #include <vector>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho
 {
   class Entity;
@@ -16,10 +14,10 @@ namespace moho
   class IEffectManager;
   class Sim;
 
-  extern scfa::TSharedSetting<bool> sim_EffectSteps;
-  extern scfa::TSharedSetting<bool> sim_EffectStepsAttached;
-  extern scfa::TSharedSetting<bool> sim_EffectStepsTarget;
-  extern scfa::TSharedSetting<bool> sim_EffectStepsOnWorkers;
+  extern bool sim_EffectSteps;
+  extern bool sim_EffectStepsAttached;
+  extern bool sim_EffectStepsTarget;
+  extern bool sim_EffectStepsOnWorkers;
 
   /**
    * Added in our engine implementation (`sim_EffectSteps`, 64-bit): the active effects of the sim's effect manager as

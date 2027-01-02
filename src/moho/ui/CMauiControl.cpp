@@ -13,7 +13,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/RenderProfiler.h"
 
 namespace
@@ -2677,10 +2676,9 @@ namespace
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> ui_DepthDirty{true};
+  bool ui_DepthDirty = true;
 
   TConVar<bool> gTConVar_ui_DepthDirty(
-    EConOwner::Window,
     "ui_DepthDirty",
     "Interface: 1 (default) reads again, each frame, the depth of only the shown controls whose layout Lua changed "
     "(and of those whose layout can't be kept), while the shown controls stay the same; 0 reads every shown "
@@ -2688,20 +2686,18 @@ namespace moho
     &ui_DepthDirty
   );
 
-  scfa::TSharedSetting<bool> ui_DepthDirtyVerify{false};
+  bool ui_DepthDirtyVerify = false;
 
   TConVar<bool> gTConVar_ui_DepthDirtyVerify(
-    EConOwner::Window,
     "ui_DepthDirtyVerify",
     "Interface check, slower: 1 also reads every shown control's depth each frame while ui_DepthDirty reads only the "
     "changed ones, and warns (and counts ui.depth.missed) when one differs; 0 (default) doesn't.",
     &ui_DepthDirtyVerify
   );
 
-  scfa::TSharedSetting<bool> ui_LayoutCache{true};
+  bool ui_LayoutCache = true;
 
   TConVar<bool> gTConVar_ui_LayoutCache(
-    EConOwner::Window,
     "ui_LayoutCache",
     "Interface: 1 (default) keeps each control's seven layout values and reads them from Lua again only after Lua "
     "has changed one of them; 0 reads them from Lua each time the engine needs one.",
@@ -2932,10 +2928,9 @@ namespace moho
    * Added in our engine implementation: the control under the mouse from the top of the root's depth-sorted render
    * list, which stops at the first hit instead of visiting every control (the launcher has some 10,000).
    */
-  scfa::TSharedSetting<int> ui_FastHitTest{1};
+  int ui_FastHitTest = 1;
 
   TConVar<int> gTConVar_ui_FastHitTest(
-    EConOwner::Window,
     "ui_FastHitTest",
     "Interface: 1 (default) finds the control under the mouse from the top of the frame's depth-sorted list, stopping "
     "at the first one hit; 0 visits every control; 2 does both and logs when they differ.",
@@ -2945,10 +2940,9 @@ namespace moho
 
 namespace moho
 {
-  scfa::TSharedSetting<int> ui_ShownList{1};
+  int ui_ShownList = 1;
 
   TConVar<int> gTConVar_ui_ShownList(
-    EConOwner::Window,
     "ui_ShownList",
     "Interface: 1 (default) keeps each frame's shown controls in draw order between frames, so the depth refresh and "
     "the draw passes visit what is on screen; 0 visits every control each time.",
@@ -3039,10 +3033,9 @@ namespace moho
     return &list.controls;
   }
 
-  scfa::TSharedSetting<bool> ui_PassLists{true};
+  bool ui_PassLists = true;
 
   TConVar<bool> gTConVar_ui_PassLists(
-    EConOwner::Window,
     "ui_PassLists",
     "Interface: 1 (default, with ui_ShownList) keeps the shown controls of each draw pass, so a pass visits only its "
     "own; 0 walks all of them in each of the three passes. The same pixels.",

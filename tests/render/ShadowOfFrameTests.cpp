@@ -12,12 +12,11 @@
 
 #include "moho/render/Shadow.h"
 #include "moho/render/camera/GeomCamera3.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/effects/ShadowCascades.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> ren_Shadows;
+  extern bool ren_Shadows;
 }
 
 namespace

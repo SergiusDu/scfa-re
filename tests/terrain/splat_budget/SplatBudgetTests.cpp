@@ -17,12 +17,11 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/SplatBudget.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/terrain/splat/CWldSplat.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<int> ren_SplatStack; // CWldSplat.cpp
+  extern int ren_SplatStack; // CWldSplat.cpp
 } // namespace moho
 
 namespace

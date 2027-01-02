@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cmath>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/backends/common/RenderScale.h"
 
 /**
@@ -21,20 +20,20 @@ namespace moho
   /**
    * ren_Backdrop: 1 while the launcher covers a battle (the launcher sets and clears it).
    */
-  extern scfa::TSharedSetting<int> ren_Backdrop;
+  extern int ren_Backdrop;
   /**
    * ren_BackdropMotion: 1 while launcher UI animations or smooth scrolling are active: lifts ren_BackdropFps.
    */
-  extern scfa::TSharedSetting<int> ren_BackdropMotion;
+  extern int ren_BackdropMotion;
   /**
    * ren_BackdropFps: the frame rate limit in backdrop mode; 0 = none. /backdropfps N on the command line. Default 30.
    */
-  extern scfa::TSharedSetting<float> ren_BackdropFps;
+  extern float ren_BackdropFps;
   /**
    * ren_BackdropScale: the render scale in backdrop mode (0.5 to 1; 1 = the player's own). /backdropscale N (percent)
    * on the command line. Default 0.5.
    */
-  extern scfa::TSharedSetting<float> ren_BackdropScale;
+  extern float ren_BackdropScale;
 
   /**
    * Whether backdrop mode applies now: ren_Backdrop set and a game session running.

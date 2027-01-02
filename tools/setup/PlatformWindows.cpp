@@ -7,11 +7,11 @@
 
 #if SCFA_PLATFORM_WINDOWS
 
-#include <Windows.h>
-#include <ShlObj.h>
+#include <windows.h>
+#include <shlobj.h>
 #include <shobjidl.h>
 #include <objbase.h>
-#include <TlHelp32.h>
+#include <tlhelp32.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -85,18 +85,6 @@ namespace scfa::setup
       }
       return "/init init_faf.lua /nobugreport /log \"" + moho::PathToUtf8(s.fafData / "logs" / (exe + ".log")) + "\"";
     }
-
-    /**
-     * As the player sees it on the desktop: the packages can be installed beside each other.
-     */
-    std::string ShortcutName(
-      const System& s
-    )
-    {
-      return s.arch == "x86" ? "Forged Alliance (scfa-re x86)"
-        : s.arch == "arm64"  ? "Forged Alliance (scfa-re ARM64)"
-                             : "Forged Alliance (scfa-re)";
-    }
   } // namespace
 
   std::expected<System, std::string> NewSystem(
@@ -122,15 +110,6 @@ namespace scfa::setup
     s.exeName = "main_x64.exe";
     s.assetSuffix = "-x64.zip";
     s.installDir = faf / "bin_x64";
-    if (o.x86 && o.arm64) {
-      return std::unexpected(std::string("--x86 and --arm64 are two packages: name one"));
-    }
-    if (o.arm64) {
-      s.arch = "arm64";
-      s.exeName = "main_arm64.exe";
-      s.assetSuffix = "-windows-arm64.zip";
-      s.installDir = faf / "bin_arm64";
-    }
     if (o.x86) {
       // The 32-bit engine sits in FAF's own bin folder, next to ForgedAlliance.exe, which it leaves alone.
       s.arch = "x86";
@@ -279,7 +258,8 @@ namespace scfa::setup
   {
     std::error_code ignored;
     std::filesystem::create_directories(s.fafData / "logs", ignored);
-    const std::wstring name = Wide(ShortcutName(s)) + L".lnk";
+    const wchar_t* const name =
+      s.arch == "x86" ? L"Forged Alliance (scfa-re x86).lnk" : L"Forged Alliance (scfa-re).lnk";
     const HRESULT com = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     std::vector<std::string> links;
     std::string failure;
@@ -289,7 +269,7 @@ namespace scfa::setup
         continue;
       }
       IShellLinkW* link = nullptr;
-      HRESULT hr = ::CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link));
+      HRESULT hr = ::CoCreateInstance(__uuidof(ShellLink), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link));
       if (SUCCEEDED(hr)) {
         const std::filesystem::path target = s.installDir / moho::PathFromUtf8(s.exeName);
         link->SetPath(target.c_str());
@@ -351,7 +331,7 @@ namespace scfa::setup
   )
   {
     if (shortcut) {
-      std::printf("Start it with the \"%s\" shortcut, or from that folder with:\n", ShortcutName(s).c_str());
+      std::printf("Start it with the \"Forged Alliance (scfa-re)\" shortcut, or from that folder with:\n");
     } else {
       std::printf("Start it from that folder with:\n");
     }

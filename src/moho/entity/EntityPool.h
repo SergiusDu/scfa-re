@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <mutex>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/core/MemoryPool.h"
 
 namespace moho
@@ -13,7 +12,7 @@ namespace moho
    * Added in our engine implementation (sim_EntityPool, startup only): the switch's value when the first
    * entity is allocated.
    */
-  extern scfa::TSharedSetting<bool> sim_EntityPool;
+  extern bool sim_EntityPool;
 
   /**
    * Added in our engine implementation: Entity and its subclasses come from one free list per object size, so entities

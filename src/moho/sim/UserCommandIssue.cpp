@@ -41,7 +41,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #include <intrin.h>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -610,8 +610,8 @@ namespace moho
     QueueCommandIssueDecreaseCountEvent(*helper, resultCookie, count);
   }
 
-  scfa::TSharedSetting<bool> ui_ShareFactoryAssist{false};
-  scfa::TSharedSetting<bool> ui_ShareFactoryAssistDisableQueueCopy{false};
+  bool ui_ShareFactoryAssist = false;
+  bool ui_ShareFactoryAssistDisableQueueCopy = false;
 
   /**
    * Client/UI-side command-issue keystone. Allocates a packed command id from the active session command manager,

@@ -64,7 +64,7 @@
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #include <shellapi.h>
 #elif !SCFA_PLATFORM_ANDROID // Android shares its logs instead (ScfaLogs_Share)
 #include "platform/posix/Win32WindowPosix.h"
@@ -1456,7 +1456,7 @@ namespace
    */
   bool BugReportsGo()
   {
-    return !moho::CFG_GetArgOption("/notelemetry", 0, nullptr) && !moho::telemetry_DumpEndpoint.Get()->empty();
+    return !moho::CFG_GetArgOption("/notelemetry", 0, nullptr) && !moho::telemetry_DumpEndpoint.empty();
   }
 
   /**
@@ -1575,8 +1575,8 @@ namespace
     const bool attach = TableBool(L, 1, "attach");
     const bool goes = BugReportsGo();
     // Read here: the console may change them while the job runs.
-    const std::string endpoint = moho::BUGREPORT_Address(moho::telemetry_DumpEndpoint.Get()->c_str());
-    const std::string token = moho::telemetry_Token.Get()->c_str();
+    const std::string endpoint = moho::BUGREPORT_Address(moho::telemetry_DumpEndpoint.c_str());
+    const std::string token = moho::telemetry_Token.c_str();
     lua_pushnumber(L, static_cast<lua_Number>(StartJob("api", [words, attach, goes, endpoint, token](Job& job) {
       const std::filesystem::path folder = BugReportFolder();
       std::error_code error;

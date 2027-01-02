@@ -29,8 +29,6 @@ decomp/
 buildstage/
 # CMake binary directories (CMakePresets.json).
 /build/
-# A computer of GitHub keeps the compiler it downloads here (.github/actions/windows-build).
-/llvm-installer/
 dumps/
 out/
 output/
@@ -52,11 +50,11 @@ dependencies/flatbuffers/
 dependencies/DirectXTex/
 dependencies/imgui/
 dependencies/SDL3/
-# The interface's SVG drawing and its typeface (cmake/ScfaDependencies.cmake).
+# The interface's SVG drawing and its typeface (cmake/deps/dependencies.cmake).
 dependencies/lunasvg/
 dependencies/meshoptimizer/
 dependencies/exo2/
-# The Linux and macOS clients' downloads (cmake/ScfaDependencies.cmake).
+# The Linux and macOS clients' downloads (cmake/deps/dependencies.cmake).
 dependencies/DirectX-Headers/
 dependencies/DirectXMath/
 dependencies/FAudio/
@@ -67,7 +65,7 @@ dependencies/dxc-source/
 dependencies/dxc-spirv-headers/
 dependencies/dxc-spirv-tools/
 dependencies/dxc-directx-headers/
-# The Android app's (cmake/ScfaDependencies.cmake).
+# The Android app's (cmake/deps/dependencies.cmake).
 dependencies/libarchive/
 dependencies/xz/
 dependencies/*.7z
@@ -116,6 +114,7 @@ RECOVERY_STATUS.md
 dependencies/.downloads/
 dependencies/dxsdk/
 dependencies/monocypher/
+dependencies/flatbuffers/
 
 tools/tracy/
 

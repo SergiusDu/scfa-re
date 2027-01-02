@@ -7,8 +7,6 @@
 #include <string>
 
 #include "legacy/containers/String.h"
-#include "moho/console/ConSharedText.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 
 namespace moho
@@ -21,7 +19,7 @@ namespace moho
    * record at the game's end, as OTLP/HTTP JSON to `telemetry_Endpoint` (+ `/v1/logs`). Off,
    * nothing starts: no thread, no file, no connection.
    */
-  extern scfa::TSharedSetting<bool> telemetry_Enabled;
+  extern bool telemetry_Enabled;
 
   /**
    * The scfa-re desync server, behind Cloudflare. The Windows build posts `https://`; the Linux
@@ -32,13 +30,13 @@ namespace moho
   /**
    * Collector base URL, `http://host:port` or `https://host` (`/telemetryendpoint URL`).
    */
-  extern CConSharedText telemetry_Endpoint;
+  extern fa::string telemetry_Endpoint;
 
   /**
    * Ingest token sent as `Authorization: Bearer <token>` when set (`/telemetrytoken T`). The
    * default ships with every build, so it only keeps casual junk out; reading needs another one.
    */
-  extern CConSharedText telemetry_Token;
+  extern fa::string telemetry_Token;
 
   /**
    * Where the recorder's dump goes, as a `.tar.gz` POSTed to this URL as given
@@ -46,14 +44,14 @@ namespace moho
    * Unlike the records, the dump holds player names and the sync log; the token and user folder
    * names are masked (`TELEMETRY_Scrub`).
    */
-  extern CConSharedText telemetry_DumpEndpoint;
+  extern fa::string telemetry_DumpEndpoint;
 
   /**
    * Issue #779: after a played game, one `faf.simspeed` record (headless/SimSpeedReport.h) goes to
    * `telemetry_Endpoint`: this PC's sim-speed curve and how the game's beats ran. A consent of its own,
    * off by default: `/telemetrysimspeed` or the console variable; `/telemetry` doesn't include it.
    */
-  extern scfa::TSharedSetting<bool> telemetry_SimSpeed;
+  extern bool telemetry_SimSpeed;
 
   /**
    * One log record's attributes, built as OTLP JSON (`{"key": ..., "value": {...}}` items).

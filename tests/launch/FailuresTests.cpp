@@ -22,7 +22,26 @@ namespace
   }
 } // namespace
 
-// Without the command lines and the warnings. Army.cpp stops at the same line of the header as Unit.cpp.
+/**
+ * What a program said before scfa_run judged its end: its fault names the end alone.
+ */
+TEST(
+  Failures,
+  OfAProgramThatAScriptStartedAreItsOwnWords
+)
+{
+  EXPECT_EQ(Failures("program-end.txt"), R"text(Compared with the list of the workflow
+[ RUN      ] X87Workflow.PathFilterIsExactlyWhatTheChecksAreBuiltFrom
+add to the workflow: tests/x87_soft/New.cpp
+CMake Error at cmake/base/marks/fault.cmake:30 (message):
+  program-end: cmake ended with 1; why it was started: the tests of the workflow
+    Needed: each program of the chain ends with 0
+)text");
+}
+
+/**
+ * Without the command lines and the warnings. Army.cpp stops at the same line of the header as Unit.cpp.
+ */
 TEST(
   Failures,
   OfABuildAreWhatTheCompilerSaid
@@ -64,7 +83,7 @@ TEST(
   };
   const std::string army = "src/moho/sim/Army.cpp:";
   EXPECT_EQ(
-    Failures("long.txt"),
+    Failures("long-build-log.txt"),
     "FAILED: CMakeFiles/scfa_sim.dir/src/moho/sim/Army.cpp.o\n" + lines(army, ":7: warning: unused variable [", 1, 35) +
       "(5 lines left out)\n" + army + "90:9: error: unknown type name 'Strng'\n(6 lines left out)\n" +
       lines(army, ":3: note: here [", 97, 110) + "1 error generated.\n\nFAILED: scfa_lua_tests\n" +
@@ -92,7 +111,7 @@ TEST(
   const std::string check =
     R"(tests\particles\MergeTests.cpp(168): error: Expected: (largest) < (1.0F / 1024.0F), actual: 0.25 vs 0.0009765625)";
   EXPECT_EQ(
-    Failures("long-test.txt"),
+    Failures("long-test-log.txt"),
     "FAILED: test merge (Failed)\n[ RUN      ] Merge.SamePicture\n" + drawn(1, 34) + "(16 lines left out)\n" + check +
       "\nGoogle Test trace:\ntests\\particles\\MergeTests.cpp(254): soft particles\n" + drawn(51, 55) +
       "(23 lines left out)\n" + drawn(79, 90) +
@@ -132,10 +151,34 @@ WARNING: ThreadSanitizer: data race (pid=1)
 )text");
 }
 
-/**
- * Each way in which ctest writes the end of a program that did not pass, on each system: with the seconds right behind
- * the word from 100 on, and on Windows with the code of an abort on a line of its own.
- */
+TEST(
+  Failures,
+  ShortLogsKeepTheFirstCompilerOrLinkerError
+)
+{
+  for (const std::string settings : {"", "-DSCFA_FAILURES_BRIEF=1 "}) {
+    const auto output = Failures("compiler-errors-middle.txt", settings);
+    EXPECT_TRUE(output.contains("game.cpp:17:3: error: invalid game fixture"));
+    EXPECT_TRUE(output.contains("lld-link: error: undefined symbol: GameFixture"));
+    EXPECT_TRUE(output.contains("C:/game.cpp(9,2): error C2065: undeclared game fixture"));
+  }
+  EXPECT_TRUE(
+    Failures("compiler-error-without-heading.txt").contains("ld.lld: error: undefined symbol: GameFixture")
+  );
+}
+
+TEST(
+  Failures,
+  BringWhatAnErrorPointsAt
+)
+{
+  EXPECT_EQ(Failures("see-above.txt"), R"text(The workflow one hides a failure with `|| true`.
+cmake/launch/checks/two.cmake: no workflow runs its job three; delete it.
+CMake Error at cmake/launch/check-files.cmake:937 (message):
+  `scfa check`, the workflows and the guides do not fit together, see above.
+)text");
+}
+
 TEST(
   Failures,
   NameEveryWayInWhichAProgramEnds
@@ -174,6 +217,6 @@ TEST(
   EXPECT_EQ(Failures("not-run.txt", "-DSCFA_FAILURES_BRIEF=10 -DSCFA_FAILURES_OF_BUILD=x "), prints + others);
   EXPECT_EQ(
     Failures("not-run.txt", "-DSCFA_FAILURES_BRIEF=10 "),
-    prints + "gone (Not Run: Unable to find executable: /checkout/build/linux-x64-test/tests/gone_tests)\n" + others
+    prints + "gone (Not Run: Unable to find executable: /checkout/build/linux-x64-dev/tests/gone_tests)\n" + others
   );
 }

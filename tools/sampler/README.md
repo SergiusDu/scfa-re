@@ -3,7 +3,7 @@
 `scfa perf` builds it and starts the game under it. By hand, for a program that already runs or for headless:
 
 ```
-cmake -P tools/sampler/Build.cmake
+cmake -P tools/sampler/build-sampler.cmake
 build/sampler-tool/scfa_sampler run tmp/perf/a.txt build/clang-x64-release/src/headless_x64.exe <its options>
 build/sampler-tool/scfa_sampler attach tmp/perf/b.txt <process id> 60
 ```

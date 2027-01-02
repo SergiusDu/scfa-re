@@ -39,43 +39,40 @@
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> ren_Terrain;
+  extern bool ren_Terrain;
   extern bool ren_TerrainSurface;
 
-  scfa::TSharedSetting<int> ren_SkySim{0};
-  scfa::TSharedSetting<float> ren_SkySimTint{0.7f};
-  scfa::TSharedSetting<float> ren_SkySimBrightness{1.0f};
-  scfa::TSharedSetting<float> ren_SkySimSunSize{1.0f};
-  scfa::TSharedSetting<int> ren_Clouds{0};
-  scfa::TSharedSetting<int> ren_SkySimDecals{1};
-  scfa::TSharedSetting<int> ren_SkySimHidden{0};
-  scfa::TSharedSetting<int> ren_SkySimRows{1};
-  scfa::TSharedSetting<float> ren_CloudsCoverage{0.45f};
-  scfa::TSharedSetting<float> ren_CloudsDensity{12.0f};
-  scfa::TSharedSetting<int> ren_CloudsSteps{48};
-  scfa::TSharedSetting<int> ren_CloudsHalf{1};
-  scfa::TSharedSetting<int> ren_CloudsQuads{1};
-  scfa::TSharedSetting<int> ren_CloudsSkipEmpty{1};
-  scfa::TSharedSetting<float> ren_CloudShadows{0.0f};
+  int ren_SkySim = 0;
+  float ren_SkySimTint = 0.7f;
+  float ren_SkySimBrightness = 1.0f;
+  float ren_SkySimSunSize = 1.0f;
+  int ren_Clouds = 0;
+  int ren_SkySimDecals = 1;
+  int ren_SkySimHidden = 0;
+  int ren_SkySimRows = 1;
+  float ren_CloudsCoverage = 0.45f;
+  float ren_CloudsDensity = 12.0f;
+  int ren_CloudsSteps = 48;
+  int ren_CloudsHalf = 1;
+  int ren_CloudsQuads = 1;
+  int ren_CloudsSkipEmpty = 1;
+  float ren_CloudShadows = 0.0f;
 
   namespace
   {
     TConVar<int> gTConVar_ren_SkySim(
-      EConOwner::Window,
       "ren_SkySim",
       "Direct3D 12 and Vulkan: a computed sky (air, haze and ozone lit by the map's sun) in place of the sky dome's "
       "colour gradient; the map's clouds still draw over it. 1 on, 0 off (default).",
       &ren_SkySim
     );
     TConVar<float> gTConVar_ren_SkySimTint(
-      EConOwner::Window,
       "ren_SkySimTint",
       "ren_SkySim: how far the sky's colour is taken towards the map's own sky and horizon colours, 0 (the computed "
       "colour) to 1 (the map's colours with the computed brightness); 0.7 the default.",
       &ren_SkySimTint
     );
     TConVar<float> gTConVar_ren_SkySimBrightness(
-      EConOwner::Window,
       "ren_SkySimBrightness",
       "ren_SkySim: brightness of the sky, 1 (the default) puts it at the map's own colours 20 degrees over the "
       "horizon; "
@@ -83,69 +80,59 @@ namespace moho
       &ren_SkySimBrightness
     );
     TConVar<float> gTConVar_ren_SkySimSunSize(
-      EConOwner::Window,
       "ren_SkySimSunSize",
       "ren_SkySim: size of the sun's disc, 1 (the default) about two degrees across, 0 none; up to 4.",
       &ren_SkySimSunSize
     );
 
     TConVar<int> gTConVar_ren_Clouds(
-      EConOwner::Window,
       "ren_Clouds",
       "ren_SkySim: a ray-marched layer of clouds in the computed sky, above the horizon only, so it never covers the "
       "ground or units. 1 on, 0 off (default).",
       &ren_Clouds
     );
     TConVar<int> gTConVar_ren_SkySimDecals(
-      EConOwner::Window,
       "ren_SkySimDecals",
       "ren_SkySim: 1 (the default) still draws the map's sky decals over the computed sky, 0 leaves them out.",
       &ren_SkySimDecals
     );
     TConVar<int> gTConVar_ren_SkySimHidden(
-      EConOwner::Window,
       "ren_SkySimHidden",
       "ren_SkySim: 0 (the default) leaves out the sky and its clouds in a view the ground fills, 1 draws them anyway.",
       &ren_SkySimHidden
     );
     TConVar<int> gTConVar_ren_SkySimRows(
-      EConOwner::Window,
       "ren_SkySimRows",
       "ren_SkySim: 1 (the default) computes the sky and its clouds only in the rows of the view that can look at or "
       "over the horizon and leaves the rows below black, as the sky's shader makes them; 0 computes every pixel.",
       &ren_SkySimRows
     );
     TConVar<int> gTConVar_ren_CloudsHalf(
-      EConOwner::Window,
       "ren_CloudsHalf",
       "ren_Clouds: 1 (the default) marches the clouds at half resolution and blends them up (a quarter of the cost), "
       "0 marches every pixel.",
       &ren_CloudsHalf
     );
-    scfa::TSharedSetting<int> ren_SkySimHorizonEvery{50};
+    int ren_SkySimHorizonEvery = 50;
     TConVar<int> gTConVar_ren_SkySimHorizonEvery(
-      EConOwner::Window,
       "ren_SkySimHorizonEvery",
       "ren_SkySim: the colours of the horizon for the distance haze are worked out again every this many milliseconds "
       "while clouds move over it (50 the default, 0 every frame), and at once when the light or the place changes.",
       &ren_SkySimHorizonEvery
     );
     TConVar<int> gTConVar_ren_CloudsQuads(
-      EConOwner::Window,
       "ren_CloudsQuads",
       "ren_CloudsHalf: 1 (the default) shares the samples of the blend up between the four pixels of a 2x2 block, "
       "0 reads all sixteen at every pixel.",
       &ren_CloudsQuads
     );
     TConVar<int> gTConVar_ren_CloudsSkipEmpty(
-      EConOwner::Window,
       "ren_CloudsSkipEmpty",
       "ren_Clouds, ren_CloudShadows: 1 (the default) leaves out the places where the noise can't make a cloud, "
       "0 works the cloud out at every place.",
       &ren_CloudsSkipEmpty
     );
     TConVar<float> gTConVar_ren_CloudShadows(
-      EConOwner::Window,
       "ren_CloudShadows",
       "ren_Clouds: how dark the clouds' shadows on the ground are, 0 (none, the default) to 1, where the thickest "
       "cloud "
@@ -153,19 +140,16 @@ namespace moho
       &ren_CloudShadows
     );
     TConVar<float> gTConVar_ren_CloudsCoverage(
-      EConOwner::Window,
       "ren_CloudsCoverage",
       "ren_Clouds: share of the sky the clouds cover, 0 to 1 (0.45 the default).",
       &ren_CloudsCoverage
     );
     TConVar<float> gTConVar_ren_CloudsDensity(
-      EConOwner::Window,
       "ren_CloudsDensity",
       "ren_Clouds: the clouds' density, light lost per kilometre inside them (12 the default), 1 to 100.",
       &ren_CloudsDensity
     );
     TConVar<int> gTConVar_ren_CloudsSteps(
-      EConOwner::Window,
       "ren_CloudsSteps",
       "ren_Clouds: samples per pixel through the cloud layer, 4 to 64 (48 the default).",
       &ren_CloudsSteps
@@ -188,9 +172,8 @@ namespace moho
       float eye[4];
       float disc[4];
       float discLook[4];
-      float discTint[4];
     };
-    static_assert(sizeof(SkySimConstants) == 480, "SkySimConstants matches the shader's cbuffer");
+    static_assert(sizeof(SkySimConstants) == 464, "SkySimConstants matches the shader's cbuffer");
 
     /**
      * Table sizes, as in SkySimShader.h.
@@ -455,7 +438,7 @@ namespace moho
         mSkyProgram != nullptr && mNoiseProgram != nullptr && mCloudsProgram != nullptr && mTransmittance != nullptr &&
         mMultiScatter != nullptr && mSkyView != nullptr && mNoise != nullptr;
       if (mSupported) {
-        scfa::Logf("SkySim: computed sky available on this renderer (ren_SkySim %d)", ren_SkySim.Get());
+        scfa::Logf("SkySim: computed sky available on this renderer (ren_SkySim %d)", ren_SkySim);
       }
     }
     return mSupported;
@@ -536,11 +519,11 @@ namespace moho
     constants.sun[0] = sun[0];
     constants.sun[1] = sun[1];
     constants.sun[2] = sun[2];
-    constants.sun[3] = kSunRadius * std::clamp<float>(ren_SkySimSunSize, 0.0f, 4.0f);
+    constants.sun[3] = kSunRadius * std::clamp(ren_SkySimSunSize, 0.0f, 4.0f);
     constants.skyColor[0] = dome.mSkyColor.X();
     constants.skyColor[1] = dome.mSkyColor.Y();
     constants.skyColor[2] = dome.mSkyColor.Z();
-    constants.skyColor[3] = std::clamp<float>(ren_SkySimTint, 0.0f, 1.0f);
+    constants.skyColor[3] = std::clamp(ren_SkySimTint, 0.0f, 1.0f);
     constants.horizonColor[0] = dome.mHorizonColor.X();
     constants.horizonColor[1] = dome.mHorizonColor.Y();
     constants.horizonColor[2] = dome.mHorizonColor.Z();
@@ -548,13 +531,13 @@ namespace moho
     // the ground under it does; without it the moon would light a day's sky.
     const float* const hour = Environment::Get().LightTint();
     const float hourLight = 0.2126f * hour[0] + 0.7152f * hour[1] + 0.0722f * hour[2];
-    constants.horizonColor[3] = std::clamp<float>(ren_SkySimBrightness, 0.1f, 4.0f) * hourLight;
+    constants.horizonColor[3] = std::clamp(ren_SkySimBrightness, 0.1f, 4.0f) * hourLight;
     constants.output[0] = HdrRenderer::Get().InView() ? 1.0f : 0.0f;
     constants.output[1] = ren_Clouds != 0 ? 1.0f : 0.0f;
     constants.output[2] = std::fmod(std::max(seconds, 0.0f), 100000.0f);
-    constants.output[3] = std::clamp<float>(ren_CloudsCoverage, 0.0f, 1.0f);
-    constants.clouds[0] = static_cast<float>(std::clamp<int>(ren_CloudsSteps, 4, 64));
-    constants.clouds[1] = std::clamp<float>(ren_CloudsDensity, 1.0f, 100.0f);
+    constants.output[3] = std::clamp(ren_CloudsCoverage, 0.0f, 1.0f);
+    constants.clouds[0] = static_cast<float>(std::clamp(ren_CloudsSteps, 4, 64));
+    constants.clouds[1] = std::clamp(ren_CloudsDensity, 1.0f, 100.0f);
     constants.clouds[2] = kCloudBottom;
     constants.clouds[3] = kCloudTop;
     std::copy(sun, sun + 3, constants.disc);
@@ -567,18 +550,12 @@ namespace moho
       constants.discLook[0] = placed->slope;
       constants.discLook[1] = placed->moon ? 2.0f : 1.0f;
       constants.discLook[2] = SunDisc::CloudGap() * placed->shown;
-      for (std::size_t k = 0U; k < 3U; ++k) {
-        constants.discTint[k] = placed->bright * placed->colour[k];
-      }
-    }
-    if (const environment::Sky* const now = Environment::SkyNow(terrain); now != nullptr) {
-      constants.discTint[3] = now->otherSide;
     }
     // A world unit is about 20 m (a 5 km map is 256 units across).
     constants.world[0] = camera.inverseView.r[3].x * kKilometresPerUnit;
     constants.world[1] = camera.inverseView.r[3].z * kKilometresPerUnit;
     constants.world[2] = camera.inverseView.r[3].y;
-    constants.world[3] = kDarkestCloud * (1.0f - std::exp(-3.0f * std::clamp<float>(ren_CloudShadows, 0.0f, 1.0f)));
+    constants.world[3] = kDarkestCloud * (1.0f - std::exp(-3.0f * std::clamp(ren_CloudShadows, 0.0f, 1.0f)));
     const moho::math::Vector3f sunColor = terrain->GetSunColor();
     const float brightest = std::max({sunColor.X(), sunColor.Y(), sunColor.Z(), 1.0e-4f});
     constants.sunTint[0] = std::max(sunColor.X(), 0.0f) / brightest;
@@ -662,7 +639,6 @@ namespace moho
     look.sun[3] = 0.0f; // the horizon is the sky's without the disc
     std::fill(std::begin(look.disc), std::end(look.disc), 0.0f);
     std::fill(std::begin(look.discLook), std::end(look.discLook), 0.0f);
-    std::fill_n(look.discTint, 3, 0.0f);
     std::fill_n(look.world, 3, 0.0f);
     const auto* const lookBytes = reinterpret_cast<const std::uint8_t*>(&look);
     const bool sameLook = std::ranges::equal(mHorizonFor, std::span(lookBytes, sizeof(look)));
@@ -814,8 +790,8 @@ namespace moho
     }
     const float longest = std::min(15.0f, kFarthest - enter);
     const float through = std::exp(-CloudAlong(last.world[0], last.world[1], direction.data(), 8, longest, last));
-    // the disc is what this is asked for, and the clouds let more through there (ren_SunDiscGap)
-    return 1.0f + (through - 1.0f) * std::exp(-enter / 35.0f) * (1.0f - 0.9f * last.discLook[2]);
+    // the disc is what this is asked for, and the clouds open round it (ren_SunDiscGap)
+    return 1.0f + (through - 1.0f) * std::exp(-enter / 35.0f) * (1.0f - std::min(1.3f * last.discLook[2], 1.0f));
   }
 
   void SkySim::PrepareCloudShadows(

@@ -38,14 +38,8 @@
 #include "scfa/core/utils/Global.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <algorithm>
-#include <vector>
-
-#include <Windows.h>
+#include <windows.h>
 #include <dbghelp.h>
-
-#include "moho/app/WinApp.h"
-#include "scfa/core/diagnostics/CpuContext.h"
 #else
 #include <csignal>
 #include <cstdlib>
@@ -728,55 +722,6 @@ TEST(
 }
 
 /**
- * The stacks of Windows on ARM64 ended at the first of its own functions, whose return addresses are signed.
- */
-TEST(
-  CrashReport,
-  FollowsAReturnAddressThatIsSigned
-)
-{
-  constexpr DWORD64 place = 0x7FF6'C850'4374ULL;
-  constexpr DWORD64 stacked = SCFA_ARCH_ARM64 ? 0x3E5A'FFF6'C850'4374ULL : place;
-  EXPECT_EQ(scfa::diag::WithoutSignature(stacked), place);
-  EXPECT_EQ(scfa::diag::WithoutSignature(place), place);
-}
-
-/**
- * The engine's own list of calls, from a function that Windows called back: ours stands again behind Windows' one.
- */
-TEST(
-  CrashReport,
-  TheListOfCallsGoesThroughAFunctionOfWindows
-)
-{
-  (void)::SymCleanup(::GetCurrentProcess()); // PLAT_Init wants to be the one who loads the symbols
-  moho::PLAT_Init();
-  std::vector<std::uintptr_t> calls(64);
-  INIT_ONCE once = INIT_ONCE_STATIC_INIT;
-  const BOOL called = ::InitOnceExecuteOnce(&once, [](PINIT_ONCE, PVOID list, PVOID*) -> BOOL {
-    auto& into = *static_cast<std::vector<std::uintptr_t>*>(list);
-    into.resize(moho::PLAT_GetCallStack(nullptr, static_cast<std::uint32_t>(into.size()), into.data()));
-    return TRUE;
-  }, &calls, nullptr);
-  moho::PLAT_Exit();
-  ASSERT_NE(called, FALSE);
-
-  const auto ours = [](const std::uintptr_t address) {
-    HMODULE module = nullptr;
-    (void)::GetModuleHandleExA(
-      GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-      reinterpret_cast<LPCSTR>(address),
-      &module
-    );
-    return module == ::GetModuleHandleA(nullptr);
-  };
-  const auto callback = std::find_if(calls.begin(), calls.end(), ours);
-  const auto windows = std::find_if_not(callback, calls.end(), ours);
-  EXPECT_NE(windows, calls.end()) << calls.size() << " calls, and none of Windows";
-  EXPECT_NE(std::find_if(windows, calls.end(), ours), calls.end()) << calls.size() << " calls, ending at Windows' own";
-}
-
-/**
  * The report stops each other thread to read its stack. A stopped thread may hold a lock that the stack walk takes.
  * Stands before the fatal report of the next test, after which none is written.
  */
@@ -976,13 +921,26 @@ namespace
   /**
    * The fault has to come from this line. A volatile write is an atomic one here (-fms-volatile), which goes through
    * ThreadSanitizer's runtime even with no_sanitize("thread"): the fault came while the runtime held a lock that the
-   * report's snprintf needs, and macOS ended the program for it.
+   * report's snprintf needs, and macOS ended the program for it. It is the first instruction of the function: the byte
+   * before it is in none, or in another one, whose name the report must not take.
    */
-  [[clang::disable_sanitizer_instrumentation, gnu::noinline]] void WriteTo(
-    void* const place
+  [[gnu::naked, gnu::noinline]] void WriteTo(
+    void*
   )
   {
-    *static_cast<volatile int*>(place) = 1;
+#if SCFA_ARCH_ARM64
+    asm("str wzr, [x0]\n ret");
+#else
+    asm("movl $1, (%rdi)\n ret");
+#endif
+  }
+
+  /**
+   * abort() is its last instruction, so the address in the stack is that of what follows it in the program.
+   */
+  [[noreturn, gnu::noinline]] void GiveUp()
+  {
+    std::abort();
   }
 
   void* gFaultsAt = nullptr;
@@ -1089,15 +1047,18 @@ TEST_F(
     "FAF crashed; report: "
   );
   EXPECT_NE(Report().find("reason: SIGSEGV"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("WriteTo"), std::string::npos) << "the stack does not name the function that crashed\n"
+                                                         << Report();
   EXPECT_EXIT(
     {
       InstallOverASystemHandler();
-      std::abort();
+      GiveUp();
     },
     ::testing::ExitedWithCode(4),
     "FAF crashed; report: "
   );
   EXPECT_NE(Report().find("reason: SIGABRT"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("GiveUp"), std::string::npos) << "a call that never returns ends its function\n" << Report();
 }
 
 /**
@@ -1158,7 +1119,7 @@ TEST_F(
       std::free(block);
       std::free(block);
     },
-    [](const int status) { // macOS has its own for a broken heap
+    [](int status) { // macOS has its own signal for a broken heap, and its WIFSIGNALED takes no const
     return WIFSIGNALED(status) && (WTERMSIG(status) == SIGABRT || WTERMSIG(status) == SIGTRAP);
   },
     "before the diagnostic hooks; stack:\n(.|\n)*0x"
@@ -1333,6 +1294,29 @@ TEST(
   (void)std::signal(SIGPIPE, pipe);
 }
 #endif
+
+/**
+ * A program offers none of its own functions to others, so dladdr(3) does not know them on Linux. A stack without names
+ * says nothing to whoever gets the report. Its first
+ * instruction and one behind it.
+ */
+TEST(
+  CrashReport,
+  NamesAFunctionThatOnlyTheProgramKnows
+)
+{
+  const auto described = [](const void* const address) {
+    char line[1024]{};
+    (void)scfa::diag::DiagSymbolsReady();
+    scfa::diag::DiagDescribeAddress(address, line, sizeof(line));
+    return std::string(line);
+  };
+  const auto start = reinterpret_cast<std::uintptr_t>(&ReadAll);
+  for (const std::uintptr_t address : {start, start + 4}) {
+    const std::string line = described(reinterpret_cast<const void*>(address));
+    EXPECT_NE(line.find("ReadAll"), std::string::npos) << line;
+  }
+}
 
 /**
  * A file more in a signed Mac app breaks its signature.

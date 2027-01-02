@@ -4,7 +4,7 @@
 #include "moho/misc/FileWriteExact.h"
 #include "moho/sim/CVFSImpl.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <string>

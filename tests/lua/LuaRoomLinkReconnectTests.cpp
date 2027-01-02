@@ -11,6 +11,7 @@
 
 #include "LuaTestSupport.h"
 #include "moho/lua/CScrLuaInitForm.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -19,7 +20,7 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(

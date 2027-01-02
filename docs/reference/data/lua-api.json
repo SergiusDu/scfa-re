@@ -16357,14 +16357,14 @@
    "state": "user",
    "class": null,
    "name": "FafGameFiles_UpdateState",
-   "help": "table FafGameFiles_UpdateState() - the latest game files check: state, step, message, result ('current <version>', 'staged <version>' or 'unsupported <version>', an older one than this engine runs), and this start's apply: applied, applyRefused (log lines).",
+   "help": "table FafGameFiles_UpdateState() - the latest game files check: state, step, message, result ('current <version>' or 'staged <version>'), and this start's apply: applied, applyRefused (log lines).",
    "origin": "scfa-re",
    "since": "2026.12.001",
    "arguments": [],
    "returns": [
     {
      "type": "table",
-     "text": "`state`, `step`, `message`, `result` (`'current <version>'`, `'staged <version>'` or `'unsupported <version>'`, an older one than this engine runs), and what this start applied: `applied`, `applyRefused`"
+     "text": "`state`, `step`, `message`, `result` (`'current <version>'` or `'staged <version>'`), and what this start applied: `applied`, `applyRefused`"
     }
    ],
    "signature": "notes",
@@ -17445,20 +17445,14 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_GameListReady",
-   "help": "ready, whole FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty one; and whether the list is whole, so that a game that isn't in it is over.",
+   "help": "bool FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty one.",
    "origin": "scfa-re",
    "since": "2026.12.005",
    "arguments": [],
    "returns": [
     {
-     "name": "ready",
      "type": "boolean",
      "text": "true once the first list has come"
-    },
-    {
-     "name": "whole",
-     "type": "boolean",
-     "text": "true once the lobby has listed all its games: one that isn't in the list is over"
     }
    ],
    "signature": "notes",

@@ -22,7 +22,6 @@
 #include "moho/terrain/water/Waterfall.h"
 #include "moho/render/UnitReadAhead.h"
 #include "scfa/gal/LongFrameLog.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "platform/NumberText.h"
 #include "remote/client/InterpBuffer.h"
@@ -33,9 +32,9 @@ namespace moho
   /**
    * Beat-scoped console toggles, defined in `moho/misc/RuntimeTuningGlobals.cpp`.
    */
-  extern scfa::TSharedSetting<bool> ren_FogOfWar;
-  extern scfa::TSharedSetting<bool> dbg_Metronome;
-  extern scfa::TSharedSetting<bool> wld_RunWithTheWind;
+  extern bool ren_FogOfWar;
+  extern bool dbg_Metronome;
+  extern bool wld_RunWithTheWind;
 
   /**
    * Lazily-bound engine-stat handles. `DoBeat` publishes how many units it
@@ -64,7 +63,7 @@ namespace moho
     gFrameClockResetPending = false;
     return pending;
   }
-  scfa::TSharedSetting<bool> UI_SelectAnything{false};
+  bool UI_SelectAnything = false;
   /**
    * Added in our engine implementation (`ui_IconRecords`): counts applied sync beats on the
    * user side, so the strategic-icon pass can tell that no entity changed since it last looked.
@@ -587,7 +586,6 @@ namespace moho
     }
 
     CConFunc gCConFunc_ui_TestHover(
-      EConOwner::Window,
       "ui_TestHover",
       "Test hook: 'ui_TestHover selected' makes the first selected unit the hovered one (whatever the "
       "mouse is over) until 'ui_TestHover off'.",
@@ -1140,10 +1138,9 @@ namespace moho
      * Added in our engine implementation: `wld_ParallelSync`, user-side. Apply each beat's
      * unit/entity updates with their per-entity copies on CUserWorkerPool.
      */
-    scfa::TSharedSetting<bool> wld_ParallelSync{true};
+    bool wld_ParallelSync = true;
 
     TConVar<bool> gTConVar_wld_ParallelSync(
-      EConOwner::Window,
       "wld_ParallelSync",
       "Apply each beat's unit and entity updates with the per-entity copies on user worker threads "
       "(see user_Workers). Lua, selection and spatial-database work stays on the main thread in "
@@ -1155,10 +1152,9 @@ namespace moho
      * Added in our engine implementation: the sync apply's main-thread walks load the next records'
      * entities ahead. Live.
      */
-    scfa::TSharedSetting<bool> wld_SyncPrefetch{true};
+    bool wld_SyncPrefetch = true;
 
     TConVar<bool> gTConVar_wld_SyncPrefetch(
-      EConOwner::Window,
       "wld_SyncPrefetch",
       "With wld_ParallelSync: the main-thread walks of a beat's unit and entity updates ask for the entity eight "
       "records "
@@ -1170,10 +1166,9 @@ namespace moho
      * Added in our engine implementation: units' beat ticks load the next units'
      * fields ahead. Live.
      */
-    scfa::TSharedSetting<bool> wld_TickPrefetch{true};
+    bool wld_TickPrefetch = true;
 
     TConVar<bool> gTConVar_wld_TickPrefetch(
-      EConOwner::Window,
       "wld_TickPrefetch",
       "The beat's unit ticks ask for the fields of the unit eight places ahead before ticking this one (1); 0 ticks "
       "them without, as the original. The same ticks either way.",
@@ -1184,10 +1179,9 @@ namespace moho
      * Added in our engine implementation: what prepares the parallel part of `wld_ParallelSync` runs on
      * the workers too. Live.
      */
-    scfa::TSharedSetting<bool> wld_ParallelSyncPrep{true};
+    bool wld_ParallelSyncPrep = true;
 
     TConVar<bool> gTConVar_wld_ParallelSyncPrep(
-      EConOwner::Window,
       "wld_ParallelSyncPrep",
       "With wld_ParallelSync: which updates may run on the workers is decided there as well, the mesh bounds the main "
       "thread needs next are worked out there, and a repeated entity id is found in a table instead of by sorting. The "

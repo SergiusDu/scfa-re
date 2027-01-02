@@ -6,6 +6,7 @@
 
 // Engine addition: https://github.com/Draiget/scfa-re/issues/940
 #include "tools/replays/Api.h"
+#include "Checkout.h"
 #include "ReplayFakes.h"
 
 #include "tools/replays/Commands.h"
@@ -732,7 +733,7 @@ namespace
       compiled.emplace(entry.key, entry.route);
     }
     int policies = 0;
-    for (const fs::directory_entry& entry : fs::directory_iterator(SCFA_SYNC_POLICY_DIR)) {
+    for (const fs::directory_entry& entry : fs::directory_iterator(scfa::tests::InCheckout("tools/sync-routing/policy"))) {
       if (entry.path().extension() != ".tsv") {
         continue;
       }

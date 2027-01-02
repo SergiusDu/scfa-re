@@ -4,8 +4,6 @@
 
 #include <string>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho::lights
 {
   /**
@@ -20,7 +18,7 @@ namespace moho::lights
    * Phong lobe (#512 item 5). Applied when mesh.fx is built while the switch is on (Direct3D 10 dialect backends);
    * switching rebuilds mesh.fx.
    */
-  extern scfa::TSharedSetting<int> ren_PropsGgx;
+  extern int ren_PropsGgx;
 
   struct PropsPatchResult
   {

@@ -437,16 +437,14 @@ namespace moho
    * - sim_ReconSkipSelfAlly: GetReconFlags/GetDetection skip this army's own DB in the ally loop.
    * - sim_ReconBlipHandleAssign: RefreshBlip assigns mesh/pose handles from the fields directly.
    */
-  scfa::TSharedSetting<bool> sim_ReconProbeCellCache{true};
+  bool sim_ReconProbeCellCache = true;
   TConVar<bool> gTConVar_sim_ReconProbeCellCache(
-    EConOwner::Simulation,
     "sim_ReconProbeCellCache",
     "Recon point probes compute each intel-grid cell once per grid size (same results).",
     &sim_ReconProbeCellCache
   );
-  scfa::TSharedSetting<bool> sim_ReconSkipSelfAlly{true};
+  bool sim_ReconSkipSelfAlly = true;
   TConVar<bool> gTConVar_sim_ReconSkipSelfAlly(
-    EConOwner::Simulation,
     "sim_ReconSkipSelfAlly",
     "Recon flag merges skip the army's own recon database on its second, ally-loop visit (same results).",
     &sim_ReconSkipSelfAlly
@@ -455,25 +453,22 @@ namespace moho
    * Added in our engine implementation: ReconRefresh walks `mBblips`, the map's blips in map order, loading what it
    * reads ahead of time.
    */
-  scfa::TSharedSetting<bool> sim_ReconFlatWalk{true};
+  bool sim_ReconFlatWalk = true;
   TConVar<bool> gTConVar_sim_ReconFlatWalk(
-    EConOwner::Simulation,
     "sim_ReconFlatWalk",
     "Recon refresh walks the blip list with prefetches instead of the blip tree (same blips, same order).",
     &sim_ReconFlatWalk
   );
 
-  scfa::TSharedSetting<bool> sim_ReconRefreshByBlip{true};
+  bool sim_ReconRefreshByBlip = true;
   TConVar<bool> gTConVar_sim_ReconRefreshByBlip(
-    EConOwner::Simulation,
     "sim_ReconRefreshByBlip",
     "Recon refresh reads each blip and its unit once for all armies instead of once per army (same records).",
     &sim_ReconRefreshByBlip
   );
 
-  scfa::TSharedSetting<bool> sim_ReconRefreshSkip{true};
+  bool sim_ReconRefreshSkip = true;
   TConVar<bool> gTConVar_sim_ReconRefreshSkip(
-    EConOwner::Simulation,
     "sim_ReconRefreshSkip",
     "64-bit: the by-blip recon refresh skips an army's record when the source unit's health, build fraction, mesh "
     "and death are those the record already holds and nothing else wrote it (same records).",
@@ -489,9 +484,8 @@ namespace moho
    * Off by default: a replay's viewer or an observer changes the focus army between steps, and the new army's records
    * are then read as they are. A building it only remembers would never get its last seen pose back.
    */
-  scfa::TSharedSetting<bool> sim_ReconPosesFocusOnly{false};
+  bool sim_ReconPosesFocusOnly = false;
   TConVar<bool> gTConVar_sim_ReconPosesFocusOnly(
-    EConOwner::Simulation,
     "sim_ReconPosesFocusOnly",
     "In the game client, only the focus army's recon records keep their units' pose handles; other armies' records "
     "keep none (x86: only 11-bone poses). Off (the default): every army's records keep them, so units look right as "
@@ -504,17 +498,15 @@ namespace moho
    * one cursor that moves forward through the map finds every unit's blips, instead of one tree descent per unit
    * and army.
    */
-  scfa::TSharedSetting<bool> sim_ReconMergeWalk{true};
+  bool sim_ReconMergeWalk = true;
   TConVar<bool> gTConVar_sim_ReconMergeWalk(
-    EConOwner::Simulation,
     "sim_ReconMergeWalk",
     "The recon tick finds each unit's blips with a cursor that walks the id-ordered blip map along with the "
     "id-ordered unit walk, instead of a tree lookup per unit and army (same blips).",
     &sim_ReconMergeWalk
   );
-  scfa::TSharedSetting<bool> sim_ReconMergeCheck{false};
+  bool sim_ReconMergeCheck = false;
   TConVar<bool> gTConVar_sim_ReconMergeCheck(
-    EConOwner::Simulation,
     "sim_ReconMergeCheck",
     "With sim_ReconMergeWalk, also look every range up in the tree and log a RECONMERGE mismatch when they differ "
     "(slow; for tests).",
@@ -526,25 +518,22 @@ namespace moho
    */
   std::uint64_t gReconMapOutsideErases = 0u;
 
-  scfa::TSharedSetting<bool> sim_BlipPoseHint{true};
+  bool sim_BlipPoseHint = true;
   TConVar<bool> gTConVar_sim_BlipPoseHint(
-    EConOwner::Simulation,
     "sim_BlipPoseHint",
     "64-bit: the by-blip recon refresh reads an army's record pose handles only when the blip's per-army bit says "
     "a write may have filled them (same records).",
     &sim_BlipPoseHint
   );
 
-  scfa::TSharedSetting<bool> sim_ReconBlipHandleAssign{true};
+  bool sim_ReconBlipHandleAssign = true;
   TConVar<bool> gTConVar_sim_ReconBlipHandleAssign(
-    EConOwner::Simulation,
     "sim_ReconBlipHandleAssign",
     "Blip refresh copies mesh and pose handles straight from the source fields, without temporaries (same results).",
     &sim_ReconBlipHandleAssign
   );
-  scfa::TSharedSetting<bool> sim_ReconBlipIndex{true};
+  bool sim_ReconBlipIndex = true;
   TConVar<bool> gTConVar_sim_ReconBlipIndex(
-    EConOwner::Simulation,
     "sim_ReconBlipIndex",
     "Find a unit's recon blip through a per-army id index instead of the blip map's tree (same blips).",
     &sim_ReconBlipIndex
@@ -2794,9 +2783,8 @@ namespace
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_ReconQueryCache{true};
+  bool sim_ReconQueryCache = true;
   TConVar<bool> gTConVar_sim_ReconQueryCache(
-    EConOwner::Simulation,
     "sim_ReconQueryCache",
     "With sim_ReconOverlap, the ReconTick army's per-unit detection queries are computed ahead on sim workers (same "
     "recon).",
@@ -2805,9 +2793,8 @@ namespace moho
 } // namespace moho
 
 #if SCFA_ARCH_64BIT
-scfa::TSharedSetting<bool> moho::sim_ReconUnitFlatWalk{true};
+bool moho::sim_ReconUnitFlatWalk = true;
 moho::TConVar<bool> gTConVar_sim_ReconUnitFlatWalk(
-  EConOwner::Simulation,
   "sim_ReconUnitFlatWalk",
   "64-bit: the recon tick and its query cache walk the units through EntityDB's flat id-ordered list instead of the "
   "all-units tree (same units, same order; same results).",

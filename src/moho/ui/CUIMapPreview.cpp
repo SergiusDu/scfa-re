@@ -17,7 +17,6 @@
 #include "moho/render/mappicture/MapPictureSharpen.h"
 #include "moho/render/mappicture/MapPictureWork.h"
 #include "moho/ui/UiMapPreviewCache.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/ui/UiPlacement.h"
 
 namespace
@@ -48,10 +47,9 @@ namespace
   /**
    * Added in our engine implementation: the sharp pictures of maps shown larger than their stored ones.
    */
-  scfa::TSharedSetting<bool> ui_SharpMapPictures{true};
+  bool ui_SharpMapPictures = true;
 
   moho::TConVar<bool> gTConVar_ui_SharpMapPictures(
-    moho::EConOwner::Window,
     "ui_SharpMapPictures",
     "Interface: 1 (default) draws a map's picture that is shown larger than the 256 pixels stored in the map file with "
     "the map's own cliffs and shores, as sharp as its place on the display; 0 stretches the stored picture.",
@@ -255,8 +253,7 @@ void moho::UI_ClearMapPreviewCache() noexcept
 void moho::UI_TakeMapPictures()
 {
   static bool sharpBefore = ui_SharpMapPictures;
-  const bool sharp = ui_SharpMapPictures;
-  const bool switched = std::exchange(sharpBefore, sharp) != sharp;
+  const bool switched = std::exchange(sharpBefore, ui_SharpMapPictures) != ui_SharpMapPictures;
   for (CUIMapPreview* const preview : sPreviews) {
     if (switched) {
       preview->LookChanged();

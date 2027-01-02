@@ -3,25 +3,30 @@
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1114
 #
 # FFmpeg for Windows, as static libraries, from its unchanged sources. FFmpeg's own build needs make
-# and a shell, so clang-cl compiles here what its configure script and makefiles have said once (Generate.cmake). The other
-# systems run these themselves (cmake/ScfaPosixClient.cmake). The program takes FFmpeg::FFmpeg; SCFA_FFMPEG_TARGETS names
+# and a shell, which Windows has not, so CMake compiles here what its configure script and makefiles have said once (Generate.cmake). The other
+# systems run these themselves (cmake/deps/ffmpeg/configured.cmake). The program takes FFmpeg::FFmpeg; SCFA_FFMPEG_TARGETS names
 # the libraries, for options of the build.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
 
 include("${CMAKE_CURRENT_LIST_DIR}/Options.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/generated/all/sources.cmake")
 set(tree "${SCFA_FFMPEG_DIR}")
 if(NOT EXISTS "${tree}/FF_VERSION")
-  message(FATAL_ERROR "FFmpeg is not in ${tree}. It comes with: cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/ScfaDependencies.cmake")
+  message(FATAL_ERROR "FFmpeg is not in ${tree}. It comes with: cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/deps/dependencies.cmake")
 endif()
 scfa_ffmpeg_inputs(inputs "${tree}")
 scfa_tool_of(generated LIBRARY ffmpeg SHA256 generated)
 if(NOT inputs STREQUAL generated)
   message(FATAL_ERROR "This FFmpeg, or what the game takes of it, has other parts than cmake/deps/ffmpeg/generated was made \
-for. Make it anew on Windows, and commit it: cmake -P cmake/deps/ffmpeg/Generate.cmake")
+for. Make it anew, and commit it: cmake -P cmake/deps/ffmpeg/Generate.cmake")
 endif()
-set(arch "${SCFA_TARGET_ARCH}")
+include("${CMAKE_CURRENT_LIST_DIR}/generated/both/sources.cmake")
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+  set(arch x64)
+else()
+  set(arch x86)
+endif()
 
-# In every configuration FFmpeg's own -O2, which generated/ has: it leaves out calls of parts that are switched off only when
+# In every configuration FFmpeg's own -O3, which generated/ has: it leaves out calls of parts that are switched off only when
 # it is optimized, and does not link otherwise. No NDEBUG either, as in FFmpeg's build.
 foreach(config IN ITEMS DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
   set(CMAKE_C_FLAGS_${config} "")
@@ -29,13 +34,13 @@ endforeach()
 
 # What the engine may include of the generated files, without config.h.
 set(public "${CMAKE_CURRENT_BINARY_DIR}/include")
-configure_file("${CMAKE_CURRENT_LIST_DIR}/generated/${arch}/libavutil/avconfig.h" "${public}/libavutil/avconfig.h" COPYONLY)
+configure_file("${CMAKE_CURRENT_LIST_DIR}/generated/both/libavutil/avconfig.h" "${public}/libavutil/avconfig.h" COPYONLY)
 # FFmpeg's makefile writes this one from the same file.
 file(STRINGS "${tree}/FF_VERSION" version LIMIT_COUNT 1)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/own/libavutil/ffversion.h"
   CONTENT "#define FFMPEG_VERSION \"${version}\"\n" @ONLY)
 
-# Sets <out> to a list of generated/all/sources.cmake.
+# Sets <out> to a list of generated/both/sources.cmake.
 function(scfa_ffmpeg_list out name)
   if(DEFINED SCFA_FFMPEG_${name}_${arch})
     set(${out} "${SCFA_FFMPEG_${name}_${arch}}" PARENT_SCOPE)
@@ -48,7 +53,7 @@ scfa_ffmpeg_list(definitions DEFINITIONS)
 scfa_ffmpeg_list(folders FOLDERS)
 scfa_ffmpeg_list(options COMPILE)
 # FFmpeg writes the names of its sources into the program: from here on, not with a folder of whoever has built it.
-list(APPEND options "/clang:-ffile-prefix-map=${tree}/=dependencies/ffmpeg/")
+list(APPEND options "-ffile-prefix-map=${tree}/=dependencies/ffmpeg/")
 list(TRANSFORM folders PREPEND "${tree}/")
 set(SCFA_FFMPEG_TARGETS "")
 foreach(library IN LISTS SCFA_FFMPEG_LIBRARIES)
@@ -58,7 +63,7 @@ foreach(library IN LISTS SCFA_FFMPEG_LIBRARIES)
   add_library(ffmpeg_${library} STATIC ${sources})
   set_target_properties(ffmpeg_${library} PROPERTIES OUTPUT_NAME ${library} FOLDER "dependencies/ffmpeg")
   target_include_directories(ffmpeg_${library}
-    PRIVATE "${CMAKE_CURRENT_LIST_DIR}/generated/${arch}" "${CMAKE_CURRENT_LIST_DIR}/generated/all"
+    PRIVATE "${CMAKE_CURRENT_LIST_DIR}/generated/${arch}" "${CMAKE_CURRENT_LIST_DIR}/generated/both"
       "${CMAKE_CURRENT_BINARY_DIR}/own" "${tree}" ${folders}
     INTERFACE "${tree}" "${public}")
   target_compile_definitions(ffmpeg_${library} PRIVATE ${definitions} HAVE_AV_CONFIG_H BUILDING_${library})

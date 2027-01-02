@@ -9,8 +9,6 @@
 #include <span>
 #include <string>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace scfa
 {
   struct MD5Digest;
@@ -28,13 +26,13 @@ namespace moho
    * only. Seeded by `/desyncrecorder` (1) and `/nodesyncrecorder` (0). Read when a sim is created, so a change takes
    * effect at the next game. It never reaches the sim: the recorder only reads state and writes text.
    */
-  extern scfa::TSharedSetting<int> sim_DesyncRecorder;
+  extern int sim_DesyncRecorder;
 
   /**
    * Added in our engine implementation (issue #216): memory cap in MB for the recorded beats;
    * the oldest go first.
    */
-  extern scfa::TSharedSetting<int> sim_DesyncRecorderMB;
+  extern int sim_DesyncRecorderMB;
 
   /**
    * Added in our engine implementation: `sim_DesyncDump`. Without `sim_DesyncRecorder`, the
@@ -43,7 +41,7 @@ namespace moho
    * logs are that state. -1, the default, does it in live multiplayer games only; 0 never, 1
    * always. Seeded by `/desyncdump` (1) and `/nodesyncdump` (0); read when a sim is created.
    */
-  extern scfa::TSharedSetting<int> sim_DesyncDump;
+  extern int sim_DesyncDump;
 
   /**
    * Added in our engine implementation (issue #216), test only: at this beat, this client alone
@@ -51,7 +49,7 @@ namespace moho
    * state that the other clients don't have. -1, the default, does nothing. Seeded by
    * `/desynctestbeat N`.
    */
-  extern scfa::TSharedSetting<int> sim_DesyncTestNudgeBeat;
+  extern int sim_DesyncTestNudgeBeat;
 
   /**
    * Added in our engine implementation (issue #217): the recorder writes its dump at this beat
@@ -59,7 +57,7 @@ namespace moho
    * nobody sent. -1, the default, waits for a mismatch. Seeded by `/desyncdumpbeat N`; read when a
    * sim is created.
    */
-  extern scfa::TSharedSetting<int> sim_DesyncDumpBeat;
+  extern int sim_DesyncDumpBeat;
 
   /**
    * Added in our engine implementation: the largest dump zip, FAF's upload limit for a desync report (10 MB).

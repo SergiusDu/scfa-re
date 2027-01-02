@@ -38,7 +38,6 @@
 #include "scfa/gal/EffectTechnique.hpp"
 #include "scfa/gal/EffectVariable.hpp"
 #include "legacy/containers/String.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/containers/Vector.h"
 
 namespace scfa::gal::effects
@@ -268,12 +267,12 @@ namespace scfa::gal::effects
    * Added in our engine implementation: `ren_BackgroundShaders` (see
    * EffectProgram::PrepareInBackground).
    */
-  extern scfa::TSharedSetting<bool> gBackgroundShaders;
+  extern bool gBackgroundShaders;
 
   /**
    * Added in our engine implementation: `ren_SettledShaders` (see SettledConstants.h).
    */
-  extern scfa::TSharedSetting<int> gSettledShaders;
+  extern int gSettledShaders;
 
   /**
    * Added in our engine implementation (ren_SettledShaders): runs `job` on a shader worker, after what is waited for.

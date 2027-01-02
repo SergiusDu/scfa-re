@@ -4,7 +4,7 @@
 // folder, glibc and the Vulkan loader, the running engine from /proc, and the entries of the menu and the desktop that
 // start scfa-launch.
 // Releases carry no macOS package: there setup brings FAF's game files only, for the app built on the Mac
-// (cmake/ScfaMacosApp.cmake), and also looks for Forged Alliance in CrossOver's and Whisky's Windows bottles.
+// (cmake/programs/macos-app.cmake), and also looks for Forged Alliance in CrossOver's and Whisky's Windows bottles.
 
 #include "platform/PlatformDefines.h"
 
@@ -396,9 +396,6 @@ namespace scfa::setup
   )
   {
 #if SCFA_PLATFORM_LINUX // _LINUX: releases carry a Linux package, none for macOS yet
-    if (o.arm64) {
-      return std::unexpected(std::string("--arm64 is for Windows; on Linux this setup installs its own processor's"));
-    }
     if (o.x86) {
       return std::unexpected(std::string("--x86 is for Windows; the Linux engine is 64-bit only"));
     }
@@ -431,9 +428,6 @@ namespace scfa::setup
     }
     return s;
 #elif SCFA_PLATFORM_MACOS // _MACOS: no release package; the app is built on the Mac and holds setup
-    if (o.arm64) {
-      return std::unexpected(std::string("--arm64 is for Windows; the macOS engine is for its processor already"));
-    }
     if (o.x86) {
       return std::unexpected(std::string("--x86 is for Windows; the macOS engine is 64-bit only"));
     }

@@ -34,7 +34,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #include <zstd.h>
 #include <zstd_errors.h>
 
@@ -77,9 +77,8 @@ namespace moho
 {
   namespace
   {
-    scfa::TSharedSetting<int> replay_KeyframeEvery{300};
+    int replay_KeyframeEvery = 300;
     TConVar<int> gTConVar_replay_KeyframeEvery(
-      EConOwner::Window,
       "replay_KeyframeEvery",
       "Ticks of a replay between the keyframes the viewer keeps to move back to (300: 30 seconds of game time), more "
       "when saves get slow, and on Android when the replay plays faster than normal. 0: none, "
@@ -87,9 +86,8 @@ namespace moho
       &replay_KeyframeEvery
     );
 
-    scfa::TSharedSetting<int> replay_KeyframeMaxMB{2048};
+    int replay_KeyframeMaxMB = 2048;
     TConVar<int> gTConVar_replay_KeyframeMaxMB(
-      EConOwner::Window,
       "replay_KeyframeMaxMB",
       "Disk space a replay's keyframes may take, compressed, in replay_keyframes (docs/playing/REPLAY_VIEWER.md). Past "
       "it, "
@@ -99,18 +97,16 @@ namespace moho
       &replay_KeyframeMaxMB
     );
 
-    scfa::TSharedSetting<bool> replay_PrepareKeyframes{true};
+    bool replay_PrepareKeyframes = true;
     TConVar<bool> gTConVar_replay_PrepareKeyframes(
-      EConOwner::Window,
       "replay_PrepareKeyframes",
       "A hidden copy of this exe, below normal priority, writes a replay's keyframes ahead of the viewer. Read when a "
       "replay opens; turning it off also stops one that is running.",
       &replay_PrepareKeyframes
     );
 
-    scfa::TSharedSetting<bool> replay_KeyframeQuietDisk{true};
+    bool replay_KeyframeQuietDisk = true;
     TConVar<bool> gTConVar_replay_KeyframeQuietDisk(
-      EConOwner::Window,
       "replay_KeyframeQuietDisk",
       "The hidden process stays below normal priority and compresses keyframes as it saves them; the viewer's are "
       "marked temporary, so they stay in the "
@@ -783,7 +779,7 @@ namespace moho
       std::filesystem::create_directories(directory, ignored);
 
       char every[32];
-      std::snprintf(every, sizeof(every), "%d", replay_KeyframeEvery.Get());
+      std::snprintf(every, sizeof(every), "%d", replay_KeyframeEvery);
       char first[16];
       std::snprintf(first, sizeof(first), "%d", kFirstKeyframeTick);
       // The hidden process takes two sim workers of its own (HeadlessMain.cpp); none where the player's game has none.
@@ -947,7 +943,7 @@ namespace moho
      */
     void TrimKeyframes()
     {
-      const std::uint64_t cap = static_cast<std::uint64_t>(std::max<int>(replay_KeyframeMaxMB, 1)) * 1024u * 1024u;
+      const std::uint64_t cap = static_cast<std::uint64_t>(std::max(replay_KeyframeMaxMB, 1)) * 1024u * 1024u;
       if (sKeyframeBytes <= cap) {
         return;
       }
@@ -967,7 +963,7 @@ namespace moho
       }
       scfa::Logf(
         "Replay timeline: keyframes thinned to the %d MB budget: %d kept, %.0f MB",
-        replay_KeyframeMaxMB.Get(),
+        replay_KeyframeMaxMB,
         static_cast<int>(sKeyframes.size()),
         static_cast<double>(sKeyframeBytes) / (1024.0 * 1024.0)
       );

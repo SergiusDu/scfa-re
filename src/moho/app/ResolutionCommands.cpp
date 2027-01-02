@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/app/ResolutionCommands.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <climits>
@@ -49,7 +49,6 @@ namespace
     "<width>,<height>,<rate> or borderless,<width>,<height>,<rate> at another one";
 
   moho::CConFunc gCConFunc_SC_PrimaryAdapter(
-    moho::EConOwner::Window,
     "SC_PrimaryAdapter",
     kConsoleStartupSCPrimaryAdapterDescription,
     &moho::SC_PrimaryAdapter
@@ -60,12 +59,8 @@ namespace
    */
   constexpr const char* kConsoleStartupSCVerticalSyncDescription = "";
 
-  moho::CConFunc gCConFunc_SC_VerticalSync(
-    moho::EConOwner::Window,
-    "SC_VerticalSync",
-    kConsoleStartupSCVerticalSyncDescription,
-    &moho::SC_VerticalSync
-  );
+  moho::CConFunc
+    gCConFunc_SC_VerticalSync("SC_VerticalSync", kConsoleStartupSCVerticalSyncDescription, &moho::SC_VerticalSync);
 
   /**
    * Help text of the `SC_ToggleCursorClip` console command.
@@ -74,7 +69,6 @@ namespace
     "Set the cursor clip to either the pre-launch clip or the current clip";
 
   moho::CConFunc gCConFunc_SC_ToggleCursorClip(
-    moho::EConOwner::Window,
     "SC_ToggleCursorClip",
     kConsoleStartupSCToggleCursorClipDescription,
     &moho::SC_ToggleCursorClip
@@ -86,7 +80,6 @@ namespace
   constexpr const char* kConsoleStartupSCSecondaryAdapterDescription = "";
 
   moho::CConFunc gCConFunc_SC_SecondaryAdapter(
-    moho::EConOwner::Window,
     "SC_SecondaryAdapter",
     kConsoleStartupSCSecondaryAdapterDescription,
     &moho::SC_SecondaryAdapter
@@ -96,7 +89,6 @@ namespace
    * Added in our engine implementation (issue #566).
    */
   moho::CConFunc gCConFunc_SC_Display(
-    moho::EConOwner::Window,
     "SC_Display",
     "SC_Display <n>: full screen on display n (from 1), 0 for the display the window is on",
     &moho::SC_Display
@@ -121,9 +113,8 @@ namespace
   /**
    * Added in our engine implementation (issue #879): see APP_FitsResolution.
    */
-  scfa::TSharedSetting<bool> wnd_SwitchDisplayMode{false};
+  bool wnd_SwitchDisplayMode = false;
   moho::TConVar<bool> gTConVar_wnd_SwitchDisplayMode(
-    moho::EConOwner::Window,
     "wnd_SwitchDisplayMode",
     "Full screen at another resolution than the display's switches the display to it (1), or leaves the display in its "
     "own mode and fits the picture into the window (0, the default). Direct3D 9 and 10 always switch it, macOS and "

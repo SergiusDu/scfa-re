@@ -12,13 +12,12 @@ namespace moho::meshbones
 {
   // On where it was measured (Direct3D 11, 12 and Vulkan on Windows); the other platforms have not drawn with it yet.
 #if SCFA_PLATFORM_WINDOWS
-  scfa::TSharedSetting<bool> ren_MeshBoneTexture{true};
+  bool ren_MeshBoneTexture = true;
 #else
-  scfa::TSharedSetting<bool> ren_MeshBoneTexture{false};
+  bool ren_MeshBoneTexture = false;
 #endif
 
   static TConVar<bool> gTConVar_ren_MeshBoneTexture(
-    EConOwner::Window,
     "ren_MeshBoneTexture",
     "Direct3D 11, 12 and Vulkan: a model's bones are computed once a frame and written into a texture the mesh shaders "
     "read, every pass and shadow tile reuses them and the model's vertex record, and a draw carries as many skinned "

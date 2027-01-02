@@ -91,7 +91,9 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "src", std::regex(R"(.*\.(cpp|h|inl))"));
+      ReadWhere(all, "src", [](const std::string_view file) {
+        return file.ends_with(".cpp") || file.ends_with(".h") || file.ends_with(".inl");
+      });
       return all;
     }();
     return texts;

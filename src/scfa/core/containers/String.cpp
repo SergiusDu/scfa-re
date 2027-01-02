@@ -1,6 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "scfa/core/utils/SharedSetting.h"
 #include "String.h"
 #include "platform/NumberText.h"
 
@@ -11,7 +10,7 @@
 #include <string_view>
 
 #if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
-#include <Windows.h>
+#include <windows.h>
 #endif
 using namespace scfa;
 
@@ -957,7 +956,7 @@ fa::string scfa::STR_Chop(
  * Added in our engine implementation (`res_LowerInPlace`, String.h): STR_ToLower and STR_CanonizeFilename
  * edit one copy in place.
  */
-scfa::TSharedSetting<bool> scfa::str_LowerInPlace{true};
+bool scfa::str_LowerInPlace = true;
 
 /**
  * Produces one lowercase ASCII copy of the input string. Writing that as the signed `c - 'A' <= 25` made it fire for

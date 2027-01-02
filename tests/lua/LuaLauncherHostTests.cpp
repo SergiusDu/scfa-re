@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -137,9 +138,13 @@ namespace
           return {}
         end
       )");
-      std::ifstream battle(SCFA_LAUNCHER_LUA_DIR "/battle.lua", std::ios::binary);
-      std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
-      std::ifstream switchMod(SCFA_LAUNCHER_LUA_DIR "/switchmod.lua", std::ios::binary);
+      std::ifstream battle(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/battle.lua"), std::ios::binary);
+      std::ifstream launcher(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua"), std::ios::binary
+      );
+      std::ifstream switchMod(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/switchmod.lua"), std::ios::binary
+      );
       ASSERT_TRUE(battle.good() && launcher.good() && switchMod.good());
       Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
@@ -546,8 +551,7 @@ namespace
       local real = import
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/updates.lua' then
-          return { StagedGameVersion = function() return 3842 end,
-            NotInstalled = function(version, reason) return version .. ': ' .. reason end }
+          return { StagedGameVersion = function() return 3842 end }
         end
         return real(path)
       end
@@ -800,7 +804,9 @@ namespace
     ASearchForAMatchGoesToTheUsualFilesFirst
   )
   {
-    std::ifstream matchPage(SCFA_LAUNCHER_LUA_DIR "/matchpage.lua", std::ios::binary);
+    std::ifstream matchPage(
+      scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/matchpage.lua"), std::ios::binary
+    );
     ASSERT_TRUE(matchPage.good());
     Run(R"(
       -- A screen that takes everything: only what a press on Search does counts here.
@@ -1159,7 +1165,7 @@ namespace
     {
       std::set<std::string> names;
       for (const char* const file : {"/launcher.lua", "/updates.lua"}) {
-        std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + file, std::ios::binary);
+        std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + file, std::ios::binary);
         const std::string source(std::istreambuf_iterator<char>(in), {});
         const std::regex call(R"(Battle\.Leave\('(\w+)')");
         for (std::sregex_iterator hit(source.begin(), source.end(), call), end; hit != end; ++hit) {
@@ -1492,7 +1498,7 @@ namespace
     TheTitleIsOneThatFafTakes
   )
   {
-    LoadModule("russian", SCFA_LAUNCHER_LUA_DIR "/lang/ru.lua");
+    LoadModule("russian", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/lang/ru.lua"));
     Run(R"(
       __language = 'ru'
       prefs = {}
@@ -1798,62 +1804,10 @@ namespace
 
   TEST_F(
     LuaLauncherHost,
-    AGameThatStartsWhileItsFeaturedModComesIsNotGoneTo
-  )
-  {
-    Run(R"(
-      threads, listed, switched = {}, 'open', false
-      function ForkThread(run) table.insert(threads, run) end
-      function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin', match = 'idle' } end
-      function FafOnline_FeaturedModFiles() return false, 'not on this computer' end
-      function FafOnline_GameListReady() return true, true end
-      function FafOnline_Games() return { { uid = '7', state = listed } } end
-      function FafOnline_RestartOn() switched = true return true end
-      function FafGameFiles_InstallMod() return true, '' end
-      files, steps = 'working', {}
-      function FafGameFiles_State() return { state = files, key = 'mod-coop', message = '' } end
-      function WaitSeconds() table.remove(steps, 1)() end
-      launcher = NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop, Refresh = noop })
-      SetCurrent(launcher)
-      ok = launcher:RestartOn('coop', { kind = 'join', uid = '7', mod = 'coop' })
-      steps = {
-        function() listed = 'playing' end,
-        function() -- The download goes on, and the launcher still knows of it.
-          said, busy, other = launcher.lastError, launcher.modInstall ~= nil, { launcher:RestartOn('nomads') }
-          files = 'ready'
-        end,
-      }
-    )");
-    EXPECT_TRUE(Bool("return ok == true and launcher.modInstall ~= nil"));
-    Run("threads[1]()");
-    EXPECT_EQ(Str("return said"), "The game has started.");
-    EXPECT_TRUE(Bool("return busy and other[1] == false"));
-    EXPECT_NE(Str("return other[2]").find("Already downloading"), std::string::npos);
-    EXPECT_TRUE(Bool("return table.getn(steps) == 0 and launcher.modInstall == nil and not switched"));
-
-    // Another game of that featured mod, chosen while the files still come, is gone to.
-    Run(R"(
-      threads, files, listed = {}, 'working', 'open'
-      launcher:RestartOn('coop', { kind = 'join', uid = '7', mod = 'coop' })
-      launcher.RestartOn = function(self, mod, action) went = mod .. ' ' .. action.uid return true end
-      steps = {
-        function() listed = 'playing' end,
-        function()
-          listed, files = 'open', 'ready'
-          launcher:InstallModAndRestart('coop', { kind = 'join', uid = '7', mod = 'coop' })
-        end,
-      }
-      threads[1]()
-    )");
-    EXPECT_EQ(Str("return went or ''"), "coop 7");
-  }
-
-  TEST_F(
-    LuaLauncherHost,
     WhyNotJoinableAllowsAutoInstallableFeaturedModOnlyWhenSignedIn
   )
   {
-    std::ifstream cards(SCFA_LAUNCHER_LUA_DIR "/gamecards.lua", std::ios::binary);
+    std::ifstream cards(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/gamecards.lua"), std::ios::binary);
     ASSERT_TRUE(cards.good());
     Run(R"(
       local real = import
@@ -1958,7 +1912,7 @@ namespace
     EnsureMenuMovieUsesModuleLocalMovieClass
   )
   {
-    std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
+    std::ifstream launcher(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua"), std::ios::binary);
     ASSERT_TRUE(launcher.good());
     const std::string source{std::istreambuf_iterator<char>(launcher), std::istreambuf_iterator<char>()};
     Run(R"(

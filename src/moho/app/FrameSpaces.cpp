@@ -7,7 +7,7 @@
 #include <optional>
 #include <utility>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/CScApp.h"
@@ -27,10 +27,9 @@
 
 namespace moho
 {
-  CConSharedText ui_SafeArea{"system"};
+  fa::string ui_SafeArea{"system"};
 
   TConVar<fa::string> gTConVar_ui_SafeArea(
-    EConOwner::Window,
     "ui_SafeArea",
     "Which edges of the window the interface keeps off: system (default) what the system says a camera hole takes, on "
     "Android; off none; left,top,right,bottom that many of the window's pixels.",
@@ -105,12 +104,11 @@ namespace
    */
   [[nodiscard]] Insets WindowInsets()
   {
-    const std::shared_ptr<const fa::string> area = moho::ui_SafeArea.Get();
-    if (area->equals_no_case("system")) {
+    if (moho::ui_SafeArea.equals_no_case("system")) {
       return moho::sMainWindow != nullptr ? platform::window::CutOuts(moho::sMainWindow->GetPlatformWindow())
                                           : Insets{};
     }
-    return scfa::view::ReadInsets(area->view()).value_or(Insets{});
+    return scfa::view::ReadInsets(moho::ui_SafeArea.view()).value_or(Insets{});
   }
 
   /**

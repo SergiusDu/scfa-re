@@ -1,108 +1,75 @@
 {
-  "version": 6,
+  "version": 13,
+  "cmakeMinimumRequired": { "major": 4, "minor": 5, "patch": 2 },
   "configurePresets": [
     {
       "name": "clang-base",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+      "binaryDir": "${sourceDir}/build/${presetName}"
     },
     {
       "name": "clang-x64-release",
-      "displayName": "clang-cl x64 Release, profile-guided (main_x64.exe)",
+      "displayName": "Windows x64 Release, profile-guided (main_x64.exe)",
       "inherits": "clang-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-x64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/windows-clang-x64.cmake",
       "cacheVariables": { "SCFA_MODE": "RELEASE" }
     },
     {
       "name": "clang-x86-release",
-      "displayName": "clang-cl x86 Release (main.exe)",
+      "displayName": "Windows x86 Release (main.exe)",
       "inherits": "clang-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-x86.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/windows-clang-x86.cmake",
       "cacheVariables": { "SCFA_MODE": "RELEASE" }
-    },
-    {
-      "name": "clang-x86-release-plain",
-      "displayName": "clang-cl x86 Release without ThinLTO, for comparing",
-      "inherits": "clang-x86-release",
-      "cacheVariables": { "SCFA_MODE": "DEV" }
-    },
-    {
-      "name": "clang-arm64-release",
-      "displayName": "clang-cl arm64 Release (main_arm64.exe)",
-      "inherits": "clang-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-arm64.cmake",
-      "cacheVariables": { "SCFA_MODE": "RELEASE" }
-    },
-    {
-      "name": "clang-arm64-release-plain",
-      "displayName": "clang-cl arm64 Release without ThinLTO, for comparing",
-      "inherits": "clang-arm64-release",
-      "cacheVariables": { "SCFA_MODE": "DEV" }
     },
     {
       "name": "clang-x64-profile",
-      "displayName": "clang-cl x64 Profile with Tracy (main_x64.exe)",
+      "displayName": "Windows x64 Profile with Tracy (main_x64.exe)",
       "inherits": "clang-x64-release",
       "cacheVariables": { "SCFA_MODE": "PERF" }
     },
     {
       "name": "clang-x86-profile",
-      "displayName": "clang-cl x86 Profile with Tracy (main.exe)",
+      "displayName": "Windows x86 Profile with Tracy (main.exe)",
       "inherits": "clang-x86-release",
       "cacheVariables": { "SCFA_MODE": "PERF" }
     },
     {
       "name": "clang-x64-debug",
-      "displayName": "clang-cl x64 Debug",
+      "displayName": "Windows x64 Debug",
       "inherits": "clang-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-x64.cmake",
-      "cacheVariables": { "SCFA_MODE": "DEBUG" }
-    },
-    {
-      "name": "clang-arm64-debug",
-      "displayName": "clang-cl arm64 Debug",
-      "inherits": "clang-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/windows-clang-x64.cmake",
       "cacheVariables": { "SCFA_MODE": "DEBUG" }
     },
     {
       "name": "clang-x86-debug",
-      "displayName": "clang-cl x86 Debug",
+      "displayName": "Windows x86 Debug",
       "inherits": "clang-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-x86.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/windows-clang-x86.cmake",
       "cacheVariables": { "SCFA_MODE": "DEBUG" }
     },
     {
       "name": "clang-x64-release-noserver",
-      "displayName": "clang-cl x64 Release without server mode (main_x64.exe)",
+      "displayName": "Windows x64 Release without server mode (main_x64.exe)",
       "inherits": "clang-x64-release",
       "cacheVariables": { "SCFA_SERVER_MODE": "OFF" }
     },
     {
       "name": "clang-x64-release-server",
-      "displayName": "clang-cl x64 Release with server mode (main_x64.exe)",
+      "displayName": "Windows x64 Release with server mode (main_x64.exe)",
       "inherits": "clang-x64-release",
       "cacheVariables": { "SCFA_PROFILE": "OFF", "SCFA_SERVER_MODE": "ON", "SCFA_RELEASED": "OFF" }
     },
     {
       "name": "clang-x86-release-server",
-      "displayName": "clang-cl x86 Release with server mode (main.exe)",
+      "displayName": "Windows x86 Release with server mode (main.exe)",
       "inherits": "clang-x86-release",
       "cacheVariables": { "SCFA_PROFILE": "OFF", "SCFA_SERVER_MODE": "ON", "SCFA_RELEASED": "OFF" }
     },
     {
-      "name": "clang-x64-release-plain",
-      "displayName": "clang-cl x64 Release, no profile (main_x64.exe)",
-      "inherits": "clang-x64-release",
-      "cacheVariables": { "SCFA_MODE": "DEV" }
-    },
-    {
       "name": "clang-x64-release-pgogen",
-      "displayName": "clang-cl x64 Release (records a profile for clang-x64-release)",
+      "displayName": "Windows x64 Release (records a profile for clang-x64-release)",
       "inherits": "clang-x64-release",
       "cacheVariables": { "SCFA_MODE": "RECORD" }
     },
@@ -114,176 +81,135 @@
     },
     {
       "name": "clang-x64-release-coverage",
-      "displayName": "clang-cl x64 with llvm-cov coverage counters (tools/coverage/Report.cmake)",
+      "displayName": "Windows x64 with llvm-cov coverage counters (tools/coverage/report.cmake)",
       "inherits": "clang-x64-release",
       "cacheVariables": { "SCFA_MODE": "COVERAGE" }
     },
     {
       "name": "linux-clang-x64-release",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 Release (headless simulation, profile-guided)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-x64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-x64.cmake",
       "cacheVariables": { "SCFA_MODE": "RELEASE" }
     },
     {
-      "name": "linux-clang-x64-release-plain",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
-      "displayName": "Linux clang x64 Release (headless simulation, no profile)",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-x64.cmake",
-      "cacheVariables": { "SCFA_MODE": "DEV" }
-    },
-    {
       "name": "linux-clang-x64-release-coverage",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
-      "displayName": "Linux clang x64 with llvm-cov coverage counters (tools/coverage/Report.cmake)",
+      "errors": { "unusedCli": true },
+      "displayName": "Linux clang x64 with llvm-cov coverage counters (tools/coverage/report.cmake)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-x64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-x64.cmake",
       "cacheVariables": { "SCFA_MODE": "COVERAGE" }
     },
     {
       "name": "linux-clang-x64-asan",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 with AddressSanitizer (optimised, debug info; the asan workflow)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-x64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-x64.cmake",
       "cacheVariables": { "SCFA_MODE": "MEMORY" }
     },
     {
       "name": "linux-clang-x64-tsan",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 with ThreadSanitizer (optimised, debug info; packed-field race checks)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-x64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-x64.cmake",
       "cacheVariables": { "SCFA_MODE": "RACES" }
     },
     {
       "name": "linux-clang-x64-release-pgogen",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang x64 Release (records a profile, scfa profile)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-x64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-x64.cmake",
       "cacheVariables": { "SCFA_MODE": "RECORD" }
     },
     {
       "name": "linux-clang-arm64-release",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
-      "displayName": "Linux clang arm64 Release (headless simulation, profile-guided; it stops until there is a package)",
+      "errors": { "unusedCli": true },
+      "displayName": "Linux clang arm64 Release (headless simulation, profile-guided)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "RELEASE" }
     },
     {
-      "name": "linux-clang-arm64-release-plain",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
-      "displayName": "Linux clang arm64 Release (headless simulation, no profile)",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-arm64.cmake",
-      "cacheVariables": { "SCFA_MODE": "DEV" }
-    },
-    {
       "name": "linux-clang-arm64-release-coverage",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
-      "displayName": "Linux clang arm64 with llvm-cov coverage counters (tools/coverage/Report.cmake)",
+      "errors": { "unusedCli": true },
+      "displayName": "Linux clang arm64 with llvm-cov coverage counters (tools/coverage/report.cmake)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "COVERAGE" }
     },
     {
       "name": "linux-clang-arm64-asan",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang arm64 with AddressSanitizer (optimised, debug info; the asan workflow)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "MEMORY" }
     },
     {
       "name": "linux-clang-arm64-tsan",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang arm64 with ThreadSanitizer (optimised, debug info; packed-field race checks)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "RACES" }
     },
     {
       "name": "linux-clang-arm64-release-pgogen",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "Linux clang arm64 Release (records a profile, scfa profile)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-clang-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/linux-clang-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "RECORD" }
     },
     {
       "name": "macos-clang-arm64-release",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "macOS clang arm64 Release (Apple silicon, native)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/macos-clang-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/macos-clang-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "RELEASE" }
     },
     {
-      "name": "macos-clang-arm64-release-plain",
-      "displayName": "macOS clang arm64 Release without ThinLTO, for comparing",
-      "inherits": "macos-clang-arm64-release",
-      "cacheVariables": { "SCFA_MODE": "DEV" }
-    },
-    {
       "name": "macos-clang-arm64-debug",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "displayName": "macOS clang arm64 Debug (Apple silicon, native)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
-      "toolchainFile": "${sourceDir}/cmake/toolchains/macos-clang-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/macos-clang-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "DEBUG" }
     },
     {
       "name": "launch-base",
       "hidden": true,
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
-      "cacheVariables": { "SCFA_COMPILER_CACHE": "ON" }
+      "errors": { "unusedCli": true },
+      "cacheVariables": { "SCFA_COMPILER_CACHE": "ON", "SCFA_COMPILER_CACHE_REQUIRED": "ON" }
     },
     {
       "name": "launch-posix",
@@ -317,14 +243,20 @@
     },
     {
       "name": "windows-x64-dev",
-      "displayName": "Windows x64: optimized, without optimization across files and without the recorded profile (scfa)",
-      "inherits": ["launch-base", "clang-x64-release-plain"],
+      "displayName": "Windows x64: the daily build, of the game and of the tests, here and on GitHub (scfa)",
+      "inherits": ["launch-base", "clang-x64-release"],
+      "cacheVariables": { "SCFA_MODE": "DEV" }
+    },
+    {
+      "name": "windows-x86-dev",
+      "displayName": "Windows x86: optimized, without optimization across files and without a recorded profile",
+      "inherits": ["launch-base", "clang-x86-release"],
       "cacheVariables": { "SCFA_MODE": "DEV" }
     },
     {
       "name": "windows-x64-memory",
       "displayName": "Windows x64: the tests with AddressSanitizer (scfa)",
-      "inherits": "windows-x64-play",
+      "inherits": "windows-x64-dev",
       "cacheVariables": { "SCFA_MODE": "MEMORY" }
     },
     {
@@ -336,35 +268,6 @@
       "name": "windows-x64-coverage",
       "displayName": "Windows x64 with llvm-cov coverage counters (scfa)",
       "inherits": ["launch-base", "clang-x64-release-coverage"]
-    },
-    {
-      "name": "windows-arm64-play",
-      "displayName": "Windows ARM64: the release build (scfa)",
-      "inherits": ["launch-base", "clang-arm64-release"],
-      "cacheVariables": { "SCFA_MODE": "PLAY" }
-    },
-    {
-      "name": "windows-arm64-profile",
-      "displayName": "Windows ARM64: headless that counts what the code does, for `scfa profile`",
-      "inherits": "windows-arm64-play",
-      "cacheVariables": { "SCFA_MODE": "RECORD" }
-    },
-    {
-      "name": "windows-arm64-shipped",
-      "displayName": "Windows ARM64: the tests, built as the game that people download (scfa)",
-      "inherits": "windows-arm64-play",
-      "cacheVariables": { "SCFA_MODE": "SHIPPED" }
-    },
-    {
-      "name": "windows-arm64-dev",
-      "displayName": "Windows ARM64: optimized, without optimization across files and without the recorded profile (scfa)",
-      "inherits": ["launch-base", "clang-arm64-release-plain"],
-      "cacheVariables": { "SCFA_MODE": "DEV" }
-    },
-    {
-      "name": "windows-arm64-debug",
-      "displayName": "Windows ARM64: the debug build (scfa)",
-      "inherits": ["launch-base", "clang-arm64-debug"]
     },
     {
       "name": "macos-arm64-play",
@@ -386,8 +289,8 @@
     },
     {
       "name": "macos-arm64-dev",
-      "displayName": "macOS arm64: optimized, without optimization across files and without the recorded profile, with the game client (scfa)",
-      "inherits": ["launch-posix", "macos-clang-arm64-release-plain"],
+      "displayName": "macOS arm64: the daily build, of the game and of the tests, here and on GitHub (scfa)",
+      "inherits": ["launch-posix", "macos-clang-arm64-release"],
       "cacheVariables": { "SCFA_MODE": "DEV" }
     },
     {
@@ -398,19 +301,19 @@
     {
       "name": "macos-arm64-coverage",
       "displayName": "macOS arm64 with llvm-cov coverage counters (scfa)",
-      "inherits": "macos-arm64-play",
+      "inherits": "macos-arm64-dev",
       "cacheVariables": { "SCFA_MODE": "COVERAGE" }
     },
     {
       "name": "macos-arm64-races",
       "displayName": "macOS arm64: the tests with ThreadSanitizer (scfa)",
-      "inherits": "macos-arm64-play",
+      "inherits": "macos-arm64-dev",
       "cacheVariables": { "SCFA_MODE": "RACES" }
     },
     {
       "name": "macos-arm64-memory",
       "displayName": "macOS arm64: the tests with AddressSanitizer (scfa)",
-      "inherits": "macos-arm64-play",
+      "inherits": "macos-arm64-dev",
       "cacheVariables": { "SCFA_MODE": "MEMORY" }
     },
     {
@@ -433,14 +336,14 @@
     },
     {
       "name": "linux-x64-dev",
-      "displayName": "Linux x64: optimized, without optimization across files and without the recorded profile, with the game client (scfa)",
-      "inherits": ["launch-posix", "linux-clang-x64-release-plain"],
+      "displayName": "Linux x64: the daily build, of the game and of the tests, here and on GitHub (scfa)",
+      "inherits": ["launch-posix", "linux-clang-x64-release"],
       "cacheVariables": { "SCFA_MODE": "DEV" }
     },
     {
       "name": "linux-x64-debug",
       "displayName": "Linux x64: the debug build with the game client (scfa)",
-      "inherits": ["launch-posix", "linux-clang-x64-release-plain"],
+      "inherits": ["launch-posix", "linux-clang-x64-release"],
       "cacheVariables": { "SCFA_MODE": "DEBUG" }
     },
     {
@@ -478,14 +381,14 @@
     },
     {
       "name": "linux-arm64-dev",
-      "displayName": "Linux arm64: optimized, without optimization across files and without the recorded profile, with the game client (scfa)",
-      "inherits": ["launch-posix", "linux-clang-arm64-release-plain"],
+      "displayName": "Linux arm64: the daily build, of the game and of the tests, here and on GitHub (scfa)",
+      "inherits": ["launch-posix", "linux-clang-arm64-release"],
       "cacheVariables": { "SCFA_MODE": "DEV" }
     },
     {
       "name": "linux-arm64-debug",
       "displayName": "Linux arm64: the debug build with the game client (scfa)",
-      "inherits": ["launch-posix", "linux-clang-arm64-release-plain"],
+      "inherits": ["launch-posix", "linux-clang-arm64-release"],
       "cacheVariables": { "SCFA_MODE": "DEBUG" }
     },
     {
@@ -505,8 +408,7 @@
     },
     {
       "name": "android-base",
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true },
+      "errors": { "unusedCli": true },
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}"
@@ -515,26 +417,26 @@
       "name": "android-arm64-release",
       "displayName": "Android arm64-v8a Release (headless simulation)",
       "inherits": "android-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/android-arm64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/android-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "RELEASE" }
     },
     {
-      "name": "android-arm64-release-plain",
-      "displayName": "Android arm64 Release without ThinLTO, for comparing",
-      "inherits": "android-arm64-release",
+      "name": "android-arm64-dev",
+      "displayName": "Android arm64: optimized, without optimization across files and without the recorded profile",
+      "inherits": ["launch-base", "android-arm64-release"],
       "cacheVariables": { "SCFA_MODE": "DEV" }
     },
     {
       "name": "android-x64-release",
       "displayName": "Android x86_64 Release (headless simulation, emulator)",
       "inherits": "android-base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/android-x64.cmake",
+      "toolchainFile": "${sourceDir}/cmake/base/toolchains/android-x64.cmake",
       "cacheVariables": { "SCFA_RELEASED": "OFF", "SCFA_MODE": "RELEASE" }
     },
     {
-      "name": "android-x64-release-plain",
-      "displayName": "Android x64 Release without ThinLTO, for comparing",
-      "inherits": "android-x64-release",
+      "name": "android-x64-dev",
+      "displayName": "Android x64: optimized, without optimization across files and without the recorded profile",
+      "inherits": ["launch-base", "android-x64-release"],
       "cacheVariables": { "SCFA_MODE": "DEV" }
     },
     {
@@ -546,8 +448,7 @@
         "CMAKE_JOB_POOL_LINK": "link",
         "SCFA_WARNINGS_AS_ERRORS": "ON"
       },
-      "warnings": { "dev": true, "deprecated": true },
-      "errors": { "dev": true, "deprecated": true }
+      "errors": { "unusedCli": true }
     },
     {
       "name": "release-windows-x64",
@@ -558,11 +459,6 @@
       "name": "release-windows-x86",
       "displayName": "The game for Windows x86 that people download (scfa package)",
       "inherits": ["release-base", "clang-x86-release"]
-    },
-    {
-      "name": "release-windows-arm64",
-      "displayName": "The game for Windows arm64 that people download (scfa package)",
-      "inherits": ["release-base", "clang-arm64-release"]
     },
     {
       "name": "release-linux-x64",
@@ -592,28 +488,20 @@
   "buildPresets": [
     { "name": "clang-x64-release", "configurePreset": "clang-x64-release" },
     { "name": "clang-x86-release", "configurePreset": "clang-x86-release" },
-    { "name": "clang-x86-release-plain", "configurePreset": "clang-x86-release-plain" },
-    { "name": "clang-x64-release-plain", "configurePreset": "clang-x64-release-plain" },
     { "name": "clang-x64-release-pgogen", "configurePreset": "clang-x64-release-pgogen" },
     { "name": "clang-x86-release-pgogen", "configurePreset": "clang-x86-release-pgogen" },
     { "name": "clang-x64-profile", "configurePreset": "clang-x64-profile" },
     { "name": "clang-x86-profile", "configurePreset": "clang-x86-profile" },
     { "name": "clang-x64-debug", "configurePreset": "clang-x64-debug" },
     { "name": "clang-x86-debug", "configurePreset": "clang-x86-debug" },
-    { "name": "clang-arm64-release", "configurePreset": "clang-arm64-release" },
-    { "name": "clang-arm64-release-plain", "configurePreset": "clang-arm64-release-plain" },
-    { "name": "clang-arm64-debug", "configurePreset": "clang-arm64-debug" },
     { "name": "clang-x64-release-noserver", "configurePreset": "clang-x64-release-noserver" },
     { "name": "clang-x64-release-server", "configurePreset": "clang-x64-release-server" },
     { "name": "clang-x86-release-server", "configurePreset": "clang-x86-release-server" },
     { "name": "linux-clang-x64-release", "configurePreset": "linux-clang-x64-release" },
-    { "name": "linux-clang-x64-release-plain", "configurePreset": "linux-clang-x64-release-plain" },
     { "name": "linux-clang-x64-release-pgogen", "configurePreset": "linux-clang-x64-release-pgogen" },
     { "name": "linux-clang-arm64-release", "configurePreset": "linux-clang-arm64-release" },
-    { "name": "linux-clang-arm64-release-plain", "configurePreset": "linux-clang-arm64-release-plain" },
     { "name": "linux-clang-arm64-release-pgogen", "configurePreset": "linux-clang-arm64-release-pgogen" },
     { "name": "macos-clang-arm64-release", "configurePreset": "macos-clang-arm64-release" },
-    { "name": "macos-clang-arm64-release-plain", "configurePreset": "macos-clang-arm64-release-plain" },
     { "name": "macos-clang-arm64-debug", "configurePreset": "macos-clang-arm64-debug" },
     { "name": "linux-clang-x64-asan", "configurePreset": "linux-clang-x64-asan" },
     { "name": "linux-clang-x64-tsan", "configurePreset": "linux-clang-x64-tsan" },
@@ -624,36 +512,30 @@
     { "name": "linux-clang-arm64-release-coverage", "configurePreset": "linux-clang-arm64-release-coverage" },
     { "name": "windows-x64-play", "configurePreset": "windows-x64-play", "targets": ["scfa_main", "server"] },
     { "name": "windows-x64-profile", "configurePreset": "windows-x64-profile", "targets": ["headless"] },
-    { "name": "windows-x86-shipped", "configurePreset": "windows-x86-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
-    { "name": "windows-x64-shipped", "configurePreset": "windows-x64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "windows-x64-dev", "configurePreset": "windows-x64-dev", "targets": ["scfa_main", "server"] },
+    { "name": "windows-x86-dev", "configurePreset": "windows-x86-dev", "targets": ["scfa_main", "headless"] },
     { "name": "windows-x64-dev-tests", "configurePreset": "windows-x64-dev", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "windows-x64-shipped", "configurePreset": "windows-x64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "windows-x86-shipped", "configurePreset": "windows-x86-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "windows-x64-memory", "configurePreset": "windows-x64-memory", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "windows-x64-debug", "configurePreset": "windows-x64-debug", "targets": ["scfa_main", "server"] },
     { "name": "windows-x64-debug-tests", "configurePreset": "windows-x64-debug", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "windows-x64-coverage", "configurePreset": "windows-x64-coverage", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
-    { "name": "windows-arm64-play", "configurePreset": "windows-arm64-play", "targets": ["scfa_main", "server"] },
-    { "name": "windows-arm64-profile", "configurePreset": "windows-arm64-profile", "targets": ["headless"] },
-    { "name": "windows-arm64-shipped", "configurePreset": "windows-arm64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
-    { "name": "windows-arm64-dev", "configurePreset": "windows-arm64-dev", "targets": ["scfa_main", "server"] },
-    { "name": "windows-arm64-dev-tests", "configurePreset": "windows-arm64-dev", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
-    { "name": "windows-arm64-debug", "configurePreset": "windows-arm64-debug", "targets": ["scfa_main", "server"] },
-    { "name": "windows-arm64-debug-tests", "configurePreset": "windows-arm64-debug", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "macos-arm64-play", "configurePreset": "macos-arm64-play", "targets": ["scfa_client", "server"] },
     { "name": "macos-arm64-profile", "configurePreset": "macos-arm64-profile", "targets": ["headless"] },
-    { "name": "macos-arm64-shipped", "configurePreset": "macos-arm64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "macos-arm64-races", "configurePreset": "macos-arm64-races", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "macos-arm64-memory", "configurePreset": "macos-arm64-memory", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "macos-arm64-dev", "configurePreset": "macos-arm64-dev", "targets": ["scfa_client", "server"] },
     { "name": "macos-arm64-dev-tests", "configurePreset": "macos-arm64-dev", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "macos-arm64-shipped", "configurePreset": "macos-arm64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "macos-arm64-debug", "configurePreset": "macos-arm64-debug", "targets": ["scfa_client", "server"] },
     { "name": "macos-arm64-debug-tests", "configurePreset": "macos-arm64-debug", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "macos-arm64-coverage", "configurePreset": "macos-arm64-coverage", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-x64-play", "configurePreset": "linux-x64-play", "targets": ["scfa_client", "server"] },
     { "name": "linux-x64-profile", "configurePreset": "linux-x64-profile", "targets": ["headless"] },
-    { "name": "linux-x64-shipped", "configurePreset": "linux-x64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-x64-dev", "configurePreset": "linux-x64-dev", "targets": ["scfa_client", "server"] },
     { "name": "linux-x64-dev-tests", "configurePreset": "linux-x64-dev", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "linux-x64-shipped", "configurePreset": "linux-x64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-x64-debug", "configurePreset": "linux-x64-debug", "targets": ["scfa_client", "server"] },
     { "name": "linux-x64-debug-tests", "configurePreset": "linux-x64-debug", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-x64-coverage", "configurePreset": "linux-x64-coverage", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
@@ -669,13 +551,12 @@
     { "name": "linux-arm64-coverage", "configurePreset": "linux-arm64-coverage", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-arm64-races", "configurePreset": "linux-arm64-races", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-arm64-memory", "configurePreset": "linux-arm64-memory", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
-    { "name": "android-arm64-release-plain", "configurePreset": "android-arm64-release-plain", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
-    { "name": "android-arm64-release", "configurePreset": "android-arm64-release", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
-    { "name": "android-x64-release-plain", "configurePreset": "android-x64-release-plain", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
-    { "name": "android-x64-release", "configurePreset": "android-x64-release", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
+    { "name": "android-arm64-dev", "configurePreset": "android-arm64-dev", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_fatal_signals_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
+    { "name": "android-x64-dev", "configurePreset": "android-x64-dev", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_fatal_signals_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
+    { "name": "android-arm64-release", "configurePreset": "android-arm64-release", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_fatal_signals_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
+    { "name": "android-x64-release", "configurePreset": "android-x64-release", "targets": ["headless", "scfa_sim_math_tests", "scfa_x87_soft_tests", "scfa_x87_fast_tests", "scfa_x87_visible_tests", "scfa_x87_thinlto_tests", "scfa_jobstream_tests", "scfa_nan_sign_tests", "scfa_path_reached_nodes_tests", "scfa_sim_block_lane_tests", "scfa_task_stage_tests", "scfa_sync_walk_chunks_tests", "scfa_navigators_ahead_tests", "scfa_steering_ahead_tests", "scfa_target_gathers_tests", "scfa_unit_tick_split_tests", "scfa_unit_ticks_ahead_tests", "scfa_recon_tick_ahead_tests", "scfa_fatal_signals_tests", "scfa_lua_tests", "scfa-linux-toolchain-check", "scfa-sim-link"] },
     { "name": "release-windows-x64", "configurePreset": "release-windows-x64", "targets": ["scfa_main", "server", "scfa_re_setup", "scfa_faf_wrap", "scfa_sim_math_tests"] },
     { "name": "release-windows-x86", "configurePreset": "release-windows-x86", "targets": ["scfa_main", "scfa_sim_math_tests"] },
-    { "name": "release-windows-arm64", "configurePreset": "release-windows-arm64", "targets": ["scfa_main", "server", "scfa_faf_wrap", "scfa_sim_math_tests"] },
     { "name": "release-linux-x64", "configurePreset": "release-linux-x64", "targets": ["scfa_client", "server", "scfa_re_setup", "scfa_release_sign"] },
     { "name": "release-linux-arm64", "configurePreset": "release-linux-arm64", "targets": ["scfa_client", "server", "scfa_re_setup", "scfa_release_sign"] },
     { "name": "release-macos-arm64", "configurePreset": "release-macos-arm64", "targets": ["scfa_macos_app"] },
@@ -707,29 +588,13 @@
       "name": "windows-x64-memory",
       "inherits": "windows-x64-dev-tests",
       "configurePreset": "windows-x64-memory",
-      "environment": { "ASAN_OPTIONS": "strict_string_checks=1" }
+      "environment": { "ASAN_OPTIONS": "strict_string_checks=1:handle_sigill=1" }
     },
     {
       "name": "windows-x64-coverage",
       "inherits": "windows-x64-dev-tests",
       "configurePreset": "windows-x64-coverage",
       "environment": { "LLVM_PROFILE_FILE": "${sourceDir}/tmp/coverage/raw/%p-%m.profraw" }
-    },
-    {
-      "name": "windows-arm64-dev-tests",
-      "configurePreset": "windows-arm64-dev",
-      "output": { "outputOnFailure": true },
-      "execution": { "noTestsAction": "error", "timeout": 1000000000 }
-    },
-    {
-      "name": "windows-arm64-shipped",
-      "inherits": "windows-arm64-dev-tests",
-      "configurePreset": "windows-arm64-shipped"
-    },
-    {
-      "name": "windows-arm64-debug-tests",
-      "inherits": "windows-arm64-dev-tests",
-      "configurePreset": "windows-arm64-debug"
     },
     {
       "name": "macos-arm64-dev-tests",
@@ -766,7 +631,7 @@
       "configurePreset": "macos-arm64-memory",
       "environment": {
         "MallocNanoZone": "0",
-        "ASAN_OPTIONS": "abort_on_error=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1"
+        "ASAN_OPTIONS": "abort_on_error=0:strict_string_checks=1:intercept_strndup=0:detect_stack_use_after_return=1:handle_sigill=1:handle_sigtrap=1"
       }
     },
     {
@@ -801,18 +666,18 @@
       "name": "linux-x64-memory",
       "inherits": "linux-x64-dev-tests",
       "configurePreset": "linux-x64-memory",
-      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1" }
+      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1:handle_sigill=1:handle_sigtrap=1" }
+    },
+    {
+      "name": "linux-arm64-shipped",
+      "inherits": "linux-arm64-dev-tests",
+      "configurePreset": "linux-arm64-shipped"
     },
     {
       "name": "linux-arm64-dev-tests",
       "configurePreset": "linux-arm64-dev",
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error", "timeout": 1000000000 }
-    },
-    {
-      "name": "linux-arm64-shipped",
-      "inherits": "linux-arm64-dev-tests",
-      "configurePreset": "linux-arm64-shipped"
     },
     {
       "name": "linux-arm64-debug-tests",
@@ -835,7 +700,7 @@
       "name": "linux-arm64-memory",
       "inherits": "linux-arm64-dev-tests",
       "configurePreset": "linux-arm64-memory",
-      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1" }
+      "environment": { "ASAN_OPTIONS": "detect_leaks=0:strict_string_checks=1:check_initialization_order=1:detect_stack_use_after_return=1:handle_sigill=1:handle_sigtrap=1" }
     }
   ]
 }

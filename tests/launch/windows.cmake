@@ -1,7 +1,7 @@
 # What the Windows parts of the commands make of the answers of Windows, on every system: the programs are made up, as in
-# programs.cmake. ProgramTests.cpp runs it: cmake -DWINDOWS_CASE=<name of a case below> -P windows.cmake
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-include("${CMAKE_CURRENT_LIST_DIR}/programs.cmake")
+# made-up-programs.cmake, which this file takes them from. ProgramTests.cpp runs it: cmake -DWINDOWS_CASE=<name of a case below> -P windows.cmake
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/made-up-programs.cmake")
 include("${SCFA_ROOT}/cmake/launch/systems/windows.cmake")
 
 if(WINDOWS_CASE STREQUAL "folder in use")
@@ -71,8 +71,7 @@ custom_vault_path = 'C:\\Users\\O"Brien\\FA'
 
 elseif(WINDOWS_CASE STREQUAL "link") # through the cache: it works, it is damaged, and the source has an error
   function(answer text status program)
-    if("/lldltocache:/no/cache" IN_LIST ARGN OR "--thinlto-cache-dir=/no/cache" IN_LIST ARGN
-        OR "-cache_path_lto" IN_LIST ARGN)
+    if("--thinlto-cache-dir=/no/cache" IN_LIST ARGN OR "-cache_path_lto" IN_LIST ARGN)
       message("${program} ${ARGN}")
       set(${text} "with the cache: ${WITH}" PARENT_SCOPE)
       set(${status} ${WITH} PARENT_SCOPE)
@@ -85,18 +84,18 @@ elseif(WINDOWS_CASE STREQUAL "link") # through the cache: it works, it is damage
   set(CMAKE_ARGC 7)
   set(CMAKE_ARGV2 -P)
   set(CMAKE_ARGV3 --)
-  set(CMAKE_ARGV4 lld-link)
-  set(CMAKE_ARGV5 "/out:a b.exe")
+  set(CMAKE_ARGV4 clang++)
+  set(CMAKE_ARGV5 "-oa b.exe")
   set(CMAKE_ARGV6 "@game.rsp")
   set(WITH 0)
   set(SCFA_LINK_SYSTEM Linux)
-  include("${SCFA_ROOT}/cmake/ScfaLinkCached.cmake")
+  include("${SCFA_ROOT}/cmake/cache/link-cached.cmake")
   set(SCFA_LINK_SYSTEM Darwin)
-  include("${SCFA_ROOT}/cmake/ScfaLinkCached.cmake")
+  include("${SCFA_ROOT}/cmake/cache/link-cached.cmake")
   set(SCFA_LINK_SYSTEM Windows)
   foreach(answers "0;0" "1;0" "1;1")
     list(GET answers 0 WITH)
     list(GET answers 1 WITHOUT)
-    include("${SCFA_ROOT}/cmake/ScfaLinkCached.cmake")
+    include("${SCFA_ROOT}/cmake/cache/link-cached.cmake")
   endforeach()
 endif()

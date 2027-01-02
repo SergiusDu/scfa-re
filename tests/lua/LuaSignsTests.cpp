@@ -7,6 +7,7 @@
 
 #include "LuaTestSupport.h"
 #include "moho/ui/UiVecSvg.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -17,7 +18,7 @@ namespace
     {
       LuaFixture::SetUp();
       Run("function ScfaUi_Svg(w, h, layers) drawn = layers[1] return 'svg' .. w .. 'x' .. h end");
-      LoadModule("Signs", SCFA_LAUNCHER_LUA_DIR "/../remaster/signs.lua");
+      LoadModule("Signs", scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/signs.lua"));
     }
   };
 
@@ -112,7 +113,7 @@ namespace
       function LOC(text) return (string.gsub(text, '^<LOC [^>]*>', '')) end
       function import() return {} end
     )");
-    LoadModule("Rejoin", SCFA_GAME_UI_LUA_DIR "/rejoinglass.lua");
+    LoadModule("Rejoin", scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/rejoinglass.lua"));
     EXPECT_EQ(
       Str("local _, words = Rejoin.Words('transfer', 0.426) return words"), "Step 1 of 2: receiving the game, 42%"
     );
@@ -142,7 +143,7 @@ namespace
       end
       function Old(stage, progress) calls = calls .. stage .. progress .. ' ' end
     )");
-    LoadModule("Rejoin", SCFA_GAME_UI_LUA_DIR "/rejoinglass.lua");
+    LoadModule("Rejoin", scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/rejoinglass.lua"));
     Run("Rejoin.Show('connecting', -1, Old)");
     EXPECT_EQ(Str("return calls .. warned"), "connecting-1 0");
     // Nothing here can build the panel, so the new screen fails at its first stage; the old one says that stage too.
@@ -205,7 +206,7 @@ namespace
     )");
     for (const char* const look : {"drawings", "nil"}) {
       Run(std::string("ScfaUi_Svg, middles, buttons, closed = ") + look + ", {}, 0, false");
-      LoadModule("Leaving", SCFA_GAME_UI_LUA_DIR "/leaving.lua");
+      LoadModule("Leaving", scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/leaving.lua"));
       Run("Leaving.Update(1) Leaving.Update(9.9)");
       EXPECT_TRUE(Bool("return focus and captured and live == 1 and buttons == 0 and warned == nil")) << look;
       Run("Leaving.Update(10) Leaving.Update(11)");

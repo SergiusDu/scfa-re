@@ -6,12 +6,11 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> net_TrayIcon{true};
+  bool net_TrayIcon = true;
 
   namespace
   {
     TConVar<bool> gTConVar_net_TrayIcon(
-      EConOwner::Window,
       "net_TrayIcon",
       "1 (default): a tray icon while the game runs its own peer links (native mode), with their "
       "status, the network panel, reconnect, the log folder and diagnostics; 0 hides it.",
@@ -25,17 +24,19 @@ namespace moho
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <Windows.h>
+#include <windows.h>
 #include <objbase.h>
 #include <shellapi.h>
 #include <shlobj.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
 #include <mutex>
 #include <utility>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -49,6 +50,20 @@ namespace moho
 {
   namespace
   {
+    template <std::size_t Capacity>
+    void CopyTrayText(
+      wchar_t (&destination)[Capacity],
+      const std::wstring_view text
+    )
+    {
+      std::size_t index = 0;
+      while (index + 1 < Capacity && index < text.size() && text[index] != L'\0') {
+        destination[index] = text[index];
+        ++index;
+      }
+      destination[index] = L'\0';
+    }
+
     bool InBackground()
     {
       DWORD process = 0;
@@ -483,7 +498,7 @@ namespace moho
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         nid.uCallbackMessage = kCallbackMessage;
         nid.hIcon = mIcon;
-        wcsncpy_s(nid.szTip, tip.c_str(), _TRUNCATE);
+        CopyTrayText(nid.szTip, tip);
         if (!mShown) {
           mShown = ::Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
           if (mShown) {
@@ -513,8 +528,8 @@ namespace moho
         nid.uID = kIconId;
         nid.uFlags = NIF_INFO;
         nid.dwInfoFlags = NIIF_INFO;
-        wcsncpy_s(nid.szInfoTitle, Wide(title).c_str(), _TRUNCATE);
-        wcsncpy_s(nid.szInfo, Wide(text).c_str(), _TRUNCATE);
+        CopyTrayText(nid.szInfoTitle, Wide(title));
+        CopyTrayText(nid.szInfo, Wide(text));
         ::Shell_NotifyIconW(NIM_MODIFY, &nid);
       }
 

@@ -22,9 +22,9 @@ void scfa::diag::FrameSamplerMark(
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 
-#include <DbgHelp.h>
+#include <dbghelp.h>
 
 #include <algorithm>
 #include <atomic>
@@ -43,7 +43,7 @@ void scfa::diag::FrameSamplerMark(
 #include <utility>
 #include <vector>
 
-#include "scfa/core/diagnostics/CpuContext.h"
+#include "platform/windows/CallThatMayFault.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
@@ -240,13 +240,13 @@ namespace scfa::diag
         );
       }
 #else
-      frames[0] = ProgramCounter(context); // the function that runs, without its callers
+      frames[0] = static_cast<std::uintptr_t>(context.Eip);
       depth = 1U;
 #endif
     }
 
     /**
-     * Walk under SEH: a stack in an unusual state must cost the sample, not the process.
+     * Walk, whose fault is taken: a stack in an unusual state must cost the sample, not the process.
      */
     std::uint32_t GuardedWalk(
       CONTEXT& context,
@@ -256,9 +256,9 @@ namespace scfa::diag
     )
     {
       std::uint32_t depth = 0;
-      __try {
+      (void)platform::windows::FaultOf(platform::windows::TakenFaults::All, [&] {
         Walk(context, stack, stackEnd, frames, depth);
-      } __except (EXCEPTION_EXECUTE_HANDLER) {}
+      });
       return depth;
     }
 
@@ -603,7 +603,7 @@ namespace scfa::diag
           Summarize(state);
         }
         if (!state.dumpPath.empty()) {
-          const int phase = dbg_FrameSamplerPhase;
+          const int phase = *static_cast<volatile const int*>(&dbg_FrameSamplerPhase);
           if (phase != state.dumpPhase) {
             FlushFolded(state);
             state.dumpPhase = phase;
@@ -699,7 +699,7 @@ namespace scfa::diag
       return static_cast<int>(std::ceil(std::atof(value)));
     }();
     static bool on = false;
-    const int threshold = environment > 0 ? environment : static_cast<int>(dbg_FrameSampler);
+    const int threshold = environment > 0 ? environment : dbg_FrameSampler;
     if (threshold <= 0 && !on) {
       return;
     }

@@ -135,7 +135,7 @@ namespace moho
    */
   ShaderVar shaderVarParticleParticleTexture1;
 
-  extern scfa::TSharedSetting<float> efx_ParticleWaterSurface;
+  extern float efx_ParticleWaterSurface;
 } // namespace moho
 
 namespace
@@ -165,7 +165,6 @@ namespace
   fa::auto_ptr<moho::ID3DIndexSheet> sSharedTrailQuadIndexSheet;
 
   moho::TConVar<float> gTConVar_efx_ParticleWaterSurface(
-    moho::EConOwner::Simulation,
     "efx_ParticleWaterSurface",
     "Sort order at which particles start rendering under water",
     &moho::efx_ParticleWaterSurface
@@ -355,9 +354,8 @@ namespace moho
   /**
    * FAF FA-Binary-Patches #165 switch: 0 brings back the original pool sizes. Read when the pools are filled.
    */
-  scfa::TSharedSetting<int> ren_RefractionCopyRect{1};
+  int ren_RefractionCopyRect = 1;
   TConVar<int> gTConVar_ren_RefractionCopyRect(
-    moho::EConOwner::Window,
     "ren_RefractionCopyRect",
     "Refracting effects (heat haze): 1 (the default) the copy of the frame they bend is made only around them, and not "
     "at "
@@ -365,9 +363,8 @@ namespace moho
     &ren_RefractionCopyRect
   );
 
-  scfa::TSharedSetting<bool> ren_LargeParticlePools{true};
+  bool ren_LargeParticlePools = true;
   TConVar<bool> gTConVar_ren_LargeParticlePools(
-    moho::EConOwner::Window,
     "ren_LargeParticlePools",
     "Start with 4096 particle buffers (up to 16384 on demand) and 400 trail-segment buffers. "
     "0 keeps the original fixed 400 and 100. Read once, when the first "
@@ -379,9 +376,8 @@ namespace moho
    * Added in our engine implementation: the particles of one beat added per frame at most (0: all at
    * once, as the original).
    */
-  scfa::TSharedSetting<int> ren_ParticlesPerFrame{6000};
+  int ren_ParticlesPerFrame = 6000;
   TConVar<int> gTConVar_ren_ParticlesPerFrame(
-    moho::EConOwner::Window,
     "ren_ParticlesPerFrame",
     "At most this many new particles of a game tick are added to the screen per frame; the rest follow in the next "
     "frames "
@@ -408,9 +404,8 @@ namespace moho
    * Added in our engine implementation: switch for AddWorldParticle's cached-bucket shortcut
    * (ParticleMatchesBucketKey). Live.
    */
-  scfa::TSharedSetting<bool> ren_ParticleKeyShortcut{true};
+  bool ren_ParticleKeyShortcut = true;
   TConVar<bool> gTConVar_ren_ParticleKeyShortcut(
-    moho::EConOwner::Window,
     "ren_ParticleKeyShortcut",
     "Reuse the cached particle bucket when the particle's key would match, without building the key (same buckets).",
     &ren_ParticleKeyShortcut
@@ -813,7 +808,7 @@ namespace moho
   {
     AddWaitingParticles(true); // the last beat's, so every list keeps its order
     const std::size_t count = batch->mParticles.size();
-    const auto limit = static_cast<std::size_t>(std::max<int>(ren_ParticlesPerFrame, 0));
+    const auto limit = static_cast<std::size_t>(std::max(ren_ParticlesPerFrame, 0));
     if (limit == 0U || count <= limit) {
       AddParticles(*batch);
       return;

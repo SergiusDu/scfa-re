@@ -3,7 +3,7 @@
 //
 // The only way in which these tests read a file of the project. Their workflow starts for the paths that it lists, so a
 // test that read another file would go stale unseen: each reading fails for a file that the list does not name.
-// https://github.com/Draiget/scfa-re/blob/master/.github/workflows/architecture-guard-tests.yml
+// https://github.com/Draiget/scfa-re/blob/master/.github/workflows/tests-of-architecture-guard.yml
 #pragma once
 
 #include <gtest/gtest.h>
@@ -18,7 +18,7 @@
 
 namespace architecture_guard
 {
-  inline const std::string kWorkflowOfTheTests = ".github/workflows/architecture-guard-tests.yml";
+  inline const std::string kWorkflowOfTheTests = ".github/workflows/tests-of-architecture-guard.yml";
 
   /**
    * Whether the workflow with the text `workflow` starts when the file `path` changes, on master and in a pull request.

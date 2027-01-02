@@ -26,7 +26,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #else
 #include <time.h>
 #endif
@@ -134,9 +134,8 @@ namespace scfa::server
      */
     constexpr int kDefaultViewCompression = 3;
     constexpr int kMaxViewCompression = 19;
-    scfa::TSharedSetting<std::int32_t> srv_ViewCompression{kDefaultViewCompression};
+    std::int32_t srv_ViewCompression = kDefaultViewCompression;
     moho::TConVar<std::int32_t> gTConVar_srv_ViewCompression(
-      moho::EConOwner::Window,
       "srv_ViewCompression",
       "Game server: the zstd level each player's reliable stream (views, Lua sync, tables) is compressed at on the "
       "network thread, for a client that offers it; 0 sends it as it is. Read when the server starts listening.",

@@ -7,7 +7,6 @@
 #include <cstdint>
 
 #include "moho/ai/CAiTarget.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/task/CTask.h"
 
 namespace moho
@@ -16,7 +15,7 @@ namespace moho
   class UnitWeapon;
 
 #if SCFA_ARCH_64BIT
-  extern scfa::TSharedSetting<bool> sim_FireSleep;
+  extern bool sim_FireSleep;
 #endif
 
   class CFireWeaponTask : public CTask, public InstanceCounter<CFireWeaponTask>

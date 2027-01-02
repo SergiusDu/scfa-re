@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/CVFSImpl.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <atomic>
@@ -33,20 +33,18 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> res_CacheFileLookups{true};
+  bool res_CacheFileLookups = true;
 
   TConVar<bool> gTConVar_res_CacheFileLookups(
-    moho::EConOwner::Simulation,
     "res_CacheFileLookups",
     "Remember where the mounted file system found each file until the mounts or files change (same results, less "
     "work).",
     &res_CacheFileLookups
   );
 
-  scfa::TSharedSetting<int> res_EnumOrderFuzz{-1};
+  int res_EnumOrderFuzz = -1;
 
   TConVar<int> gTConVar_res_EnumOrderFuzz(
-    moho::EConOwner::Simulation,
     "res_EnumOrderFuzz",
     "Test switch: shuffle every directory listing with this seed before the engine sorts it; 0 off. "
     "Results must not change (seeded from /enumorderfuzz N).",
@@ -57,13 +55,14 @@ namespace moho
   {
     // The threads that list folders ask at once: the first to fill the setting in stores and logs it, the others take
     // its value.
-    int current = res_EnumOrderFuzz;
+    std::atomic_ref<int> setting(res_EnumOrderFuzz);
+    int current = setting.load(std::memory_order_acquire);
     if (current < 0) {
       fa::vector<fa::string> args;
       const int seed = CFG_GetArgOption("/enumorderfuzz", 1u, &args) && !args.empty()
         ? std::max(0, platform::ReadInt(args[0].c_str()))
         : 0;
-      if (res_EnumOrderFuzz.SetIfStill(current, seed)) {
+      if (setting.compare_exchange_strong(current, seed, std::memory_order_acq_rel, std::memory_order_acquire)) {
         current = seed;
         if (seed != 0) {
           scfa::Logf("res_EnumOrderFuzz: directory listings shuffled with seed %d before they are sorted", seed);
@@ -447,9 +446,8 @@ namespace
    * while it is mounted, so they are lowered once per archive path. Results are the same and the
    * caller sorts them. `/nozipnamecache` turns it off at startup.
    */
-  scfa::TSharedSetting<bool> res_ZipNameCache{true};
+  bool res_ZipNameCache = true;
   moho::TConVar<bool> gTConVar_res_ZipNameCache(
-    moho::EConOwner::Simulation,
     "res_ZipNameCache",
     "Lower each mounted archive's entry names once (1, the default), or on every file search (0). Same results. "
     "/nozipnamecache turns it off at startup.",

@@ -75,10 +75,9 @@ namespace
     return segmentBuffer.maxSegments;
   }
 
-  scfa::TSharedSetting<bool> ren_TrailCopyWritten{true};
+  bool ren_TrailCopyWritten = true;
 
   moho::TConVar<bool> gTConVar_ren_TrailCopyWritten(
-    moho::EConOwner::Window,
     "ren_TrailCopyWritten",
     "Direct3D 12 / Vulkan: a buffer of trails has only its filled part copied for each frame that draws it (1, the "
     "default), or all of it (0). Taken up as a buffer is filled anew. The picture is the same.",
@@ -457,10 +456,9 @@ namespace moho
   void GatheredParticlesChanged(const SParticleRenderBucket& bucket);
   void ForgetGatheredParticles(const SParticleRenderBucket& bucket);
 
-  scfa::TSharedSetting<int> ren_ParticleLinearUpload{1};
+  int ren_ParticleLinearUpload = 1;
 
   TConVar<int> gTConVar_ren_ParticleLinearUpload(
-    moho::EConOwner::Window,
     "ren_ParticleLinearUpload",
     "Consume pending particle uploads without repeatedly moving the remaining vector. "
     "1 (the default) enables linear consumption; 0 keeps the original per-batch erase. "
@@ -857,10 +855,9 @@ namespace moho
     return FillParticleBucketFrom(bucket, frameDelta, pending);
   }
 
-  scfa::TSharedSetting<int> ren_ParticleBatch{-1};
+  int ren_ParticleBatch = -1;
 
   TConVar<int> gTConVar_ren_ParticleBatch(
-    moho::EConOwner::Window,
     "ren_ParticleBatch",
     "Draw each particle bucket with one instanced draw: every pooled 200-particle buffer's live range is copied, "
     "in the original draw order, into a run of one instance buffer on the card, and copied again only when the "
@@ -875,10 +872,9 @@ namespace moho
     return GpuPathEnabled(ren_ParticleBatch, scfa::gal::kGpuPathParticleBatch, 0U);
   }
 
-  scfa::TSharedSetting<int> ren_ParticleVertices{-1};
+  int ren_ParticleVertices = -1;
 
   TConVar<int> gTConVar_ren_ParticleVertices(
-    moho::EConOwner::Window,
     "ren_ParticleVertices",
     "Draw the gathered particles (ren_ParticleBatch) as plain triangles instead of one instance each: the same "
     "particles in the same order, for GPUs that take their time over each instance. -1 (auto, the default) turns it "
@@ -893,10 +889,9 @@ namespace moho
       !ParticleAdditionsDisabled();
   }
 
-  scfa::TSharedSetting<int> ren_ParticleMerge{1};
+  int ren_ParticleMerge = 1;
 
   TConVar<int> gTConVar_ren_ParticleMerge(
-    moho::EConOwner::Window,
     "ren_ParticleMerge",
     "Draw gathered particle buckets (ren_ParticleBatch) that follow one another and blend alike with one instanced "
     "draw, which looks each bucket's textures up in a list: the same particles in the same order. That saves processor "
@@ -915,10 +910,9 @@ namespace moho
     return device != nullptr && (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureEffectTextureList) != 0U;
   }
 
-  scfa::TSharedSetting<int> ren_ParticleTrim{SCFA_PLATFORM_ANDROID != 0 ? 0 : 1}; // not timed on a phone's card
+  int ren_ParticleTrim = SCFA_PLATFORM_ANDROID != 0 ? 0 : 1; // not timed on a phone's card
 
   TConVar<int> gTConVar_ren_ParticleTrim(
-    moho::EConOwner::Window,
     "ren_ParticleTrim",
     "Draw gathered particles (ren_ParticleBatch) as polygons of up to eight corners round the part of their texture "
     "that shows, in place of whole squares, so the card shades fewer empty pixels. The picture stays the same. 0 "
@@ -939,10 +933,9 @@ namespace moho
     return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
   }
 
-  scfa::TSharedSetting<bool> ren_ParticleRampOnce{SCFA_PLATFORM_ANDROID == 0}; // not timed on a phone's card
+  bool ren_ParticleRampOnce = SCFA_PLATFORM_ANDROID == 0; // not timed on a phone's card
 
   TConVar<bool> gTConVar_ren_ParticleRampOnce(
-    moho::EConOwner::Window,
     "ren_ParticleRampOnce",
     "Read the colour a particle has at its age (its ramp texture) once for each of its corners instead of for every "
     "pixel, and leave out the particles that have faded away before their end. The picture stays the same. Direct3D "
@@ -960,11 +953,10 @@ namespace moho
     return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
   }
 
-  scfa::TSharedSetting<bool> ren_ParticleCoarse{true};
-  scfa::TSharedSetting<float> ren_ParticleCoarseSteps{6.0f};
+  bool ren_ParticleCoarse = true;
+  float ren_ParticleCoarseSteps = 6.0f;
 
   TConVar<bool> gTConVar_ren_ParticleCoarse(
-    moho::EConOwner::Window,
     "ren_ParticleCoarse",
     "Shade particles once for a block of 2x2 pixels where that can't be seen: those whose picture is soft at the size "
     "they have on the screen, as smoke, dust and glows are. Sparks and other sharp ones, and the edges of all of them, "
@@ -974,7 +966,6 @@ namespace moho
   );
 
   TConVar<float> gTConVar_ren_ParticleCoarseSteps(
-    moho::EConOwner::Window,
     "ren_ParticleCoarseSteps",
     "How much a particle that ren_ParticleCoarse shades in blocks may differ from one shaded for every pixel, in steps "
     "of 255, but for a few of its pixels. The default is 6; 0 shades every pixel, 1000 nearly all particles in blocks.",
@@ -2208,9 +2199,8 @@ namespace moho
     }
   }
 
-  scfa::TSharedSetting<bool> ren_TrailBatch{false};
+  bool ren_TrailBatch = false;
   TConVar<bool> gTConVar_ren_TrailBatch(
-    moho::EConOwner::Window,
     "ren_TrailBatch",
     "Gather active trail segments of each bucket into one shared GPU vertex sheet to cut EffTrails draw calls. "
     "0 (the default) keeps one draw call per pooled STrailSegmentBuffer.",

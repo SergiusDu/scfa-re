@@ -20,7 +20,6 @@
 
 #include <memory>
 #include "moho/render/GpuArrayStream.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/ProjectileIconShader.h"
 
 namespace scfa::gal
@@ -37,7 +36,7 @@ namespace moho
   /**
    * `ren_GpuProjectileIcons`: draw projectile icons through ProjectileIconRenderer when the backend can.
    */
-  extern scfa::TSharedSetting<int> ren_GpuProjectileIcons;
+  extern int ren_GpuProjectileIcons;
 
   class ProjectileIconRenderer
   {

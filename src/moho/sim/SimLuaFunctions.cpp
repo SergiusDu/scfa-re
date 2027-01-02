@@ -4,7 +4,6 @@
 #include "lua/LuaCallGate.h"
 #include "moho/sim/COGrid.h"
 #include "moho/sim/SimLuaPrivate.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/UnitTickStamps.h"
 #include <utility>
 
@@ -1209,17 +1208,15 @@ namespace moho
    * Added in our engine implementation: `EntityCategoryContains` of a category and a unit reads both where the script
    * put them. Large orders call it dozens of times for each unit. Everything else, errors included, goes the whole way.
    */
-  scfa::TSharedSetting<bool> sim_CategoryCallInPlace{true};
+  bool sim_CategoryCallInPlace = true;
   TConVar<bool> gTConVar_sim_CategoryCallInPlace(
-    EConOwner::Simulation,
     "sim_CategoryCallInPlace",
     "Answer EntityCategoryContains for a unit without temporary Lua references (same answers).",
     &sim_CategoryCallInPlace
   );
 
-  scfa::TSharedSetting<bool> sim_CategoryCallInPlaceCheck{false};
+  bool sim_CategoryCallInPlaceCheck = false;
   TConVar<bool> gTConVar_sim_CategoryCallInPlaceCheck(
-    EConOwner::Simulation,
     "sim_CategoryCallInPlaceCheck",
     "Compare each answer of sim_CategoryCallInPlace with the whole call (CATEGORYCALL mismatch lines; counts every "
     "65536 calls).",

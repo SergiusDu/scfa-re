@@ -28,13 +28,12 @@
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/font/MsdfFontRegistry.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
-#include "scfa/core/utils/Utf8.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> net_ShowPanel{false};
+  bool net_ShowPanel = false;
 
   namespace
   {
@@ -42,7 +41,6 @@ namespace moho
     using Clock = std::chrono::steady_clock;
 
     TConVar<bool> gTConVar_net_ShowPanel(
-      EConOwner::Window,
       "net_ShowPanel",
       "1: show the network panel (the game's peer links, reconnect and path choice per peer, the network log); "
       "0 (default) hides it. Ctrl+Shift+F11 flips it.",
@@ -124,7 +122,7 @@ namespace moho
       float mouseX = -1.0f;
       float mouseY = -1.0f;
       std::optional<Box> panel; // as last drawn
-      std::vector<Hit> hits;    // as last drawn
+      std::vector<Hit> hits; // as last drawn
       std::optional<Hit> pressed;
       bool leftDown = false;  // a left press the panel took: it takes the release too
       bool otherDown = false; // likewise for the right and middle buttons
@@ -201,19 +199,15 @@ namespace moho
       return p.login + " (" + std::to_string(p.id) + ")";
     }
 
-    /**
-     * `text` in at most `columns` letters, each of which takes one column.
-     */
     [[nodiscard]] std::string Cut(
       const std::string& text,
       const int columns
     )
     {
-      const auto room = static_cast<std::size_t>(std::max(columns, 0));
-      if (scfa::Utf8OffsetOfLetter(text, room) == text.size()) {
+      if (static_cast<int>(text.size()) <= columns) {
         return text;
       }
-      return room > 3 ? text.substr(0, scfa::Utf8OffsetOfLetter(text, room - 3)) + "..." : std::string();
+      return columns > 3 ? text.substr(0, static_cast<std::size_t>(columns - 3)) + "..." : text.substr(0, 0);
     }
 
     /**

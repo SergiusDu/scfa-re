@@ -51,7 +51,6 @@
 #endif
 
 #include "editor/terrain/EdFieldUtil.h"
-#include "editor/terrain/EdPower.h"
 
 #include <algorithm>
 #include <cmath>
@@ -871,7 +870,7 @@ namespace scfa::editor::field
           if (drop <= 0.0f)
             continue;
           const float dist = k < 4 ? 1.0f : 1.41421356f;
-          wk[k] = pf == 1.0f ? drop / dist : Pow(drop / dist, pf);
+          wk[k] = pf == 1.0f ? drop / dist : std::pow(drop / dist, pf);
           sum += wk[k];
         }
         if (sum <= 0.0f)

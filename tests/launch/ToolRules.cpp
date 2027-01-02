@@ -7,6 +7,7 @@
 #include <ranges>
 
 #include "Versions.h"
+#include "tools/project-rules/families/inputs/workflows/workflow-input.h"
 
 namespace
 {
@@ -14,8 +15,6 @@ namespace
 
   constexpr const char* kOneFile = ". See docs/rules/every-version-stands-in-one-file.md";
   constexpr const char* kTheirSource = ". See docs/rules/workflows-take-versions-and-settings-from-their-source.md";
-  constexpr const char* kCheck = ".github/workflows/net-compat.yml"; // one of the workflows, to plant defects in
-  constexpr const char* kReplays = ".github/workflows/replay-check.yml";
 
   /**
    * What tools.cmake lets a workflow write itself, with the reason.
@@ -26,175 +25,15 @@ namespace
     const std::string& line
   )
   {
-    return std::ranges::any_of(CommandsOf(texts, R"(cmake/settings/tools\.cmake)"), [&](const Command& row) {
-      return row.name == "scfa_workflow_writes" && (row.At(0) == "ANY" || file.ends_with("/" + row.At(0) + ".yml")) &&
+    return std::ranges::any_of(CommandsOf(texts, R"(cmake/settings/(tools|workflow-writes)\.cmake)"), [&](const Command& row) {
+      return row.name == "scfa_workflow_writes" &&
+        (row.At(0) == "ANY" || file.ends_with("/" + row.At(0) + ".yml") ||
+         file.ends_with("/" + row.At(0) + ".cmake")) &&
         row.At(2).size() > 15 && line.contains(row.At(1));
     });
   }
 
   using NumberedLines = std::vector<std::pair<int, std::string>>;
-
-  /**
-   * The lines of a file of GitHub's actions, without comments.
-   */
-  NumberedLines CodeOf(
-    const std::string& text
-  )
-  {
-    NumberedLines all;
-    for (const auto& [number, line] : Lines(text)) {
-      const std::string code = line.substr(0, line.starts_with("#") ? 0 : line.find(" #"));
-      all.emplace_back(number, code.substr(0, code.find_last_not_of(' ') + 1));
-    }
-    return all;
-  }
-
-  /**
-   * The lines of the workflows and of the actions that they share, without comments.
-   */
-  void ForEachLineOfWorkflows(
-    const Texts& texts,
-    const std::function<void(const std::string& file, int number, const std::string& line)>& look
-  )
-  {
-    for (const auto& [file, text] : texts) {
-      if (!file.starts_with(".github/workflows/") && !file.starts_with(".github/actions/")) {
-        continue;
-      }
-      const NumberedLines& lines = OfFile(file, text, [](const std::string&, const std::string& content) {
-        return CodeOf(content);
-      });
-      for (const auto& [number, line] : lines) {
-        look(file, number, line);
-      }
-    }
-  }
-
-  /**
-   * Something that a workflow would write by hand.
-   */
-  struct Kind
-  {
-    std::string name;
-    std::regex pattern;
-    std::string source;
-    std::string planted; ///< a line that this kind finds
-    bool inActions;      ///< whether the shared actions may not have it either
-  };
-
-  const std::vector<Kind>& VersionKinds()
-  {
-    static const std::vector<Kind> kinds{
-      {"a version in the environment",
-       std::regex(R"(\b(\w+_)?VERSION: *["']?\d)"),
-       "cmake/settings/tools.cmake, through .github/actions/tools",
-       "      SWIFT_VERSION: \"6.2\"",
-       true},
-      {"a version of a language",
-       std::regex(R"(\b[a-z]+-version: *["']?\d)"),
-       "cmake/settings/tools.cmake, through .github/actions/python",
-       "          java-version: 21",
-       true},
-      {"Python set up by hand",
-       std::regex(R"(uses: actions/setup-python@)"),
-       ".github/actions/python",
-       "      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
-       false},
-      {"packages of Python",
-       std::regex(R"(\bpip3? install\b)"),
-       ".github/actions/python, with rows in cmake/settings/tools.cmake",
-       "      - run: python -m pip install pillow",
-       false},
-      {"packages of the system",
-       std::regex(R"(\b(apt-get|apt|brew|choco|winget) install\b)"),
-       "tools/linux/toolchain.sh or an action in .github/actions",
-       "      - run: sudo apt-get install -y ninja-build",
-       true},
-      {"an installation of LLVM or the NDK",
-       std::regex(R"(llvmorg-|\bsdkmanager\b)"),
-       ".github/actions/windows-build or .github/actions/android-build",
-       "          yes | sdkmanager --install \"ndk;$NDK\"",
-       false},
-      {"a list of dependencies",
-       std::regex(R"(SCFA_DEPENDENCIES_ONLY)"),
-       "the configure, which fetches what its preset needs",
-       "      - run: cmake -DSCFA_DEPENDENCIES_ONLY=\"zstd\" -P cmake/ScfaDependencies.cmake",
-       true},
-      {"an action without the commit of its release",
-       std::regex(R"(uses: (?!\$/|[\w./-]+@[0-9a-f]{40}$).)"),
-       "the release: its commit with the version behind it, or $/.github/actions/<name> for one of ours",
-       "      - uses: actions/cache@v6",
-       true},
-    };
-    return kinds;
-  }
-
-  const std::vector<Kind>& OptionKinds()
-  {
-    static const std::vector<Kind> kinds{
-      {"an option of the compiler or the linker",
-       std::regex(
-         R"re((^|[ "'=])(-O([0-3sz]|fast)\b|-(march|mcpu|mtune)=|-flto|-ffast-math|-ffp-|-fprofile-|/arch:|/O[12dx]\b|/GL\b|/LTCG))re"
-       ),
-       "cmake/settings, by the SCFA_MODE of a preset",
-       "      - run: clang++ -O3 -c x.cpp",
-       true},
-      {"flags for the compiler or the linker",
-       std::regex(R"(\b(C|CXX|LD|CPP)FLAGS\b|CMAKE_\w+_FLAGS|CMAKE_BUILD_TYPE|CMAKE_INTERPROCEDURAL)"),
-       "cmake/settings, by the SCFA_MODE of a preset",
-       "      - run: cmake --preset clang-x64-release -DCMAKE_CXX_FLAGS=-g",
-       true},
-      {"a mode, a processor or a profile of a build",
-       std::regex(R"(-DSCFA_(MODE|PROCESSOR|PGO_PROFILE)\b)"),
-       "a preset, or `scfa package` with --processor",
-       "      - run: cmake --preset clang-x64-release -DSCFA_MODE=DEV",
-       true},
-    };
-    return kinds;
-  }
-
-  template <const std::vector<Kind>& (*Kinds)()>
-  Breaches HandWritten(
-    const Texts& texts
-  )
-  {
-    Breaches breaches;
-    for (const auto& [file, text] : texts) {
-      const bool workflow = file.starts_with(".github/workflows/");
-      if (!workflow && !file.starts_with(".github/actions/")) {
-        continue;
-      }
-      // The lines that a kind finds. Whether one of them is allowed is asked each time: another file says it.
-      using Hit = std::pair<const Kind*, std::pair<int, std::string>>;
-      const auto& hits = OfFile(file, text, [](const std::string&, const std::string& content) {
-        std::vector<Hit> found;
-        for (const auto& line : CodeOf(content)) {
-          for (const Kind& kind : Kinds()) {
-            if (std::regex_search(line.second, kind.pattern)) {
-              found.emplace_back(&kind, line);
-            }
-          }
-        }
-        return found;
-      });
-      for (const auto& [kind, numbered] : hits) {
-        const auto& [number, line] = numbered;
-        if ((kind->inActions || workflow) && !IsAllowed(texts, file, line)) {
-          breaches.push_back(
-            {file,
-             number,
-             kind->name + ": " + line.substr(line.find_first_not_of(' ')),
-             "the next change of it reaches one place and not this one",
-             "Take it from " + kind->source + kTheirSource +
-               ". What a workflow has to write itself has a row scfa_workflow_writes with "
-               "the reason in " +
-               kTools}
-          );
-        }
-      }
-    }
-    return breaches;
-  }
 
   /**
    * The lines that name a compiler's version, in any form: one that differs from tools.cmake is the one that does
@@ -211,8 +50,10 @@ namespace
     NumberedLines found;
     for (const auto& numbered : Lines(text)) {
       const std::string& line = numbered.second;
+      // A row of an option names the release that its proof was made with, which no raise changes.
+      const bool proof = file.starts_with("cmake/settings/") && line.starts_with("  PROOF ");
       if (
-        !line.contains("/blob/") && !line.contains("clang-format") &&
+        !proof && !line.contains("/blob/") && !line.contains("clang-format") &&
         (std::regex_search(line, compilers) || (file.ends_with(".md") && std::regex_search(line, majors)))
       ) {
         found.push_back(numbered);
@@ -239,13 +80,23 @@ namespace
     static const std::regex places(R"((\.github|cmake|launch|tools/linux|android)/.*|scfa(\.cmd)?|README\.md)");
     for (const auto& [file, text] : texts) {
       // The lock file of Python's packages has its own digests, and Dependabot raises it.
+      if (ClassifyWorkflow(file)) {
+        continue;
+      }
       if (file == kTools || !std::regex_match(file, places) || file.ends_with("requirements.txt")) {
         continue;
       }
       const auto& versions = OfFile(file, text, [](const std::string& path, const std::string& content) {
         return LongVersionsOf(path, content);
       });
+      const auto proofs = file.starts_with("cmake/settings/") ? Lines(text) : NumberedLines{};
       for (const auto& [number, version] : versions) {
+        // A row of an option names the release that its proof was made with, which no raise changes.
+        if (std::ranges::any_of(proofs, [&](const auto& line) {
+          return line.first == number && line.second.starts_with("  PROOF ");
+        })) {
+          continue;
+        }
         if (const auto value = values.find(version); value != values.end()) {
           breaches.push_back(
             {file,
@@ -266,6 +117,9 @@ namespace
       "(^|[^0-9.])" + std::regex_replace(glibc, std::regex(R"(\.)"), "\\.") + "($|[^0-9.]|\\.($|[^0-9]))"
     );
     for (const auto& [file, text] : texts) {
+      if (ClassifyWorkflow(file)) {
+        continue;
+      }
       if (file == kTools || !std::regex_match(file, scripts) || file.ends_with("requirements.txt")) {
         continue;
       }
@@ -291,64 +145,11 @@ namespace
              number,
              "the oldest glibc: " + line.substr(0, 100),
              "a check asks for another one than the game that players get",
-             std::string("Leave it to tools/release/Release.cmake, or name the row") + kOneFile}
+             std::string("Leave it to tools/release/inspect-release.cmake, or name the row") + kOneFile}
           );
         }
       }
     }
-    return breaches;
-  }
-
-  Breaches VersionsElsewhere(
-    const Texts& texts
-  )
-  {
-    Breaches breaches = SecondPlaces(texts);
-    const Breaches written = HandWritten<VersionKinds>(texts);
-    breaches.insert(breaches.end(), written.begin(), written.end());
-
-    std::map<std::string, std::string> commits; // of each action, wherever it is used
-    ForEachLineOfWorkflows(texts, [&](const std::string& file, const int number, const std::string& line) {
-      static const std::regex use(R"(uses: ([\w-]+/[\w-]+)[\w/-]*@([0-9a-f]{40}))");
-      std::smatch found;
-      if (std::regex_search(line, found, use) && commits.emplace(found[1], found[2]).first->second != found[2]) {
-        breaches.push_back(
-          {file,
-           number,
-           "another version of " + found[1].str(),
-           "the same step does two things in two workflows",
-           std::string("Write the commit and the version that the others have. Dependabot raises all together") +
-             kOneFile}
-        );
-      }
-    });
-    return breaches;
-  }
-
-  Breaches OptionsInWorkflows(
-    const Texts& texts
-  )
-  {
-    Breaches breaches = HandWritten<OptionKinds>(texts);
-    std::set<std::string> switches;
-    for (const Command& row : CommandsOf(texts, R"(cmake/settings/modes\.cmake)")) {
-      if (row.name == "scfa_switch" && !row.At(1).empty()) {
-        switches.insert("-D" + row.At(1) + "=");
-      }
-    }
-    ForEachLineOfWorkflows(texts, [&](const std::string& file, const int number, const std::string& line) {
-      for (const std::string& name : switches) {
-        if (line.contains(name) && !IsAllowed(texts, file, line)) {
-          breaches.push_back(
-            {file,
-             number,
-             name + " by hand",
-             "what the workflow builds is not what the preset of that name says",
-             std::string("Use a preset whose SCFA_MODE has it (cmake/settings/modes.cmake)") + kTheirSource}
-          );
-        }
-      }
-    });
     return breaches;
   }
 
@@ -397,120 +198,9 @@ namespace
         }
       }
     };
-    ForEachLineOfWorkflows(texts, compare);
     const std::string docker = "tools/linux/Dockerfile";
     for (const auto& [number, line] : Lines(texts.at(docker))) {
       compare(docker, number, line);
-    }
-
-    for (const Command& row : CommandsOf(texts, R"((CMakeLists\.txt|cmake/.*\.cmake))")) {
-      const bool names = row.name == "cmake_minimum_required" || (row.name == "cmake_policy" && row.At(0) == "VERSION");
-      if (names && row.file != "cmake/ScfaPolicy.cmake" && std::regex_search(row.At(1), std::regex("[0-9]"))) {
-        breaches.push_back(
-          {row.file,
-           row.line,
-           row.name + " with " + row.At(1),
-           "the parts of one build follow different releases of CMake, and a raise of the row does not reach this one",
-           "Include cmake/ScfaPolicy.cmake with NO_POLICY_SCOPE, which reads the row ALL cmake of " +
-             std::string(kTools)}
-        );
-      }
-    }
-    return breaches;
-  }
-
-  /**
-   * Containers that a workflow names itself, though it builds a commit that somebody chooses.
-   */
-  Breaches ContainersOfAnotherCommit(
-    const Texts& texts
-  )
-  {
-    static const std::regex container(R"(\bcontainer: +["']?[a-z]+:)");
-    Breaches breaches;
-    ForEachLineOfWorkflows(texts, [&](const std::string& file, const int number, const std::string& line) {
-      if (
-        texts.at(file).contains("inputs.ref") && std::regex_search(line, container) && !IsAllowed(texts, file, line)
-      ) {
-        breaches.push_back(
-          {file,
-           number,
-           "`inputs.ref` is built in the container of the workflow's own commit",
-           "a commit that raises the compiler or the image is tested with the old one",
-           std::string("Take it from .github/actions/tools with `commit:`, in a job before this one") + kTheirSource}
-        );
-      }
-    });
-    return breaches;
-  }
-
-  /**
-   * The calls of a build tool in a job that has not installed it: the job uses the one that GitHub's computer happens
-   * to have, which is older than the row and changes by itself. https://github.com/Draiget/scfa-re/issues/1103
-   */
-  Breaches JobsWithToolsOfTheComputer(
-    const Texts& texts
-  )
-  {
-    static const std::regex installs(
-      R"(^\s*(- +)?uses: \$/\.github/actions/(tools|python|replays|windows-build|android-build)\s*$|\btools/linux/toolchain\.sh\b)"
-    );
-    static const std::regex calls(
-      R"re((^\s*|[|&;(] *|run: +|\$\( *)((sh +)?\./scfa(\.cmd)?|cmake|ctest|cpack|ninja|ccache|python3?|pip3?)( |$))re"
-    );
-    static const std::regex says(R"(^\s*echo )"); // a text for people
-    static const std::regex job(R"(^  ["']?[\w-]+["']?:\s*(#.*)?$)");
-    static const std::regex step(R"(^      - ?(.*)$)");
-    static const std::regex key(R"(^\s*(- +)?(name|if|description|key|path|with|env|id|shell|[A-Z_]+):.*$)");
-    Breaches breaches;
-    for (const auto& [file, text] : texts) {
-      if (!file.starts_with(".github/workflows/")) {
-        continue;
-      }
-      std::map<std::string, bool> anchors; // whether the step of a name installs them
-      std::string anchor;
-      bool inJobs = false;
-      bool has = false;
-      for (const auto& [number, line] : Lines(text)) {
-        std::smatch found;
-        if (!line.empty() && line[0] != ' ' && line[0] != '#') {
-          inJobs = line.starts_with("jobs:");
-        }
-        if (!inJobs || line.find_first_not_of(' ') == std::string::npos || line[line.find_first_not_of(' ')] == '#') {
-          continue;
-        }
-        if (std::regex_match(line, job)) {
-          has = false;
-        }
-        if (std::regex_match(line, found, step)) {
-          const std::string rest = found[1];
-          anchor = rest.starts_with('&') ? rest.substr(1, rest.find(' ') - 1) : "";
-          if (rest.starts_with('*')) {
-            has = has || anchors[rest.substr(1, rest.find(' ') - 1)];
-          }
-        }
-        if (std::regex_search(line, installs)) {
-          has = true;
-          if (!anchor.empty()) {
-            anchors[anchor] = true;
-          }
-        } else if (
-          !has && !std::regex_match(line, key) && !std::regex_search(line, says) &&
-          std::regex_search(line, found, calls)
-        ) {
-          breaches.push_back(
-            {file,
-             number,
-             "it calls " + found[2].str() + " before the job has the one of the file",
-             "GitHub's computer brings an older one, and changes it from one day to the next: what only the newest "
-             "does "
-             "is not seen, #1103",
-             std::string("Put `uses: $/.github/actions/tools` before it, or tools/linux/toolchain.sh in a container") +
-               kTheirSource}
-          );
-          has = true; // once for a job
-        }
-      }
     }
     return breaches;
   }
@@ -528,20 +218,22 @@ namespace
   const std::vector<NoLimit>& NoLimits()
   {
     static const std::vector<NoLimit> all{
-      {"cmake/ScfaBuildInfo.cmake", "SCFA_EXPECT_VERSION", "the version of the game that is being released"},
-      {"cmake/ScfaToolUpdates.cmake", "VERSION_GREATER", "finds the newest of a list"},
-      {"cmake/ScfaToolAdvisories.cmake", "fix VERSION_GREATER release", "finds the first release with a cure"},
-      {"cmake/ScfaTools.cmake",
+      {"cmake/engine/build-info.cmake", "SCFA_EXPECT_VERSION", "the version of the game that is being released"},
+      {"cmake/base/tools/updates.cmake", "VERSION_GREATER", "finds the newest of a list"},
+      {"cmake/base/tools/advisories.cmake", "fix VERSION_GREATER release", "finds the first release with a cure"},
+      {"cmake/base/tools/versions.cmake",
        "early AND NOT number VERSION_GREATER release",
        "a release candidate comes before its release"},
-      {"cmake/ScfaTools.cmake", "number VERSION_GREATER release", "a line for `scfa health`; it stops nothing"},
-      {"cmake/ScfaXcode.cmake",
+      {"cmake/base/tools/versions.cmake",
+       "number VERSION_GREATER release",
+       "a line for `scfa health`; it stops nothing"},
+      {"cmake/base/xcode.cmake",
        "has VERSION_EQUAL version OR (NOT exact",
        "with RELEASED, for a package that is released"},
       {"cmake/launch/commands/package.cmake", "option STREQUAL \"version\"", "the word of an option"},
       {"cmake/launch/commands/update.cmake", "version", "the version of a mod"},
-      {"cmake/toolchains/clang-cl-common.cmake", "VERSION_GREATER SCFA_WINSDK_VERSION", "takes the newest SDK"},
-      {"tools/release/Release.cmake", "check STREQUAL \"version\"", "the name of a check"},
+      {"cmake/base/least.cmake", "VERSION_GREATER CMAKE_MINIMUM_REQUIRED_VERSION", "a newer CMake is stopped by less"},
+      {"tools/release/inspect-release.cmake", "check STREQUAL \"version\"", "the name of a check"},
       {"tools/linux/toolchain.sh", "${VERSION_ID:?}", "which system it is; the others get packages too"},
       {"tools/release/macos/launcher.sh", "! $version =~", "the version of FAF's game, the same for all its players"},
     };
@@ -573,6 +265,9 @@ namespace
     Breaches breaches;
     std::set<std::string> used;
     for (const auto& [file, text] : texts) {
+      if (ClassifyWorkflow(file)) {
+        continue;
+      }
       const bool build = std::regex_match(file, builds);
       const bool script = !build && std::regex_match(file, scripts);
       if (!build && !script && !std::regex_match(file, packages)) {
@@ -752,7 +447,7 @@ namespace
            std::string("includes ") + kTools,
            "Replay check and Nightly release take the file of the commit that they build. Included, it runs what the "
            "author of that commit wrote, beside the secrets of the workflow",
-           "Read it with scfa_tool_of (cmake/ScfaTools.cmake)"}
+           "Read it with scfa_tool_of (cmake/base/tools/versions.cmake)"}
         );
       }
     }
@@ -777,7 +472,7 @@ namespace
     VersionsStandInOneFile
   )
   {
-    ExpectKept(VersionsElsewhere);
+    ExpectKept(SecondPlaces);
   }
 
   TEST(
@@ -786,24 +481,16 @@ namespace
   )
   {
     const std::string llvm = ValueOf(ToolsOf(Checkout()), "WINDOWS llvm");
-    ExpectFoundAtTheEnd(VersionsElsewhere, "cmake/ScfaTools.cmake", "set(V " + llvm + ")", llvm);
-    ExpectFoundAtTheEnd(VersionsElsewhere, "README.md", "It needs LLVM " + llvm + ".", llvm);
-    ExpectFoundAtTheEnd(VersionsElsewhere, "README.md", "It needs clang 77.1.", "a compiler's version");
-    ExpectFoundAtTheEnd(VersionsElsewhere, "scfa", "# /usr/lib/llvm-77/bin", "a compiler's version");
+    ExpectFoundAtTheEnd(SecondPlaces, "cmake/base/tools/versions.cmake", "set(V " + llvm + ")", llvm);
+    ExpectFoundAtTheEnd(SecondPlaces, "README.md", "It needs LLVM " + llvm + ".", llvm);
+    ExpectFoundAtTheEnd(SecondPlaces, "README.md", "It needs clang 77.1.", "a compiler's version");
+    ExpectFoundAtTheEnd(SecondPlaces, "scfa", "# /usr/lib/llvm-77/bin", "a compiler's version");
     for (const char* const text : {"Linux builds use clang 77 there.", "It has libc++ 77, which", "Use clang-cl 77."}) {
-      ExpectFoundAtTheEnd(VersionsElsewhere, "CONTRIBUTING.md", text, "a compiler's version");
+      ExpectFoundAtTheEnd(SecondPlaces, "CONTRIBUTING.md", text, "a compiler's version");
     }
     const std::string glibc = ValueOf(ToolsOf(Checkout()), "LINUX oldest-glibc");
-    ExpectFoundAtTheEnd(VersionsElsewhere, "tools/release/linux/package.sh", "glibc_max=" + glibc, "the oldest glibc");
-    ExpectFoundAtTheEnd(
-      VersionsElsewhere, kCheck, "      - run: x.py --max " + glibc + " --report", "the oldest glibc"
-    );
-    ExpectFoundAtTheEnd(VersionsElsewhere, "README.md", "It needs glibc " + glibc + ".", "the oldest glibc");
-    for (const Kind& kind : VersionKinds()) {
-      ExpectFoundAtTheEnd(VersionsElsewhere, kCheck, kind.planted, kind.name);
-    }
-    const std::string other = "      - uses: actions/checkout@" + std::string(40, 'a');
-    ExpectFoundAtTheEnd(VersionsElsewhere, kReplays, other, "another version of actions/checkout");
+    ExpectFoundAtTheEnd(SecondPlaces, "tools/release/linux/package.sh", "glibc_max=" + glibc, "the oldest glibc");
+    ExpectFoundAtTheEnd(SecondPlaces, "README.md", "It needs glibc " + glibc + ".", "the oldest glibc");
   }
 
   /**
@@ -867,8 +554,11 @@ namespace
       }
       name = name.substr(name.find_last_of('/') + 1);
       name = name.substr(0, name.find(".exe"));
-      static const std::regex own(R"(scfa_\w+|sfd-inspect)"); // targets
-      if (name.empty() || std::regex_match(name, own) || kPrograms.contains(name)) {
+      const bool isTarget = name == "sfd-inspect" ||
+        (name.starts_with("scfa_") && std::ranges::all_of(name, [](const unsigned char letter) {
+           return std::isalnum(letter) != 0 || letter == '_';
+         }));
+      if (name.empty() || isTarget || kPrograms.contains(name)) {
         return;
       }
       breaches.push_back(
@@ -938,7 +628,7 @@ namespace
     TheBuildStartsNoProgramWithoutAReason_FindsEach
   )
   {
-    const char* const file = "cmake/ScfaUiArchive.cmake";
+    const char* const file = "cmake/assets/ui-archive.cmake";
     for (const auto& [text, name] : std::vector<std::pair<std::string, std::string>>{
            {"find_program(CHROME NAMES google-chrome chromium REQUIRED)", "google-chrome"},
            {"find_program(CHROME NAMES google-chrome chromium REQUIRED)", "chromium"},
@@ -953,37 +643,7 @@ namespace
 
   TEST(
     ToolRules,
-    WorkflowsWriteNoOption
-  )
-  {
-    ExpectKept(OptionsInWorkflows);
-  }
-
-  TEST(
-    ToolRules,
-    WorkflowsWriteNoOption_FindsEach
-  )
-  {
-    for (const Kind& kind : OptionKinds()) {
-      ExpectFoundAtTheEnd(OptionsInWorkflows, kCheck, kind.planted, kind.name);
-    }
-    ExpectFoundAtTheEnd(
-      OptionsInWorkflows,
-      kCheck,
-      "      - run: cmake --preset clang-x64-release -DSCFA_THINLTO=OFF",
-      "-DSCFA_THINLTO= by hand"
-    );
-    ExpectFound(
-      OptionsInWorkflows,
-      Planted(Checkout(), kTools, "scfa_workflow_writes(replay-check", "scfa_workflow_writes(asan"),
-      kReplays,
-      "-DSCFA_CALL_HASH_BUILD= by hand"
-    );
-  }
-
-  TEST(
-    ToolRules,
-    CopiesInWorkflowsAreEqual
+    CopiesInDockerAreEqual
   )
   {
     ExpectKept(CopiesThatDiffer);
@@ -991,19 +651,14 @@ namespace
 
   TEST(
     ToolRules,
-    CopiesInWorkflowsAreEqual_FindsEach
+    CopiesInDockerAreEqual_FindsEach
   )
   {
     const Tools tools = ToolsOf(Checkout());
     const auto plant = [](const std::string& file, const std::string& from, const std::string& to) {
       ExpectFound(CopiesThatDiffer, Planted(Checkout(), file, from, to), file, to);
     };
-    plant(kCheck, ValueOf(tools, "WINDOWS runner"), "windows-2030");
-    plant(".github/workflows/asan.yml", ValueOf(tools, "LINUX image"), "ubuntu:30.04");
     plant("tools/linux/Dockerfile", ValueOf(tools, "LINUX image"), "ubuntu:30.04");
-    plant(".github/workflows/game-hosting.yml", ValueOf(tools, "ALL redis"), "redis:99");
-    ExpectFoundAtTheEnd(CopiesThatDiffer, kReplays, "        default: \"3999\"", "3999");
-    ExpectFoundAtTheEnd(CopiesThatDiffer, "CMakeLists.txt", "cmake_minimum_required(VERSION 5.0)", "5.0");
   }
 
   TEST(
@@ -1020,22 +675,21 @@ namespace
   )
   {
     const std::string part = "one exact version";
-    const std::string toolchain = "cmake/toolchains/clang-cl-common.cmake";
+    const std::string least = "cmake/base/least.cmake";
     for (const std::string line :
          {"if(NOT found_version STREQUAL \"1.2\")",
           "if(clang VERSION_LESS_EQUAL 22)",
           "if(NOT \"${revision}\" STREQUAL SCFA_PINNED)",
           "if(CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 23)",
           "find_package(Python3 3.12 EXACT)"}) {
-      ExpectFoundAtTheEnd(ExactVersions, "cmake/ScfaPosix.cmake", line, part);
+      ExpectFoundAtTheEnd(ExactVersions, "cmake/programs/client.cmake", line, part);
     }
     ExpectFoundAtTheEnd(ExactVersions, "tools/linux/toolchain.sh", "if [ \"$installed\" != \"$ninja\" ]; then", part);
-    ExpectFoundAtTheEnd(ExactVersions, kCheck, "        run: '[ \"$LLVM_VERSION\" = 22.1.7 ]'", part);
     ExpectFoundAtTheEnd(ExactVersions, "cmake/launch/linters/requirements.in", "ruff==0.9", part);
     ExpectFound(
       ExactVersions,
-      Planted(Checkout(), toolchain, "VERSION_GREATER SCFA_WINSDK_VERSION", "GREATER SCFA_WINSDK_VERSION"),
-      toolchain,
+      Planted(Checkout(), least, "VERSION_GREATER CMAKE_MINIMUM_REQUIRED_VERSION", "GREATER CMAKE_MINIMUM_REQUIRED_VERSION"),
+      least,
       "no longer has"
     );
   }
@@ -1123,75 +777,114 @@ namespace
   {
     ExpectFoundAtTheEnd(
       IncludesOfTheFile,
-      "cmake/ScfaTools.cmake",
+      "cmake/base/tools/versions.cmake",
       "include(\"${CMAKE_CURRENT_LIST_DIR}/settings/tools.cmake\")",
       "includes"
     );
   }
-
-  TEST(
-    ToolRules,
-    AChosenCommitBringsItsContainer
-  )
+  /**
+   * The scripts of the launch tests, read once: Checkout() leaves them out.
+   */
+  const Texts& LaunchTestScripts()
   {
-    ExpectKept(ContainersOfAnotherCommit);
+    static const Texts scripts = [] {
+      Texts all;
+      ReadWhere(all, "tests/launch", [](const std::string& file) { return file.ends_with(".cmake"); });
+      return all;
+    }();
+    return scripts;
   }
 
-  TEST(
-    ToolRules,
-    AChosenCommitBringsItsContainer_FindsEach
+  /**
+   * Small projects of the launch tests that search the computer for a compiler. A machine with none, or with another one
+   * than the build's, then fails or passes for a reason that is not the test's.
+   */
+  Breaches SmallProjectsWithoutTheBuildsCompiler(
+    const Texts& texts
   )
   {
-    for (const char* const file : {kReplays, ".github/workflows/replay-parity.yml"}) {
-      ExpectFound(
-        ContainersOfAnotherCommit,
-        Planted(Checkout(), file, "container: ${{ needs.plan.outputs.linux-image }}", "container: ubuntu:22.04"),
-        file,
-        "container"
+    constexpr std::string_view begin = "project(";
+    constexpr auto kNamed = std::to_array<std::string_view>({
+      "scfa_parent_build_tools(", "scfa_require_compiler_of_the_build(", "scfa_name_tools_of_the_build("
+    });
+    constexpr auto kCompilers =
+      std::to_array<std::string_view>({"clang", "clang++", "clang-cl", "cc", "c++", "gcc", "g++", "cl"});
+    Breaches breaches;
+    const auto wrong = [&](const std::string& file, int line, const std::string& what) {
+      breaches.push_back(
+        {file,
+         line,
+         what,
+         "a computer without a compiler of its own fails the test, and one with another compiler proves nothing",
+         "Take the tools of the build that runs the test: tests/launch/parent-build-tools.cmake. See "
+         "docs/rules/everything-is-built-with-the-pinned-tools-or-not-at-all.md"}
       );
+    };
+    for (const auto& [file, text] : texts) {
+      const bool named = std::ranges::any_of(kNamed, [&](const std::string_view call) { return text.contains(call); });
+      for (const auto& [number, line] : Lines(text)) {
+        const std::size_t at = line.find(begin);
+        if (named || at == std::string::npos || (at > 0 && (std::isalnum(static_cast<unsigned char>(line[at - 1])) || line[at - 1] == '_'))) {
+          continue;
+        }
+        const std::size_t first = at + begin.size();
+        const std::string words = " " + line.substr(first, line.find(')', first) - first) + " ";
+        if (words != "  " && !words.contains(" NONE ")) {
+          wrong(file, number, "configures a project with a language and names no compiler");
+        }
+      }
     }
+    for (const Command& command : CommandsOf(texts, R"(tests/launch/[^/]+\.cmake)")) {
+      if (command.name != "find_program") {
+        continue;
+      }
+      for (const std::string_view compiler : kCompilers) {
+        if (std::ranges::contains(command.words, compiler, &Word::text)) {
+          wrong(command.file, command.line, "searches the computer for " + std::string(compiler));
+        }
+      }
+    }
+    return breaches;
   }
 
   TEST(
     ToolRules,
-    AJobInstallsTheToolsThatItCalls
+    SmallProjectsTakeTheCompilerOfTheBuild
   )
   {
-    ExpectKept(JobsWithToolsOfTheComputer);
+    EXPECT_TRUE(LaunchTestScripts().contains("tests/launch/compiler-cache.cmake")) << "the rule was given no script to look at";
+    const Breaches breaches = SmallProjectsWithoutTheBuildsCompiler(LaunchTestScripts());
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
   }
 
   TEST(
     ToolRules,
-    AJobInstallsTheToolsThatItCalls_FindsEach
+    SmallProjectsTakeTheCompilerOfTheBuild_FindsEach
   )
   {
-    const std::string file = ".github/workflows/x.yml";
-    const auto workflow = [&](const std::string& steps) {
-      return Texts{{file, "on: push\njobs:\n  a:\n    steps:\n" + steps}};
+    constexpr auto kFile = "tests/launch/made-up-project.cmake";
+    const auto found = [&](const std::string& text, const std::string& part) {
+      ExpectFound(SmallProjectsWithoutTheBuildsCompiler, Planted(LaunchTestScripts(), kFile, "", text), kFile, part);
     };
-    const auto of = [&](const std::string& steps) {
-      return JobsWithToolsOfTheComputer(workflow(steps));
-    };
-    const std::string tools = "      - uses: $/.github/actions/tools\n";
-    for (const char* const call : {
-           "      - run: cmake -P x.cmake\n",
-           "      - run: |\n          git fetch\n          ninja -C b\n",
-           "      - run: |\n          x=$(python3 -c 1)\n",
-           "      - run: git fetch && ctest\n",
-           "      - run: sh ./scfa check\n",
-         }) {
-      ExpectFound(JobsWithToolsOfTheComputer, workflow(call), file, "it calls ");
-      EXPECT_EQ(of(call + tools).size(), 1) << "too late: " << call;
-      EXPECT_EQ(of(tools + call + "  b:\n    steps:\n" + call).size(), 1) << "the next job has nothing: " << call;
-      const Breaches right = of(tools + call);
-      EXPECT_TRUE(right.empty()) << Tell(right);
-    }
-    const std::string run = "      - run: cmake -P x.cmake\n";
-    EXPECT_TRUE(
-      of("      - &in\n        run: bash tools/linux/toolchain.sh\n" + run + "  b:\n    steps:\n      - *in\n" + run)
-        .empty()
+    found("project(tiny LANGUAGES CXX)\n", "names no compiler");
+    found("project(tiny C)\n", "names no compiler");
+    found("project(tiny)\n", "names no compiler");
+    found("file(WRITE a \"project(tiny CXX)\")\n", "names no compiler");
+    found("find_program(driver NAMES clang++ REQUIRED)\n", "searches the computer for clang++");
+    ExpectFound(
+      SmallProjectsWithoutTheBuildsCompiler,
+      Planted(LaunchTestScripts(), "tests/launch/benchmark-package-product.cmake", "  scfa_require_compiler_of_the_build()\n", ""),
+      "tests/launch/benchmark-package-product.cmake",
+      "names no compiler"
     );
-    EXPECT_EQ(of("      - &no\n        uses: actions/checkout\n  b:\n    steps:\n      - *no\n" + run).size(), 1);
-    EXPECT_TRUE(of("      - name: cmake and ninja\n      # - run: cmake\n      - run: echo how cmake is\n").empty());
+    for (const char* const right :
+         {"project(tiny LANGUAGES NONE)\n",
+          "scfa_parent_build_tools(tools \"${BUILD}\")\nproject(tiny CXX)\n",
+          "scfa_require_compiler_of_the_build()\nproject(tiny CXX)\n",
+          "_scfa_project(tiny CXX)\n",
+          "find_program(CCACHE ccache REQUIRED)\n"}) {
+      EXPECT_TRUE(SmallProjectsWithoutTheBuildsCompiler(Planted(LaunchTestScripts(), kFile, "", right)).empty()) << right;
+    }
   }
+
 } // namespace

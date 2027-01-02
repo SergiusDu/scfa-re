@@ -5,8 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho
 {
   class CUnitUpdateFills;
@@ -17,23 +15,23 @@ namespace moho
    * Added in our engine implementation (64-bit): with `sim_ParallelSyncWalk` and `sim_DirtyEntityOrder`, one job does
    * the units' sync blocks and their part of the walk, and the records are written into counted places by the next.
    */
-  extern scfa::TSharedSetting<bool> sim_SyncWalkChunks;
+  extern bool sim_SyncWalkChunks;
   /**
    * Added in our engine implementation (64-bit): with `sim_SyncWalkChunks`, also the records of units with entities
    * attached and of projectiles, shields and script entities.
    */
-  extern scfa::TSharedSetting<bool> sim_SyncWalkWide;
+  extern bool sim_SyncWalkWide;
   /**
    * Added in our engine implementation: compares each such packet, record by record, with the dirty list.
    */
-  extern scfa::TSharedSetting<bool> sim_SyncWalkCheck;
+  extern bool sim_SyncWalkCheck;
 
   /**
    * Added in our engine implementation (64-bit): a program in which nobody reads the packets' unit, entity and order
    * records says so with `SYNC_SetRecordsRead(false)`, and the sync then writes none, nor does anything work out which
    * army sees which ground decal. They are read by default.
    */
-  extern scfa::TSharedSetting<bool> sim_SkipUnreadSync;
+  extern bool sim_SkipUnreadSync;
   void SYNC_SetRecordsRead(bool read) noexcept;
   [[nodiscard]] bool SYNC_RecordsRead() noexcept;
 

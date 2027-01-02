@@ -12,7 +12,7 @@
 #include "platform/Process.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #endif
 
 int main()

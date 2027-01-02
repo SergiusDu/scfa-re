@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <array>
@@ -581,7 +581,8 @@ namespace
   )
   {
     upscaler.Prepare(device, window);
-    if (!scfa::gal::Fsr3Upscaler::RunsOn(device)) {
+    constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureManyTextures | scfa::gal::kGpuFeatureTextureWrites;
+    if ((device.GetGpuDrivenFeatures() & kNeeded) != kNeeded) {
       EXPECT_FALSE(upscaler.Usable());
       return false;
     }

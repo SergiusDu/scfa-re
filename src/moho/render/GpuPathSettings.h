@@ -15,8 +15,6 @@
 #include <cstdint>
 #include <string>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho
 {
   /**
@@ -40,7 +38,7 @@ namespace moho
    * map's sky dome while the loading screen waits for the sim (REN_PrepareGpuPaths); false leaves
    * them to the first frame of play that draws them, as the original did.
    */
-  extern scfa::TSharedSetting<bool> ren_PrepareDuringLoading;
+  extern bool ren_PrepareDuringLoading;
 
   /**
    * The fog of war's GPU vision caster, for REN_PrepareGpuPaths (VisionRenderer.cpp).

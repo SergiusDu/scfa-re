@@ -80,9 +80,8 @@ namespace
   constexpr std::size_t kMaxForLauncher = 64;
   bool sInGameLauncherOwns = false; // Added in our engine implementation: SERVERROOM_StartForLauncher
 
-  scfa::TSharedSetting<bool> net_ServerGames{true};
+  bool net_ServerGames = true;
   moho::TConVar<bool> gTConVar_net_ServerGames(
-    moho::EConOwner::Window,
     "net_ServerGames",
     "Join games on our servers when a launcher asks (1, the default: the in-game launcher's and GPGNet's JoinServer) "
     "or only list them (0). Games on FAF, replays and single-player games are the same either way.",

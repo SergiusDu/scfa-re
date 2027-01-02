@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #include "platform/SpinPause.h"
 
 #include "scfa/core/profiling/Profiler.h"
@@ -19,27 +19,24 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_JobStreamPrefetch{true};
+  bool sim_JobStreamPrefetch = true;
   TConVar<bool> gTConVar_sim_JobStreamPrefetch(
-    EConOwner::Simulation,
     "sim_JobStreamPrefetch",
     "Queueing a sim stream job loads the next slots for writing ahead of time; same jobs, same "
     "results. Read when the stream opens.",
     &sim_JobStreamPrefetch
   );
 
-  scfa::TSharedSetting<int> sim_JobStreamPublishBatch{4};
+  int sim_JobStreamPublishBatch = 4;
   TConVar<int> gTConVar_sim_JobStreamPublishBatch(
-    EConOwner::Simulation,
     "sim_JobStreamPublishBatch",
     "Sim stream jobs are shown to the workers this many at a time (1 = each one at once); a wait "
     "or a close shows the rest first. Same jobs, same results. Read when the stream opens.",
     &sim_JobStreamPublishBatch
   );
 
-  scfa::TSharedSetting<bool> sim_JobStreamFinishAllSteal{true};
+  bool sim_JobStreamFinishAllSteal = true;
   TConVar<bool> gTConVar_sim_JobStreamFinishAllSteal(
-    EConOwner::Simulation,
     "sim_JobStreamFinishAllSteal",
     "Finishing all sim stream jobs runs the ones no worker has taken yet on the sim thread first, "
     "the newest first, and then waits for the workers' (0 = finishes them oldest first, waiting "
@@ -47,9 +44,8 @@ namespace moho
     &sim_JobStreamFinishAllSteal
   );
 
-  scfa::TSharedSetting<int> sim_WorkerSpinBackoff{32};
+  int sim_WorkerSpinBackoff = 32;
   TConVar<int> gTConVar_sim_WorkerSpinBackoff(
-    EConOwner::Simulation,
     "sim_WorkerSpinBackoff",
     "An idle sim stream worker waits up to this many pause instructions between two looks at the job counters, "
     "doubling from one while it finds nothing (1 = look after every pause). Fewer looks leave the counters to the sim "
@@ -117,6 +113,19 @@ namespace moho
       void* context = nullptr;
       std::atomic<std::uint64_t> state{kDone}; // StateIn
     };
+
+    void SpinFor(
+      const std::int64_t ticks
+    )
+    {
+      LARGE_INTEGER start{};
+      LARGE_INTEGER now{};
+      ::QueryPerformanceCounter(&start);
+      do {
+        platform::SpinPause();
+        ::QueryPerformanceCounter(&now);
+      } while (now.QuadPart - start.QuadPart < ticks);
+    }
   } // namespace
 
   struct CSimJobStream::Impl
@@ -216,7 +225,7 @@ namespace moho
           idleRounds = 0;
           pauses = 1u;
           if (delayTicks > 0) {
-            WaitWorkerDelay(delayTicks);
+            SpinFor(delayTicks);
           }
           if (next.compare_exchange_weak(claim, claim + 1u, std::memory_order_acq_rel)) {
             SCFA_PROFILE_ZONE_NAMED("SimStream Job");

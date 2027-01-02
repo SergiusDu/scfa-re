@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include <mutex>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "lua/LuaScriptWatch.h"
 #include "moho/net/CRejoinFeed.h"
@@ -111,9 +110,8 @@ namespace moho
      * Added in our engine implementation: a load can't hold the loading screen for ever. The setting is for each of its
      * two steps: the rules and the map, then the simulation up to its first beat.
      */
-    scfa::TSharedSetting<float> wld_LoadLimit{900.0f};
+    float wld_LoadLimit = 900.0f;
     TConVar<float> gTConVar_wld_LoadLimit(
-      EConOwner::Window,
       "wld_LoadLimit",
       "Most seconds a game's rules and map may take to load, and its simulation to give its first beat after that. "
       "Then the game is left for the menu (0 = no limit).",
@@ -391,9 +389,7 @@ namespace moho
           // with none) kept the stale scenario, `IsLoaded` never became true,
           // and the client sat in the loading screen while the others waited
           // for it.
-          (void)loader->CreateScenarioInfo(
-            pendingSession->mMapName.raw_data_unsafe(), &launchInfo->mGameMods, pendingSession->mWithoutInterfaceMods
-          );
+          (void)loader->CreateScenarioInfo(pendingSession->mMapName.raw_data_unsafe(), &launchInfo->mGameMods);
         }
       }
 
@@ -1591,9 +1587,7 @@ namespace moho
     }
     REPLAY_StartNext(NextReplay()); // how the rules load depends on it; the teardown before the session says the same
     (void)loader->CreateScenarioInfo(
-      pendingSession->mMapName.raw_data_unsafe(),
-      &pendingSession->mLaunchInfo.get()->mGameMods,
-      pendingSession->mWithoutInterfaceMods
+      pendingSession->mMapName.raw_data_unsafe(), &pendingSession->mLaunchInfo.get()->mGameMods
     );
     WLD_HoldSessionScripts(true);
     WLD_HoldDeviceUse(true); // CScApp::Init lets it go once CreateDevice returns
@@ -1602,8 +1596,8 @@ namespace moho
 
   float WLD_GetSimRate()
   {
-    extern scfa::TSharedSetting<float> wld_SkewRateAdjustBase;
-    extern scfa::TSharedSetting<float> wld_SkewRateAdjustMax;
+    extern float wld_SkewRateAdjustBase;
+    extern float wld_SkewRateAdjustMax;
 
     ISTIDriver* const simDriver = sSimDriver.get();
     if (simDriver == nullptr) {
@@ -1631,7 +1625,7 @@ namespace moho
     const float skewRateMin = 1.0f / wld_SkewRateAdjustMax;
     const float skewRateSample =
       static_cast<float>(std::pow(static_cast<double>(wld_SkewRateAdjustBase), -simDriver->GetSimSpeed()));
-    const float clampedSkewRate = std::max(skewRateMin, std::min<float>(wld_SkewRateAdjustMax, skewRateSample));
+    const float clampedSkewRate = std::max(skewRateMin, std::min(wld_SkewRateAdjustMax, skewRateSample));
 #if SCFA_SERVER_MODE
     // Added in our engine implementation: a server game's display runs at the pace its server was measured at (a
     // loaded server sends fewer beats a second than the game speed asks), and the skew steers only what is left.

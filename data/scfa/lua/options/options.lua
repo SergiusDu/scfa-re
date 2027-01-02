@@ -1205,7 +1205,6 @@ do
                     custom = {
                         states = {
                             { text = "<LOC _Off>", key = false },
-                            { text = "Auto", key = 'auto' },
                             { text = "In replays", key = 'replay' },
                             { text = "<LOC _On>", key = true },
                         },
@@ -1415,8 +1414,7 @@ do
                         import('/scfa/modules/lua/ui/remaster/remaster.lua').OnPingsChosen(value, startup)
                     end,
                     locked = function(pending)
-                        local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
-                        if pending and Remaster.OffEverywhere(pending.scfa_ui_remaster) then
+                        if pending and pending.scfa_ui_remaster == false then
                             return "Without Remastered UI look the game's own pings are shown (Options > Interface).", false
                         end
                         return nil
@@ -1993,8 +1991,7 @@ do
                     Level().Restore(part)
                 end,
                 locked = part ~= 'windows' and function(pending)
-                    local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
-                    if Remaster.OffEverywhere(pending.scfa_ui_remaster) then
+                    if pending.scfa_ui_remaster == false then
                         return 'The battle panels have glass only with Remastered UI look on (Options > Interface).'
                     end
                     return nil

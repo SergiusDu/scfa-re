@@ -12,7 +12,6 @@
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/containers/TDatList.h"
 #include "moho/render/camera/VTransform.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/UnitTickStamps.h"
 
 namespace scfa
@@ -341,8 +340,8 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT
-  extern scfa::TSharedSetting<bool> sim_PoseSleep;
-  extern scfa::TSharedSetting<bool> sim_PoseSleepCheck;
+  extern bool sim_PoseSleep;
+  extern bool sim_PoseSleepCheck;
 
   static_assert(
     offsetof(CAniActor, mPoseAsleep) >=

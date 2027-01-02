@@ -1,6 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/effects/rendering/CEfxBeam.h"
 #include "moho/effects/rendering/EffectSteps.h"
 
@@ -39,11 +38,9 @@ namespace moho
    * Debug console flag defined in EffectLuaStartupRegistrations.cpp; when set,
    * OnTick draws the beam cap segments.
    */
-  extern scfa::TSharedSetting<bool> dbg_EfxBeams;
+  extern bool dbg_EfxBeams;
 
-  scfa::TSharedSetting<bool> efx_BeamCullAtDraw{
-    true
-  }; // the console variable is registered with the beam renderer (BeamRenderHelpers.cpp)
+  bool efx_BeamCullAtDraw = true; // the console variable is registered with the beam renderer (BeamRenderHelpers.cpp)
 } // namespace moho
 
 namespace

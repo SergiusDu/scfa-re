@@ -2,7 +2,7 @@ name: Graphics tests on Windows
 
 # The tests of the graphics layer (tests/gal) for both kinds of processor: the effect files, the shaders that DXC makes of
 # them for Direct3D 12 and Vulkan, the cursor of Windows, and what the backends compute without a device. Only that layer
-# is compiled, not the game (cmake/ScfaEngineParts.cmake). A pull request's code runs with a read-only token and no
+# is compiled, not the game (cmake/engine/objects/graphics-layer-for-tests.cmake). A pull request's code runs with a read-only token and no
 # secrets, and only restores the caches.
 on:
   pull_request:
@@ -11,10 +11,10 @@ on:
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - "cmake/**"
+      - "tools/project-rules/**"
       - "dependencies/**"
       - ".gitmodules"
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
-      - "tests/CMakeLists.txt"
       - "tests/gal/**"
       - "src/CMakeLists.txt"
       - "src/sources.cmake"
@@ -67,4 +67,4 @@ jobs:
           fetch-depth: 0 # the merge commit's parents, and master, from which `scfa check` sees the change
           filter: blob:none
       - uses: $/.github/actions/windows-build
-      - run: ./scfa.cmd check graphics-tests
+      - run: ./scfa.cmd check graphics-tests --job graphics

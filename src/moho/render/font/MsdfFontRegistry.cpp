@@ -36,10 +36,9 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> ren_ModFonts{true};
+  bool ren_ModFonts = true;
 
   TConVar<bool> gTConVar_ren_ModFonts(
-    EConOwner::Window,
     "ren_ModFonts",
     "Let mods load their own fonts (1, the default). 0 refuses them, and their text draws in the default font.",
     &ren_ModFonts

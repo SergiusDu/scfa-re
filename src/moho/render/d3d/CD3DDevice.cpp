@@ -4,7 +4,7 @@
 #include "platform/EnvNames.h"
 #include "scfa/core/profiling/Profiler.h"
 
-#include <Windows.h>
+#include <windows.h>
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
 #include <d3d9.h>
@@ -653,7 +653,7 @@ namespace moho
   /**
    * Triggers a viewport refresh for the active device window and reports success.
    */
-  scfa::TSharedSetting<bool> ren_DirectPaint{true};
+  bool ren_DirectPaint = true;
 
   namespace
   {
@@ -661,7 +661,6 @@ namespace moho
     bool sPainted = false; // see D3D_TakePainted
 
     TConVar<bool> gTConVar_ren_DirectPaint(
-      EConOwner::Window,
       "ren_DirectPaint",
       "The main loop draws each frame directly (1, the default), or the frame draws in a WM_PAINT message "
       "as in the original (0). Read each frame.",

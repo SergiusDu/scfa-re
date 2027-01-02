@@ -7,7 +7,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/CZipFile.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <atomic>
@@ -1562,7 +1562,6 @@ scfa::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
 namespace
 {
   moho::TConVar<bool> gTConVar_res_LowerInPlace(
-    moho::EConOwner::Window,
     "res_LowerInPlace",
     "Lowercase and canonize file names by copying them once and editing in place (1, the default), or a character "
     "at a time as the original does (0). Same names either way.",

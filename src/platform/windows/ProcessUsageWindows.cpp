@@ -7,10 +7,25 @@
 
 #include "platform/Platform.h"
 
-#include <Psapi.h>
+#include <psapi.h>
 
 namespace platform::process
 {
+  namespace
+  {
+    /**
+     * PROCESS_MEMORY_COUNTERS_EX2, which the headers of the system layer do not have:
+     * https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex2
+     */
+    struct CountersWithPrivateWorkingSet
+    {
+      PROCESS_MEMORY_COUNTERS_EX counters;
+      SIZE_T PrivateWorkingSetSize;
+      ULONG64 SharedCommitUsage;
+    };
+    static_assert(sizeof(CountersWithPrivateWorkingSet) == (sizeof(void*) == 8 ? 96 : 56));
+  } // namespace
+
   Usage ReadUsage() noexcept
   {
     Usage usage;
@@ -26,7 +41,7 @@ namespace platform::process
       usage.cpuSeconds = seconds(kernel) + seconds(user);
     }
     // PrivateWorkingSetSize is there from Windows 10 22H2 on; an older one refuses the larger structure.
-    PROCESS_MEMORY_COUNTERS_EX2 counters{};
+    CountersWithPrivateWorkingSet counters{};
     if (
       ::K32GetProcessMemoryInfo(
         ::GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)

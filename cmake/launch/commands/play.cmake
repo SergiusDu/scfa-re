@@ -66,6 +66,7 @@ function(scfa_play)
     if(NOT it_HOW STREQUAL "release")
       scfa_refuse_words("--processor is for `play release` only." play release "${it_SYSTEM}" game)
     endif()
+    scfa_need_profiles()
     scfa_profile_place(system arch _)
     scfa_processors(rows "${system}" "${arch}")
     set(SCFA_PLAY_PROCESSOR "${row}") # scfa_configure reads it

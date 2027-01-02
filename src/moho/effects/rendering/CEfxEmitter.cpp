@@ -1,6 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/effects/rendering/CEfxEmitter.h"
 #include "moho/effects/rendering/EffectSteps.h"
 #include "platform/Interlocked.h"
@@ -55,8 +54,8 @@ namespace moho
   /**
    * Debug console flags defined in EffectLuaStartupRegistrations.cpp / CWorldParticles.cpp.
    */
-  extern scfa::TSharedSetting<bool> dbg_Emitter;
-  extern scfa::TSharedSetting<float> efx_WaterOffset;
+  extern bool dbg_Emitter;
+  extern float efx_WaterOffset;
 
   /**
    * Added in our engine implementation (dedicated-server plan WPL.4): defined here,
@@ -66,7 +65,7 @@ namespace moho
    * above it in the pass after. The stock ship-wake emitters use SortOrder -101, so they
    * draw in both passes.
    */
-  scfa::TSharedSetting<float> efx_ParticleWaterSurface{-101.0F};
+  float efx_ParticleWaterSurface = -101.0F;
 } // namespace moho
 
 namespace

@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaLobbyHookSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -35,7 +36,7 @@ namespace
   )
   {
     return "do " + table + " = setmetatable({}, { __index = _G })\nlocal function Load()\n" +
-      ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/" + file) + "\nend\nsetfenv(Load, " + table +
+      ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/") + file) + "\nend\nsetfenv(Load, " + table +
       ")\nLoad() end\n";
   }
 
@@ -106,7 +107,7 @@ namespace
 
   [[nodiscard]] std::string RoomsShown()
   {
-    return ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua") + kRoomsShown;
+    return ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua")) + kRoomsShown;
   }
 
   TEST_F(
@@ -136,7 +137,7 @@ namespace
         return { Leave = function() return false end, SimMods = function() return {} end }
       end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua")) + R"LUA(
       local launcher = setmetatable({ Refresh = function() end }, Launcher)
       -- A game on our servers goes through its own join: no room screen to prepare.
       launcher:Join({ uid = '1', source = 'server' })
@@ -178,7 +179,7 @@ namespace
         }, { __index = function() return GetFrame end })
       end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua")) + R"LUA(
       function LobbyView:BuildRows() end
       function LobbyView:BuildMap() self.mapCard = GetFrame() end
       function LobbyView:Refresh() paints = paints + 1 end
@@ -340,7 +341,7 @@ namespace
   )
   {
     Run(RoomScreen());
-    LoadModule("arrange", SCFA_LAUNCHER_LUA_DIR "/../room/arrange.lua");
+    LoadModule("arrange", scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/arrange.lua"));
     Run(R"LUA(
       function LOG() end
       local function Edge(value)
@@ -381,7 +382,7 @@ namespace
       function IsDestroyed() return false end
       function HasCommandLineArg(name) return name == '/loadsavepress' end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua")) + R"LUA(
       function LobbyView:BuildRows() end
       function LobbyView:BuildMap() self.mapCard = GetFrame() end
       LobbyView.BuildMapCard = LobbyView.BuildMap

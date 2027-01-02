@@ -135,9 +135,8 @@ namespace
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_CategoryLookupCache{true};
+  bool sim_CategoryLookupCache = true;
   TConVar<bool> gTConVar_sim_CategoryLookupCache(
-    EConOwner::Simulation,
     "sim_CategoryLookupCache",
     "Category lookups by name remember their results per thread (same results, no tree walk).",
     &sim_CategoryLookupCache

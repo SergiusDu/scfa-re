@@ -5,11 +5,11 @@
 #include "moho/misc/SessionStartup.h"
 #include "moho/net/SessionSave.h"
 
-#include <atomic>
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -433,8 +433,6 @@ namespace moho
     sessionInfo->mMapName = mapName != nullptr ? mapName : "";
     sessionInfo->mLaunchInfo = std::static_pointer_cast<LaunchInfoBase>(launchInfo);
     sessionInfo->mReplayWanted = launchData["createReplay"].GetBoolean();
-    const LuaPlus::LuaObject withoutInterfaceMods = launchData["scfaWithoutInterfaceMods"];
-    sessionInfo->mWithoutInterfaceMods = withoutInterfaceMods.IsBoolean() && withoutInterfaceMods.GetBoolean();
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mClientManager = nullptr;

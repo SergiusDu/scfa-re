@@ -14,10 +14,9 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> ui_NativeLayout{false};
+  bool ui_NativeLayout = false;
 
   TConVar<bool> gTConVar_ui_NativeLayout(
-    EConOwner::Window,
     "ui_NativeLayout",
     "Interface: 1 solves the layout of the launcher's table-built dialogs (ui.lua) in the engine, once per change; 0 "
     "leaves each edge to its own Lua function (the default). Takes effect for dialogs opened afterwards.",

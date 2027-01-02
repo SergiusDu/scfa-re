@@ -30,7 +30,6 @@
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/d3d/CD3DVertexSheet.h"
 #include "moho/render/d3d/CD3DDevice.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/d3d/ShaderVar.h"
 
 namespace moho
@@ -41,8 +40,8 @@ namespace moho
   // They follow the same definition pattern as the other moho `ren_*`
   // render-tuning globals.
   // ---------------------------------------------------------------------------
-  scfa::TSharedSetting<float> ren_BloomBlurKernelScale{1.5f};
-  scfa::TSharedSetting<float> ren_BloomGlowCopyScale{2.0f};
+  float ren_BloomBlurKernelScale = 1.5f;
+  float ren_BloomGlowCopyScale = 2.0f;
 
   namespace
   {

@@ -13,14 +13,12 @@
 #include <optional>
 #include <string>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace scfa::gal
 {
   /**
    * `ren_LongFrameLog`: a frame longer than this many milliseconds is logged; 0 logs none.
    */
-  extern scfa::TSharedSetting<int> gLongFrameLog;
+  extern int gLongFrameLog;
 
   enum class FramePart : std::uint8_t
   {

@@ -4,7 +4,6 @@
 
 #include <string>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/lights/LightTexture.h"
 
 /**
@@ -15,7 +14,7 @@
  */
 namespace moho::lights
 {
-  extern scfa::TSharedSetting<int> ren_DynLightsCensus;
+  extern int ren_DynLightsCensus;
 
   inline bool CensusEnabled()
   {

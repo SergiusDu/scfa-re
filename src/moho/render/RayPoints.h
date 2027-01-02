@@ -7,8 +7,6 @@
 #include <memory>
 #include <vector>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace scfa::gal
 {
   class Device;
@@ -23,8 +21,8 @@ namespace moho
 {
   struct GeomCamera3;
 
-  extern scfa::TSharedSetting<int> ren_RayPoints;
-  extern scfa::TSharedSetting<int> ren_RayPointsMax;
+  extern int ren_RayPoints;
+  extern int ren_RayPointsMax;
 
   /**
    * What every second pixel of a 1920x1080 view is: the fewest points ren_RayPointsMax can ask for.

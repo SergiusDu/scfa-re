@@ -20,7 +20,6 @@
 
 #include <memory>
 #include "moho/render/GpuArrayStream.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/SelectionBracketShader.h"
 
 namespace scfa::gal
@@ -36,7 +35,7 @@ namespace moho
   /**
    * `ren_GpuSelectBrackets`: draw selection brackets through SelectionBracketGpuRenderer when the backend can.
    */
-  extern scfa::TSharedSetting<int> ren_GpuSelectBrackets;
+  extern int ren_GpuSelectBrackets;
 
   class SelectionBracketGpuRenderer
   {

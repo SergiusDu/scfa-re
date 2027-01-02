@@ -1,0 +1,109 @@
+Windows libc++ and libunwind changes.
+
+Reason and historical measurement:
+https://github.com/Draiget/scfa-re/blob/master/docs/development/build/stack/one-stack-on-every-system.md#windows-runtime-patches
+
+The build checks all four patched source digests before compiling:
+https://github.com/Draiget/scfa-re/blob/master/cmake/deps/cxx-library/windows-runtime-sources.cmake
+
+--- a/libcxx/src/chrono.cpp
++++ b/libcxx/src/chrono.cpp
+@@ -202,6 +202,9 @@
+
+   LARGE_INTEGER counter;
+   (void)QueryPerformanceCounter(&counter);
++  // GUARDED(speed): 10 MHz counts convert exactly to nanoseconds by multiplication.
++  if (freq.QuadPart == 10'000'000)
++    return steady_clock::time_point(steady_clock::duration(counter.QuadPart * 100));
+   auto seconds   = counter.QuadPart / freq.QuadPart;
+   auto fractions = counter.QuadPart % freq.QuadPart;
+   auto dur       = seconds * nano::den + fractions * nano::den / freq.QuadPart;
+--- a/libcxx/include/string
++++ b/libcxx/include/string
+@@ -2354,14 +2354,14 @@
+       size_type __n_copy,
+       size_type __n_del,
+       size_type __n_add = 0);
+-  _LIBCPP_CONSTEXPR_SINCE_CXX20 _LIBCPP_HIDE_FROM_ABI void __grow_by_without_replace(
++  _LIBCPP_CONSTEXPR_SINCE_CXX20 _LIBCPP_HIDE_FROM_ABI _LIBCPP_NOINLINE __attribute__((__cold__)) void __grow_by_without_replace(
+       size_type __old_cap,
+       size_type __delta_cap,
+       size_type __old_sz,
+       size_type __n_copy,
+       size_type __n_del,
+       size_type __n_add = 0);
+-  _LIBCPP_CONSTEXPR_SINCE_CXX20 void __grow_by_and_replace(
++  _LIBCPP_NOINLINE __attribute__((__cold__)) _LIBCPP_CONSTEXPR_SINCE_CXX20 void __grow_by_and_replace(
+       size_type __old_cap,
+       size_type __delta_cap,
+       size_type __old_sz,
+--- a/libcxx/include/__string/extern_template_lists.h
++++ b/libcxx/include/__string/extern_template_lists.h
+@@ -37,10 +37,7 @@
+     Func(basic_string<CharT>& basic_string<CharT>::assign(size_type, value_type))                                      \
+     Func(basic_string<CharT>& basic_string<CharT>::assign(const basic_string&, size_type, size_type))                  \
+     Func(basic_string<CharT>& basic_string<CharT>::append(size_type, value_type))                                      \
+-    Func(basic_string<CharT>& basic_string<CharT>::append(const value_type*))                                          \
+-    Func(basic_string<CharT>& basic_string<CharT>::append(const value_type*, size_type))                               \
+     Func(basic_string<CharT>& basic_string<CharT>::append(const basic_string&, size_type, size_type))                  \
+-    Func(void basic_string<CharT>::push_back(value_type))                                                              \
+     Func(basic_string<CharT>& basic_string<CharT>::insert(size_type, const value_type*))                               \
+     Func(basic_string<CharT>& basic_string<CharT>::insert(size_type, size_type, value_type))                           \
+     Func(basic_string<CharT>& basic_string<CharT>::insert(size_type, const value_type*, size_type))                    \
+@@ -52,7 +49,6 @@
+     Func(basic_string<CharT>& basic_string<CharT>::replace(size_type, size_type, const basic_string&, size_type, size_type)) \
+     Func(void basic_string<CharT>::__grow_by_and_replace(size_type, size_type, size_type, size_type, size_type, size_type, const value_type*)) \
+     Func(void basic_string<CharT>::resize(size_type, value_type))                                                      \
+-    Func(void basic_string<CharT>::reserve(size_type))                                                                 \
+     Func(basic_string<CharT>::size_type basic_string<CharT>::copy(value_type*, size_type, size_type) const)            \
+     Func(basic_string<CharT>::size_type basic_string<CharT>::find(value_type, size_type) const)                        \
+     Func(basic_string<CharT>::size_type basic_string<CharT>::find(const value_type*, size_type, size_type) const)      \
+--- a/libunwind/src/AddressSpace.hpp
++++ b/libunwind/src/AddressSpace.hpp
+@@ -113,6 +113,7 @@
+
+ #include <windows.h>
+ #include <psapi.h>
++extern "C" IMAGE_DOS_HEADER __ImageBase; // the program that this library is linked into
+
+ #elif defined(_LIBUNWIND_USE_DL_ITERATE_PHDR) ||                               \
+       defined(_LIBUNWIND_USE_DL_UNWIND_FIND_EXIDX)
+@@ -561,6 +562,38 @@
+   HANDLE process = GetCurrentProcess();
+   DWORD needed;
+
++  // GUARDED(speed): inspect our own image before enumerating loaded modules.
++  {
++    BYTE *own = (BYTE *)&__ImageBase;
++    PIMAGE_NT_HEADERS pinh =
++        (PIMAGE_NT_HEADERS)(own + ((PIMAGE_DOS_HEADER)own)->e_lfanew);
++    if (targetAddr >= (uintptr_t)own &&
++        targetAddr - (uintptr_t)own < pinh->OptionalHeader.SizeOfImage) {
++      bool found_obj = false;
++      bool found_hdr = false;
++      uintptr_t dwarf_section = 0;
++      size_t dwarf_section_length = 0;
++      PIMAGE_SECTION_HEADER pish = IMAGE_FIRST_SECTION(pinh);
++      for (unsigned j = 0; j < pinh->FileHeader.NumberOfSections; j++, pish++) {
++        uintptr_t begin = pish->VirtualAddress + (uintptr_t)own;
++        if (!strncmp((const char *)pish->Name, ".text", IMAGE_SIZEOF_SHORT_NAME)) {
++          if (targetAddr >= begin && targetAddr - begin < pish->Misc.VirtualSize)
++            found_obj = true;
++        } else if (!strncmp((const char *)pish->Name, ".eh_frame", IMAGE_SIZEOF_SHORT_NAME)) {
++          dwarf_section = begin;
++          dwarf_section_length = pish->Misc.VirtualSize;
++          found_hdr = true;
++        }
++        if (found_obj && found_hdr) {
++          info.dso_base = (uintptr_t)own;
++          info.dwarf_section = dwarf_section;
++          info.dwarf_section_length = dwarf_section_length;
++          return true;
++        }
++      }
++    }
++  }
++
+   if (!EnumProcessModules(process, mods, sizeof(mods), &needed)) {
+     DWORD err = GetLastError();
+     _LIBUNWIND_TRACE_UNWINDING("findUnwindSections: EnumProcessModules failed, "

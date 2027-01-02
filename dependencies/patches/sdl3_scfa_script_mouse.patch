@@ -1,0 +1,72 @@
+--- a/src/events/SDL_mouse_c.h
++++ b/src/events/SDL_mouse_c.h
+@@ -192,6 +192,13 @@
+ // Get the mouse state structure
+ extern SDL_Mouse *SDL_GetMouse(void);
+ 
++typedef bool (*SCFA_SDL_MouseCapture)(SDL_Window *window);
++extern SDL_MouseID SCFA_SDL_ReserveScriptMouse(void);
++extern SDL_MouseButtonFlags SCFA_SDL_ScriptMouseButtons(SDL_MouseID id);
++extern SCFA_SDL_MouseCapture SCFA_SDL_ReplaceMouseCapture(SCFA_SDL_MouseCapture capture);
++typedef bool (*SCFA_SDL_RelativeMode)(bool enabled);
++extern SCFA_SDL_RelativeMode SCFA_SDL_ReplaceRelativeMouseMode(SCFA_SDL_RelativeMode mode);
++
+ // Set the default mouse cursor
+ extern void SDL_RedrawCursor(void);
+ 
+--- a/src/events/SDL_mouse.c
++++ b/src/events/SDL_mouse.c
+@@ -540,6 +540,53 @@
+     return buttonstate;
+ }
+ 
++SDL_MouseID SCFA_SDL_ReserveScriptMouse(void)
++{
++    int count = 0;
++    SDL_MouseID *mice = SDL_GetMice(&count);
++    if (!mice) {
++        return SDL_GLOBAL_MOUSE_ID;
++    }
++
++    SDL_MouseID id;
++    bool available;
++    do {
++        id = SDL_GetNextObjectID();
++        available = id != SDL_DEFAULT_MOUSE_ID && id != SDL_TOUCH_MOUSEID && id != SDL_PEN_MOUSEID;
++        for (int i = 0; available && i < count; ++i) {
++            available = mice[i] != id;
++        }
++    } while (!available);
++
++    SDL_free(mice);
++    return id;
++}
++
++SDL_MouseButtonFlags SCFA_SDL_ScriptMouseButtons(SDL_MouseID id)
++{
++    // SDL_GetMouseButtonState treats the global ID as the union of every device.
++    if (id == SDL_GLOBAL_MOUSE_ID) {
++        return 0;
++    }
++    return SDL_GetMouseButtonState(SDL_GetMouse(), id, false);
++}
++
++SCFA_SDL_MouseCapture SCFA_SDL_ReplaceMouseCapture(SCFA_SDL_MouseCapture capture)
++{
++    SDL_Mouse *mouse = SDL_GetMouse();
++    SCFA_SDL_MouseCapture previous = mouse->CaptureMouse;
++    mouse->CaptureMouse = capture;
++    return previous;
++}
++
++SCFA_SDL_RelativeMode SCFA_SDL_ReplaceRelativeMouseMode(SCFA_SDL_RelativeMode mode)
++{
++    SDL_Mouse *mouse = SDL_GetMouse();
++    SCFA_SDL_RelativeMode previous = mouse->SetRelativeMouseMode;
++    mouse->SetRelativeMouseMode = mode;
++    return previous;
++}
++
+ SDL_Window *SDL_GetMouseFocus(void)
+ {
+     SDL_Mouse *mouse = SDL_GetMouse();

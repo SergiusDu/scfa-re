@@ -25,7 +25,7 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> wld_BeatAhead{true};
+  bool wld_BeatAhead = true;
 } // namespace moho
 
 namespace
@@ -33,7 +33,6 @@ namespace
   using namespace moho;
 
   TConVar<bool> gTConVar_wld_BeatAhead(
-    EConOwner::Window,
     "wld_BeatAhead",
     "The particles that a game tick brings are sorted and packed for the graphics card by a thread of their own before "
     "the frame takes the tick, and freed there afterwards (1, the default); 0 does it all in the frame, spread by "

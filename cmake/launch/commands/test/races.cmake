@@ -61,6 +61,7 @@ endfunction()
 function(scfa_test_races)
   if(DEFINED SCFA_IN_WSL_test_races)
     scfa_in_wsl(test races ${SCFA_CPP_PARTS_ASKED} ${ARGV})
+    scfa_did("test races in WSL") # with its number above
     return()
   endif()
   set(options ${ARGV})

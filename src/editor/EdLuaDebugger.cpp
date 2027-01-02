@@ -7,7 +7,6 @@
 #include <cstdio>
 
 #include "scfa/core/utils/Logging.h"
-#include "scfa/core/utils/Utf8.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaPrimitives.h"
 #include "lua/luaplus/include/lauxlib.h"
@@ -47,8 +46,7 @@ namespace scfa::editor
       case LUA_TSTRING: {
         std::string value = lua_tostring(state, index);
         if (value.size() > 100) {
-          value.resize(scfa::Utf8Prefix(value, 100).size());
-          value += "...";
+          value = value.substr(0, 100) + "...";
         }
         return "\"" + value + "\"";
       }

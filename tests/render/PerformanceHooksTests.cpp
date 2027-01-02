@@ -3,7 +3,7 @@
 
 // Counters stand in for measurement and drawing. The engine's files are read for a way round the hooks.
 
-#include "scfa/core/utils/SharedSetting.h"
+#include "Checkout.h"
 #include "moho/render/PerformanceHooks.h"
 
 #include <filesystem>
@@ -22,7 +22,7 @@ namespace
 
 namespace moho::perfpanel
 {
-  scfa::TSharedSetting<bool> ren_PerformancePanel{false};
+  bool ren_PerformancePanel = false;
 
   void measured::Sample()
   {
@@ -233,7 +233,7 @@ namespace
     EXPECT_EQ(WayRound("#include \"moho/render/PerformanceHooks.h\"\n"), "");
 
     int users = 0;
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(SCFA_SOURCE_DIR "/src")) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(scfa::tests::InCheckout("src"))) {
       const std::filesystem::path& path = entry.path();
       const std::string ending = path.extension().string();
       if (

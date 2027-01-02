@@ -4,7 +4,7 @@
 #include "moho/audio/CUserSoundManager.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <objbase.h>
 
 #include <algorithm>
@@ -40,9 +40,9 @@
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> snd_SpewSound;
-  extern scfa::TSharedSetting<bool> snd_CheckDistance;
-  extern scfa::TSharedSetting<bool> snd_CheckLOS;
+  extern bool snd_SpewSound;
+  extern bool snd_CheckDistance;
+  extern bool snd_CheckLOS;
   extern int snd_index;
 
   float SND_GetGlobalFloat(std::uint16_t varIndex);
@@ -358,7 +358,7 @@ namespace
     [[maybe_unused]] moho::IXACTCue* const cue
   )
   {
-#if SCFA_SOUND_XACT
+#if SCFA_PLATFORM_WINDOWS
     (void)cue->Destroy();
 #endif
   }
@@ -608,9 +608,8 @@ namespace moho
     , mPlayingSeconds(0.0f)
   {}
 
-  scfa::TSharedSetting<float> snd_GameOverFade{2.0f};
+  float snd_GameOverFade = 2.0f;
   TConVar<float> gTConVar_snd_GameOverFade(
-    EConOwner::Window,
     "snd_GameOverFade",
     "Seconds the world's sounds take to fade out once a game or replay is over (2, the default), or 0 to let them play "
     "on, as in the original.",
@@ -692,10 +691,9 @@ namespace moho
     StopLauncherMusicLocked(music);
   }
 
-  scfa::TSharedSetting<bool> snd_CreateEarly{true};
+  bool snd_CreateEarly = true;
 
   TConVar<bool> gTConVar_snd_CreateEarly(
-    EConOwner::Window,
     "snd_CreateEarly",
     "Build the audio engine on a helper thread while the window and graphics device are created (1, the default), or "
     "on the main thread when the user scripts first need it (0). Read at startup, before /con: /nosndearly sets 0.",

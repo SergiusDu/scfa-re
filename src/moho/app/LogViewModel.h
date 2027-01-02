@@ -16,8 +16,6 @@
 #include <utility>
 #include <vector>
 
-#include "scfa/core/utils/Utf8.h"
-
 namespace moho
 {
   struct LogTextPos
@@ -50,8 +48,38 @@ namespace moho
     Line = 2,
   };
 
-  using scfa::ClampToUtf8Boundary;
-  using scfa::Utf8CharLength;
+  [[nodiscard]] constexpr std::size_t Utf8CharLength(
+    const unsigned char leadByte
+  ) noexcept
+  {
+    if (leadByte < 0x80u) {
+      return 1uz;
+    }
+    if ((leadByte & 0xE0u) == 0xC0u) {
+      return 2uz;
+    }
+    if ((leadByte & 0xF0u) == 0xE0u) {
+      return 3uz;
+    }
+    if ((leadByte & 0xF8u) == 0xF0u) {
+      return 4uz;
+    }
+    return 1uz;
+  }
+
+  [[nodiscard]] inline std::size_t ClampToUtf8Boundary(
+    const std::string_view text,
+    std::size_t offset
+  ) noexcept
+  {
+    if (offset >= text.size()) {
+      return text.size();
+    }
+    while (offset > 0uz && (static_cast<unsigned char>(text[offset]) & 0xC0u) == 0x80u) {
+      --offset;
+    }
+    return offset;
+  }
 
   template <typename MeasurePrefixFn>
   [[nodiscard]] inline std::size_t FindUtf8ByteOffsetAtX(

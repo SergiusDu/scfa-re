@@ -4,21 +4,19 @@
 
 #include <cstdint>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho
 {
-  extern scfa::TSharedSetting<float> ren_SelectionSizeFudge;
+  extern float ren_SelectionSizeFudge;
 
-  extern scfa::TSharedSetting<float> ren_SelectionHeightFudge;
+  extern float ren_SelectionHeightFudge;
 
-  extern scfa::TSharedSetting<float> ren_UnitSelectionScale;
+  extern float ren_UnitSelectionScale;
 
-  extern scfa::TSharedSetting<std::uint32_t> ren_SelectColor;
+  extern std::uint32_t ren_SelectColor;
 
-  extern scfa::TSharedSetting<float> ren_SelectBracketMinPixelSize;
+  extern float ren_SelectBracketMinPixelSize;
 
-  extern scfa::TSharedSetting<float> ren_SelectBracketSize;
+  extern float ren_SelectBracketSize;
 
   /**
    * Imports `/lua/renderselectparams.lua`, applies selection render tuning fields when present, and returns the

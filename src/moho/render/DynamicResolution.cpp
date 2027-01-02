@@ -26,19 +26,18 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<float> ren_RenderScaleFps{60.0f};
-  scfa::TSharedSetting<float> ren_RenderScaleFpsFloor{0.0f};
-  scfa::TSharedSetting<int> ren_RenderScaleFpsStart{1};
+  float ren_RenderScaleFps = 60.0f;
+  float ren_RenderScaleFpsFloor = 0.0f;
+  int ren_RenderScaleFpsStart = 1;
 #if SCFA_PLATFORM_ANDROID // more pixels than a phone's graphics chip draws for long
-  scfa::TSharedSetting<float> ren_RenderScaleHighest{0.0f};
+  float ren_RenderScaleHighest = 0.0f;
 #else
-  scfa::TSharedSetting<float> ren_RenderScaleHighest{1.0f};
+  float ren_RenderScaleHighest = 1.0f;
 #endif
 
   namespace
   {
     TConVar<float> gTConVar_ren_RenderScaleFps(
-      EConOwner::Window,
       "ren_RenderScaleFps",
       "While ren_RenderScale is 0 (Adaptive), on Direct3D 12 and Vulkan: the frame rate to hold, but no more than the "
       "frame rate limit. While frames are late because of the graphics card the world is drawn at a smaller share of "
@@ -49,7 +48,6 @@ namespace moho
       &ren_RenderScaleFps
     );
     TConVar<float> gTConVar_ren_RenderScaleFpsFloor(
-      EConOwner::Window,
       "ren_RenderScaleFpsFloor",
       "ren_RenderScaleFps: the smallest share of the picture the world is drawn at, 0.33 to 1. A larger floor keeps "
       "the "
@@ -58,7 +56,6 @@ namespace moho
       &ren_RenderScaleFpsFloor
     );
     TConVar<int> gTConVar_ren_RenderScaleFpsStart(
-      EConOwner::Window,
       "ren_RenderScaleFpsStart",
       "ren_RenderScaleFps: 1 (default) a game starts at the share the last one had 10 to 15 seconds after its start, "
       "with the same graphics card, window size and frame rate to hold; the profile keeps it. 0: every game starts at "
@@ -66,7 +63,6 @@ namespace moho
       &ren_RenderScaleFpsStart
     );
     TConVar<float> gTConVar_ren_RenderScaleHighest(
-      EConOwner::Window,
       "ren_RenderScaleHighest",
       "While ren_RenderScale is 0 (Adaptive): the largest share of the view's width and height the world is drawn at, "
       "1 to 2. Above 1 it is drawn larger than the view only while the graphics card holds the frame rate limit at the "
@@ -92,9 +88,7 @@ namespace moho
           }
         } else {
           scfa::Warnf(
-            "/renderscalefps %s is not a frame rate (0 to 1000); it stays at %.0f",
-            args[0].c_str(),
-            ren_RenderScaleFps.Get()
+            "/renderscalefps %s is not a frame rate (0 to 1000); it stays at %.0f", args[0].c_str(), ren_RenderScaleFps
           );
         }
       }
@@ -107,9 +101,7 @@ namespace moho
           ren_RenderScaleHighest = percent / 100.0f;
         } else {
           scfa::Warnf(
-            "/renderscalehighest %s is not auto or 100 to 200; it stays at %.2f",
-            value.c_str(),
-            ren_RenderScaleHighest.Get()
+            "/renderscalehighest %s is not auto or 100 to 200; it stays at %.2f", value.c_str(), ren_RenderScaleHighest
           );
         }
       }
@@ -264,7 +256,7 @@ namespace moho
       // the size its class starts on then, about 1.5 million pixels for a weak one, else Default's.
       return render::CurrentDeviceClass() <= render::DeviceClass::Low ? 0.0f : -1.0f;
     }
-    return std::min<float>(ren_RenderScaleHighest, scfa::gal::DynamicResolution::kLargestShare);
+    return std::min(ren_RenderScaleHighest, scfa::gal::DynamicResolution::kLargestShare);
   }
 
   bool REN_MayDrawLargerWorld() noexcept
@@ -334,7 +326,7 @@ namespace moho
       settings.floor = floor;
       settings.ceiling = ceiling;
       settings.highest =
-        TemporalAA::Get().TakesNoLargerWorld() ? std::min<float>(ren_RenderScaleHighest, 1.0f) : ren_RenderScaleHighest;
+        TemporalAA::Get().TakesNoLargerWorld() ? std::min(ren_RenderScaleHighest, 1.0f) : ren_RenderScaleHighest;
       gShare = gAdaptive.Frame(settings, pacing.frameMs, pacing.gpuWaitMs);
       gCeiling = ceiling;
       if (windowWidth != gStartWidth || windowHeight != gStartHeight) {

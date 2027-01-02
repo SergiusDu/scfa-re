@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "lua/LuaUndump.h"
 
@@ -32,7 +31,7 @@ namespace moho
    * Added in our engine implementation (LuaObject.cpp): whether `f_parser`
    * loads compiled chunks.
    */
-  extern scfa::TSharedSetting<bool> lua_AllowPrecompiledChunks;
+  extern bool lua_AllowPrecompiledChunks;
   /**
    * Added in our engine implementation (ScriptChunkCache.cpp): set while this thread loads a chunk
    * the engine compiled itself from source and kept in its script cache; such a chunk is neither

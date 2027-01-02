@@ -10,6 +10,7 @@
 #include "editor/tools/EdMarkers.h"
 #include "editor/ui/EdCommands.h"
 #include "editor/ui/EdKeymap.h"
+#include "Checkout.h"
 
 #include <gtest/gtest.h>
 
@@ -173,8 +174,8 @@ namespace
     TheShippedThemeLibraryReads
   )
   {
-#ifdef SCFA_THEMES_DATA
-    std::FILE* const file = std::fopen(SCFA_THEMES_DATA, "rb");
+    std::FILE* const file =
+      std::fopen(scfa::tests::InCheckout("src/editor/tools/data/envlib_themes.lua").c_str(), "rb");
     ASSERT_NE(file, nullptr);
     std::string text;
     char buffer[4096];
@@ -186,8 +187,5 @@ namespace
     auto read = ParseStrataThemes(text, "Themes", themes);
     ASSERT_TRUE(read) << read.error();
     EXPECT_EQ(themes.size(), 70U);
-#else
-    GTEST_SKIP() << "no data path";
-#endif
   }
 } // namespace

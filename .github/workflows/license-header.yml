@@ -19,14 +19,17 @@ on:
       - "**.m"
       - "**.mm"
       - ".github/workflows/license-header.yml"
-      - "cmake/gates/**"
-      - "cmake/ScfaNetwork.cmake" # what the check loads beside its own folder
-      - "cmake/ScfaPolicy.cmake"
-      - "cmake/ScfaSmallTool.cmake"
-      - "cmake/toolchains/**"
+      - "cmake/engine/gates/**"
       - ".github/actions/**"
-      - "cmake/ScfaTools.cmake"
-      - "cmake/settings/tools.cmake" # the CMake and the Ninja of our action come from it, through cmake/ScfaTools.cmake
+      - "cmake/base/**" # with the next three what our action runs, which brings the Python of cmake/settings/tools.cmake
+      - "cmake/cache/**"
+      - "cmake/deps/cxx-library/**"
+      - "cmake/deps/host-check-program.cmake"
+      - "cmake/launch/checks/license-header.cmake"
+      - "src/scfa/core/algorithms/SHA256.*"
+      - "cmake/launch/**"
+      - "cmake/options/**"
+      - "cmake/settings/**"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -36,12 +39,12 @@ permissions:
 
 concurrency:
   group: license-header-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 cache-mode: none
 jobs:
   # Every C and C++ file of the project's own carries the license line (AGPL-3.0-or-later) among its first lines.
-  # Check locally: cmake -P cmake/gates/Check.cmake license-line
+  # Check locally: cmake -P cmake/engine/gates/check-sources.cmake license-line
   license-header:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
@@ -51,4 +54,4 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/tools
-      - run: cmake -P cmake/gates/Check.cmake license-line
+      - run: ./scfa check license-header --job license-header

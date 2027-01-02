@@ -28,10 +28,9 @@ namespace moho
    * Added in our engine implementation: the seconds one call into an interface script may keep the interface's thread
    * busy before it is ended with an error; 0 lets it run for good.
    */
-  scfa::TSharedSetting<float> ui_ScriptSeconds{5.0f};
+  float ui_ScriptSeconds = 5.0f;
 
   TConVar<float> gTConVar_ui_ScriptSeconds(
-    EConOwner::Window,
     "ui_ScriptSeconds",
     "The seconds an interface script may run without coming back before it is ended with an error that names its place "
     "(0 = never). Scripts of the simulation are never ended.",

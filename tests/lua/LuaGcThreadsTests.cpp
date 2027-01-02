@@ -14,13 +14,12 @@
 
 #include "LuaTestSupport.h"
 #include "lua/LuaGcSwitches.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/SimThreadRole.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> lua_LeanInterpreterCheck;
+  extern bool lua_LeanInterpreterCheck;
 }
 
 namespace

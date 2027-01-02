@@ -19,9 +19,8 @@ namespace moho
 {
   namespace
   {
-    scfa::TSharedSetting<bool> ren_InterfaceInWindow{true};
+    bool ren_InterfaceInWindow = true;
     TConVar<bool> gTConVar_ren_InterfaceInWindow(
-      EConOwner::Window,
       "ren_InterfaceInWindow",
       "In full screen at a resolution other than the display's: draw the interface in the display's own pixels, after "
       "the picture was fitted into the window (1, the default), or as a part of the picture (0).",

@@ -69,13 +69,12 @@ namespace moho
   /**
    * Stores comma-separated player names that should be ignored by lobby peer-connect flow.
    */
-  CConSharedText lob_IgnoreNames{""};
+  fa::string lob_IgnoreNames{};
 
   /**
    * Console variable over `lob_IgnoreNames`.
    */
   TConVar<fa::string> gTConVar_lob_IgnoreNames(
-    EConOwner::Window,
     "lob_IgnoreNames",
     "Comma seperated list of names of people to ignore.  For debugging purposes.",
     &lob_IgnoreNames
@@ -155,16 +154,15 @@ namespace
   )
   {
     fa::vector<fa::string> ignoreNames{};
-    const std::shared_ptr<const fa::string> names = moho::lob_IgnoreNames.Get();
-    if (names->empty()) {
+    if (moho::lob_IgnoreNames.empty()) {
       return ignoreNames;
     }
 
     const fa::set<char> localSeparators(separatorsParam);
 
     // Checked against boost 1.34.1's split on 12 inputs (empty, leading, trailing and repeated separators).
-    const char* const first = names->data();
-    const char* const last = first + names->size();
+    const char* const first = moho::lob_IgnoreNames.data();
+    const char* const last = first + moho::lob_IgnoreNames.size();
     const char* tokenStart = first;
     for (const char* it = first;; ++it) {
       if (it == last || localSeparators.contains(*it)) {

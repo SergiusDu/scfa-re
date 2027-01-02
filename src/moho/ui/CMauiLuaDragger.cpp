@@ -493,7 +493,6 @@ int moho::cfunc_PostDraggerL(
   }
 
   func_PostDragger(originFrame, dragger, &eventData);
-  moho::UI_ScriptDragStarts();
   sCurrentDraggerOwner.ResetFromObject(func_GetCurrentDragger() != nullptr ? owner : nullptr);
   return 0;
 }

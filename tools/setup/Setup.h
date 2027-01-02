@@ -38,7 +38,6 @@ namespace scfa::setup
     std::string tag;
     std::string package;
     bool x86 = false;
-    bool arm64 = false;
     std::string fafData;
     std::string faDir;
     bool gameFiles = false;
@@ -79,7 +78,7 @@ namespace scfa::setup
    */
   struct System
   {
-    std::string arch;                 ///< "x64", "x86" or "arm64"
+    std::string arch;                 ///< "x64" or "x86"
     std::filesystem::path fafData;    ///< FAF's data folder: bin/init_faf.lua, gamedata/*.nx2, fa_path.lua
     bool fafDataSet = false;          ///< given with --faf-data, so the Linux launcher is told it too
     std::filesystem::path installDir; ///< where the engine goes
@@ -231,14 +230,26 @@ namespace scfa::setup
   [[nodiscard]] std::expected<void, std::string> Relaunch(const std::filesystem::path& file);
 
   /**
-   * Now, UTC, as "2026-12-15T10:00:00Z".
-   */
-  [[nodiscard]] std::string UtcNow();
-
-  /**
    * A yes/no question on the console; Enter (or no console) takes `byDefault`.
    */
   [[nodiscard]] bool Ask(const std::string& question, bool byDefault);
+
+  // SharedWithFafWrap.cpp -------------------------------------------------------------------------------------------
+
+  /**
+   * A whole file's bytes, empty when it can't be read.
+   */
+  [[nodiscard]] std::string ReadFile(const std::filesystem::path& path);
+
+  /**
+   * Whether `path` is a regular file.
+   */
+  [[nodiscard]] bool FileExists(const std::filesystem::path& path);
+
+  /**
+   * Now, UTC, as "2026-12-15T10:00:00Z".
+   */
+  [[nodiscard]] std::string UtcNow();
 
   // Checks.cpp ------------------------------------------------------------------------------------------------------
 
@@ -286,16 +297,6 @@ namespace scfa::setup
    * The drivers that the loader's folders name (icd.d, a .json for each driver).
    */
   [[nodiscard]] VulkanDrivers FindVulkanDrivers(const std::vector<std::filesystem::path>& folders);
-
-  /**
-   * A whole file's bytes, empty when it can't be read.
-   */
-  [[nodiscard]] std::string ReadFile(const std::filesystem::path& path);
-
-  /**
-   * Whether `path` is a regular file.
-   */
-  [[nodiscard]] bool FileExists(const std::filesystem::path& path);
 
   // Release.cpp -----------------------------------------------------------------------------------------------------
 

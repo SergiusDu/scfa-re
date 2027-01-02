@@ -3,7 +3,6 @@
 #pragma once
 
 #include "scfa/core/reflection/Reflection.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/entity/ECollisionBeamEvent.h"
 
 namespace moho
@@ -11,7 +10,7 @@ namespace moho
   /**
    * Address-backed collision-beam debug toggle convar payload.
    */
-  extern scfa::TSharedSetting<bool> dbg_CollisionBeam;
+  extern bool dbg_CollisionBeam;
 
   /**
    * Address-backed collision-beam startup trigonometric cache values.

@@ -6,7 +6,7 @@
 // both ends close as shipped. With net_GameChannel 0 the same run uses the shipped DATA packets.
 //
 // Build: cmake --build --preset clang-x64-release --target scfa_game_channel_tests
-// Run:   build\clang-x64-release\tests\scfa_game_channel_tests.exe   (exit code = failures)
+// Run:   build\clang-x64-release\scfa_game_channel_tests.exe   (exit code = failures)
 
 #include "NetTestSupport.h"
 
@@ -354,7 +354,8 @@ TEST(
   // net_SendDelay when the end of the stream went, so the player was only told that nobody answered.
   ASSERT_TRUE(NET_Init()) << "NET_Init failed";
   net_GameChannel = 1;
-  const std::int32_t delay = net_SendDelay.Exchange(200);
+  const auto delay = net_SendDelay;
+  net_SendDelay = 200;
   auto* a = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
   auto* b = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
   ASSERT_NE(a, nullptr);

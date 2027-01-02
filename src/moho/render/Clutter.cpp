@@ -14,7 +14,6 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/RRuleGameRules.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/STIMap.h"
 
 #include <algorithm>
@@ -153,7 +152,7 @@ namespace
 
 namespace moho
 {
-  scfa::TSharedSetting<float> ren_ClutterRadius{50.0f};
+  float ren_ClutterRadius = 50.0f;
 
   ClutterSurfaceElement::ClutterSurfaceElement(
     const float selectionWeight,

@@ -51,7 +51,6 @@
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
-#include "moho/misc/GameFilesUpdate.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CClientManagerImpl.h"
@@ -422,6 +421,40 @@ namespace
   }
 
   /**
+   * The FAF init file a start without /init ran. The game then runs its default data-path script, SupComDataPath.lua;
+   * FAF's copy of it only runs init_faf.lua from its own folder.
+   */
+  std::string InitFromDataPathScript()
+  {
+    const std::filesystem::path script = moho::DISK_GetDataPathScriptFile();
+    if (script.empty()) {
+      return {};
+    }
+    const std::string name = Lower(moho::PathToUtf8(script.filename()));
+    if (name.starts_with("init_") && name.ends_with(".lua")) {
+      return moho::PathToUtf8(script);
+    }
+    std::ifstream in(script, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    text = Lower(text);
+    for (std::size_t at = text.find("init_"); at != std::string::npos; at = text.find("init_", at + 1)) {
+      std::size_t end = at + 5;
+      while (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) != 0 || text[end] == '_')) {
+        ++end;
+      }
+      if (end == at + 5 || text.compare(end, 4, ".lua") != 0) {
+        continue;
+      }
+      const std::filesystem::path named = script.parent_path() / text.substr(at, end + 4 - at);
+      std::error_code missing;
+      if (std::filesystem::exists(named, missing)) {
+        return moho::PathToUtf8(named);
+      }
+    }
+    return {};
+  }
+
+  /**
    * Added in our engine implementation: the game the player asked one of our control services to make
    * (FafOnline_RequestServerGame), as a thread of its own follows it: sent, then its host's state every 2 s until
    * its lobby has the player's join line (which stays here) or it is over.
@@ -478,26 +511,23 @@ namespace
   bool gHostedLaunched = false; ///< its server launched the game here
 
   // Issue #802: how other players reach a game hosted here.
-  scfa::TSharedSetting<bool> net_PortMapping{true};
+  bool net_PortMapping = true;
   moho::TConVar<bool> gTConVar_net_PortMapping(
-    moho::EConOwner::Window,
     "net_PortMapping",
     "1 (default): a server game hosted on this computer asks the router to forward its UDP port (UPnP, NAT-PMP or "
     "PCP) and removes the forward when it ends; 0: the forward is made by hand. Read when hosting starts.",
     &net_PortMapping
   );
-  scfa::TSharedSetting<bool> net_StunCheck{true};
+  bool net_StunCheck = true;
   moho::TConVar<bool> gTConVar_net_StunCheck(
-    moho::EConOwner::Window,
     "net_StunCheck",
     "1 (default): a server game hosted on this computer asks public STUN servers (Google's, Cloudflare's and "
     "ours) which outside address it has, to list that address and to tell a second router or the provider's shared "
     "address from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
     &net_StunCheck
   );
-  scfa::TSharedSetting<bool> net_ServerPunch{true};
+  bool net_ServerPunch = true;
   moho::TConVar<bool> gTConVar_net_ServerPunch(
-    moho::EConOwner::Window,
     "net_ServerPunch",
     "1 (default): a server game a player hosts on their computer is also reached when no port is forwarded: the "
     "host's server and the joining game learn their outside addresses from two public STUN servers (Google's and "
@@ -788,7 +818,7 @@ namespace
     /**
      * The console variables a match with a way back changes, as they were before it.
      */
-    std::vector<std::pair<scfa::TSharedSetting<std::int32_t>*, std::int32_t>> varsBefore;
+    std::vector<std::pair<std::int32_t*, std::int32_t>> varsBefore;
     bool autotestReturn = false; ///< SCFA_ONLINE_AUTOTEST=return: comes back to the remembered match by itself
     std::string autotestReturnSaid;
 
@@ -1177,7 +1207,7 @@ namespace
     if (!s.varsBefore.empty()) {
       return;
     }
-    const auto set = [&s](scfa::TSharedSetting<std::int32_t>& variable, const std::int32_t value) {
+    const auto set = [&s](std::int32_t& variable, const std::int32_t value) {
       s.varsBefore.emplace_back(&variable, variable);
       variable = value;
     };
@@ -3511,8 +3541,7 @@ namespace
       std::ofstream(DataFolder() / "server.txt", std::ios::binary | std::ios::trunc) << name << "\n";
       LogLine((std::string("server: ") + CurrentServer().name + " -> " + name).c_str());
       moho::LIBRARY_Shutdown(); // its searches and downloads sign in to the old server
-      moho::UPDATES_ForgetGameFiles();
-      gService.reset(); // the next call makes it again, on the new server
+      gService.reset();         // the next call makes it again, on the new server
       gServerName = name;
     }
     lua_pushboolean(L, 1);
@@ -3541,8 +3570,7 @@ namespace
   {
     const auto& service = TheService();
     lua_pushboolean(L, !service.lobbyPaused && service.lobby.GameListReady() ? 1 : 0);
-    lua_pushboolean(L, !service.lobbyPaused && service.lobby.AllGamesKnown() ? 1 : 0);
-    return 2;
+    return 1;
   }
 
   constexpr int kLiveDelaySeconds = 300;
@@ -6350,8 +6378,7 @@ namespace
       &Binding<&GameListReadyBody>,
       nullptr,
       "<global>",
-      "ready, whole FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty "
-      "one; and whether the list is whole, so that a game that isn't in it is over."
+      "bool FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty one."
     );
     static CScrLuaBinder games(
       moho::SCR_UserLuaInitSet(),
@@ -7199,7 +7226,7 @@ std::string moho::ONLINE_LoadedInitFile()
   fa::vector<fa::string> init;
   if (!moho::CFG_GetArgOption("/init", 1, &init) || init.empty()) {
     // Started without /init (the exe run directly): the init file the default data-path script ran.
-    return moho::PathToUtf8(moho::GAMEFILES_InitFile(moho::DISK_GetDataPathScriptFile()));
+    return InitFromDataPathScript();
   }
   // The file the game loaded, not the bare name: the x64 exe in bin_x64 finds `/init init_faf.lua` in FAF's bin folder
   // beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and the replays folder

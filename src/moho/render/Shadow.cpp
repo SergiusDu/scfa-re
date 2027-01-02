@@ -3,7 +3,7 @@
 #include "moho/render/Shadow.h"
 #include "platform/EnvNames.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <cstring>
 #include <new>
@@ -68,13 +68,13 @@ namespace
 
 namespace moho
 {
-  extern scfa::TSharedSetting<int> ren_ShadowSize;
-  extern scfa::TSharedSetting<bool> ren_ShadowBlur;
-  extern scfa::TSharedSetting<float> ren_ShadowCoeff;
-  extern scfa::TSharedSetting<float> ren_ShadowLOD;
-  extern scfa::TSharedSetting<bool> ren_Shadows;
-  extern scfa::TSharedSetting<int> shadow_Fidelity;
-  extern scfa::TSharedSetting<int> shadow_FidelitySupported;
+  extern int ren_ShadowSize;
+  extern bool ren_ShadowBlur;
+  extern float ren_ShadowCoeff;
+  extern float ren_ShadowLOD;
+  extern bool ren_Shadows;
+  extern int shadow_Fidelity;
+  extern int shadow_FidelitySupported;
 
   class IWldTerrainRes;
 
@@ -91,10 +91,9 @@ namespace moho
      * stay on the same world positions while the camera pans, which stops shadow edges crawling
      * (ShadowStableFit.h).
      */
-    scfa::TSharedSetting<int> ren_ShadowStable{-1};
+    int ren_ShadowStable = -1;
 
     TConVar<int> gTConVar_ren_ShadowStable(
-      EConOwner::Window,
       "ren_ShadowStable",
       "Keep shadow texels on the same world positions while the camera pans: 1 on, 0 the original "
       "fit, -1 on except on Direct3D 9.",
@@ -132,10 +131,9 @@ namespace moho
      * tile that would cover nearly as much as the whole-view map both ways is skipped, so a top-down
      * view draws only that one.
      */
-    scfa::TSharedSetting<int> ren_ShadowCascades{3};
+    int ren_ShadowCascades = 3;
 
     TConVar<int> gTConVar_ren_ShadowCascades(
-      EConOwner::Window,
       "ren_ShadowCascades",
       "Finer shadow map tiles near the camera on Direct3D 12 and Vulkan (0-3, 0 the single original map).",
       &ren_ShadowCascades
@@ -146,10 +144,9 @@ namespace moho
      * this fraction to the power n - k of the shadowed depth range, so with 3 tiles and 0.5 they reach
      * 1/8, 1/4 and 1/2 of it.
      */
-    scfa::TSharedSetting<float> ren_ShadowCascadeSplit{0.5f};
+    float ren_ShadowCascadeSplit = 0.5f;
 
     TConVar<float> gTConVar_ren_ShadowCascadeSplit(
-      EConOwner::Window,
       "ren_ShadowCascadeSplit",
       "How far each finer shadow tile reaches: tile k of n covers this to the power n - k of the shadowed depth.",
       &ren_ShadowCascadeSplit
@@ -163,10 +160,9 @@ namespace moho
      * the shadowed part of the view (ShadowCasterRegion in Mesh.h). Shadows outside the view, which only
      * a water reflection might show, can lose casters.
      */
-    scfa::TSharedSetting<bool> ren_ShadowCasterCull{true};
+    bool ren_ShadowCasterCull = true;
 
     TConVar<bool> gTConVar_ren_ShadowCasterCull(
-      EConOwner::Window,
       "ren_ShadowCasterCull",
       "Draw into the shadow map only the meshes whose shadow can fall in the view (1, the default), or every mesh in "
       "the light's box (0, the original).",
@@ -190,10 +186,9 @@ namespace moho
      * the hill, however far into the view it fell. With this on, the tesselator keeps the ground whose shadow can reach
      * the view, and the light's box begins where the map's highest ground can stand for it.
      */
-    scfa::TSharedSetting<bool> ren_ShadowGround{true};
+    bool ren_ShadowGround = true;
 
     TConVar<bool> gTConVar_ren_ShadowGround(
-      EConOwner::Window,
       "ren_ShadowGround",
       "With filtered shadows, hills outside the view shade it (1, the default), or only the ground in view casts (0).",
       &ren_ShadowGround
@@ -244,10 +239,9 @@ namespace moho
      * (MeshRenderer::BatchFromSaved), instead of a full Batch each: a second spatial query, LOD walk
      * and bucket build per tile.
      */
-    scfa::TSharedSetting<bool> ren_ShadowTileReuse{true};
+    bool ren_ShadowTileReuse = true;
 
     TConVar<bool> gTConVar_ren_ShadowTileReuse(
-      EConOwner::Window,
       "ren_ShadowTileReuse",
       "Finer shadow tiles reuse the whole-view tile's mesh batch, filtered by their box (1, the default), or batch the "
       "meshes again (0).",
@@ -258,10 +252,9 @@ namespace moho
      * Added in our engine implementation: `ren_ShadowTileOnce`. Lookups take the finest tile that holds a point, so a
      * mesh whose whole shadow lies in a finer tile is never seen in a coarser one and isn't drawn there.
      */
-    scfa::TSharedSetting<bool> ren_ShadowTileOnce{true};
+    bool ren_ShadowTileOnce = true;
 
     TConVar<bool> gTConVar_ren_ShadowTileOnce(
-      EConOwner::Window,
       "ren_ShadowTileOnce",
       "A mesh whose whole shadow lies in a finer shadow tile is left out of the coarser ones (1, the default), or "
       "drawn into every tile it touches (0).",
@@ -607,7 +600,7 @@ namespace moho
     // implementation (shadow filtering): with the filter on (shadowfilter::Active) its level sets the map size (the
     // tile size of the atlas) and the variance blur is not used (the patched lookups compare depth in the raw map), so
     // its two targets are not allocated.
-    const int shadowSize = RenderingOnD3D9() ? std::min<int>(ren_ShadowSize, kShadowSizeLimitD3D9) : WantedShadowSize();
+    const int shadowSize = RenderingOnD3D9() ? std::min(ren_ShadowSize, kShadowSizeLimitD3D9) : WantedShadowSize();
     const bool shadowBlur = ren_ShadowBlur && !shadowfilter::Active();
 
     (void)ReleaseRenderResources();
@@ -691,10 +684,10 @@ namespace moho
    * still reach it. The 8-unit lift on the box top is the same idea for
    * casters standing above the terrain.
    */
-  scfa::TSharedSetting<bool> ren_ShadowVolumeCache{true};
+  bool ren_ShadowVolumeCache = true;
   float ren_ShadowExtraMinY = 1.0f;
   float ren_ShadowExtraMaxY = 0.0f;
-  extern scfa::TSharedSetting<bool> ren_Terrain;
+  extern bool ren_Terrain;
   extern bool ren_TerrainSurface; // WRenViewport.cpp: the height field's surface drawn
   namespace
   {
@@ -711,7 +704,6 @@ namespace moho
     ShadowVolumeMemo sShadowVolume;
 
     TConVar<bool> gTConVar_ren_ShadowVolumeCache(
-      EConOwner::Window,
       "ren_ShadowVolumeCache",
       "The shadow volume's terrain intersection is kept while the frustum and terrain stay the same (1, the default), "
       "or computed each frame (0). Read each frame.",
@@ -1053,8 +1045,8 @@ namespace moho
         farthest = (index == 0U) ? depth : std::max(farthest, depth);
       }
 
-      const int wanted = std::clamp<int>(ren_ShadowCascades, 0, kCascadeFiner);
-      const float split = std::clamp<float>(ren_ShadowCascadeSplit, 0.05f, 0.95f);
+      const int wanted = std::clamp(ren_ShadowCascades, 0, kCascadeFiner);
+      const float split = std::clamp(ren_ShadowCascadeSplit, 0.05f, 0.95f);
       const float baseWidth = base.maxX - base.minX;
       const float baseHeight = base.maxY - base.minY;
       ShadowStableBox boxes[kCascadeFiner]{};
@@ -1476,7 +1468,7 @@ namespace moho
       return;
     }
 
-    std::int32_t fidelity = std::min<int>(shadow_Fidelity, shadow_FidelitySupported);
+    std::int32_t fidelity = std::min(shadow_Fidelity, shadow_FidelitySupported);
     if (fidelity < 0) {
       fidelity = 0;
     }

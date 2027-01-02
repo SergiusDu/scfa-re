@@ -1,5 +1,8 @@
 # What the commands of scfa-re need to know about Linux. Its presets are linux-x64-<profile> and linux-arm64-<profile>.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/text/matched.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/run/environment.cmake")
+
 # Finds the game, FAF's data folder and the vault as the Linux release does, and starts the engine on them.
 set(SCFA_SYSTEM_TITLE "Linux") # in the guides
 set(SCFA_LAUNCHER sh tools/release/linux/scfa-launch)
@@ -23,9 +26,11 @@ set(SCFA_IMPORTS_READER "")
 set(SCFA_GAME_FOLDERS "SCFA_FA_PATH, SCFA_DATA_DIR and SCFA_VAULT_PATH")
 
 # The game's settings, which name the mods that are selected.
-set(SCFA_GAME_SETTINGS "$ENV{XDG_DATA_HOME}")
+scfa_environment(env_xdg_data_home XDG_DATA_HOME)
+set(SCFA_GAME_SETTINGS "${env_xdg_data_home}")
 if(SCFA_GAME_SETTINGS STREQUAL "")
-  set(SCFA_GAME_SETTINGS "$ENV{HOME}/.local/share")
+  scfa_environment(env_home HOME)
+  set(SCFA_GAME_SETTINGS "${env_home}/.local/share")
 endif()
 string(APPEND SCFA_GAME_SETTINGS "/Gas Powered Games/Supreme Commander Forged Alliance/Game.prefs")
 
@@ -41,7 +46,8 @@ set(SCFA_FILE_BLOCK 512)
 
 # `path`. A new terminal window starts a shell that is no login shell.
 include("${SCFA_ROOT}/cmake/launch/posix-path.cmake")
-include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+include("${SCFA_ROOT}/cmake/base/tools/versions.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 # The rows of cmake/settings/tools.cmake that a command fetches here and not elsewhere.
 set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
@@ -82,13 +88,7 @@ function(scfa_install_command program out)
   set(${out} "${${out}}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the version of LLVM that a build here would take, "" without one.
-function(scfa_system_llvm out)
-  include("${SCFA_ROOT}/cmake/toolchains/linux-clang-tools.cmake")
-  scfa_find_linux_llvm(root)
-  scfa_linux_clang(version "${root}")
-  set(${out} "${version}" PARENT_SCOPE)
-endfunction()
+include("${CMAKE_CURRENT_LIST_DIR}/../../base/toolchains/linux-clang-tools.cmake")
 
 # Sets <out> to the command that runs the rest on a terminal of its own.
 function(scfa_own_terminal out)
@@ -135,7 +135,7 @@ function(scfa_cgroup_limits root folder threads_out memory_mib_out)
     if(NOT length GREATER shortest)
       break()
     endif()
-    get_filename_component(folder "${folder}" DIRECTORY)
+    cmake_path(GET folder PARENT_PATH folder)
   endwhile()
   set(${threads_out} "${threads}" PARENT_SCOPE)
   set(${memory_mib_out} "${memory}" PARENT_SCOPE)
@@ -150,7 +150,8 @@ function(scfa_machine_limits threads_out memory_mib_out cores_out)
   set(threads "${machine}")
   cmake_host_system_information(RESULT memory QUERY TOTAL_PHYSICAL_MEMORY)
   # nproc counts the hardware threads that this process may run on, which a container or taskset can choose.
-  execute_process(COMMAND nproc OUTPUT_VARIABLE allowed ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+  scfa_ask(allowed WHY "how many threads this process may use" EACH_END_BECAUSE "a dry run on another system has no nproc"
+    COMMAND nproc ERROR_QUIET)
   if(allowed MATCHES "^[0-9]+$" AND allowed LESS threads)
     set(threads "${allowed}")
   endif()
@@ -160,7 +161,7 @@ function(scfa_machine_limits threads_out memory_mib_out cores_out)
     file(STRINGS /proc/self/cgroup groups REGEX "^[0-9]+:([^:]*,)?(cpu|memory|)(,[^:]*)?:/" ENCODING UTF-8)
     foreach(line IN LISTS groups)
       string(REGEX MATCH "^[0-9]+:([^:]*):(.*)$" line "${line}")
-      set(group "${CMAKE_MATCH_2}")
+      scfa_matched(group 2)
       set(root /sys/fs/cgroup)
       if(CMAKE_MATCH_1 MATCHES "(^|,)(cpu|memory)(,|$)")
         string(APPEND root "/${CMAKE_MATCH_2}")
@@ -181,7 +182,11 @@ endfunction()
 # program still wants to read there would be gone. With BUILDS only what builds or tests there counts.
 function(scfa_program_in folder out)
   file(REAL_PATH "${folder}" folder)
-  execute_process(COMMAND sh cmake/launch/systems/linux-programs.sh "${folder}" "${ARGV2}"
+  set(which "")
+  if(ARGC GREATER 2)
+    set(which "${ARGV2}")
+  endif()
+  execute_process(COMMAND sh cmake/launch/systems/linux-programs.sh "${folder}" "${which}"
     WORKING_DIRECTORY "${SCFA_ROOT}" RESULT_VARIABLE status OUTPUT_VARIABLE program OUTPUT_STRIP_TRAILING_WHITESPACE)
   if(NOT status EQUAL 0)
     set(program "a program that /proc does not name")
@@ -208,7 +213,7 @@ endfunction()
 
 # Sets <out> to what the preset for Linux wants and this computer lacks, "" when it has all of it.
 function(scfa_toolchain_lacks out)
-  include("${SCFA_ROOT}/cmake/toolchains/linux-clang-tools.cmake")
+  include("${SCFA_ROOT}/cmake/base/toolchains/linux-clang-tools.cmake")
   scfa_find_linux_llvm(root)
   scfa_linux_versions("${root}" clang glibc)
   scfa_too_old(lacks LINUX glibc "${glibc}" "a system with glibc" "a newer system, or a container of one")

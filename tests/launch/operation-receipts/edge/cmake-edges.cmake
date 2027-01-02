@@ -1,0 +1,125 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# Which step of a build by CMake starts after one that has made nothing, an empty file or a wrong one. An object is
+# made by the edge of CMake itself, which looks at the end of the compiler alone. The generated file is made by
+# scfa_step, which looks whether the file is there, not what is in it.
+#
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/receipt-of-each-operation.md
+
+include("${CMAKE_CURRENT_LIST_DIR}/../trial-steps.cmake")
+
+function(trial_configure_edge source work ninja object generated instrument)
+  cmake_path(SET root NORMALIZE "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../../..")
+  file(MAKE_DIRECTORY "${work}")
+  trial_exec("${work}" 0 "${CMAKE_COMMAND}" -G Ninja -S "${source}" -B "${work}" "-DSCFA_ROOT=${root}"
+    "-DCMAKE_C_COMPILER=${CLANG}" "-DCMAKE_MAKE_PROGRAM=${ninja}" "-DEDGE_COMMAND=${SCRATCH}/edge-command"
+    "-DOBJECT_CASE=${object}" "-DGENERATED_CASE=${generated}" "-DINSTRUMENT=${instrument}")
+endfunction()
+
+function(_trial_change_source file)
+  file(READ "${file}" text)
+  scfa_write("${file}" CONTENT "${text}\n" WHY "a source with another text has to be compiled again")
+endfunction()
+
+# Builds three times: with no change, with one source changed, with both changed.
+function(_trial_count_starts source work)
+  foreach(changes RANGE 0 2)
+    trial_forget_starts("${work}" compile-answer compile-receipt-program link)
+    set(one OFF)
+    set(both OFF)
+    set(tests 0)
+    if(changes GREATER 0)
+      set(one ON)
+      set(tests 1)
+      _trial_change_source("${source}/answer.c")
+    endif()
+    if(changes EQUAL 2)
+      set(both ON)
+      _trial_change_source("${source}/receipt-program.c")
+    endif()
+    file(SIZE "${work}/test.start" before)
+    trial_exec("${work}" 0 "${CMAKE_COMMAND}" --build "${work}" --target run-receipt-test -j 1)
+    file(SIZE "${work}/test.start" after)
+    trial_started("${work}" compile-answer "${one}")
+    trial_started("${work}" compile-receipt-program "${both}")
+    trial_started("${work}" link "${one}")
+    math(EXPR started "${after} - ${before}")
+    if(NOT started EQUAL tests)
+      trial_refuse("${started} starts of the test after ${changes} changed sources" "${tests}")
+    endif()
+  endforeach()
+  message(STATUS "Compile/link/test starts for no/one/all changes: 0/0/0, 1/1/1, 2/1/1")
+endfunction()
+
+function(_trial_cmake_edge instrument object)
+  set(work "${SCRATCH}/cmake-${instrument}-${object}")
+  set(source "${SCRATCH}/source-${instrument}-${object}")
+  file(COPY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/small-build/" DESTINATION "${source}")
+  set(generated "${object}")
+  if(object STREQUAL "wrong-valid")
+    set(generated good)
+  endif()
+  trial_configure_edge("${source}" "${work}" "${NINJA}" "${object}" "${generated}" "${instrument}")
+
+  # 1: scfa_step has looked for the file behind its command, and it is not there.
+  set(reader_end 0)
+  set(reader ON)
+  if(generated STREQUAL "missing")
+    set(reader_end 1)
+    set(reader OFF)
+  endif()
+  trial_exec("${work}" "${reader_end}" "${CMAKE_COMMAND}" --build "${work}" --target read-generated -j 1)
+  trial_started("${work}" produce ON)
+  trial_started("${work}" reader "${reader}")
+
+  # 1: the linker refuses the object. 8: ctest says that the test has failed.
+  set(test_end 1)
+  set(test OFF)
+  if(object STREQUAL "good")
+    set(test_end 0)
+    set(test ON)
+  elseif(object STREQUAL "wrong-valid")
+    set(test_end 8)
+    set(test ON)
+  endif()
+  trial_exec("${work}" "${test_end}" "${CMAKE_COMMAND}" --build "${work}" --target run-receipt-test -j 1)
+  foreach(name IN ITEMS compile-answer compile-receipt-program link)
+    trial_started("${work}" ${name} ON)
+  endforeach()
+  trial_started("${work}" compile-callback "${instrument}")
+  trial_started("${work}" test "${test}")
+  message(STATUS "CMake instrumentation=${instrument}, ${object}: link started; reader=${reader}, test=${test}")
+  if(object STREQUAL "good")
+    _trial_count_starts("${source}" "${work}")
+  endif()
+endfunction()
+
+function(trial_cmake_edges)
+  foreach(instrument IN ITEMS OFF ON)
+    foreach(object IN ITEMS missing empty wrong wrong-valid good)
+      _trial_cmake_edge("${instrument}" "${object}")
+    endforeach()
+  endforeach()
+endfunction()
+
+# Ninja with the patch, and a compile that has to make its object: neither the link nor the test starts.
+function(trial_patched_compile)
+  set(work "${SCRATCH}/patched-compile")
+  trial_configure_edge("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/small-build" "${work}" "${PATCHED_NINJA}" missing good OFF)
+  set(rules "${work}/CMakeFiles/rules.ninja")
+  file(READ "${rules}" original)
+  set(compile_rule "rule C_COMPILER__receipt-program_unscanned_\n")
+  string(REPLACE "${compile_rule}" "${compile_rule}  require_outputs = 1\n" patched "${original}")
+  if(original STREQUAL patched)
+    trial_refuse("no rule C_COMPILER__receipt-program_unscanned_ in ${rules}" "the compile rule that CMake writes")
+  endif()
+  scfa_write("${rules}" CONTENT "${patched}" WHY "the patched Ninja then looks for the object behind the compile")
+  trial_exec("${work}" 1 "${CMAKE_COMMAND}" --build "${work}" --target run-receipt-test -j 1)
+  trial_started("${work}" compile-answer ON)
+  trial_started("${work}" link OFF)
+  trial_started("${work}" test OFF)
+  message(STATUS "Patched Ninja/CMake compile: missing object stopped link and test")
+endfunction()

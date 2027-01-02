@@ -8,8 +8,6 @@
 
 #include <cstdint>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho
 {
   class CMauiControl;
@@ -17,7 +15,7 @@ namespace moho
   /**
    * ui_QuietFrames: 1 (the default) leaves out the calls nothing asked for, 0 makes every one.
    */
-  extern scfa::TSharedSetting<bool> ui_QuietFrames;
+  extern bool ui_QuietFrames;
 
   /**
    * The quiet frames of one control that asked for them (ScfaUi_FrameOnChange).

@@ -11,13 +11,12 @@
 #include <gtest/gtest.h>
 
 #include "moho/sim/SimJobStream.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/SimWorkerPool.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<int> sim_JobStreamPublishBatch; // SimJobStream.cpp's console variables
-  extern scfa::TSharedSetting<bool> sim_JobStreamFinishAllSteal;
+  extern int sim_JobStreamPublishBatch; // SimJobStream.cpp's console variables
+  extern bool sim_JobStreamFinishAllSteal;
 } // namespace moho
 
 namespace

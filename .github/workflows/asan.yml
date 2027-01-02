@@ -15,12 +15,11 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'cmake/**'
+      - 'tools/project-rules/**'
       - '**/CMakeLists.txt' # also the root one: `**/` takes zero folders
       - 'CMakePresets.json'
       - '**/*.cmake'
       - 'docs/reference/SWITCHES.md'
-      - 'docs/playing/KEYBOARD.md' # scfa_lua_tests
-      - 'docs/playing/PERFORMANCE_PANEL.md' # scfa_performance_reading_tests
       - 'dependencies/**'
       - '.gitmodules'
       - '.github/actions/**'
@@ -30,8 +29,6 @@ on:
       - 'tools/setup/**'
       - 'tools/release-sign/**'
       - 'tools/release/check/**' # scfa_launch_tests compiles it
-      - 'tools/release/linux/package.sh' # scfa_setup_tests reads these two
-      - 'tools/release/release-signing.pub.pem'
       - 'tools/replays/**' # and this one
       - 'tools/frames/**'
       - 'tools/code-compare/**'
@@ -46,16 +43,13 @@ on:
       - 'data/scfa/modules/lua/**'
       - 'data/scfa/effects/water_hd.fx'
       - 'data/scfa/simspeed/**'
-      - 'data/scfa/svg/**' # scfa_ui_shape_tests
       - 'data/fa-lua/**'
   schedule:
     - cron: '30 1 * * *'
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit, branch or tag to build and test
-        required: true
-        default: master
+        description: Commit, branch or tag to build and test. Empty, it is the branch that the run is started for
 
 permissions:
   contents: read
@@ -68,52 +62,69 @@ concurrency:
 
 cache-mode: read
 jobs:
+  # The commit of the run. It alone writes the cache: what somebody names by hand would be saved as master's.
   tests:
     cache-mode: write # what it compiled, from master's runs
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' && inputs.ref == ''
     runs-on: ubuntu-26.04
     # The pinned toolchain's system (LINUX image in cmake/settings/tools.cmake).
     container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
     timeout-minutes: 120
     steps:
-      # git for the checkout, zstd for the caches the runner's own jobs compress with it.
-      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - &git
+        # git for the checkout, zstd for the caches the runner's own jobs compress with it.
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      # The pinned toolchain, with the sanitizer runtime.
-      - run: |
+      - &toolchain
+        # The pinned toolchain, with the sanitizer runtime.
+        run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          # An older commit that somebody chose knows no such option, and compiles everything.
-          if [ -f cmake/settings/cache.cmake ]; then set -- --cache; fi
-          bash tools/linux/toolchain.sh "$@"
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          bash tools/linux/toolchain.sh --client # the client is tested too
+      - &downloads
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - uses: $/.github/actions/compiled-code
-        if: hashFiles('cmake/settings/cache.cmake') != ''
+      # What the same job compiled on master: ./scfa hands the settings of the cache to the configure.
+      - &compiled-code
+        uses: $/.github/actions/compiled
         with:
-          job: asan
-      - run: cmake --preset linux-clang-x64-asan -DSCFA_COMPILER_CACHE=ON
-      # The default build, every GoogleTest program (scfa_tests, cmake/ScfaTests.cmake) and headless.
-      - run: cmake --build build/linux-clang-x64-asan --target all scfa_tests headless
-      - uses: $/.github/actions/keep-compiled-code
-        if: hashFiles('cmake/settings/cache.cmake') != ''
+          part: linux-x64-memory
+      - &memory-tests
+        run: ./scfa test memory
+      - &end-of-compiled-code
+        id: compiled
+        uses: $/.github/actions/compiled
         with:
-          job: asan
-      # The game's effect files are not ours, so they stay out of the repository (tests/StockEffects.h).
-      - run: |
-          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
-          echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
-        if: hashFiles('cmake/ScfaStockEffects.cmake') != ''
-      - name: ctest with AddressSanitizer
-        env:
-          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=0:print_summary=1
-          SCFA_SMALLPOOL: "0"
-        run: ctest --test-dir build/linux-clang-x64-asan --output-on-failure --no-tests=error -j 4 --timeout 1800
+          part: linux-x64-memory
+          done: "true"
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-linux-x64-memory-${{ steps.compiled.outputs.version }}
+
+  # The same of the commit that a run by hand names. It takes what master compiled and saves nothing.
+  tests-of-the-named-commit:
+    if: github.repository == 'Draiget/scfa-re' && inputs.ref != ''
+    runs-on: ubuntu-26.04
+    # The pinned toolchain's system (LINUX image in cmake/settings/tools.cmake).
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    timeout-minutes: 120
+    steps:
+      - *git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - *toolchain
+      - *downloads
+      - *compiled-code
+      - *memory-tests
+      - *end-of-compiled-code
 
   # As a person runs it: the code that only Windows compiles, and the engine's blocks there.
   windows:
@@ -128,19 +139,13 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      # An older commit that somebody chose has no such test for Windows.
-      - run: echo "::warning::This commit has no test memory for Windows, so nothing was tested here"
-        shell: bash
-        if: hashFiles('launch/windows/test-memory.cmd') == ''
+      - run: |
+          if (-not (Test-Path -LiteralPath launch/windows/test-memory.cmd -PathType Leaf)) {
+            throw 'The Windows memory test launcher is missing from this checkout.'
+          }
       - uses: $/.github/actions/windows-build
-        if: hashFiles('launch/windows/test-memory.cmd') != ''
         with:
           commit: ${{ steps.checkout.outputs.commit }}
-      - run: |
-          cmake "-DFOLDER=$env:RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
-          "SCFA_STOCK_FX_DIR=$env:RUNNER_TEMP/effects" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-        if: hashFiles('cmake/ScfaStockEffects.cmake') != ''
       - run: ./scfa.cmd test memory
-        if: hashFiles('launch/windows/test-memory.cmd') != ''
-      - run: cmake -P cmake/launch/last-lines.cmake
-        if: cancelled()
+      - run: Get-ChildItem tmp/logs/*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
+        if: cancelled() && hashFiles('tmp/logs/*.log') != ''

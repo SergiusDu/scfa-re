@@ -72,9 +72,8 @@ namespace moho
    * `LookupBlueprintByResId` (search with the id's own string, skip the normalized retry when
    * normalizing cannot change the name). Live; the same blueprint is found either way.
    */
-  scfa::TSharedSetting<bool> sim_BlueprintLookupFast{true};
+  bool sim_BlueprintLookupFast = true;
   TConVar<bool> gTConVar_sim_BlueprintLookupFast(
-    EConOwner::Simulation,
     "sim_BlueprintLookupFast",
     "Look blueprints up without copying the id, and skip the normalized retry when it cannot match (same results).",
     &sim_BlueprintLookupFast
@@ -86,9 +85,8 @@ namespace moho
    * that name, and `gBlueprintMapEpoch` drops every entry once any rules object is made, freed or
    * gains a blueprint.
    */
-  scfa::TSharedSetting<bool> sim_BlueprintLookupCache{true};
+  bool sim_BlueprintLookupCache = true;
   TConVar<bool> gTConVar_sim_BlueprintLookupCache(
-    EConOwner::Simulation,
     "sim_BlueprintLookupCache",
     "Remember unit and entity blueprint lookups by name on each thread until a blueprint map changes (same results).",
     &sim_BlueprintLookupCache
@@ -103,9 +101,8 @@ namespace moho
    * reach the allocator classes formations and projectiles reuse addresses from
    * (docs/development/RETAIL_REPLAY_PARITY.md).
    */
-  scfa::TSharedSetting<bool> rule_ReleaseScriptBlueprints{INTPTR_MAX != INT32_MAX};
+  bool rule_ReleaseScriptBlueprints = INTPTR_MAX != INT32_MAX;
   TConVar<bool> gTConVar_rule_ReleaseScriptBlueprints(
-    EConOwner::Simulation,
     "rule_ReleaseScriptBlueprints",
     "Free the rules' Lua copy of the blueprints once the session and the sim have their own (read at sim start).",
     &rule_ReleaseScriptBlueprints
@@ -1527,9 +1524,8 @@ namespace moho
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_BlueprintNameCache{true};
+  bool sim_BlueprintNameCache = true;
   TConVar<bool> gTConVar_sim_BlueprintNameCache(
-    EConOwner::Simulation,
     "sim_BlueprintNameCache",
     "Remember which emitter, trail and projectile blueprint each script name resolves to (same blueprints).",
     &sim_BlueprintNameCache

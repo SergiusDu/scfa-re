@@ -2,12 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A test that is left out on one system, or under a sanitizer, says why: with the issue that brings it back, or with
 // what makes it impossible there. Else a fault hides behind a green line, and nobody looks for it again.
-// tools/testwatch/TestEnd.cpp compares what was skipped in a run with the list tests/may-skip.tsv.
 
 #include "Rules.h"
-#include "testwatch/Skips.h"
 
-#include <ranges>
 #include <string_view>
 #include <utility>
 
@@ -127,108 +124,6 @@ namespace
     );
   }
 
-  constexpr auto kMaySkip = "tests/may-skip.tsv";
-
-  /**
-   * The rows of the list that nothing can read, that name no test, or that stand there twice.
-   */
-  Breaches RowsOfNoTest(
-    const Texts& texts
-  )
-  {
-    static const std::regex declared(R"(\bTEST(?:_F|_P)?\(\s*(\w+),\s*(\w+)\s*\))");
-    std::set<std::pair<std::string, std::string>> tests;
-    for (const auto& [file, text] : texts) {
-      if (file != kMaySkip) {
-        for (std::sregex_iterator one(text.begin(), text.end(), declared), end; one != end; ++one) {
-          tests.emplace((*one)[1], (*one)[2]);
-        }
-      }
-    }
-    Breaches breaches;
-    std::string wrong;
-    const auto rows = scfa::testwatch::ReadSkipRows(texts.at(kMaySkip), wrong);
-    for (const auto& [number, line] : Lines(wrong)) {
-      if (!line.empty()) {
-        breaches.push_back(
-          {kMaySkip, number, line, "each test program would fail for it", "Write the row as the head of the file says"}
-        );
-      }
-    }
-    std::set<std::pair<std::string, std::string>> seen;
-    for (const auto& row : rows) {
-      const auto parts = [](const std::string_view name) {
-        std::vector<std::string> found;
-        for (const auto part : std::views::split(name, '/')) {
-          found.emplace_back(part.begin(), part.end());
-        }
-        return found;
-      };
-      // <where it is instantiated>/<suite>.<case>/<parameter>
-      const std::size_t point = row.test.find('.');
-      const auto suites = parts(std::string_view(row.test).substr(0, point));
-      const std::string name = parts(std::string_view(row.test).substr(point + 1)).front();
-      const bool found = std::ranges::any_of(tests, [&](const auto& test) {
-        return scfa::testwatch::SkipRowNames(name, test.second) && std::ranges::any_of(suites, [&](const auto& suite) {
-          return suite.find_first_not_of('*') != suite.npos && scfa::testwatch::SkipRowNames(suite, test.first);
-        });
-      });
-      if (!found) {
-        breaches.push_back(
-          {kMaySkip,
-           row.line,
-           row.test + " is no test",
-           "the row allows nothing, and the test that it was for may have got another name",
-           "Write the test's name of today, or delete the row"}
-        );
-      }
-      if (!seen.emplace(row.test, row.system).second) {
-        breaches.push_back(
-          {kMaySkip, row.line, row.test + " has two rows for one system", "they can contradict each other", "Keep one"}
-        );
-      }
-    }
-    return breaches;
-  }
-
-  Texts TestsAndTheirSkips()
-  {
-    Texts texts = Tests();
-    Read(texts, "tests", std::regex(R"(.*may-skip\.tsv|tests/launch/[^/]*\.cpp)"));
-    return texts;
-  }
-
-  TEST(
-    SkipRules,
-    EachRowOfTheListNamesATest
-  )
-  {
-    const Texts texts = TestsAndTheirSkips();
-    ASSERT_TRUE(texts.contains(kMaySkip));
-    const Breaches breaches = RowsOfNoTest(texts);
-    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
-  }
-
-  TEST(
-    SkipRules,
-    EachRowOfTheListNamesATest_FindsEachMistake
-  )
-  {
-    Texts texts{{"tests/a/ATests.cpp", "TEST(\n  Heap,\n  Stays\n)\nTEST_P(Pass, IsDrawn)\n"}};
-    const auto with = [&texts](const std::string& row) -> const Texts& {
-      texts[kMaySkip] = row + "\tall\tsometimes\tthis computer has one processor\n";
-      return texts;
-    };
-    EXPECT_TRUE(RowsOfNoTest(with("Heap.Stays")).empty());
-    EXPECT_TRUE(RowsOfNoTest(with("Renderers/Pass.Is*/Vulkan")).empty());
-    for (const char* const gone : {"Heap.Stay", "Heaps.Stays", "Pass.Stays", "*.Stays", "Renderers/*.IsDrawn/Vulkan"}) {
-      ExpectFound(RowsOfNoTest, with(gone), kMaySkip, "is no test");
-    }
-    ExpectFound(RowsOfNoTest, with("Heap"), kMaySkip, "is no <Suite>.<Case>");
-    texts[kMaySkip] = with("Heap.Stays").at(kMaySkip) + texts[kMaySkip];
-    ExpectFound(RowsOfNoTest, texts, kMaySkip, "two rows");
-  }
-
   constexpr auto kRaces = "cmake/launch/commands/test/races.cmake";
 
   /**
@@ -288,166 +183,9 @@ namespace
     ExpectFound(LeftOutOfTheRacesUnsaid, texts, kRaces, "the race tests leave out core without its reason");
   }
 
-  /**
-   * Starts of a test program by a workflow where nobody looks at what it skips. ctest starts each through that program
-   * itself, and the words of `cmake/launch/checks` are those of the workflows (cmake/launch/check-files.cmake).
-   */
-  Breaches StartsWithoutAJudge(
-    const Texts& texts
-  )
-  {
-    static const std::regex start(R"rx(^\s*(?:- )?(?:run: )?(?:& )?"?(?:\S*/)?(scfa_\w+_tests)(?:\.exe)?"?(?: |$))rx");
-    static const std::regex list(R"rx(^( *)(?:- )?path: \|)rx"); // files to keep, which nothing starts
-    Breaches breaches;
-    for (const auto& [file, text] : texts) {
-      if (!file.starts_with(".github/workflows/")) {
-        continue;
-      }
-      if (file == ".github/workflows/x87-reference.yml") {
-        // android-sim.yml starts scfa_x87_soft_tests with the list. The other one is skipped only without its variable.
-        if (!text.contains("SCFA_X87_CHECKED_BUILD=\"$ARM64\" \"$X64/scfa_x87_workflow_tests\"")) {
-          breaches.push_back(
-            {file,
-             1,
-             "starts scfa_x87_workflow_tests without SCFA_X87_CHECKED_BUILD",
-             "its check of the workflow's own paths would be skipped on every computer",
-             "Set it to the folder of the build for ARM64, in the same line"}
-          );
-        }
-        continue;
-      }
-      std::size_t listed = std::string::npos; // how far in the list stands that this line may belong to
-      for (const auto& [number, line] : Lines(text)) {
-        const std::size_t in = line.find_first_not_of(' ');
-        if (listed != std::string::npos && in > listed) {
-          continue;
-        }
-        std::smatch found;
-        listed = std::regex_search(line, found, list) ? static_cast<std::size_t>(found[1].length()) : std::string::npos;
-        if (std::regex_search(line, found, start)) {
-          breaches
-            .push_back(
-              {file,
-               number,
-               "starts " + found[1].str() + " by itself",
-               "a test that it skips looks like one that passed",
-               "Start it with ctest, or through testwatch/scfa_test_end of its build folder "
-               "(tools/testwatch/TestEnd.cpp)"}
-            );
-        }
-      }
-    }
-    return breaches;
-  }
-
-  TEST(
-    SkipRules,
-    NoWorkflowStartsATestProgramAlone
-  )
-  {
-    ExpectKept(StartsWithoutAJudge);
-  }
-
-  TEST(
-    SkipRules,
-    NoWorkflowStartsATestProgramAlone_FindsEach
-  )
-  {
-    for (const auto& [file, judge] : {
-           std::pair{".github/workflows/android-sim.yml", "build/android-x64-release/testwatch/scfa_test_end "},
-           std::pair{".github/workflows/android-sim.yml", "bin/testwatch/scfa_test_end "},
-           std::pair{
-             ".github/workflows/release-checks.yml", "\"build/clang-x64-release/testwatch/scfa_test_end.exe\" "
-           },
-         }) {
-      ExpectFound(StartsWithoutAJudge, Planted(Checkout(), file, judge, ""), file, "by itself");
-    }
-    const std::string reference = ".github/workflows/x87-reference.yml";
-    ExpectFound(
-      StartsWithoutAJudge,
-      Planted(Checkout(), reference, "SCFA_X87_CHECKED_BUILD=\"$ARM64\" ", ""),
-      reference,
-      "without SCFA_X87_CHECKED_BUILD"
-    );
-  }
-
-  /**
-   * Tests that ctest may count as skipped by what they return or print. They are no GoogleTest programs, so
-   * tests/may-skip.tsv has no rows for them.
-   */
-  Breaches SkipsOutsideTheList(
-    const Texts& texts
-  )
-  {
-    static const std::map<std::string, const char*> known{
-      {"dynamic_lights_stock", "the game's effect files, on a computer of our own alone (tests/StockEffects.h)"},
-      {"shadow_filter_stock", "the same"},
-      {"with_pull_requests", "git is older than `with` needs, which the command says too"},
-      {"compiler_cache", "the build has no compiler cache"},
-      {"${name}.${case}",
-       "a GoogleTest program in parts, whose skips are looked up in the list (cmake/ScfaTestParts.cmake)"},
-    };
-    Breaches breaches;
-    for (const auto& [file, text] : texts) {
-      if (!file.ends_with("CMakeLists.txt") && !file.ends_with(".cmake")) {
-        continue;
-      }
-      for (const Command& command : ReadCMake(file, text)) {
-        const std::string line = " " + Line(command) + " ";
-        if (
-          command.name != "set_tests_properties" ||
-          (!line.contains(" SKIP_RETURN_CODE ") && !line.contains(" SKIP_REGULAR_EXPRESSION "))
-        ) {
-          continue;
-        }
-        for (const Word& word : command.words) {
-          if (word.text == "PROPERTIES") {
-            break;
-          }
-          if (!known.contains(word.text)) {
-            breaches.push_back(
-              {file,
-               command.line,
-               word.text + " may be skipped, and no list says so",
-               "ctest counts it as passed, and nobody looks for it again",
-               "Make it a GoogleTest program, whose skips tests/may-skip.tsv lists, or name it here with the reason"}
-            );
-          }
-        }
-      }
-    }
-    return breaches;
-  }
-
-  TEST(
-    SkipRules,
-    NoOtherTestIsSkippedInSilence
-  )
-  {
-    ExpectKept(SkipsOutsideTheList);
-  }
-
-  TEST(
-    SkipRules,
-    NoOtherTestIsSkippedInSilence_FindsEach
-  )
-  {
-    const std::string file = "tests/launch/CMakeLists.txt";
-    ExpectFound(
-      SkipsOutsideTheList,
-      Planted(
-        Checkout(), file, "set_tests_properties(compiler_cache ", "set_tests_properties(compiler_cache launch_parts "
-      ),
-      file,
-      "launch_parts may be skipped"
-    );
-  }
-
-  /**
-   * The game's effect files are not ours, so a machine may lack them, and some machine has to have them
-   * (https://github.com/Draiget/scfa-re/issues/1271).
-   */
-  constexpr const char* kReader = "tests/StockEffects.h";
+  // The game's effect files are not ours, so a machine may lack them, and some machine has to have them
+  // (https://github.com/Draiget/scfa-re/issues/1271).
+  constexpr const char* kReader = "tests/stock_effects/StockEffects.h";
   constexpr const char* kWorkflow = ".github/workflows/linux-client.yml";
 
   Breaches EffectFilesMissedInSilence(
@@ -463,7 +201,7 @@ namespace
              1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(at), '\n')),
              "a test looks for the game's effect files itself",
              "it can pass without them, or with one that is missing",
-             "Take them with stock_effects::Read (tests/StockEffects.h)"}
+             "Take them with stock_effects::Read (tests/stock_effects/StockEffects.h)"}
           );
         } else if (
           text.contains("stock_effects::Read") && !text.contains("stock_effects::kNoFolder") &&
@@ -474,7 +212,7 @@ namespace
              1,
              "a test with the game's effect files does not say that it was skipped",
              "without the files it would count as passed",
-             "GTEST_SKIP() << stock_effects::kNoFolder, or return stock_effects::Skipped()"}
+             "GTEST_SKIP() << stock_effects::kNoFolder, or return stock_effects::kSkipped"}
           );
         }
       }
@@ -500,8 +238,12 @@ namespace
   )
   {
     Texts texts;
-    Read(texts, "tests", std::regex(R"(.*\.(cpp|h))"));
-    Read(texts, ".github/workflows", std::regex(R"(.*\.yml)"));
+    ReadWhere(texts, "tests", [](const std::string& name) {
+      return name.ends_with(".cpp") || name.ends_with(".h");
+    });
+    ReadWhere(texts, ".github/workflows", [](const std::string& name) {
+      return name.ends_with(".yml");
+    });
     ASSERT_TRUE(texts.contains(kReader));
     const Breaches breaches = EffectFilesMissedInSilence(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);

@@ -945,16 +945,14 @@ namespace moho
 
   TSimConVar<int> gSimConVar_imap_debug_grid_army(false, "imap_debug_grid_army", -1);
 
-  scfa::TSharedSetting<bool> sim_ThreatBlipIndex{true};
+  bool sim_ThreatBlipIndex = true;
   TConVar<bool> gTConVar_sim_ThreatBlipIndex(
-    EConOwner::Simulation,
     "sim_ThreatBlipIndex",
     "64-bit: a threat map finds a blip's cell and entry in a flat table instead of two tree searches (same sim).",
     &sim_ThreatBlipIndex
   );
-  scfa::TSharedSetting<bool> sim_ThreatZeroCells{true};
+  bool sim_ThreatZeroCells = true;
   TConVar<bool> gTConVar_sim_ThreatZeroCells(
-    EConOwner::Simulation,
     "sim_ThreatZeroCells",
     "64-bit: a threat map update leaves alone the per-army threat rows of a cell that its last update left all zero "
     "(same sim).",
@@ -1562,7 +1560,7 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  extern scfa::TSharedSetting<bool> sim_DirtyWalkPrefetch;
+  extern bool sim_DirtyWalkPrefetch;
 
   namespace
   {

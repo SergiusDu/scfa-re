@@ -31,7 +31,7 @@ namespace scfa
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> dbg_CollisionBeam{false};
+  bool dbg_CollisionBeam = false;
 
   [[maybe_unused]] float gCollisionBeamConeCosine = 0.0f;
   [[maybe_unused]] float gCollisionBeamConeAxisScaleX = 0.0f;
@@ -124,12 +124,8 @@ namespace
     return &sInstance;
   }
 
-  moho::TConVar<bool> gTConVar_dbg_CollisionBeam(
-    moho::EConOwner::Simulation,
-    "dbg_CollisionBeam",
-    "Draw collision beam debug stuff.",
-    &moho::dbg_CollisionBeam
-  );
+  moho::TConVar<bool>
+    gTConVar_dbg_CollisionBeam("dbg_CollisionBeam", "Draw collision beam debug stuff.", &moho::dbg_CollisionBeam);
 
 } // namespace
 

@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/camera/VTransform.h"
 
 namespace moho
@@ -24,11 +23,11 @@ namespace moho
    * tracking script (`IsPoseJobQuiet`). User-side like `sim_Workers`; matters only while
    * `sim_Workers > 0`.
    */
-  extern scfa::TSharedSetting<bool> sim_ParallelPose;
+  extern bool sim_ParallelPose;
   /**
    * Added in our engine implementation: builder arms with a target, too (PoseJobs.cpp).
    */
-  extern scfa::TSharedSetting<bool> sim_ParallelPoseBuilderArm;
+  extern bool sim_ParallelPoseBuilderArm;
 
   /**
    * One aim manipulator of a queued unit: its weapon target's type test, copied at queue time.

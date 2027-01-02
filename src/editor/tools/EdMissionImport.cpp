@@ -8,8 +8,6 @@
 #include <functional>
 #include <set>
 
-#include "scfa/core/utils/Utf8.h"
-
 namespace scfa::editor
 {
   namespace
@@ -238,8 +236,7 @@ namespace scfa::editor
         out += ch;
       }
       if (out.size() > 80) {
-        out.resize(scfa::Utf8Prefix(out, 77).size());
-        out += "...";
+        out = out.substr(0, 77) + "...";
       }
       return out;
     }

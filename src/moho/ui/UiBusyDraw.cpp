@@ -21,15 +21,13 @@
 #include "moho/ui/UiPrivate.h"
 #include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiShape.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/script/CScriptEvent.h"
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> ui_BusyIndicator{false};
+  bool ui_BusyIndicator = false;
 
   TConVar<bool> gTConVar_ui_BusyIndicator(
-    EConOwner::Window,
     "ui_BusyIndicator",
     "While slow frames (over 0.2 s each) fill 0.7 s of the last second, the engine draws a small box with a turning "
     "spinner and a line under the Diplomacy tab (1); 0, the default, never draws it: the controls show their own "

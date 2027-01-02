@@ -4,7 +4,6 @@
 // instruction (errors, C++ exceptions, yields, hooks, a stack that moves) gives the same text, a call from Lua to Lua
 // takes no native stack, and a crash report's walk gets from inside an instruction to the C++ code that ran the script.
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
 #include "lua/LuaRuntimeTypes.h"
@@ -19,9 +18,7 @@
 #include <vector>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
-
-#include "scfa/core/diagnostics/CpuContext.h"
+#include <windows.h>
 #else
 #include "platform/posix/Backtrace.h"
 #include "platform/posix/FatalSignals.h"
@@ -35,14 +32,14 @@
 #define SCFA_TEST_SANITIZED 1
 #endif
 #endif
-#if !defined(SCFA_TEST_SANITIZED) && (!SCFA_PLATFORM_WINDOWS || SCFA_ARCH_64BIT)
+#if !defined(SCFA_TEST_SANITIZED) && (!SCFA_PLATFORM_WINDOWS || SCFA_ARCH_X64)
 #define SCFA_TEST_FAULTS 1
 #endif
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> lua_LeanInterpreter;
-  extern scfa::TSharedSetting<bool> lua_TailDispatch;
+  extern bool lua_LeanInterpreter;
+  extern bool lua_TailDispatch;
 } // namespace moho
 
 namespace
@@ -221,21 +218,16 @@ namespace
       return EXCEPTION_CONTINUE_SEARCH;
     }
     CONTEXT context = *fault->ContextRecord;
-    for (gFrameCount = 0; gFrameCount < 200 && scfa::diag::ProgramCounter(context) != 0; ++gFrameCount) {
-      const DWORD64 counter = scfa::diag::ProgramCounter(context);
-      gFrames[static_cast<std::size_t>(gFrameCount)] = reinterpret_cast<void*>(counter);
+    for (gFrameCount = 0; gFrameCount < 200 && context.Rip != 0; ++gFrameCount) {
+      gFrames[static_cast<std::size_t>(gFrameCount)] = reinterpret_cast<void*>(context.Rip);
       DWORD64 image = 0;
-      if (RUNTIME_FUNCTION* const entry = ::RtlLookupFunctionEntry(counter, &image, nullptr); entry != nullptr) {
+      if (RUNTIME_FUNCTION* const entry = ::RtlLookupFunctionEntry(context.Rip, &image, nullptr); entry != nullptr) {
         void* handler = nullptr;
         DWORD64 frame = 0;
-        (void)::RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, counter, entry, &context, &handler, &frame, nullptr);
-      } else { // a function without a frame: the return address is on top, or in its register
-#if SCFA_ARCH_ARM64
-        context.Pc = context.Lr;
-#else
+        (void)::RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, context.Rip, entry, &context, &handler, &frame, nullptr);
+      } else { // a function without a frame: the return address is on top
         context.Rip = *reinterpret_cast<const DWORD64*>(context.Rsp);
         context.Rsp += 8;
-#endif
       }
     }
     return EXCEPTION_EXECUTE_HANDLER;
@@ -932,7 +924,7 @@ return without .. ' ' .. with .. ' ' .. tostring(get()))";
     AStackWalkGetsPastTheInstructions
   )
   {
-    if (SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X86) {
+    if (SCFA_PLATFORM_WINDOWS && !SCFA_ARCH_X64) {
       GTEST_SKIP() << "cannot work here: x86 has no such functions to get past, and the walk needs frame pointers";
     }
     if (kWalkNotShown) {

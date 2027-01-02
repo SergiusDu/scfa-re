@@ -6,7 +6,6 @@
 #include <expected>
 #include <string>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 
 /**
@@ -46,7 +45,7 @@ namespace moho
    * Each thread is placed when it starts, the main thread at startup. Placement cannot change
    * results: every thread that does sim arithmetic sets its FPU state explicitly.
    */
-  extern scfa::TSharedSetting<int> sys_ThreadPlacement;
+  extern int sys_ThreadPlacement;
 
   /**
    * Added in our engine implementation: what one thread works for, and where it runs by the value of

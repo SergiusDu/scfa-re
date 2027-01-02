@@ -7,13 +7,11 @@
 // Vulkan backends. The engine takes it for every API but Direct3D 9
 // (moho::d3d_WindowsCursor).
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <cstdint>
 #include <memory>
 #include <vector>
-
-#include "scfa/core/utils/SharedSetting.h"
 
 namespace scfa::gal
 {
@@ -27,7 +25,7 @@ namespace scfa::gal
    * reclaim, repair, assist, capture) stalled the frame each time. Off, the icon is built at every change, as the
    * D3D10 backend does.
    */
-  extern scfa::TSharedSetting<bool> gCursorIconCache;
+  extern bool gCursorIconCache;
 
   /**
    * The width and height of the game's cursor pictures.
@@ -43,7 +41,7 @@ namespace scfa::gal
    * Added in our engine implementation: `ui_CursorSize` (moho/render/GpuPathSettings.cpp), the mouse pointer's width
    * and height in the display's pixels; 0 follows the pointer size of the Windows settings.
    */
-  extern scfa::TSharedSetting<int> gCursorSize;
+  extern int gCursorSize;
 
   /**
    * Added in our engine implementation: the pointer size of the Windows settings, 32 (the usual one) to 256.

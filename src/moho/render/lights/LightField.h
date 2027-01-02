@@ -6,7 +6,6 @@
 
 #include <memory>
 #include "moho/render/lights/LightGrid.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/lights/LightWaterLevels.h"
 
 namespace scfa::gal
@@ -47,21 +46,21 @@ namespace moho::lights
   /**
    * 1 (the default): the irradiance field; 0: the light grid and the shader loops of docs/graphics/DYNAMIC_LIGHTS.md.
    */
-  extern scfa::TSharedSetting<int> ren_DynLightsMode;
+  extern int ren_DynLightsMode;
   /**
    * 1 (the default): a map with water bodies is lit with the water level of each cell; 0: the sea level for all.
    */
-  extern scfa::TSharedSetting<int> ren_DynLightsWaterLevels;
+  extern int ren_DynLightsWaterLevels;
   /**
    * 0 (the default): the terrain does not take the field's sun shadow (its own height-field march: blocky patches on
    * hill faces); 1: it does. The sun shadow on meshes and water is not affected.
    */
-  extern scfa::TSharedSetting<int> ren_DynLightsTerrainSunShadow;
+  extern int ren_DynLightsTerrainSunShadow;
 
   /**
    * Which parts of the field a frame works out (LightFieldPlan.h); 0: all of it.
    */
-  extern scfa::TSharedSetting<int> ren_LightFieldLean;
+  extern int ren_LightFieldLean;
 
   /**
    * Elevation of the terrain at x, z; `context` is whatever the caller needs (the height field).

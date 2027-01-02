@@ -20,9 +20,8 @@ namespace moho
    * Added in our engine implementation: switch for the chain tail/predecessor hints (see
    * gChainTails). Live.
    */
-  scfa::TSharedSetting<bool> wld_VisionChainHints{true};
+  bool wld_VisionChainHints = true;
   TConVar<bool> gTConVar_wld_VisionChainHints(
-    EConOwner::Window,
     "wld_VisionChainHints",
     "Find vision-tree chain tails and predecessors from checked hints instead of walking the chain (same tree).",
     &wld_VisionChainHints
@@ -32,9 +31,8 @@ namespace moho
    * Added in our engine implementation: switch for NewHandle's identical-entry shortcut (see
    * gLastNewEntry). Live.
    */
-  scfa::TSharedSetting<bool> wld_VisionRepeatInsert{true};
+  bool wld_VisionRepeatInsert = true;
   TConVar<bool> gTConVar_wld_VisionRepeatInsert(
-    EConOwner::Window,
     "wld_VisionRepeatInsert",
     "Insert a vision entry identical to the previous one where the tree walk would put it, without walking (same "
     "tree).",

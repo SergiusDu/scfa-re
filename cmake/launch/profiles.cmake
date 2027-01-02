@@ -1,11 +1,13 @@
 # The profiles that builds of the game are optimized with: one's own, which `profile` recorded on this computer, else the
-# stored one of cmake/pgo. docs/reference/SWITCHES.md, "A profile applies in every checkout".
+# stored one of cmake/options/pgo. docs/reference/SWITCHES.md, "A profile applies in every checkout".
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
-include("${SCFA_ROOT}/cmake/ScfaPgoShare.cmake")
-include("${SCFA_ROOT}/cmake/ScfaSettings.cmake")
+include("${SCFA_ROOT}/cmake/options/pgo-share.cmake")
+include("${SCFA_ROOT}/cmake/options/settings.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 # Sets <system> and <arch> to this computer's in the words of cmake/settings, and <row> to its row in the table of
 # processors.
@@ -21,7 +23,7 @@ function(scfa_profile_place system arch row)
 endfunction()
 
 # Sets <out> to the lines that match <regex> in what CMake wrote down about the compiler of the build folder <folder>,
-# and to "" before its first configure. The cache does not have it: each toolchain file of cmake/toolchains sets it.
+# and to "" before its first configure. The cache does not have it: each toolchain file of cmake/base/toolchains sets it.
 function(_scfa_compiler_lines out folder regex)
   set(${out} "" PARENT_SCOPE)
   scfa_glob_pattern(pattern "${SCFA_ROOT}/${folder}/CMakeFiles")
@@ -173,13 +175,14 @@ function(_scfa_pick_profile used kind unfit folder)
   set(old "")
   set(${used} "" PARENT_SCOPE)
   set(${kind} "" PARENT_SCOPE)
+  scfa_pgo_functions_needed(needed)
   foreach(whose own stored)
     set(profile "${${whose}}")
     if(NOT profile)
       continue()
     endif()
     scfa_known_share(share "${folder}" "${profile}")
-    if(NOT share STREQUAL "" AND share LESS SCFA_PGO_FUNCTIONS_FOUND)
+    if(NOT share STREQUAL "" AND share LESS needed)
       list(APPEND old "${share} ${profile}")
       continue()
     endif()
@@ -195,7 +198,8 @@ function(scfa_choose_profile settings used folder)
   _scfa_pick_profile(profile kind unfit "${folder}")
   foreach(old IN LISTS unfit)
     string(REGEX MATCH "^([0-9]+) (.*)$" old "${old}")
-    scfa_print("Not used, because it fits only ${CMAKE_MATCH_1} % of the functions by now: ${CMAKE_MATCH_2}
+    scfa_matched(matched_2 2)
+    scfa_print("Not used, because it fits only ${CMAKE_MATCH_1} % of the functions by now: ${matched_2}
 To record a new one: ${SCFA_COMMAND} profile")
   endforeach()
   set(${used} "${profile}" PARENT_SCOPE)
@@ -226,7 +230,8 @@ function(scfa_profile_fits fits folder profile)
   _scfa_pick_profile(right kind unfit "${folder}")
   if(right AND right STREQUAL profile)
     _scfa_ask_share(share "${folder}" "${profile}")
-    if(share STREQUAL "" OR NOT share LESS SCFA_PGO_FUNCTIONS_FOUND)
+    scfa_pgo_functions_needed(needed)
+    if(share STREQUAL "" OR NOT share LESS needed)
       return()
     endif()
   elseif(NOT right AND NOT profile)
@@ -254,12 +259,17 @@ ${SCFA_COMMAND} profile --store --released writes both.")
     scfa_exit(1)
     return()
   endif()
-  scfa_print("${share} % of the functions of ${profile} are found. At least ${SCFA_PGO_FUNCTIONS_FOUND} % are needed.")
-  if(share LESS SCFA_PGO_FUNCTIONS_FOUND)
+  scfa_pgo_functions_needed(needed)
+  # With fewer than so many the profile has aged. Measured with headless for Linux x64 in two games that no profile was
+  # recorded from: the one that fits 91 % takes 3 % more instructions than the one that fits 99 %, that of 53 % takes 7 %
+  # more, and no profile 14 to 15 % (https://github.com/Draiget/scfa-re/issues/1070).
+  set(fresh 90)
+  scfa_print("${share} % of the functions of ${profile} are found. At least ${needed} % are needed.")
+  if(share LESS needed)
     message("Not released: the profile has to be recorded again, with ${SCFA_COMMAND} profile and profile --store --released.")
     scfa_exit(1)
-  elseif(share LESS SCFA_PGO_FUNCTIONS_FRESH)
-    set(note "The profile has aged, below ${SCFA_PGO_FUNCTIONS_FRESH} %: the game takes some percent more time than with a \
+  elseif(share LESS fresh)
+    set(note "The profile has aged, below ${fresh} %: the game takes some percent more time than with a \
 new one. How to record it: docs/reference/SWITCHES.md, \"Your own profile\".")
     scfa_print("${note}")
     if(DEFINED ENV{GITHUB_ACTIONS}) # else it stands among thousands of lines

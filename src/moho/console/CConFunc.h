@@ -20,9 +20,11 @@ namespace moho
     using Callback = void(__cdecl*)(const fa::vector<fa::string>& args);
 
     /**
+     * const char* name, const char* description, Callback callback
+     *
      * Runs base command initialization/registration and stores the handler.
      */
-    CConFunc(EConOwner owner, const char* name, const char* description, Callback callback) noexcept;
+    CConFunc(const char* name, const char* description, Callback callback) noexcept;
 
     /**
      * Forwards command args to the stored handler.

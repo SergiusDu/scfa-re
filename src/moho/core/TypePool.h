@@ -6,14 +6,13 @@
 #include <cstddef>
 #include <new>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 
 namespace moho
 {
   class MemoryPool;
 
-  extern scfa::TSharedSetting<bool> sim_TypePools;
+  extern bool sim_TypePools;
 
   /**
    * Added in our engine implementation (`sim_TypePools`, 64-bit): one dense pool of cache-line-aligned blocks per
@@ -33,7 +32,7 @@ namespace moho
      * @param wanted The class's own switch in place of sim_TypePools.
      * @param chunkBlocks How many blocks the pool takes at once.
      */
-    CTypePool(std::size_t blockSize, const scfa::TSharedSetting<bool>& wanted, std::size_t chunkBlocks) noexcept;
+    CTypePool(std::size_t blockSize, const bool& wanted, std::size_t chunkBlocks) noexcept;
 
     [[nodiscard]] void* Allocate(std::size_t size);
     void Free(void* block) noexcept;
@@ -43,7 +42,7 @@ namespace moho
     MemoryPool* mPool = nullptr;               // never freed: objects of static owners die after every destructor
     int mState = -1;                           // -1 not decided, 0 off, 1 on
     std::size_t mBlockSize = 0u;
-    const scfa::TSharedSetting<bool>* mWanted = nullptr;
+    const bool* mWanted = nullptr;
     std::size_t mChunkBlocks = 0u;
   };
 } // namespace moho

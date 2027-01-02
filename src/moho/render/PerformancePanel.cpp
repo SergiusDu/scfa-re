@@ -43,7 +43,6 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/ISessionListener.h"
 #include "moho/sim/SimDriver.h"
-#include "moho/ui/TextCut.h"
 #include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiShape.h"
 #include "remote/client/ServerConnect.h"
@@ -63,10 +62,9 @@
 
 namespace moho::perfpanel
 {
-  scfa::TSharedSetting<bool> ren_PerformancePanel{false};
+  bool ren_PerformancePanel = false;
 
   static TConVar<bool> gTConVar_ren_PerformancePanel(
-    EConOwner::Window,
     "ren_PerformancePanel",
     "The performance panel (also the key for the frames per second): FPS and its 1% low, the simulation's speed, the "
     "processor's load and the game's part of it, the game's use of GPU and memory, and what limits the frame rate. "
@@ -74,19 +72,17 @@ namespace moho::perfpanel
     &ren_PerformancePanel
   );
 
-  scfa::TSharedSetting<int> ren_PerformancePanelTab{0};
+  int ren_PerformancePanelTab = 0;
 
   static TConVar<int> gTConVar_ren_PerformancePanelTab(
-    EConOwner::Window,
     "ren_PerformancePanelTab",
     "The performance panel's tab: 0 Overview (default), 1 Graphics, 2 CPU, 3 Simulation, 4 Network.",
     &ren_PerformancePanelTab
   );
 
-  scfa::TSharedSetting<bool> ren_PerformancePanelLarge{false};
+  bool ren_PerformancePanelLarge = false;
 
   static TConVar<bool> gTConVar_ren_PerformancePanelLarge(
-    EConOwner::Window,
     "ren_PerformancePanelLarge",
     "The performance panel as the large window with tabs, bars and the graph of the frame times. Default 0: the small "
     "one, with the same numbers.",
@@ -196,7 +192,6 @@ namespace moho::perfpanel
     }
 
     CConFunc gCConFunc_ren_PerformancePanelStyle(
-      EConOwner::Window,
       "ren_PerformancePanelStyle",
       "The performance panel's look, set by the interface: glow, label, text and tint as rrggbb, font.",
       &SetStyle
@@ -250,7 +245,6 @@ namespace moho::perfpanel
     }
 
     CConFunc gCConFunc_ren_PerformanceDump(
-      EConOwner::Window,
       "ren_PerformanceDump",
       "Write one performance reading to JSON: ren_PerformanceDump <file>.",
       &DumpCommand
@@ -403,7 +397,7 @@ namespace moho::perfpanel
 
     [[nodiscard]] Page OpenPage() noexcept
     {
-      return static_cast<Page>(std::clamp<int>(ren_PerformancePanelTab, 0, static_cast<int>(kPages) - 1));
+      return static_cast<Page>(std::clamp(ren_PerformancePanelTab, 0, static_cast<int>(kPages) - 1));
     }
 
     Clock::time_point sHeldSince{};
@@ -665,9 +659,16 @@ namespace moho::perfpanel
         const float room
       ) const
       {
-        return CutToFit(std::move(text), room, [this](const std::string& part) {
-          return Width(part);
-        });
+        if (Width(text) <= room) {
+          return text;
+        }
+        while (!text.empty() && Width(text + "...") > room) {
+          // A letter of several bytes goes as a whole.
+          do {
+            text.pop_back();
+          } while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0u) == 0x80u);
+        }
+        return text + "...";
       }
 
       void Write(

@@ -8,7 +8,7 @@
 
 [![Replay parity](https://img.shields.io/badge/replay%20parity-99.9%25%20pass%20on%203841-brightgreen)](#same-game-as-retail)
 [![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.77%C3%97%20one%20thread%2C%202.01%C3%97%204%20threads-blue)](#performance)
-[![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86%20%7C%20ARM64-0078D6?logo=windows&logoColor=white)](#build)
+[![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
@@ -58,11 +58,11 @@ FAF's sign-in, FAF's game files and the project's page go through Cloudflare, an
   <img alt="Game ticks done against real seconds from process start, for 8,000 units spawned at once and then 400 ticks of them marching and firing. Ours with 4 sim worker threads: 31 s. Ours on one thread: 33 s. Retail: 71 s." src="docs/images/spawn-fight-8k-light.svg">
 </picture>
 
-**Headless, against our own build of 10/12: 1.64× faster, slowest beats 5.01× shorter** (69 replays, one sim thread, one Linux server, 02/01/2027).
+**Headless, against our own build of 10/12: 1.12× faster, slowest beats 1.63× shorter** (68 replays, one sim thread, GitHub's Linux runners).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-december-2027-01-02-dark.svg">
-  <img alt="Headless, 69 vault replays on one Linux server, one sim thread, 02/01/2027: the release's speed as a multiple of the 10/12 build's per replay, median 1.64x; and the 10/12 build's p99 beat time divided by the release's, median 5.01x." src="docs/images/speed-vs-december-2027-01-02-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gh-speed-vs-baseline-dark.svg">
+  <img alt="Headless, 68 vault replays on GitHub's Linux runners, one sim thread: master's speed as a multiple of the 10/12 build's per replay, median 1.12x; and the 10/12 build's p99 beat time divided by master's, median 1.63x." src="docs/images/gh-speed-vs-baseline-light.svg">
 </picture>
 
 Measured with FAF's game files, retail included; numbers taken with other game files can't be set against these. Every speed-up has a switch that restores the original code ([docs/reference/SWITCHES.md](docs/reference/SWITCHES.md)). Tables and method: [docs/measurements/PERFORMANCE.md](docs/measurements/PERFORMANCE.md).
@@ -229,7 +229,6 @@ A new release downloads while you're in the launcher and installs when you close
 
   This leaves FAF's own `bin` folder alone; deleting `bin_x64` removes it. If FAF's client starts this engine, clear its setting "Command Line Format for Executable" first.
 - **Windows x86:** unzip `scfa-engine-<version>-x86.zip` into FAF's `bin` folder, next to `ForgedAlliance.exe` (keep that exe), and start `main.exe` the same way. Setup does this with `--x86`.
-- **Windows on ARM64:** the x64 game runs there through Windows' emulation, and releases after 2027.01.001 have one for the processor itself: unzip `scfa-engine-<version>-windows-arm64.zip` into `C:\ProgramData\FAForever\bin_arm64` and start `main_arm64.exe` the same way, or run setup with `--arm64`. It is new, so please [tell us](https://github.com/Draiget/scfa-re/issues) how the game runs there.
 - **Linux:** extract `scfa-engine-<version>-linux-x64.tar.gz`, or `-linux-arm64.tar.gz` on an ARM64 computer, into a folder of its own and start `./scfa-launch`.
 
 Each package carries an `INSTALL.txt` with the steps.
@@ -287,7 +286,7 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | `scfa play release with 947 949` | plays the newest `master` with these open pull requests on top, in a folder of its own; `build`, `test`, `debug` and others take `with` too ([more](docs/development/COMMANDS.md#pull-requests-that-are-not-merged-yet)) | only in a terminal |
 | **Change the engine** | | |
 | `scfa build dev`, `scfa build release`, `scfa build debug` | builds the game and the server, and starts nothing. Behind it stand the parts: `scfa build dev headless`, or `all` | dev: [macOS](launch/macos/build-dev.command), [Linux](launch/linux/build-dev.sh), [Windows](launch/windows/build-dev.cmd); release: [macOS](launch/macos/build-release.command), [Linux](launch/linux/build-release.sh), [Windows](launch/windows/build-release.cmd); debug: [macOS](launch/macos/build-debug.command), [Linux](launch/linux/build-debug.sh), [Windows](launch/windows/build-debug.cmd) |
-| `scfa test dev`, `scfa test release`, `scfa test debug` | runs every test in C++, the checks of the scripts and the recorded games. Behind it stand the parts: `scfa test dev server`; `changed` for what your change reaches; `-R <regex>` for the C++ tests whose name matches | dev: [macOS](launch/macos/test-dev.command), [Linux](launch/linux/test-dev.sh), [Windows](launch/windows/test-dev.cmd); release: [macOS](launch/macos/test-release.command), [Linux](launch/linux/test-release.sh), [Windows](launch/windows/test-release.cmd); debug: [macOS](launch/macos/test-debug.command), [Linux](launch/linux/test-debug.sh), [Windows](launch/windows/test-debug.cmd) |
+| `scfa test dev`, `scfa test debug` | runs every test in C++, the checks of the scripts and the recorded games. Behind it stand the parts: `scfa test dev server`; `changed` for what your change reaches; `-R <regex>` for the C++ tests whose name matches | dev: [macOS](launch/macos/test-dev.command), [Linux](launch/linux/test-dev.sh), [Windows](launch/windows/test-dev.cmd); debug: [macOS](launch/macos/test-debug.command), [Linux](launch/linux/test-debug.sh), [Windows](launch/windows/test-debug.cmd) |
 | `scfa format` | formats the C++ lines, scripts and Python you changed, as the pull request check wants; `format --check` only looks | [macOS](launch/macos/format.command), [Linux](launch/linux/format.sh), [Windows](launch/windows/format.cmd) |
 | `scfa check` | runs what a pull request must pass, as far as this computer can, and says how to repeat only what failed. `check --plan` runs nothing and prints which programs and tests your change reaches; `check --quick` runs the short checks and those tests while you work | [macOS](launch/macos/check.command), [Linux](launch/linux/check.sh), [Windows](launch/windows/check.cmd) |
 | `scfa hooks` | says whether git checks a change before it pushes; `hooks install` has it run `check --quick` then, `hooks uninstall` takes that back. Local help, no proof for a merge | [macOS](launch/macos/hooks.command), [Linux](launch/linux/hooks.sh), [Windows](launch/windows/hooks.cmd) |
@@ -300,6 +299,7 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | `scfa test shipped` | runs the tests on the very code that people download; with `--target windows-x86` on Windows on the 32-bit game | [macOS](launch/macos/test-shipped.command), [Linux](launch/linux/test-shipped.sh), [Windows](launch/windows/test-shipped.cmd) |
 | `scfa test coverage` | runs every test and shows which lines of `src/` they reach | [macOS](launch/macos/test-coverage.command), [Linux](launch/linux/test-coverage.sh), [Windows](launch/windows/test-coverage.cmd) |
 | **Make it faster** | | |
+| `scfa benchmark` | builds two commits, or one with an option changed, and says which is faster | [macOS](launch/macos/benchmark.command), [Linux](launch/linux/benchmark.sh), [Windows](launch/windows/benchmark.cmd) |
 | `scfa perf` | starts the game as `play` does and lists the functions it spent its time in | [macOS](launch/macos/perf.command), [Linux](launch/linux/perf.sh), [Windows](launch/windows/perf.cmd) |
 | `scfa profile` | records what the game runs on this computer, from a few recorded games, and optimizes every later build of the game for it. Takes hours, once; needs a network and the game's files | [macOS](launch/macos/profile.command), [Linux](launch/linux/profile.sh), [Windows](launch/windows/profile.cmd) |
 | **Publish** | | |
@@ -330,16 +330,14 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 
 ### Windows
 
-CMake and clang-cl build the game for x64, x86 and ARM64. The C/C++ runtime is linked statically, so the executables need no MSVC runtime DLLs.
+CMake and LLVM build the game for x64 and x86. MinGW-w64 supplies the Windows headers and startup code. The game links LLVM's C++ libraries and selected LLVM libc functions statically and uses Windows UCRT for the remaining [documented C imports](docs/development/build/README.md#windows-c-runtime-ownership).
 
 #### Requirements
 
-- **[LLVM](https://github.com/llvm/llvm-project/releases)** in `C:\Program Files\LLVM`, or set `LLVM_ROOT`. The releases are built with `WINDOWS llvm` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
-- **Visual Studio** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. A Visual Studio whose own toolset is a newer one also needs the toolset of the releases (below).
-- **CMake and Ninja**, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component. `build.ps1` and `scfa` [fetch the right ones](docs/development/TOOLCHAINS.md#an-older-tool-is-replaced-by-itself), LLVM too, when yours are older than [`tools.cmake`](cmake/settings/tools.cmake) says; a build with plain `cmake` needs those.
+- **CMake and Ninja** on the executable search path, at least the releases in [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 - **Git**.
 
-CI and the releases build with the MSVC toolset of the row `WINDOWS msvc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake). A newer Visual Studio installs it as one of the components "MSVC ... C++ x64/x86 build tools"; its own default toolset is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with a newer one, build from a prompt set up for that toolset (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=<release>`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\<release>.<build>`. A build folder keeps the toolset it was first configured with. `.\build.ps1 -Rebuild` configures it again, and so does `.\build.ps1` by itself once the CMake, Ninja or LLVM that the folder was set up with is gone or replaced; both choose the toolset anew, so give `-DSCFA_MSVC_TOOLS_DIR` again after them.
+The configure fetches the pinned LLVM, MinGW-w64 and LLVM source, and builds the matching libraries in the shared cache. The [Windows stack design](docs/development/build/stack/one-stack-on-every-system.md) describes the runtime and link checks.
 
 #### Building
 
@@ -372,7 +370,7 @@ scfa health
 scfa play release
 ```
 
-`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. On a computer with an ARM64 processor the same commands build for ARM64; that Visual Studio needs its component "MSVC ... C++ ARM64 build tools". `test races` runs in [WSL](docs/development/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
+`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. `test races` runs in [WSL](docs/development/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
 
 | From PowerShell | Works? |
 |---|---|
@@ -383,7 +381,7 @@ scfa play release
 
 ### Dependencies
 
-Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. What it downloaded is kept once for all your checkouts, in the [shared cache](docs/reference/SWITCHES.md#shared-cache), so a new worktree or clone needs no network for it. A submodule cloned this way holds only its pinned commit; `git -C dependencies/<name> fetch --unshallow` gets the others. A submodule that isn't on its pinned commit, or whose patches changed, is reset first; anything changed or added in it goes into that submodule's own stash before the reset (`git -C dependencies/<name> stash list`), and configure says so. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/ScfaDependencies.cmake` does the same without configuring.
+Configuring brings `dependencies/` up to date: it clones missing submodules, fetches missing downloads pinned by commit or SHA256, and applies the FAF patches in `dependencies/patches/`. What it downloaded is kept once for all your checkouts, in the [shared cache](docs/reference/SWITCHES.md#shared-cache), so a new worktree or clone needs no network for it. A submodule cloned this way holds only its pinned commit; `git -C dependencies/<name> fetch --unshallow` gets the others. A submodule that isn't on its pinned commit, or whose patches changed, is reset first; anything changed or added in it goes into that submodule's own stash before the reset (`git -C dependencies/<name> stash list`), and configure says so. The full list is in [Libraries the engine uses](#libraries-the-engine-uses). `cmake -P cmake/deps/dependencies.cmake` does the same without configuring.
 
 ### Linux
 

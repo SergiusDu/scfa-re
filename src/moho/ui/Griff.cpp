@@ -39,7 +39,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/ui/GriffAttack.h"
 #include "moho/ui/GriffCameraClear.h"
@@ -87,7 +87,7 @@ namespace moho
   /**
    * CWldSessionRender.cpp's: the size of the strategic icons (FAF's option strat_icon_scale).
    */
-  extern scfa::TSharedSetting<float> ui_StrategicIconScale;
+  extern float ui_StrategicIconScale;
 } // namespace moho
 
 namespace
@@ -1547,7 +1547,7 @@ namespace
       return 0;
     }
     lua_pushnumber(
-      lua, std::clamp<float>(std::sqrt(laneUnits) / width, moho::ui_MinWaypointSize, moho::ui_MaxWaypointSize) * width
+      lua, std::clamp(std::sqrt(laneUnits) / width, moho::ui_MinWaypointSize, moho::ui_MaxWaypointSize) * width
     );
     lua_pushnumber(lua, ((std::min)(std::sqrt(units), 10.0f) + 2 * width) * moho::ui_WaypointLineScale);
     return 2;
@@ -3629,7 +3629,7 @@ namespace
         continue;
       }
       // Measured as FAF's click measures (CUIWorldView::UpdateSelection): to the strategic icon where it draws.
-      moho::math::Vector3f seen = entity->GetInterpolatedPosition(session->mTimeSinceLastTick);
+      moho::math::Vector3f seen = entity->GetInterpolatedPosition(0.0f);
       seen.y += moho::ShownIconLift(*entity, *map.view->GetCamera());
       const moho::math::Vector2f at = camera.Project(seen);
       const float dx = at.x - x;

@@ -4,7 +4,6 @@
 
 #include <cstdint>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/COGrid.h"
 
 namespace moho
@@ -12,8 +11,8 @@ namespace moho
   class CUnitMotion;
   class Sim;
 
-  extern scfa::TSharedSetting<bool> sim_MotionPrepass;
-  extern scfa::TSharedSetting<bool> sim_MotionPrepassCheck;
+  extern bool sim_MotionPrepass;
+  extern bool sim_MotionPrepassCheck;
 
   /**
    * Added in our engine implementation (`sim_MotionPrepass`, 64-bit): parts of a unit's motion turn computed ahead on

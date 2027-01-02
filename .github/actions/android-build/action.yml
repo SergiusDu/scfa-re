@@ -1,6 +1,6 @@
 name: What a build for Android needs
 description: >-
-  The NDK of cmake/settings/tools.cmake under $ANDROID_HOME, where cmake/toolchains/android-common.cmake and the app's
+  The NDK of cmake/settings/tools.cmake under $ANDROID_HOME, where cmake/base/toolchains/android-common.cmake and the app's
   build look first, Ninja, and the Java of that file as JAVA_HOME.
 inputs:
   commit:
@@ -20,7 +20,7 @@ runs:
       uses: $/.github/actions/tools
       with:
         commit: ${{ inputs.commit }}
-        more: ${{ inputs.more }}
+        more: llvm ${{ inputs.more }} # llvm for the programs that run on this machine, such as the checker; the app's compiler is the NDK's
     - uses: $/.github/actions/python
     - shell: bash
       env:

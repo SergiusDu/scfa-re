@@ -9,10 +9,9 @@
 
 namespace moho::lights
 {
-  scfa::TSharedSetting<int> ren_WreckGlow{0};
+  int ren_WreckGlow = 0;
 
   static TConVar<int> gTConVar_ren_WreckGlow(
-    EConOwner::Window,
     "ren_WreckGlow",
     "Fresh wrecks glow orange along their burnt cracks and cool to dark in about nine seconds (1); 0 off, the "
     "default. "

@@ -5,7 +5,6 @@
 #include <cstddef>
 
 #include "moho/containers/TDatList.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/effects/rendering/IEffectManager.h"
 
 namespace scfa
@@ -239,8 +238,8 @@ namespace moho
    * Added in our engine implementation: the effect tick on sim workers, and the fewest active
    * effects it is used for.
    */
-  extern scfa::TSharedSetting<bool> sim_ParallelEffects;
-  extern scfa::TSharedSetting<int> sim_ParallelEffectsMin;
+  extern bool sim_ParallelEffects;
+  extern int sim_ParallelEffectsMin;
 
   /**
    * Added in our engine implementation (`sim_ParallelEffects`): the particle buffer of the effect-tick chunk this

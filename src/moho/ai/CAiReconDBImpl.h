@@ -19,7 +19,6 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/sim/STIMap.h"
 #include "moho/math/Box3.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 namespace moho
@@ -425,23 +424,23 @@ namespace moho
    * - `RECON_FillQueryCache` (any thread) computes chunks [first, last).
    * - `RECON_StopQueryCache` (sim thread) stops serving; the caller still waits for its fills.
    */
-  extern scfa::TSharedSetting<bool> sim_ReconQueryCache;
+  extern bool sim_ReconQueryCache;
   /**
    * Added in our engine implementation: a tick refreshes the armies' recon records blip by blip
    * (CAiReconDBImpl::RefreshByBlip).
    */
-  extern scfa::TSharedSetting<bool> sim_ReconRefreshByBlip;
-  extern scfa::TSharedSetting<bool> sim_ReconRefreshSkip;
+  extern bool sim_ReconRefreshByBlip;
+  extern bool sim_ReconRefreshSkip;
   /**
    * Added in our engine implementation (64-bit): the by-blip refresh reads a record's pose handles only when
    * ReconBlip::PoseMay says.
    */
-  extern scfa::TSharedSetting<bool> sim_BlipPoseHint;
+  extern bool sim_BlipPoseHint;
   /**
    * Added in our engine implementation (64-bit): the recon tick walks the units through EntityDB's flat list
    * (CAiReconDBImpl.cpp).
    */
-  extern scfa::TSharedSetting<bool> sim_ReconUnitFlatWalk;
+  extern bool sim_ReconUnitFlatWalk;
   /**
    * sim_ReconRefreshSkip: a blip's summary counts only if made in this generation (raised when the switch is
    * turned on again, as the records may have changed while it was off).

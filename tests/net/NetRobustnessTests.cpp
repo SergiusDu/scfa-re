@@ -8,7 +8,7 @@
 // the matching well-formed input still goes through.
 //
 // Build: cmake --build --preset clang-x64-release --target scfa_net_tests
-// Run:   build\clang-x64-release\tests\scfa_net_tests.exe   (exit code = failures)
+// Run:   build\clang-x64-release\scfa_net_tests.exe   (exit code = failures)
 
 #include <algorithm>
 #include <chrono>
@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <filesystem>
@@ -77,6 +78,21 @@
 #include "remote/client/ServerConnect.h"
 #include "remote/net/GameLinks.h"
 #include "remote/net/RoomSignals.h"
+#endif
+
+#if SCFA_SERVER_MODE
+/** Sets the variable that names the address of this computer in a game on a server; an empty one takes it away. */
+static bool SetServerLocalAddress(
+  const char* const address
+)
+{
+#if SCFA_PLATFORM_WINDOWS
+  return ::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", address) == 0;
+#else
+  return *address == 0 ? ::unsetenv("SCFA_SERVER_LOCAL_ADDRESS") == 0
+                       : ::setenv("SCFA_SERVER_LOCAL_ADDRESS", address, 1) == 0;
+#endif
+}
 #endif
 
 using namespace moho;
@@ -1131,7 +1147,7 @@ namespace
     std::error_code ignored;
     std::filesystem::remove(keyFile, ignored);
     ASSERT_TRUE(made);
-    const std::int32_t accepts = net_RejoinAccept.Exchange(1);
+    const std::int32_t accepts = std::exchange(net_RejoinAccept, 1);
 
     constexpr u_long kSeatAddress = 0x0A000002u;
     constexpr u_short kSeatPort = 7001;
@@ -1492,7 +1508,7 @@ namespace
   public:
     ServerWithOneSeat()
     {
-      EXPECT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", "127.0.0.1"), 0);
+      EXPECT_TRUE(SetServerLocalAddress("127.0.0.1"));
       EXPECT_TRUE(mLinks.Open(scfa::remote::net::SEndpoint{0x7F000001u, 0u}).has_value());
       mLinks.AddPlayer(kLocalUid, scfa::remote::net::MakeToken("seat"));
     }
@@ -1500,7 +1516,7 @@ namespace
     ~ServerWithOneSeat() override
     {
       scfa::remote::EndServerSession(0);
-      EXPECT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", ""), 0);
+      EXPECT_TRUE(SetServerLocalAddress(""));
     }
 
     ServerWithOneSeat(const ServerWithOneSeat&) = delete;
@@ -1987,7 +2003,7 @@ namespace
     // Left alive on purpose, as in the client tests.
     ThreePlayerGame* const game = new ThreePlayerGame();
     const auto announceAs = [game](const int player, const std::int32_t switchValue) {
-      const std::int32_t before = net_PeerFeatures.Exchange(switchValue);
+      const std::int32_t before = std::exchange(net_PeerFeatures, switchValue);
       game->managers[player]->mPeerFeatures->Announce(*game->managers[player]);
       net_PeerFeatures = before;
       game->Pump();
@@ -2038,7 +2054,7 @@ namespace
     stayed.NoteRejoinStarted(1);
 
     const auto plays = [game](const std::int32_t accepts) {
-      const std::int32_t before = net_RejoinAccept.Exchange(accepts);
+      const std::int32_t before = std::exchange(net_RejoinAccept, accepts);
       CMessage message(EClientMsg::CLIMSG_PeerFeatures);
       CMessageStream stream(message);
       stream.Write(std::to_underlying(EPeerMessageKind::RejoinProgress));
@@ -2676,9 +2692,7 @@ namespace
     const std::string goodArmy = LuaTable(LuaString("PlayerName") + LuaString("p"));
     const std::string header = makeHeader(goodMods, goodScenario, goodArmy);
 
-    char directory[MAX_PATH]{};
-    GetTempPathA(MAX_PATH, directory);
-    const std::string path = std::string(directory) + "scfa_net_tests_replay.scfareplay";
+    const std::string path = (std::filesystem::temp_directory_path() / "scfa_net_tests_replay.scfareplay").string();
 
     int refused = 0;
     int tried = 0;

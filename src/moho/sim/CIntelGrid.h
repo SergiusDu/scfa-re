@@ -11,7 +11,6 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/Vector2.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 namespace scfa
@@ -69,7 +68,7 @@ namespace moho
    * Added in our engine implementation (64-bit): the intel point tests read a bit per cell instead of the cell
    * byte (same result).
    */
-  extern scfa::TSharedSetting<bool> sim_IntelGridBits;
+  extern bool sim_IntelGridBits;
 
   class CIntelGrid
   {

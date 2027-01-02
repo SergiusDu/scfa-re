@@ -13,7 +13,6 @@
 #include <memory>
 
 #include "moho/render/RayKernels.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/RayPoints.h"
 
 namespace scfa::gal
@@ -27,7 +26,7 @@ namespace moho
 {
   struct GeomCamera3;
 
-  extern scfa::TSharedSetting<int> ren_RayBounce;
+  extern int ren_RayBounce;
 
   class BounceLight
   {

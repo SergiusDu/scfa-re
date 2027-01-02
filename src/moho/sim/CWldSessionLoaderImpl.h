@@ -71,8 +71,7 @@ namespace moho
      */
     virtual SWldScenarioInfo* GetScenarioInfo(const char* mapName, fa::string* gameMods, bool setGameData) = 0;
 
-    virtual SWldScenarioInfo*
-    CreateScenarioInfo(const char* mapName, fa::string* gameMods, bool withoutInterfaceMods = false) = 0;
+    virtual SWldScenarioInfo* CreateScenarioInfo(const char* mapName, fa::string* gameMods) = 0;
 
     virtual bool IsLoaded() = 0;
 
@@ -100,8 +99,7 @@ namespace moho
 
     SWldScenarioInfo* GetScenarioInfo(const char* mapName, fa::string* gameMods, bool setGameData) override;
 
-    SWldScenarioInfo*
-    CreateScenarioInfo(const char* mapName, fa::string* gameMods, bool withoutInterfaceMods = false) override;
+    SWldScenarioInfo* CreateScenarioInfo(const char* mapName, fa::string* gameMods) override;
 
     bool IsLoaded() override;
 
@@ -124,8 +122,7 @@ namespace moho
     [[nodiscard]] bool StopWithin(std::chrono::milliseconds limit);
 
   private:
-    SWldScenarioInfo*
-    FindOrCreateScenarioInfo(const char* mapName, const fa::string& gameMods, bool withoutInterfaceMods);
+    SWldScenarioInfo* FindOrCreateScenarioInfo(const char* mapName, const fa::string& gameMods);
 
     static SWldGameData* MoveGameData(SWldScenarioInfo* source, SWldGameData* outData);
 

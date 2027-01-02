@@ -40,35 +40,31 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_ParallelPose{true};
+  bool sim_ParallelPose = true;
   TConVar<bool> gTConVar_sim_ParallelPose(
-    EConOwner::Simulation,
     "sim_ParallelPose",
     "Unit pose updates whose manipulators touch only their own unit run on sim workers (when "
     "sim_Workers > 0); same poses, same order of everything else.",
     &sim_ParallelPose
   );
 
-  scfa::TSharedSetting<bool> sim_PoseKindFast{true};
+  bool sim_PoseKindFast = true;
   TConVar<bool> gTConVar_sim_PoseKindFast(
-    EConOwner::Simulation,
     "sim_PoseKindFast",
     "64-bit, with sim_PoseSteadySkip: before an aim or builder arm manipulator runs, what it will write into the pose "
     "is read from its branches alone, without predicting its tracking step (same value).",
     &sim_PoseKindFast
   );
-  scfa::TSharedSetting<bool> sim_PoseKindFastCheck{false};
+  bool sim_PoseKindFastCheck = false;
   TConVar<bool> gTConVar_sim_PoseKindFastCheck(
-    EConOwner::Simulation,
     "sim_PoseKindFastCheck",
     "With sim_PoseKindFast: also predict the step as before and log POSEKINDFAST mismatch lines when the two kinds "
     "differ.",
     &sim_PoseKindFastCheck
   );
 
-  scfa::TSharedSetting<bool> sim_ParallelPoseQuietAim{true};
+  bool sim_ParallelPoseQuietAim = true;
   TConVar<bool> gTConVar_sim_ParallelPoseQuietAim(
-    EConOwner::Simulation,
     "sim_ParallelPoseQuietAim",
     "With sim_ParallelPose, a unit with an aim or builder arm manipulator is also queued on ticks where "
     "that manipulator has no target and starts or stops no tracking script (same poses).",
@@ -76,34 +72,30 @@ namespace moho
   );
 
 #if SCFA_ARCH_64BIT
-  scfa::TSharedSetting<bool> sim_ParallelPoseBinaryLane{true};
+  bool sim_ParallelPoseBinaryLane = true;
   TConVar<bool> gTConVar_sim_ParallelPoseBinaryLane(
-    EConOwner::Simulation,
     "sim_ParallelPoseBinaryLane",
     "64-bit, with sim_ParallelPose: units with an 11-bone pose are queued too (same poses).",
     &sim_ParallelPoseBinaryLane
   );
 
-  scfa::TSharedSetting<bool> sim_PoseQueueKept{true};
+  bool sim_PoseQueueKept = true;
   TConVar<bool> gTConVar_sim_PoseQueueKept(
-    EConOwner::Simulation,
     "sim_PoseQueueKept",
     "64-bit, with sim_ParallelPoseQuietAim: that every manipulator of a unit can run in a pose job, now and until "
     "something wakes the actor, is kept instead of asked of each one at every step (same poses).",
     &sim_PoseQueueKept
   );
-  scfa::TSharedSetting<bool> sim_PoseQueueKeptCheck{false};
+  bool sim_PoseQueueKeptCheck = false;
   TConVar<bool> gTConVar_sim_PoseQueueKeptCheck(
-    EConOwner::Simulation,
     "sim_PoseQueueKeptCheck",
     "With sim_PoseQueueKept: ask the manipulators as well and log POSEKEPT mismatch lines when an answer differs.",
     &sim_PoseQueueKeptCheck
   );
 #endif
 
-  scfa::TSharedSetting<bool> sim_ParallelPoseBuilderArm{true};
+  bool sim_ParallelPoseBuilderArm = true;
   TConVar<bool> gTConVar_sim_ParallelPoseBuilderArm(
-    EConOwner::Simulation,
     "sim_ParallelPoseBuilderArm",
     "With sim_ParallelPoseQuietAim, a unit whose builder arm has a target is queued too when the unit's script does "
     "nothing as the arm starts or stops turning (same poses).",

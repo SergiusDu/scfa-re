@@ -5,7 +5,6 @@
 #include <cstdint>
 
 #include <memory>
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/DeviceContext.hpp"
 
 namespace moho
@@ -27,7 +26,7 @@ namespace moho::water
   /**
    * 0 = the shipped renderer, 1 = Low, 2 = Medium, 3 = High; -1 = not set (the default of the graphics API decides).
    */
-  extern scfa::TSharedSetting<int> ren_WaterQuality;
+  extern int ren_WaterQuality;
 
   struct QualityParams
   {

@@ -32,7 +32,6 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/dxgi/DxgiFormats.h"
 #include "scfa/gal/effects/EffectRuntime.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 
 namespace scfa::gal::imaging
@@ -202,9 +201,9 @@ namespace scfa::gal::imaging
                       : DecodeWithDirectXTex(data, bytes, options, outImage);
   }
 
-  scfa::TSharedSetting<bool> gDdsDirectLoad{true};
-  scfa::TSharedSetting<bool> gTextureDecodeCache{true};
-  scfa::TSharedSetting<bool> gTextureCacheWarm{true};
+  bool gDdsDirectLoad = true;
+  bool gTextureDecodeCache = true;
+  bool gTextureCacheWarm = true;
 
   namespace
   {

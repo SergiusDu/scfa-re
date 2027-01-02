@@ -20,15 +20,14 @@
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> debug_movie;
+  extern bool debug_movie;
   extern int snd_index;
 
-  scfa::TSharedSetting<bool> ren_MovieUploadOnce{true};
+  bool ren_MovieUploadOnce = true;
 
   namespace
   {
     TConVar<bool> gTConVar_ren_MovieUploadOnce(
-      EConOwner::Window,
       "ren_MovieUploadOnce",
       "A movie's picture is copied into its texture once, when it changes or the texture is made again (1, the "
       "default), or on every frame drawn, as before (0). Read each frame.",

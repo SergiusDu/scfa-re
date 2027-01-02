@@ -2,7 +2,7 @@ name: FAF game version
 
 # FAF's game version (FAForever/fa mod_info.lua on develop and the deploy branches) must lie in the range the engine
 # supports (src/moho/sim/FafGameVersionNumber.h); a newer one means the engine refuses replays of those games. Reads
-# files and builds only the program that reads them. Check locally: cmake -P cmake/gates/Check.cmake faf-game
+# files and builds only the program that reads them. Check locally: cmake -P cmake/engine/gates/check-sources.cmake faf-game
 on:
   schedule:
     - cron: "0 5 * * *"
@@ -10,15 +10,18 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "cmake/ScfaTools.cmake" # the CMake and the Ninja of our action come from it, through cmake/settings/tools.cmake
-      - "cmake/settings/tools.cmake"
+      - "cmake/base/**" # with the next three what our action runs, which brings the Python of cmake/settings/tools.cmake
+      - "cmake/cache/**"
+      - "cmake/deps/cxx-library/**"
+      - "cmake/deps/host-check-program.cmake"
+      - "cmake/launch/checks/faf-game-version.cmake"
+      - "src/scfa/core/algorithms/SHA256.*"
+      - "cmake/launch/**"
+      - "cmake/options/**"
+      - "cmake/settings/**"
       - "src/moho/sim/FafGameVersionNumber.h"
       - ".github/workflows/faf-game-version.yml"
-      - "cmake/gates/**"
-      - "cmake/ScfaNetwork.cmake" # what the check loads beside its own folder
-      - "cmake/ScfaPolicy.cmake"
-      - "cmake/ScfaSmallTool.cmake"
-      - "cmake/toolchains/**"
+      - "cmake/engine/gates/**"
       - "src/scfa/core/algorithms/SHA256.*"
   pull_request:
     paths: *paths
@@ -29,7 +32,7 @@ permissions:
 
 concurrency:
   group: faf-game-version-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 cache-mode: none
 jobs:
@@ -42,4 +45,4 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/tools
-      - run: cmake -P cmake/gates/Check.cmake faf-game
+      - run: ./scfa check faf-game-version --job faf-game-version

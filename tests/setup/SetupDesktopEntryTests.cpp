@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "SetupTestSupport.h"
 #include "platform/Process.h"
 #include "platform/posix/Freedesktop.h"
@@ -21,7 +22,7 @@ TEST(
   ThePackageHasThePicture
 )
 {
-  const std::string script = Read(std::filesystem::path(SCFA_SOURCE_DIR) / "tools/release/linux/package.sh");
+  const std::string script = Read(scfa::tests::InCheckout("tools/release/linux/package.sh"));
   EXPECT_TRUE(script.contains(std::string("\"$stage/") + platform::posix::kDesktopIcon + "\"\n"));
 }
 

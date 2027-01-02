@@ -28,13 +28,12 @@ namespace moho
   /**
    * Added in our engine implementation: see HiddenUnits.h.
    */
-  scfa::TSharedSetting<int> ren_HiddenUnits{kHiddenUnitsDefaultLevel};
-  static scfa::TSharedSetting<float> ren_HiddenUnitsBias{1.0f};
+  int ren_HiddenUnits = kHiddenUnitsDefaultLevel;
+  static float ren_HiddenUnitsBias = 1.0f;
 
   namespace
   {
     TConVar<int> gTConVar_ren_HiddenUnits(
-      EConOwner::Window,
       "ren_HiddenUnits",
       "Units standing behind a hill or a cliff show through the ground: 0 off, 1 an outline, 2 an outline over a "
       "darkened shape (default). Direct3D 11, 12 and Vulkan; Options, Video has the same setting. Render only.",
@@ -42,7 +41,6 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_HiddenUnitsBias(
-      EConOwner::Window,
       "ren_HiddenUnitsBias",
       "How far behind the ground, in world units along the view, a unit must be before ren_HiddenUnits draws it "
       "(1 by default). Higher keeps foundations and units on a slope out; lower shows units just behind a crest.",
@@ -348,7 +346,7 @@ namespace moho
       camera.projection.r[3].z,
       camera.projection.r[2].w,
       camera.projection.r[3].w,
-      std::min<int>(ren_HiddenUnits, 2),
+      std::min(ren_HiddenUnits, 2),
       ren_HiddenUnitsBias,
       x,
       y,

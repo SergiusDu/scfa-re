@@ -747,16 +747,15 @@ int LuaDebugProfileData(
   // Changed in our engine implementation (lua_Profile, LuaProfile.h): the first call begins the profile. The shipped
   // library counted each call in the function all the time, for records that it never showed.
   global_State* const globalState = state->l_G;
-  const bool wanted = moho::lua_Profile; // once: the heap may be that of the interface, on another thread
-  if (lua::profile::IsOn(globalState) != wanted) {
-    if (wanted) {
+  if (lua::profile::IsOn(globalState) != moho::lua_Profile) {
+    if (moho::lua_Profile) {
       lua::profile::Start(globalState);
     } else {
       lua::profile::Stop(globalState);
     }
     return 1;
   }
-  if (!wanted) {
+  if (!moho::lua_Profile) {
     return 1;
   }
 

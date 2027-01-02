@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/lua/ScriptChunkCache.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <chrono>
@@ -36,20 +36,18 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> res_ScriptChunkCache{true};
+  bool res_ScriptChunkCache = true;
 
   TConVar<bool> gTConVar_res_ScriptChunkCache(
-    EConOwner::Window,
     "res_ScriptChunkCache",
     "During a session load, take each script's compiled chunk from the cache kept with the shaders when it holds the "
     "same source (1, the default), or compile every script (0). The same functions either way.",
     &res_ScriptChunkCache
   );
 
-  scfa::TSharedSetting<bool> res_PrecompileScripts{true};
+  bool res_PrecompileScripts = true;
 
   TConVar<bool> gTConVar_res_PrecompileScripts(
-    EConOwner::Window,
     "res_PrecompileScripts",
     "With res_ScriptChunkCache, compile the blueprints and scripts the rules' scripts list with DiskFindFiles on "
     "helper "
@@ -57,10 +55,9 @@ namespace moho
     &res_PrecompileScripts
   );
 
-  scfa::TSharedSetting<bool> res_UiScriptChunkCache{true};
+  bool res_UiScriptChunkCache = true;
 
   TConVar<bool> gTConVar_res_UiScriptChunkCache(
-    EConOwner::Window,
     "res_UiScriptChunkCache",
     "Take each script the user interface runs on the main thread (menus, lobby, in-game UI) from a compiled-chunk "
     "cache of its own when it holds the same source (1, the default), or compile them (0). Read at startup, before "

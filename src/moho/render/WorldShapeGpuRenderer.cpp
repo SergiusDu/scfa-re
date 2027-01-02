@@ -22,10 +22,9 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<int> ren_GpuShapes{-1};
+  int ren_GpuShapes = -1;
 
   TConVar<int> gTConVar_ren_GpuShapes(
-    EConOwner::Window,
     "ren_GpuShapes",
     "Draw FAF's UI_DrawLine/UI_DrawRect/UI_DrawCircle shapes with instanced draws from a GPU buffer instead of the "
     "prim batcher. -1 (auto, the default) turns it on where the backend has verified this path, 1 wherever it can, 0 "

@@ -594,21 +594,19 @@ namespace moho
   namespace
   {
 #if SCFA_ARCH_X86 // res_ZipKeepData
-    scfa::TSharedSetting<bool> gKeepEntryData{true};
+    bool gKeepEntryData = true;
 #else
-    scfa::TSharedSetting<bool> gKeepEntryData{false};
+    bool gKeepEntryData = false;
 #endif
     TConVar<bool> gTConVar_res_ZipKeepData(
-      EConOwner::Window,
       "res_ZipKeepData",
       "Keep every file decompressed from an archive for the whole session, as the original game does (1), or "
       "decompress a file again when it is read again (0).",
       &gKeepEntryData
     );
 
-    scfa::TSharedSetting<bool> res_ZipKeepOpen{true};
+    bool res_ZipKeepOpen = true;
     TConVar<bool> gTConVar_res_ZipKeepOpen(
-      EConOwner::Window,
       "res_ZipKeepOpen",
       "A thread that is loading keeps each archive open between file reads (1, the default), or opens it for "
       "every file (0). Same bytes. /nozipkeepopen turns it off at startup.",

@@ -21,18 +21,16 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_DirtyEntityOrder{true};
+  bool sim_DirtyEntityOrder = true;
   TConVar<bool> gTConVar_sim_DirtyEntityOrder(
-    EConOwner::Simulation,
     "sim_DirtyEntityOrder",
     "The coordinate pass and the sync walk take the changed entities from an array kept beside their list, not link by "
     "link (64-bit; same order, same sim, same packet).",
     &sim_DirtyEntityOrder
   );
 
-  scfa::TSharedSetting<bool> sim_SyncWalkChunks{true};
+  bool sim_SyncWalkChunks = true;
   TConVar<bool> gTConVar_sim_SyncWalkChunks(
-    EConOwner::Simulation,
     "sim_SyncWalkChunks",
     "With sim_ParallelSyncWalk and sim_DirtyEntityOrder, one job on the sim workers refreshes the units' sync blocks "
     "and "
@@ -41,18 +39,16 @@ namespace moho
     &sim_SyncWalkChunks
   );
 
-  scfa::TSharedSetting<bool> sim_SyncWalkWide{true};
+  bool sim_SyncWalkWide = true;
   TConVar<bool> gTConVar_sim_SyncWalkWide(
-    EConOwner::Simulation,
     "sim_SyncWalkWide",
     "With sim_SyncWalkChunks: the workers also prepare and write the records of projectiles, shields, script entities "
     "and units with entities attached to them (64-bit; same packet).",
     &sim_SyncWalkWide
   );
 
-  scfa::TSharedSetting<bool> sim_SyncWalkCheck{false};
+  bool sim_SyncWalkCheck = false;
   TConVar<bool> gTConVar_sim_SyncWalkCheck(
-    EConOwner::Simulation,
     "sim_SyncWalkCheck",
     "Check mode for sim_DirtyEntityOrder and sim_SyncWalkChunks: each packet's records are compared with the dirty "
     "list "
@@ -60,9 +56,8 @@ namespace moho
     &sim_SyncWalkCheck
   );
 
-  scfa::TSharedSetting<bool> sim_SkipUnreadSync{true};
+  bool sim_SkipUnreadSync = true;
   TConVar<bool> gTConVar_sim_SkipUnreadSync(
-    EConOwner::Simulation,
     "sim_SkipUnreadSync",
     "Headless only, when nothing it was asked for reads them: a beat's packet gets no unit, entity and order records, "
     "and nothing works out who sees which decal (64-bit; same sim).",

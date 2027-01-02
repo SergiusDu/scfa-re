@@ -17,7 +17,6 @@
 #include "EffectText.h"
 #include "RayTracedShadows.h"
 #include "ShadowCascades.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "TextureFiltering.h"
 
 namespace scfa::gal::effects
@@ -25,12 +24,12 @@ namespace scfa::gal::effects
   using namespace text;
 
   ShadowCascadeConstants gShadowCascades{};
-  scfa::TSharedSetting<int> gTextureAnisotropy{8};
+  int gTextureAnisotropy = 8;
   int gTextureDetail = 0;
   std::atomic<bool> gShadowCascadesBlocked{false};
   RayShadowConstants gRayShadows{};
   bool gRayQueryShaders = false;
-  scfa::TSharedSetting<int> gRayTracing{0};
+  int gRayTracing = 0;
 
   std::string_view RayShadowDeclaration() noexcept
   {

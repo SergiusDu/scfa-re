@@ -398,9 +398,7 @@ namespace
    */
   const char* PackageSystem()
   {
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_ARM64
-    return "windows-arm64";
-#elif SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
     return "windows-x64";
 #elif SCFA_PLATFORM_WINDOWS
     return "windows-x86";
@@ -600,8 +598,6 @@ namespace
 #endif
 #if SCFA_PLATFORM_LINUX && SCFA_ARCH_ARM64 // _LINUX: a release goes out without this package when its job fails
     SetField(L, "mayLack", std::string("-linux-arm64.tar.gz"));
-#elif SCFA_PLATFORM_WINDOWS && SCFA_ARCH_ARM64 // as above
-    SetField(L, "mayLack", std::string("-windows-arm64.zip"));
 #endif
     // Once a run: options.lua asks too, in every Lua state, and the check writes a file into the game's folder.
     static const std::expected<void, std::string> can = CanInstall();
@@ -739,8 +735,6 @@ namespace
     };
 #if SCFA_PLATFORM_WINDOWS && !SCFA_ARCH_64BIT
     args.push_back("--x86");
-#elif SCFA_PLATFORM_WINDOWS && SCFA_ARCH_ARM64 // one setup for each Windows
-    args.push_back("--arm64");
 #endif
     const std::filesystem::path setup = stage / ready->String("setup");
 #if SCFA_PLATFORM_POSIX
@@ -1014,13 +1008,11 @@ namespace
   {
     task.Set("working", "asking FAF for " + mod + "'s latest file list");
     std::vector<ModFile> files;
-    int fafVersion = 0; // of FAF's own game, which `mod` is or goes on top of
     if (!IsBaseMod(mod)) {
       auto base = ModFiles("faf", "latest");
       if (!base) {
         return std::unexpected(base.error());
       }
-      fafVersion = scfa::update::ModFilesVersion(*base);
       files = std::move(*base);
     }
     auto own = ModFiles(mod, "latest");
@@ -1037,22 +1029,13 @@ namespace
     std::error_code error;
     // A list left from an earlier check goes first: until the new one is written, nothing here is applied.
     std::filesystem::remove(staging / "ready.txt", error);
-    if (IsBaseMod(mod)) {
-      fafVersion = version;
-    }
-    if (!moho::GAMEFILES_Runs("faf", fafVersion)) {
-      // FAF's test server can be years behind: the player keeps the files they have.
-      std::filesystem::remove_all(staging, error);
-      LogLine("game files: FAF's server has version " + std::to_string(fafVersion) + ", too old for this engine");
-      return "unsupported " + std::to_string(fafVersion);
-    }
     moho::GameFilesStage stage{mod, version, {}};
     for (std::size_t i = 0; i < files.size(); ++i) {
       const ModFile& file = files[i];
       if (task.stop.load()) {
         return std::unexpected(std::string("the game is closing"));
       }
-      if (scfa::update::RememberedFileMd5(fafData / file.group / file.name) == file.md5) {
+      if (FileMd5(fafData / file.group / file.name) == file.md5) {
         continue;
       }
       const std::filesystem::path target = staging / file.group / file.name;
@@ -1131,11 +1114,6 @@ namespace
     if (!own) {
       return std::unexpected(own.error());
     }
-    if (const int version = scfa::update::ModFilesVersion(*own); !moho::GAMEFILES_Runs(mod, version)) {
-      return std::unexpected(
-        "FAF's server has version " + std::to_string(version) + " of " + mod + ", which is too old for this engine"
-      );
-    }
     auto loadedList = ModFiles(loadedMod, "latest");
     if (!loadedList) {
       return std::unexpected(loadedList.error());
@@ -1183,7 +1161,7 @@ namespace
         return std::unexpected(std::string("the game is closing"));
       }
       const std::filesystem::path installed = fafData / file.group / file.name;
-      if (scfa::update::RememberedFileMd5(installed) == file.md5) {
+      if (FileMd5(installed) == file.md5) {
         if (Lower(file.group) == "bin" && FileMd5(startBin / file.name) != file.md5) {
           if (const std::string why = moho::GAMEFILES_CopyBinFileToStart(initScript, installed); !why.empty()) {
             return std::unexpected(why);
@@ -1313,15 +1291,6 @@ namespace
     }
     if (!why.empty()) {
       LogLine("game files: not mounted now: " + why);
-      // A stage that was dropped (the folder changed since) or is gone: the launcher checks again.
-      moho::GameFilesStage left;
-      if (
-        !gLatest.busy.load() && !moho::GAMEFILES_ReadStage(moho::GAMEFILES_DataFolder(moho::ONLINE_InitFile()), left)
-      ) {
-        std::lock_guard<std::mutex> guard(gLatest.lock);
-        gLatest.state = "idle";
-        gLatest.result.clear();
-      }
     } else {
       // The check's "staged <version>" is in place now: a launcher built after this sees it current.
       std::lock_guard<std::mutex> guard(gLatest.lock);
@@ -1534,8 +1503,7 @@ namespace
       nullptr,
       "<global>",
       "table FafGameFiles_UpdateState() - the latest game files check: state, step, message, result "
-      "('current <version>', 'staged <version>' or 'unsupported <version>', an older one than this engine runs), and "
-      "this start's apply: applied, applyRefused (log lines)."
+      "('current <version>' or 'staged <version>'), and this start's apply: applied, applyRefused (log lines)."
     );
     static moho::CScrLuaBinder applyNow(
       moho::SCR_UserLuaInitSet(),
@@ -1579,29 +1547,6 @@ bool moho::UPDATES_GameFilesPending()
   }
   std::lock_guard<std::mutex> guard(gLatest.lock);
   return gLatest.result.starts_with("staged ");
-}
-
-void moho::UPDATES_ForgetGameFiles()
-{
-  // Both ask the server with the player's sign-in, which goes with the server: a mod's download ends too.
-  for (Task* const task : {&gFiles, &gLatest}) {
-    task->stop = true;
-  }
-  for (Task* const task : {&gFiles, &gLatest}) {
-    if (task->thread.joinable()) {
-      task->thread.join();
-    }
-    task->stop = false;
-  }
-  {
-    std::lock_guard<std::mutex> guard(gLatest.lock);
-    gLatest.state = "idle";
-    gLatest.message.clear();
-    gLatest.result.clear();
-  }
-  if (const std::filesystem::path init = moho::ONLINE_InitFile(); !init.empty()) {
-    moho::GAMEFILES_DropStage(moho::GAMEFILES_DataFolder(init));
-  }
 }
 
 void moho::UPDATES_Shutdown()

@@ -27,12 +27,11 @@
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FirstUseText.h"
 #include "scfa/core/diagnostics/ReportNames.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<int> res_EnumOrderFuzz;
+  extern int res_EnumOrderFuzz;
 }
 
 namespace

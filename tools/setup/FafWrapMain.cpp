@@ -4,7 +4,7 @@
 // ends with the wrapper, as the client stops a game by stopping the program it started. A program without a console, so
 // the client opens no console window for it. Each start is a line in scfa-faf-wrap.log beside it.
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <charconv>
 #include <cstdlib>
@@ -16,7 +16,6 @@
 #include "Setup.h"
 #include "platform/CommandLineQuote.h"
 #include "platform/Process.h"
-#include "platform/ProgramEnding.h"
 #include "update/Utf8Path.h"
 
 namespace
@@ -139,7 +138,7 @@ int WINAPI wWinMain(
   const std::filesystem::path folder = moho::PathFromUtf8(*self).parent_path();
   std::filesystem::path engine = moho::PathFromEnv(scfa::fafwrap::kEngineEnv);
   if (engine.empty()) {
-    engine = folder / ("main" SCFA_PROGRAM_ENDING);
+    engine = folder / "main_x64.exe";
   }
   const auto plan = scfa::fafwrap::Decide(platform::process::CurrentArgs(), engine, ReadVersionResource);
   if (!plan) {

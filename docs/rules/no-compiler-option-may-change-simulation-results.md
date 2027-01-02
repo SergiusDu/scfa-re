@@ -26,7 +26,7 @@ One player whose build rounds one sum differently is a desync for all: [Sim pari
 
 ## Guard
 
-[`ScfaCheckSettings.cmake`](../../cmake/ScfaCheckSettings.cmake) stops each build that lacks a row of the first file or has one of the second, and plants both faults at every run. In [`OptimizeRules`](../../tests/launch/OptimizeRules.cpp), `NoSourceChangesHowNumbersAreRounded` finds a pragma that overrules them, and `EachReleasedPairWasPlayed` is red at a gap.
+[`cmake/options/check-settings.cmake`](../../cmake/options/check-settings.cmake) stops each build that lacks a row of the first file or has one of the second, and plants both faults at every run. In [`OptimizeRules`](../../tests/launch/OptimizeRules.cpp), `NoSourceChangesHowNumbersAreRounded` finds a pragma that overrules them, and `EachReleasedPairWasPlayed` is red at a gap.
 
 ## Exception
 

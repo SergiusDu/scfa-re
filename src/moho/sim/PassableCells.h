@@ -6,7 +6,6 @@
 #include <optional>
 
 #include "moho/sim/FootprintFits.h"
-#include "scfa/core/utils/SharedSetting.h"
 
 namespace moho
 {
@@ -20,8 +19,8 @@ namespace moho
   struct SPassableCellsUse
   {
     const char* mName;
-    scfa::TSharedSetting<bool> mOn{true};
-    scfa::TSharedSetting<bool> mCheck{false}; // every answer of the table is tested as well
+    bool mOn = true;
+    bool mCheck = false; // every answer of the table is tested as well
     std::uint64_t mAsked = 0u;
     std::uint64_t mTold = 0u;
     std::uint64_t mMismatches = 0u;

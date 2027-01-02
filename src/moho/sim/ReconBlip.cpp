@@ -958,9 +958,8 @@ void ReconBlip::RefreshUnitDataCopies(
 }
 
 #if SCFA_ARCH_64BIT
-scfa::TSharedSetting<bool> moho::sim_BlipRefreshShadow{true};
+bool moho::sim_BlipRefreshShadow = true;
 moho::TConVar<bool> gTConVar_sim_BlipRefreshShadow(
-  EConOwner::Simulation,
   "sim_BlipRefreshShadow",
   "64-bit: a recon blip's refresh rewrites its busy, reclaimable and capturable copies only when one changed (same "
   "sim).",
@@ -969,18 +968,16 @@ moho::TConVar<bool> gTConVar_sim_BlipRefreshShadow(
 #endif
 
 #if SCFA_ARCH_64BIT
-scfa::TSharedSetting<bool> moho::sim_BlipBusyHint{true};
+bool moho::sim_BlipBusyHint = true;
 moho::TConVar<bool> gTConVar_sim_BlipBusyHint(
-  EConOwner::Simulation,
   "sim_BlipBusyHint",
   "64-bit, with sim_TaskTickHint: a recon blip's per-step refresh reads its unit's attachment only when the unit's "
   "hint says it may be attached (same sim).",
   &moho::sim_BlipBusyHint
 );
 
-scfa::TSharedSetting<bool> moho::sim_BlipHotFlags{true};
+bool moho::sim_BlipHotFlags = true;
 moho::TConVar<bool> gTConVar_sim_BlipHotFlags(
-  EConOwner::Simulation,
   "sim_BlipHotFlags",
   "64-bit: a recon blip keeps its fake flag and whether it holds its unit's name as it is now beside its source link, "
   "so the recon checks read no further line for them; and the per-step refresh skips the server's underlay path copy "
@@ -989,9 +986,8 @@ moho::TConVar<bool> gTConVar_sim_BlipHotFlags(
 );
 #endif
 
-scfa::TSharedSetting<bool> moho::sim_BlipRefreshPrefetch{true};
+bool moho::sim_BlipRefreshPrefetch = true;
 moho::TConVar<bool> gTConVar_sim_BlipRefreshPrefetch(
-  EConOwner::Simulation,
   "sim_BlipRefreshPrefetch",
   "The per-step refresh of the recon blips asks for the next blips' and their units' lines while the current one is "
   "refreshed (same sim).",

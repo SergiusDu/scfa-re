@@ -18,7 +18,6 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/unit/Broadcaster.h"
 #include "moho/math/Quaternion.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 namespace scfa
@@ -47,15 +46,15 @@ namespace moho
    * Added in our engine implementation (sim_FormationIndex): formations of sim_FormationIndexMin or more units answer
    * membership from indexes.
    */
-  extern scfa::TSharedSetting<bool> sim_FormationIndex;
+  extern bool sim_FormationIndex;
   /**
    * With sim_FormationIndex: every indexed answer is also walked and compared (FORMATIONINDEX mismatch lines).
    */
-  extern scfa::TSharedSetting<bool> sim_FormationIndexCheck;
+  extern bool sim_FormationIndexCheck;
   /**
    * With sim_FormationIndex: smaller formations walk their maps.
    */
-  extern scfa::TSharedSetting<int> sim_FormationIndexMin;
+  extern int sim_FormationIndexMin;
 #endif
 
   /**

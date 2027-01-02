@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "0385e381e7df387c60591864721b7c30310d04f3",
+  "commit": "8a19877d3458a9a46a18cf431b29ad5149cf89d4",
   "areas": [
     {
       "name": "Interface",
@@ -62,123 +62,6 @@
           "commits": [
             "96d5461de"
           ]
-        },
-        {
-          "type": "fixed",
-          "text": "A long name in the performance and network panels is cut between letters, not through the middle of one.",
-          "commits": [
-            "b687bdcaf"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "The menus no longer end in a black window when a mod or a leftover setting breaks the battle behind them.",
-          "commits": [
-            "a4d26dd0d"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "The lobby shows the default value of every map option, also of those nobody has changed.",
-          "commits": [
-            "9afe500cf"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "The in-game chat window resizes in one piece, and the \"move to marker\" icon no longer covers \"to allies\".",
-          "commits": [
-            "767bf5e97"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "Chat no longer covers the unit panels, and folding the score panel away no longer leaves faction icons behind.",
-          "commits": [
-            "2982f21b0"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "With an enlarged interface, small units are easier to hit with a click.",
-          "commits": [
-            "7c7fde270"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "The unit panel's texts (veterancy, missiles, costs) are as large as in the original again with the Remastered UI look.",
-          "commits": [
-            "b25258228"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "Opening the options no longer darkens the rest of the screen.",
-          "commits": [
-            "e6a94dd50"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "The Lag Test button of the classic lobby no longer floats over the new lobby's player list.",
-          "commits": [
-            "8af67faed"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "In the Russian lobby the network column reads clearly and the team's number is no longer cut off.",
-          "commits": [
-            "b10fdfb53"
-          ]
-        },
-        {
-          "type": "new",
-          "text": "The Remastered UI look and its fonts are on by default; turn them off in Options > Interface. Games started by FAF's client keep FAF's look unless you turn it on.",
-          "commits": [
-            "1a035e644"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "With an enlarged interface, a click to attack the ground no longer spreads the attack over an area, and the circle you draw has the right size.",
-          "commits": [
-            "f12a7c66d"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "Among several moving units, a click picks the one that is under the pointer.",
-          "commits": [
-            "fb7bca0d7"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Launcher",
-      "entries": [
-        {
-          "type": "fixed",
-          "text": "Loading a lobby preset turns its mods on everywhere, so the mod list is right and the mods keep the settings saved in the preset.",
-          "commits": [
-            "efc328ee0"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "Joining a game that has already started ends at once with the reason, instead of after the check of the game files.",
-          "commits": [
-            "7d04228d3"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "Signing in to FAF's test server no longer ends in a game update that can't be installed, and the game files are checked before a lobby opens there.",
-          "commits": [
-            "6bb8db488"
-          ]
         }
       ]
     },
@@ -236,20 +119,6 @@
           "commits": [
             "b3cc76a8a"
           ]
-        },
-        {
-          "type": "fixed",
-          "text": "Interface text no longer shows thin slivers beside letters and digits, seen mostly with Supreme Score Board.",
-          "commits": [
-            "f8e2a9b9e"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "With day and night on, the sun rises and sets at the horizon, and clouds no longer part round it.",
-          "commits": [
-            "e040c5e5c"
-          ]
         }
       ]
     },
@@ -284,41 +153,6 @@
           "commits": [
             "8a19877d3"
           ]
-        },
-        {
-          "type": "fixed",
-          "text": "After an update, graphics settings you never changed now move to the new version's, as in a new install.",
-          "commits": [
-            "91885d324"
-          ]
-        },
-        {
-          "type": "new",
-          "text": "There is a download for Windows on ARM64: run setup with --arm64, or take the -windows-arm64 zip.",
-          "commits": [
-            "057f2af31"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "Changing a setting in the console during a game can no longer crash it.",
-          "commits": [
-            "4a46eba85"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "Crash reports from Windows on ARM now show the whole way to the fault",
-          "commits": [
-            "9bf0c391d"
-          ]
-        },
-        {
-          "type": "fixed",
-          "text": "FSR 3.1 no longer crashes the game on a computer without a graphics card",
-          "commits": [
-            "279666d8a"
-          ]
         }
       ]
     }
@@ -326,25 +160,6 @@
   "no_entry": [
     "d645fb1d7",
     "2360ab648",
-    "e24c395ef",
-    "357214aa5",
-    "2eda4f34d",
-    "01481aaeb",
-    "548457f1a",
-    "cb712a351",
-    "079fa2902",
-    "e956fcd05",
-    "cf75ab75f",
-    "4364957f0",
-    "00d06770b",
-    "db991f657",
-    "cb9c45b8c",
-    "cfd56267e",
-    "b4ee261ba",
-    "42fdb3773",
-    "2d0767dfb",
-    "ce5d87fa8",
-    "32e8fe7f4",
-    "84692d5b6"
+    "e24c395ef"
   ]
 }

@@ -5,7 +5,6 @@
 #include <memory>
 #include <vector>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/HiddenUnitsCover.h"
 
 namespace scfa::gal
@@ -24,7 +23,7 @@ namespace moho
   /**
    * `ren_HiddenUnits`: 0 off, 1 an outline, 2 an outline over a darkened shape (the default).
    */
-  extern scfa::TSharedSetting<int> ren_HiddenUnits;
+  extern int ren_HiddenUnits;
 
   /**
    * Added in our engine implementation (`ren_HiddenUnits`): units standing behind a hill or a cliff show through the

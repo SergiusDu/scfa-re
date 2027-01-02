@@ -5,7 +5,7 @@
 // LightCollector.cpp on their own.
 //
 // Build: cmake --build --preset clang-x64-release --target scfa_light_tests
-// Run:   build\clang-x64-release\tests\scfa_light_tests.exe   (exit code = failures)
+// Run:   build\clang-x64-release\scfa_light_tests.exe   (exit code = failures)
 
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/render/lights/LightCollector.h"
 #include "moho/render/lights/LightModel.h"
 #include "moho/render/lights/SharedBeams.h"
@@ -719,7 +719,7 @@ int main(
   if (argc > 1 && std::string_view(argv[1]) == "--stock") {
     if (stock_effects::Read("mesh.fx").empty()) {
       std::printf("skipped: %s\n", stock_effects::kNoFolder);
-      return stock_effects::Skipped();
+      return stock_effects::kSkipped;
     }
     gFailures += RunStockPatchTests(gChecks);
     gFailures += RunStockWaterLevelTests(gChecks);

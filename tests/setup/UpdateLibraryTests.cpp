@@ -10,6 +10,7 @@
 #include "TestServer.h"
 #include "update/FafGameFiles.h"
 #include "update/ReleaseSigning.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -82,7 +83,7 @@ TEST(
 )
 {
   const std::string pem =
-    Read(std::filesystem::path(SCFA_SOURCE_DIR) / "tools" / "release" / "release-signing.pub.pem");
+    Read(std::filesystem::path(scfa::tests::InCheckout("")) / "tools" / "release" / "release-signing.pub.pem");
   ASSERT_FALSE(pem.empty());
   const auto key = moho::ParseEd25519PublicKeyPem(pem);
   ASSERT_TRUE(key.has_value()) << key.error();
@@ -117,7 +118,7 @@ TEST(
   // A public key is no private key.
   EXPECT_FALSE(
     moho::ParseEd25519PrivateKeyPem(
-      Read(std::filesystem::path(SCFA_SOURCE_DIR) / "tools" / "release" / "release-signing.pub.pem")
+      Read(std::filesystem::path(scfa::tests::InCheckout("")) / "tools" / "release" / "release-signing.pub.pem")
     )
       .has_value()
   );
@@ -265,32 +266,4 @@ TEST(
   const auto missing = scfa::update::GetSmall(server.Url() + "/none");
   ASSERT_FALSE(missing.has_value());
   EXPECT_NE(missing.error().find("404"), std::string::npos) << missing.error();
-}
-
-// The check of FAF's files before a game reads a file again only once it has changed.
-TEST(
-  UpdateGameFiles,
-  AChecksumIsRememberedUntilTheFileChanges
-)
-{
-  const std::filesystem::path path = std::filesystem::temp_directory_path() / "scfa-remembered-md5-test.bin";
-  const auto write = [&](const char* const text) {
-    std::ofstream(path, std::ios::binary | std::ios::trunc) << text;
-  };
-  write("one");
-  const auto time = std::filesystem::last_write_time(path);
-  const std::string one = scfa::update::FileMd5(path);
-  EXPECT_EQ(scfa::update::RememberedFileMd5(path), one);
-  // The same size and time: not read again, which the other content shows.
-  write("two");
-  std::filesystem::last_write_time(path, time);
-  EXPECT_EQ(scfa::update::RememberedFileMd5(path), one);
-  std::filesystem::last_write_time(path, time + std::chrono::seconds(2));
-  EXPECT_EQ(scfa::update::RememberedFileMd5(path), scfa::update::FileMd5(path));
-  EXPECT_NE(scfa::update::RememberedFileMd5(path), one);
-  write("three");
-  std::filesystem::last_write_time(path, time + std::chrono::seconds(2));
-  EXPECT_EQ(scfa::update::RememberedFileMd5(path), scfa::update::FileMd5(path));
-  std::filesystem::remove(path);
-  EXPECT_EQ(scfa::update::RememberedFileMd5(path), "");
 }

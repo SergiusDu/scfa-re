@@ -32,7 +32,6 @@
 #include <utility>
 #include <vector>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/containers/FlatGenerationMap.h"
@@ -47,7 +46,7 @@ namespace scfa
    * called directly, and a cluster's edges are walked without a counted handle. Every one of them gives the same
    * paths; off.
    */
-  inline scfa::TSharedSetting<bool> gAStarFastSearch{true};
+  inline bool gAStarFastSearch = true;
 
   /**
    * Per-cell visitation state.

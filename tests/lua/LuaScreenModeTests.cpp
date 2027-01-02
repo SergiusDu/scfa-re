@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 #include "ScreenModeModule.h"
 
 namespace
@@ -65,7 +66,7 @@ namespace
      */
     void LoadRows()
     {
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       // Up to the end of the block that adds the two rows.
       const std::string hook{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -345,7 +346,7 @@ namespace
         current = { options = { primary_adapter = current and current.options.primary_adapter } }
         return true
       end)");
-    std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/user/prefs.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/user/prefs.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     EXPECT_TRUE(Bool("return CreateProfile('First')"));

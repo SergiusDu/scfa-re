@@ -4,7 +4,7 @@
 # command line tool, the file writers or SVG and PNG support. SCFA_MSDFGEN_DIR, as a variable or in
 # the environment, is for a tree that can't write to its dependencies folder.
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLibraryFolder.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../library-folder.cmake")
 scfa_library_folder(SCFA_MSDFGEN_DIR _scfa_ours msdfgen SCFA_MSDFGEN_DIR)
 if(NOT EXISTS "${SCFA_MSDFGEN_DIR}/msdfgen.h")
   message(FATAL_ERROR "Dependencies: msdfgen not found in ${SCFA_MSDFGEN_DIR}")
@@ -32,10 +32,6 @@ target_include_directories(scfa_msdfgen SYSTEM PUBLIC "${SCFA_MSDFGEN_DIR}")
 # MSDFGEN_PUBLIC set: no generated msdfgen-config.h, these definitions stand in for it.
 target_compile_definitions(scfa_msdfgen
   PUBLIC MSDFGEN_PUBLIC= MSDFGEN_USE_CPP11 MSDFGEN_DISABLE_SVG MSDFGEN_DISABLE_PNG MSDFGEN_DISABLE_VARIABLE_FONTS)
-if(SCFA_PLATFORM_POSIX)
-  target_compile_options(scfa_msdfgen PRIVATE -w)
-else()
-  target_compile_options(scfa_msdfgen PRIVATE /W0)
-endif()
+target_compile_options(scfa_msdfgen PRIVATE -w)
 target_link_libraries(scfa_msdfgen PRIVATE scfa_codegen scfa_freetype)
 set_target_properties(scfa_msdfgen PROPERTIES FOLDER "dependencies")

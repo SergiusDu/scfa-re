@@ -1,6 +1,5 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/math/X87Math.h"
 #include "legacy/math/Libm.h"
 #include "legacy/math/X87Block.h"
@@ -43,11 +42,14 @@ namespace fa
 
 #if SCFA_X87_KERNELS // sim_FmaMath
     /**
-     * Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one branch.
+     * Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one compare.
      */
     [[nodiscard]] bool FmaMathOn() noexcept
     {
-      return (static_cast<int>(gFmaMath.wanted) & static_cast<int>(gFmaMath.usable)) != 0;
+      static_assert(sizeof(FmaMath) == sizeof(std::uint16_t));
+      std::uint16_t both;
+      std::memcpy(&both, &gFmaMath, sizeof(both));
+      return both == 0x0101u;
     }
 #endif
 
@@ -105,13 +107,13 @@ namespace fa
     }
   } // namespace
 
-  scfa::TSharedSetting<bool> gSseIntRounding{true};
-  scfa::TSharedSetting<bool> gKnownMathAnswers{true};
+  bool gSseIntRounding = true;
+  bool gKnownMathAnswers = true;
 
 #if SCFA_X87_KERNELS // sim_FmaMath
-  FmaMath gFmaMath = {.wanted{true}, .usable = x87::fma::Usable()};
+  FmaMath gFmaMath = {.wanted = true, .usable = x87::fma::Usable()};
 #else
-  FmaMath gFmaMath = {.wanted{true}, .usable = false};
+  FmaMath gFmaMath = {.wanted = true, .usable = false};
 #endif
 
 #if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 conversions
@@ -375,7 +377,7 @@ namespace fa
 #endif
 
 #if SCFA_X87_KERNELS // sim_SseBoxRadius
-  scfa::TSharedSetting<bool> gSseBoxRadius{true};
+  bool gSseBoxRadius = true;
 
   AxisLanes detail::BoxRadiiOnX87(
     const float* const boxLanes,
@@ -1256,16 +1258,13 @@ namespace fa
 #endif
   }
 
-  // Never inlined: the host's function, which passes a NaN through, is called from one place, whatever a compiler
-  // inlines into the float form. tests/linux/libm_allowlist.txt names that place.
-  [[gnu::noinline]] double asin(
+  double asin(
     const double x
   ) noexcept
   {
-    // Added in our engine implementation (plan WPL.11): beyond |x| = 1, infinities too, the
-    // C runtime's domain error, spelled out (DomainErrorNaN). A NaN passes through the CRT.
+    // Match acos: quiet a NaN with its sign and payload, and return the domain NaN for other invalid values.
     if (std::isnan(x)) {
-      return std::asin(x);
+      return x + x;
     }
     if (!(x >= -1.0 && x <= 1.0)) {
       return DomainErrorNaN();
@@ -1315,10 +1314,28 @@ namespace fa
     const double y
   ) noexcept
   {
-    // Zero, infinite and NaN operands are left to the host CRT. A negative base with a
-    // fractional exponent is the CRT's domain error, spelled out (DomainErrorNaN).
-    if (!std::isfinite(x) || !std::isfinite(y) || x == 0.0) {
-      return std::pow(x, y);
+    // The IEC 60559 special results precede the original finite, nonzero x87 calculation.
+    if (y == 0.0 || x == 1.0) {
+      return 1.0;
+    }
+    if (std::isnan(x)) {
+      return x + x;
+    }
+    if (std::isnan(y)) {
+      return y + y;
+    }
+    constexpr double infinity = std::numeric_limits<double>::infinity();
+    if (std::isinf(y)) {
+      const double magnitude = platform::Abs(x);
+      if (magnitude == 1.0) {
+        return 1.0;
+      }
+      return (magnitude > 1.0) == (y > 0.0) ? infinity : 0.0;
+    }
+    if (x == 0.0 || std::isinf(x)) {
+      const bool odd = y == std::floor(y) && y * 0.5 != std::floor(y * 0.5);
+      const double magnitude = (x != 0.0) == (y > 0.0) ? infinity : 0.0;
+      return platform::SignBit(x) && odd ? -magnitude : magnitude;
     }
     if (x < 0.0) {
       // Classify the exponent (then whether y * 0.5 is too), run the positive

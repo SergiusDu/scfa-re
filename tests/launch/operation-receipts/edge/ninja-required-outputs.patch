@@ -1,0 +1,38 @@
+--- a/src/build.cc
++++ b/src/build.cc
+@@ -894,7 +894,25 @@
+       if (!result->output.empty())
+         result->output.append("\n");
+       result->output.append(extract_err);
++      result->status = ExitFailure;
++    }
++  }
++
++  // Let generators opt in for edges with required outputs.
++  if (result->success() && !config_.dry_run &&
++      edge->GetBindingBool("require_outputs")) {
++    for (Node* output : edge->outputs_) {
++      string stat_err;
++      const TimeStamp mtime = disk_interface_->Stat(output->path(), &stat_err);
++      if (mtime != 0 && mtime != -1)
++        continue;
++      if (!result->output.empty())
++        result->output.append("\n");
++      result->output.append(mtime == 0
++                                ? "required output missing: " + output->path()
++                                : stat_err);
+       result->status = ExitFailure;
++      break;
+     }
+   }
+ 
+--- a/src/eval_env.cc
++++ b/src/eval_env.cc
+@@ -83,6 +83,7 @@
+       var == "generator" ||
+       var == "pool" ||
+       var == "restat" ||
++      var == "require_outputs" ||
+       var == "rspfile" ||
+       var == "rspfile_content" ||
+       var == "msvc_deps_prefix";

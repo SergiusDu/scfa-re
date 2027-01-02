@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import hashlib
 import html
 import json
 import os
@@ -42,9 +41,6 @@ NAME = "scfa-re docs"
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
 SCHEME_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//|#)")
 ROOT_PAGES = ("README.md", "CONTRIBUTING.md")
-# The interface book goes with the site as it is: its pages, and not what a developer runs beside them.
-BOOK = "tools/interface-book"
-BOOK_PARTS = ("index.html", "stage.html", "art", "book", "design")
 FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 CODE_RE = re.compile(r"`+[^`]*`+")
 # A link to lines of a file: in Markdown, in HTML, or as a bare address of this repository.
@@ -308,8 +304,6 @@ class Site:
                 if inside in self.files:
                     self.copied.add(inside)
                     return relative(inside, page) + mark + anchor
-            if full == BOOK + "/index.html":
-                return relative("interface-book/index.html", page) + mark + anchor
             if not self.has(full):
                 self.missing.append((source, target))
             if full.lower().endswith(IMAGES):
@@ -900,28 +894,6 @@ class Site:
         with open(self.place("assets/" + name), "w", encoding="utf-8", newline="\n") as f:
             f.write("window.%s = %s;\n" % (variable, json.dumps(value, ensure_ascii=False, separators=(",", ":"))))
 
-    def book(self):
-        """The interface book, in the site's folder interface-book/. Browsers keep scripts and styles for hours, so its
-        pages ask for each with a version made of what is in it: a changed page never meets an old script."""
-        for part in BOOK_PARTS:
-            source = os.path.join(ROOT, BOOK, part)
-            inside = [os.path.join(folder, name) for folder, _, names in os.walk(source) for name in names]
-            for file in sorted(inside) or [source]:
-                name = os.path.relpath(file, os.path.join(ROOT, BOOK)).replace(os.sep, "/")
-                shutil.copyfile(file, self.place("interface-book/" + name))
-        logo = os.path.join(ROOT, "docs", "images", "logo.png")
-        shutil.copyfile(logo, self.place("interface-book/art/repo_logo.png"))
-        folder = os.path.join(self.out, "interface-book")
-
-        def versioned(link):
-            with open(os.path.join(folder, link[2]), "rb") as f:
-                return '%s="%s?v=%s"' % (link[1], link[2], hashlib.sha256(f.read()).hexdigest()[:10])
-
-        for page in (name for name in BOOK_PARTS if name.endswith(".html")):
-            text = re.sub(r'\b(src|href)="([^":?#]+\.(?:js|css))"', versioned, read(os.path.join(folder, page)))
-            with open(os.path.join(folder, page), "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
-
     def build(self):
         rich = {HOME, CHANGELOG, SWITCHES, GRAPHICS}
         versions = {"changelog/%s.md" % data["version"] for data in self.versions}
@@ -943,7 +915,6 @@ class Site:
                 )
         for name in sorted(self.copied):
             shutil.copyfile(os.path.join(DOCS, name), self.place(name))
-        self.book()
         open(os.path.join(self.out, ".nojekyll"), "w", encoding="utf-8").close()
         return self.written
 

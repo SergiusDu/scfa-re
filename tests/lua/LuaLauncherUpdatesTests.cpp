@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 #include "moho/render/OptionNames.h"
 
 namespace
@@ -19,8 +20,8 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(SCFA_LAUNCHER_UPDATES_LUA, std::ios::binary);
-      ASSERT_TRUE(in.good()) << SCFA_LAUNCHER_UPDATES_LUA;
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/updates.lua"), std::ios::binary);
+      ASSERT_TRUE(in.good()) << scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/updates.lua");
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       // What the file imports and calls, and the engine's side of updates as a test sets it.
       LoadLauncherLang();
@@ -38,8 +39,6 @@ namespace
             return { GetVersion = function() return '3840' end }
           elseif path == '/scfa/modules/lua/ui/launcher/battle.lua' then
             return battle
-          elseif path == '/scfa/modules/lua/ui/launcher/servers.lua' then
-            return { Base = function(name) return string.find(name or '', '^test') and 'test' or 'main' end }
           elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Clicks = function(text) return text end }
           elseif path == '/scfa/modules/lua/ui/launcher/lang.lua' then
@@ -351,8 +350,8 @@ namespace
   }
 
   /**
-   * A release goes out without the package for Linux or Windows on ARM64 when its job failed. There the newest release
-   * that has it is the update, and the other one is not offered, as it could only fail.
+   * A release goes out without the package for Linux on ARM64 when its job failed. There the newest release that has it
+   * is the update, and the other one is not offered, as it could only fail.
    */
   TEST_F(
     LuaLauncherUpdates,
@@ -374,14 +373,6 @@ namespace
     EXPECT_EQ(Str("return started[1]"), "2026.11.017");
     Run("system = { canInstall = true, why = '' } updates = Create(launcher) updates:Check() updates:Poll()");
     EXPECT_EQ(Str("return started[2]"), "2026.11.018");
-    Run(R"(
-      table.insert(releases[1].assets, { name = 'scfa-engine-2026.11.018-macos-arm64.zip' })
-      table.insert(releases[2].assets, { name = 'scfa-engine-2026.11.017-windows-arm64.zip' })
-      system = { canInstall = true, why = '', mayLack = '-windows-arm64.zip' }
-      updates = Create(launcher)
-      updates:Check()
-      updates:Poll())");
-    EXPECT_EQ(Str("return started[3]"), "2026.11.017");
   }
 
   /**
@@ -439,12 +430,10 @@ namespace
         files = { state = 'idle' }
         function FafGameFiles_UpdateState() return files end
         applies = 0
-        applyOk, applyWhy, inUse, dropped = true, '', true, false
+        applyOk, applyWhy = true, ''
         function FafGameFiles_ApplyNow()
           applies = applies + 1
-          if applyOk then files = { state = 'ready', result = 'current 3842' }
-          elseif dropped then files = { state = 'idle' }
-          else files.applyRefused = inUse and applyWhy or '' end
+          if applyOk then files = { state = 'ready', result = 'current 3842' } end
           return applyOk, applyWhy
         end
         rebuilds = 0
@@ -569,67 +558,6 @@ namespace
     EXPECT_EQ(Num("return rebuilds"), 1.0);
   }
 
-  /**
-   * Only a file that a program holds goes in by itself later: any other reason is shown as it is.
-   */
-  TEST_F(
-    LuaLauncherGameFiles,
-    AnotherReasonIsNotCalledAFileInUse
-  )
-  {
-    Run(R"(
-      Staged()
-      inUse, applyOk, applyWhy = false, false, 'the folder is read-only'
-      go, why = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } }))");
-    EXPECT_TRUE(Bool("return go == nil"));
-    EXPECT_EQ(Str("return why"), "FAF game version 3842 not installed yet: the folder is read-only");
-  }
-
-  /**
-   * The folder changed after the download, so the engine dropped it: the game waits for one new check, not for ever.
-   */
-  TEST_F(
-    LuaLauncherGameFiles,
-    ADroppedDownloadIsCheckedAgainOnce
-  )
-  {
-    Run(R"(
-      Staged()
-      dropped, applyOk, applyWhy = true, false, 'lua.nx2 changed after they were staged'
-      go = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } }))");
-    EXPECT_EQ(Str("return go"), "later");
-    EXPECT_EQ(Num("return checks"), 2.0);
-    EXPECT_TRUE(Bool("return updates.stagedGameVersion == nil and updates:HoldsAction()"));
-    Run("files = { state = 'ready', result = 'staged 3842' } updates:PollGameFiles()");
-    EXPECT_EQ(Num("return checks"), 2.0);
-    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "Game not started");
-    // The next try doesn't host on the files known to be wrong: it checks again.
-    Run("go = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } })");
-    EXPECT_EQ(Str("return go"), "later");
-    EXPECT_EQ(Num("return checks"), 3.0);
-  }
-
-  /**
-   * Hours later another download can be dropped: it is no second one in a row, and the game waits for a check again.
-   */
-  TEST_F(
-    LuaLauncherGameFiles,
-    ALaterDropIsCheckedAgainToo
-  )
-  {
-    Run(R"(
-      function Host() go = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } }) end
-      Staged()
-      dropped, applyOk, applyWhy = true, false, 'lua.nx2 changed after they were staged'
-      Host()
-      files = { state = 'ready', result = 'current 3842' } updates:PollGameFiles()
-      now = now + 7200
-      busy = true Staged() busy = false
-      go = nil Host())");
-    EXPECT_EQ(Str("return go"), "later");
-    EXPECT_TRUE(Bool("return updates:HoldsAction()"));
-  }
-
   TEST_F(
     LuaLauncherGameFiles,
     AGameWaitsUntilTheFilesAreIn
@@ -680,28 +608,6 @@ namespace
     EXPECT_EQ(Str("return go"), "go");
     EXPECT_EQ(Num("return checks"), 1.0);
     EXPECT_EQ(Num("return applies"), 0.0);
-  }
-
-  TEST_F(
-    LuaLauncherGameFiles,
-    AJoinStopsWaitingOnceItsGameHasStarted
-  )
-  {
-    Run(R"(
-      joins, late, lateAsked = 0, false, ''
-      function launcher:Join() joins = joins + 1 end
-      function launcher:JoinIsLate(game) lateAsked = game.uid return late end
-      go = updates:BeforeMatch({ method = 'Join', args = { { uid = '7' } } })
-      updates:PollGameFiles()
-    )");
-    EXPECT_EQ(Str("return go"), "later");
-    EXPECT_EQ(Str("return lateAsked"), "7");
-    EXPECT_TRUE(Bool("return updates:HoldsAction()"));
-    Run("late = true updates:PollGameFiles()");
-    EXPECT_FALSE(Bool("return updates:HoldsAction()"));
-    EXPECT_TRUE(Bool("return updates.gameFilesChecking")) << "the check itself goes on";
-    Run("files = { state = 'ready', result = 'current 3841' } updates:PollGameFiles() RunForked()");
-    EXPECT_EQ(Num("return joins"), 0.0);
   }
 
   /**
@@ -769,78 +675,6 @@ namespace
     Run("files = { state = 'ready', result = 'current 3841' } updates:PollGameFiles() RunForked()");
     EXPECT_EQ(Str("return hosted"), "v");
     EXPECT_EQ(Num("return checks"), 2.0); // the host after the check finds the files fresh
-  }
-
-  /**
-   * FAF's test server can play another game version: a check on the main server a moment ago says nothing about it, nor
-   * does what that check downloaded. And the other way round after it.
-   */
-  TEST_F(
-    LuaLauncherMatchCheck,
-    AnotherServersFilesAreCheckedBeforeTheGame
-  )
-  {
-    Run("status.server = 'main' Checked('current 3841') status.server = 'test' updates:ServerChanged()");
-    Run("ok = launcher:HostRequest({ title = 't' })");
-    EXPECT_TRUE(Bool("return ok"));
-    EXPECT_EQ(Num("return checks"), 2.0);
-    EXPECT_FALSE(Bool("return hosted ~= nil"));
-    Run("files = { state = 'ready', result = 'current 3838' } updates:PollGameFiles() RunForked()");
-    EXPECT_EQ(Str("return hosted"), "t");
-    Run("status.server = 'main' updates:ServerChanged() launcher:HostRequest({ title = 'm' })");
-    EXPECT_EQ(Num("return checks"), 3.0);
-    EXPECT_EQ(Str("return hosted"), "t");
-  }
-
-  /**
-   * FAF's test server had a game version years behind, which this engine can't run: nothing is installed, the player is
-   * told once, and the lobby opens on the files there are.
-   */
-  TEST_F(
-    LuaLauncherMatchCheck,
-    AServerTooFarBehindLeavesTheFilesAlone
-  )
-  {
-    Run("function GetEngineInfo() return { LatestGameVersion = 3841, OldestGameVersion = 3835 } end");
-    Run("status.server = 'test' launcher:HostRequest({ title = 't' })");
-    Run("files = { state = 'ready', result = 'unsupported 3769' } updates:PollGameFiles() RunForked()");
-    EXPECT_EQ(Str("return hosted"), "t");
-    EXPECT_EQ(Num("return applies"), 0.0);
-    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "FAF game version 3769 not installed");
-    Run("said = table.getn(notes) updates:SayUnsupported('unsupported 3769')");
-    EXPECT_TRUE(Bool("return table.getn(notes) == said"));
-  }
-
-  /**
-   * Another way to the same server drops what was downloaded too, so the last check no longer says the files are fine.
-   */
-  TEST_F(
-    LuaLauncherMatchCheck,
-    AnotherWayToTheServerChecksAgain
-  )
-  {
-    Run("status.server = 'main' busy = true Checked('staged 3842') busy = false");
-    Run("status.server = 'main-ru' files = { state = 'idle' } updates:ServerChanged()");
-    Run("launcher:HostRequest({ title = 't' })");
-    EXPECT_EQ(Num("return checks"), 2.0);
-    EXPECT_FALSE(Bool("return hosted ~= nil"));
-  }
-
-  /**
-   * Signed in on the other server, the check runs at once: not an hour after the last one, and not first when a lobby
-   * was left. What the last server's check had downloaded isn't put in place.
-   */
-  TEST_F(
-    LuaLauncherMatchCheck,
-    TheCheckRunsAtOnceOnAnotherServer
-  )
-  {
-    Run("busy = true Staged() busy = false status.server = 'test' files = { state = 'idle' } updates:ServerChanged()");
-    Run("status.signIn = 'signedout' updates:PollGameFiles()");
-    EXPECT_EQ(Num("return checks"), 1.0);
-    Run("status.signIn = 'signedin' updates:PollGameFiles()");
-    EXPECT_EQ(Num("return checks"), 2.0);
-    EXPECT_EQ(Num("return applies"), 0.0);
   }
 
   /**
@@ -1102,7 +936,8 @@ namespace
   )
   {
     int files = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(SCFA_LAUNCHER_LUA_DIR)) {
+    for (const auto& entry :
+         std::filesystem::directory_iterator(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher"))) {
       if (entry.path().extension() != ".lua") {
         continue;
       }
@@ -1124,7 +959,7 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/battle.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/battle.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(R"(
@@ -1325,7 +1160,7 @@ namespace
                   sound = { items = { { key = 'music_volume' }, { key = 'fx_volume' } } } }
     )");
     for (const char* file : {"/../../../../lua/options/options.lua", "/optionspage.lua"}) {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + file, std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + file, std::ios::binary);
       ASSERT_TRUE(in.good()) << file;
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     }
@@ -1422,7 +1257,7 @@ namespace
     EveryRowBuiltInLuaSaysWhatItChanges
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1480,7 +1315,7 @@ namespace
     APhoneHasNoOptionToUpdateByItself
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1511,7 +1346,7 @@ namespace
     APhoneHasNoLauncherLookOption
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1548,7 +1383,7 @@ namespace
     QueueOverReclaimFollowsFactoryPreordersOnlyWhenTheEngineHasTheSwitch
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1603,7 +1438,7 @@ namespace
     QueueOverDyingFollowsQueueOverReclaimOnlyWhenTheEngineHasTheSwitch
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1671,7 +1506,7 @@ namespace
     SnapBlockedBuildingsIsOfferedWithTheSwitchAndNotForFingers
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1736,7 +1571,7 @@ namespace
     FasterUnitResponseIsOnUnlessThePlayerTurnsItOff
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1789,7 +1624,7 @@ namespace
     LifebarsOnlyWhenDamagedFollowsFafsLifebarOptionsAndIsOffByDefault
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     Run(R"(
@@ -1840,7 +1675,7 @@ namespace
     AutoOptionsAreOffInFafClientStartsAndOldDefaultsAreConvertedOnce
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../fafstart.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/fafstart.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     Run(R"(
@@ -1870,14 +1705,9 @@ namespace
     Run("profile = { scfa_target_priority = true, scfa_ui_remaster = 'replay' }");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(profile) == true"));
     EXPECT_TRUE(Bool(
-      "return profile.scfa_target_priority == 'auto' and profile.scfa_ui_remaster == 'auto' "
+      "return profile.scfa_target_priority == 'auto' and profile.scfa_ui_remaster == false "
       "and profile.scfa_defaults_712 == true"
     ));
-    Run("classic = { scfa_defaults_712 = true, scfa_ui_remaster = false }");
-    EXPECT_TRUE(Bool("return MigrateSavedDefaults(classic) == true and classic.scfa_ui_remaster == 'auto'"));
-    Run("classic.scfa_ui_remaster = false");
-    EXPECT_TRUE(Bool("return MigrateSavedDefaults(classic) == false and classic.scfa_ui_remaster == false"))
-      << "a later Off is the player's";
     // Once: a later true is the player's choice.
     Run("profile.scfa_target_priority = true");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(profile) == false and profile.scfa_target_priority == true"));
@@ -2017,7 +1847,7 @@ namespace
     TheOptionsFileCompiles
   )
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     std::string message;
@@ -2057,7 +1887,8 @@ namespace
   {
     int files = 0;
     for (const char* folder : {"/../room", "/../lobby", "/../game"}) {
-      for (const auto& entry : std::filesystem::directory_iterator(std::string(SCFA_LAUNCHER_LUA_DIR) + folder)) {
+      for (const auto& entry :
+           std::filesystem::directory_iterator(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + folder)) {
         if (entry.path().extension() != ".lua") {
           continue;
         }
@@ -2080,7 +1911,7 @@ namespace
   protected:
     void SetUp() override
     {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../lobby/restore.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/lobby/restore.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(R"(

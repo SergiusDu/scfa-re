@@ -25,7 +25,7 @@ Another program is started, watched and ended.
 | **Right** | the program ends with the game, and no other one is hit by its number. |
 | **Use** | platform::process::Run, Child and Start. |
 | **Never** | CreateProcess, fork or a shell elsewhere. |
-| **Test** | [`ThreadWork.AProgramStartedBehindTellsHowItEnded`](../../../tests/core/ThreadWorkTests.cpp), [`ExitWithParent.AProgramEndsWhenTheOneThatStartedItIsKilled`](../../../tests/linux/ExitWithParentTests.cpp). GitHub runs `ThreadWork.AProgramStartedBehindTellsHowItEnded` on Linux x64, Windows x64, Windows ARM64, macOS ARM64; `ExitWithParent.AProgramEndsWhenTheOneThatStartedItIsKilled` on Linux x64, macOS ARM64 |
+| **Test** | [`ThreadWork.AProgramStartedBehindTellsHowItEnded`](../../../tests/core/ThreadWorkTests.cpp), [`ExitWithParent.AProgramEndsWhenTheOneThatStartedItIsKilled`](../../../tests/linux/ExitWithParentTests.cpp). GitHub runs `ThreadWork.AProgramStartedBehindTellsHowItEnded` on Linux x64, Windows x64, macOS ARM64; `ExitWithParent.AProgramEndsWhenTheOneThatStartedItIsKilled` on Linux x64 |
 
 ### Call stack
 
@@ -39,7 +39,21 @@ The functions that led to a place, for a report about a fault.
 | **Right** | the innermost function first. |
 | **Use** | moho::PLAT\_GetCallStack in the engine. |
 | **Never** | anything of the game by it: the addresses differ in every build. |
-| **Test** | [`CrashReport.EndsWhileAnotherThreadHoldsTheHeapLock`](../../../tests/core/CrashReportTests.cpp), [`CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack`](../../../tests/core/CrashReportTests.cpp), [`CrashReportDeathTest.ABrokenHeapEndsTheProgramBeforeItsHooks`](../../../tests/core/CrashReportTests.cpp). GitHub runs each on Linux x64, Windows x64, Windows ARM64, macOS ARM64 |
+| **Test** | [`CrashReport.EndsWhileAnotherThreadHoldsTheHeapLock`](../../../tests/core/CrashReportTests.cpp), [`CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack`](../../../tests/core/CrashReportTests.cpp), [`CrashReportDeathTest.ABrokenHeapEndsTheProgramBeforeItsHooks`](../../../tests/core/CrashReportTests.cpp). GitHub runs each on Linux x64, Windows x64, macOS ARM64 |
+
+### Program arguments
+
+Only the C library of Windows has them.
+
+| | |
+|---|---|
+| **Place** | [`ProgramArguments.h`](../../../src/platform/ProgramArguments.h) |
+| **Simulation** | it cannot reach it |
+| **Differs** | on Windows &lt;cstdlib> has both, as macros that call the C library; elsewhere they are variables of platform/posix/Win32Shim.cpp, which are set before the engine's own ones. |
+| **Right** | the words of the command line, the program first, as the original engine finds them. |
+| **Use** | `__argc` and `__argv` behind this header. |
+| **Never** | a declaration of your own: on Windows it names the macro. |
+| **Test** | [`ArgsFixture.FindsAnOptionIgnoringCase`](../../../tests/startup/StartupArgsTests.cpp). GitHub runs it on Linux x64, Windows x64 |
 
 ### Urgency of a thread
 
@@ -53,7 +67,7 @@ The threads of the frame and of the simulation come first.
 | **Right** | the frame and the simulation run first, and no result follows from it. |
 | **Use** | moho::PlaceCurrentThread and moho::PlaceNetworkThread. |
 | **Never** | SetThreadPriority, nice or an affinity in the code of a thread. |
-| **Test** | [`ThreadWork.EachWorkHasItsUrgency`](../../../tests/core/ThreadWorkTests.cpp), [`ThreadWork.TheSchedulerPutsFrameAndSimFirstAndLiftsAWaitedForLoader`](../../../tests/core/ThreadWorkTests.cpp). GitHub runs each on Linux x64, Windows x64, Windows ARM64, macOS ARM64 |
+| **Test** | [`ThreadWork.EachWorkHasItsUrgency`](../../../tests/core/ThreadWorkTests.cpp), [`ThreadWork.TheSchedulerPutsFrameAndSimFirstAndLiftsAWaitedForLoader`](../../../tests/core/ThreadWorkTests.cpp). GitHub runs each on Linux x64, Windows x64, macOS ARM64 |
 
 ## Gaps
 

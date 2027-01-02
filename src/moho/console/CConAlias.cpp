@@ -12,7 +12,7 @@ moho::CConAlias::CConAlias(
   const char* const description,
   const char* const aliasText
 )
-  : CConCommand(EConOwner::Caller, name, description)
+  : CConCommand(name, description)
   , mAliasText(aliasText)
 {}
 

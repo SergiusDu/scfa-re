@@ -40,7 +40,9 @@ namespace
   }
 } // namespace
 
-// The two angles of a shot: the root in xmm0 is needed again after the first fpatan.
+/**
+ * The two angles of a shot: the root in xmm0 is needed again after the first fpatan.
+ */
 TEST(
   X87Registers,
   OfTheWrongShotAreFound

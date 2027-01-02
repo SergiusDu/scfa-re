@@ -4,6 +4,7 @@
 // online/SteamInvites.h: the text of an invite to a lobby, what a changed one may do, the friends an invite can go to,
 // and the Join click of the friend, against the stand-in steamclient (FakeSteamClient.cpp).
 
+#include "Checkout.h"
 #include "FakeSteamClient.h"
 #include "online/SteamInterfaces.h"
 #include "online/SteamInvites.h"
@@ -20,7 +21,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 #else
 #include <dlfcn.h>
 #endif
@@ -34,6 +35,9 @@ namespace
   using scfa::online::SteamLink;
   using scfa::online::WithoutInvite;
   namespace steamapi = scfa::online::steamapi;
+
+  /** The library that stands for Steam's client. */
+  const std::string kSteamClient = scfa::tests::PathFromBuild("stand-in-steam-client");
 
   std::string Back(
     const SteamInvite& invite
@@ -140,11 +144,11 @@ namespace
     {
 #if SCFA_PLATFORM_WINDOWS
       const auto control = reinterpret_cast<FakeSteamControlFn>(
-        reinterpret_cast<void*>(::GetProcAddress(::LoadLibraryA(SCFA_FAKE_STEAMCLIENT), "FakeSteam_Control"))
+        reinterpret_cast<void*>(::GetProcAddress(::LoadLibraryA(kSteamClient.c_str()), "FakeSteam_Control"))
       );
 #else
       const auto control = reinterpret_cast<FakeSteamControlFn>(
-        ::dlsym(::dlopen(SCFA_FAKE_STEAMCLIENT, RTLD_NOW | RTLD_LOCAL), "FakeSteam_Control")
+        ::dlsym(::dlopen(kSteamClient.c_str(), RTLD_NOW | RTLD_LOCAL), "FakeSteam_Control")
       );
 #endif
       ASSERT_NE(control, nullptr);
@@ -153,7 +157,7 @@ namespace
       link.SetOnJoin([this](const std::uint64_t person, std::string text) {
         joins.emplace_back(person, std::move(text));
       });
-      ASSERT_EQ(link.Connect({SCFA_FAKE_STEAMCLIENT, {}}), SteamLink::State::Connected);
+      ASSERT_EQ(link.Connect({kSteamClient, {}}), SteamLink::State::Connected);
       friends = static_cast<steamapi::ISteamFriends*>(link.Interface(steamapi::kFriendsVersion));
       ASSERT_NE(friends, nullptr);
     }

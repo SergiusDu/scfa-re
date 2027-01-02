@@ -17,10 +17,9 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<int> sim_WorkerOrderCheck{0};
+  int sim_WorkerOrderCheck = 0;
 
   TConVar<int> gTConVar_sim_WorkerOrderCheck(
-    EConOwner::Simulation,
     "sim_WorkerOrderCheck",
     "Debug: the dispatching thread runs every piece of a parallel sim phase itself, 1 = last to first, 2 and up = "
     "shuffled the same way in every run; odd = as early, even = as late as the phase allows (0 = workers run them). "
@@ -167,10 +166,7 @@ namespace moho
     {
       const std::lock_guard<std::mutex> lock(sLock);
       std::string text = std::format(
-        "sim_WorkerOrderCheck={} sim_Workers={}: {} phases",
-        sim_WorkerOrderCheck.Get(),
-        sim_Workers.Get(),
-        sPhases.size()
+        "sim_WorkerOrderCheck={} sim_Workers={}: {} phases", sim_WorkerOrderCheck, sim_Workers, sPhases.size()
       );
       for (const SPhase& phase : sPhases) {
         char name[1024]{};

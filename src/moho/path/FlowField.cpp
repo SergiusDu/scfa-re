@@ -23,9 +23,8 @@ namespace moho
 
   namespace
   {
-    scfa::TSharedSetting<int> path_FlowFieldMode{1};
+    int path_FlowFieldMode = 1;
     TConVar<int> gTConVar_path_FlowFieldMode(
-      EConOwner::Simulation,
       "path_FlowFieldMode",
       "Flow-field pathing: 1 units that share a goal share its field, 0 no fields (the search cap and the crowd "
       "rules stay on). Every player must use the same value.",
@@ -35,9 +34,8 @@ namespace moho
 
   namespace
   {
-    scfa::TSharedSetting<int> path_LogLongSearches{0};
+    int path_LogLongSearches = 0;
     TConVar<int> gTConVar_path_LogLongSearches(
-      EConOwner::Simulation,
       "path_LogLongSearches",
       "For measuring: log every path search that takes more A* expansions than this (0: none).",
       &path_LogLongSearches
@@ -51,9 +49,8 @@ namespace moho
 
   namespace
   {
-    scfa::TSharedSetting<bool> path_ShadowAStar{false};
+    bool path_ShadowAStar = false;
     TConVar<bool> gTConVar_path_ShadowAStar(
-      EConOwner::Simulation,
       "path_ShadowAStar",
       "For measuring flow-field pathing: also answer every finished request with the original search, timed apart.",
       &path_ShadowAStar
@@ -65,9 +62,8 @@ namespace moho
 
   namespace
   {
-    scfa::TSharedSetting<bool> path_PathStats{false};
+    bool path_PathStats = false;
     TConVar<bool> gTConVar_path_PathStats(
-      EConOwner::Simulation,
       "path_PathStats",
       "For measuring: keep the path-queue totals (PATHSTATS, logged when a session ends) with flow-field pathing off "
       "too.",
@@ -493,9 +489,8 @@ namespace moho
 
   namespace
   {
-    scfa::TSharedSetting<int> path_FlowFieldMinGroup{3};
+    int path_FlowFieldMinGroup = 3;
     TConVar<int> gTConVar_path_FlowFieldMinGroup(
-      EConOwner::Simulation,
       "path_FlowFieldMinGroup",
       "Flow-field pathing: units that must share a goal, starting near it, before it gets a field. Every player must "
       "use the same value.",

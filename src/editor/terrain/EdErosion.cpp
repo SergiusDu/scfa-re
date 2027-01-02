@@ -15,8 +15,6 @@
 
 #include "editor/terrain/EdErosion.h"
 
-#include "editor/terrain/EdPower.h"
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -1310,7 +1308,7 @@ namespace scfa::editor::field::erosion
           if (drop <= 0.0f)
             continue;
           best = std::max(best, drop);
-          const float wgt = spread == 1.0f ? drop : Pow(drop, spread);
+          const float wgt = spread == 1.0f ? drop : std::pow(drop, spread);
           s[count] = wgt;
           id[count] = j;
           sum += wgt;
@@ -1423,7 +1421,7 @@ namespace scfa::editor::field::erosion
                 float low = t[i];
                 low = std::min(low, std::min(std::min(t[i - 1], t[i + 1]), std::min(t[i - w], t[i + w])));
                 const float ad = area[i] - p.area_min;
-                const float f = p.k * (p.m == 0.5f ? std::sqrt(ad) : Pow(ad, p.m));
+                const float f = p.k * (p.m == 0.5f ? std::sqrt(ad) : std::pow(ad, p.m));
                 float share = p.max_cut * f / (1.0f + f);
                 if (rock != nullptr)
                   share *= Clamp01((*rock)[i]);

@@ -17,9 +17,8 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> sim_SyncFillsOneDispatch{true};
+  bool sim_SyncFillsOneDispatch = true;
   TConVar<bool> gTConVar_sim_SyncFillsOneDispatch(
-    EConOwner::Simulation,
     "sim_SyncFillsOneDispatch",
     "With sim_ParallelSync, unit-update and entity-update record copies go to the workers in one "
     "dispatch instead of one after the other (same packet).",
@@ -307,9 +306,8 @@ namespace moho
     return &entry;
   }
 
-  scfa::TSharedSetting<bool> sim_ParallelSyncWalk{true};
+  bool sim_ParallelSyncWalk = true;
   TConVar<bool> gTConVar_sim_ParallelSyncWalk(
-    EConOwner::Simulation,
     "sim_ParallelSyncWalk",
     "With sim_ParallelSync, what the sync walk does for each unit and hidden recon blip runs on sim workers (same "
     "packet).",
@@ -456,9 +454,8 @@ namespace moho
     return sSyncUnitDeltaForPacket;
   }
 
-  scfa::TSharedSetting<bool> sim_SyncEntityDelta{true};
+  bool sim_SyncEntityDelta = true;
   TConVar<bool> gTConVar_sim_SyncEntityDelta(
-    EConOwner::Simulation,
     "sim_SyncEntityDelta",
     "An entity whose mesh, underlay, sounds and intel attributes did not change since its last whole sync record, "
     "and that has no attachments, sends only the rest (same client state, 64-bit).",
@@ -801,33 +798,29 @@ namespace moho
   {}
 #endif
 
-  scfa::TSharedSetting<bool> sim_SyncBuildOnce{true};
+  bool sim_SyncBuildOnce = true;
   TConVar<bool> gTConVar_sim_SyncBuildOnce(
-    EConOwner::Simulation,
     "sim_SyncBuildOnce",
     "Unit and entity records of a sync packet are written once, not as defaults first (same packet).",
     &sim_SyncBuildOnce
   );
 
-  scfa::TSharedSetting<bool> sim_SyncInPlace{true};
+  bool sim_SyncInPlace = true;
   TConVar<bool> gTConVar_sim_SyncInPlace(
-    EConOwner::Simulation,
     "sim_SyncInPlace",
     "The serial unit-update queue builds each record in place, not from a default copy (same packet).",
     &sim_SyncInPlace
   );
 
-  scfa::TSharedSetting<bool> sim_ParallelSyncHeap{true};
+  bool sim_ParallelSyncHeap = true;
   TConVar<bool> gTConVar_sim_ParallelSyncHeap(
-    EConOwner::Simulation,
     "sim_ParallelSyncHeap",
     "With sim_ParallelSync, copy the allocating members of unit-update records on workers too (same packet).",
     &sim_ParallelSyncHeap
   );
 
-  scfa::TSharedSetting<bool> sim_ParallelEntitySync{true};
+  bool sim_ParallelEntitySync = true;
   TConVar<bool> gTConVar_sim_ParallelEntitySync(
-    EConOwner::Simulation,
     "sim_ParallelEntitySync",
     "With sim_ParallelSync, copy entity-update records on workers (same packet).",
     &sim_ParallelEntitySync

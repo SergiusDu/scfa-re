@@ -13,7 +13,6 @@
 #include <stdexcept>
 
 #include "legacy/containers/Vector.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/STIMap.h"
 #include "platform/NanSign.h"
 
@@ -31,7 +30,7 @@ namespace moho
    * moho/render/RCamManager.cpp, which registers its console variable; the
    * simulation links this file without the client's render code.
    */
-  scfa::TSharedSetting<float> cam_DefaultLOD{1.0f};
+  float cam_DefaultLOD = 1.0f;
 } // namespace moho
 
 namespace

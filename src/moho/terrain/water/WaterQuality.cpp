@@ -17,10 +17,9 @@
 
 namespace moho::water
 {
-  scfa::TSharedSetting<int> ren_WaterQuality{-1};
+  int ren_WaterQuality = -1;
 
   static TConVar<int> gTConVar_ren_WaterQuality(
-    EConOwner::Window,
     "ren_WaterQuality",
     "Water reflection quality: 0 the shipped renderer, 1 low (reflection target at half the screen size, filtered "
     "lookups), 2 medium (screen "
@@ -96,7 +95,7 @@ namespace moho::water
       return 0;
     }
     if (ren_WaterQuality >= 0) {
-      return std::min<int>(ren_WaterQuality, kMaxLevel);
+      return std::min(ren_WaterQuality, kMaxLevel);
     }
     // Not set on the command line: the default of the API in use.
     return kDefaultLevel;

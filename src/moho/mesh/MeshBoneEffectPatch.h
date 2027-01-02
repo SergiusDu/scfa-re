@@ -5,8 +5,6 @@
 #include <cstdint>
 #include <string>
 
-#include "scfa/core/utils/SharedSetting.h"
-
 namespace moho::meshbones
 {
   /**
@@ -20,7 +18,7 @@ namespace moho::meshbones
    * from, after every other patch, on the Direct3D 10 dialect backends while the switch is on; switching rebuilds
    * mesh.fx.
    */
-  extern scfa::TSharedSetting<bool> ren_MeshBoneTexture;
+  extern bool ren_MeshBoneTexture;
 
   /**
    * Bones to one place of the patched effect's bone palette texture.

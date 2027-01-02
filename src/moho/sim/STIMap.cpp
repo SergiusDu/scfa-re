@@ -49,14 +49,13 @@
 
 namespace moho
 {
-  scfa::TSharedSetting<bool> map_HeightErrorWide{true};
-  scfa::TSharedSetting<bool> map_FieldRevisions{true};
+  bool map_HeightErrorWide = true;
+  bool map_FieldRevisions = true;
 
   /**
    * Added in our engine implementation: see HeightFieldRevision(field).
    */
   TConVar<bool> gTConVar_map_FieldRevisions(
-    EConOwner::Simulation,
     "map_FieldRevisions",
     "Results the renderer keeps from the terrain's heights are rebuilt when the drawn heights change (1, the default), "
     "or when any copy of them does, the simulation's included (0).",
@@ -67,7 +66,6 @@ namespace moho
    * Added in our engine implementation: see MaxPlaneDistance.
    */
   TConVar<bool> gTConVar_map_HeightErrorWide(
-    EConOwner::Simulation,
     "map_HeightErrorWide",
     "x64: the terrain's detail levels are recomputed four samples at a time after the ground changes (1, the default), "
     "or one at a time (0). The same numbers either way.",
@@ -4165,33 +4163,29 @@ namespace moho
    * blocked by any existing static unit, and then narrows the layer mask
    * the same way.
    */
-  scfa::TSharedSetting<bool> sim_PlaceCheckOnce{true};
+  bool sim_PlaceCheckOnce = true;
   TConVar<bool> gTConVar_sim_PlaceCheckOnce(
-    EConOwner::Simulation,
     "sim_PlaceCheckOnce",
     "A structure placement test (func_LocationIsFree) reuses its first terrain and deposit check instead of running "
     "the same check a second time (same result).",
     &sim_PlaceCheckOnce
   );
-  scfa::TSharedSetting<bool> sim_PlaceCheckOnceCheck{false};
+  bool sim_PlaceCheckOnceCheck = false;
   TConVar<bool> gTConVar_sim_PlaceCheckOnceCheck(
-    EConOwner::Simulation,
     "sim_PlaceCheckOnceCheck",
     "With sim_PlaceCheckOnce, also runs the second check and logs a PLACECHECK mismatch when it differs (for tests).",
     &sim_PlaceCheckOnceCheck
   );
 
-  scfa::TSharedSetting<bool> sim_PlaceCheckMemo{true};
+  bool sim_PlaceCheckMemo = true;
   TConVar<bool> gTConVar_sim_PlaceCheckMemo(
-    EConOwner::Simulation,
     "sim_PlaceCheckMemo",
     "A structure placement test keeps its terrain and deposit check per blueprint and position and reuses it while no "
     "height near the site, no deposit and no water level changed (same result).",
     &sim_PlaceCheckMemo
   );
-  scfa::TSharedSetting<bool> sim_PlaceCheckMemoCheck{false};
+  bool sim_PlaceCheckMemoCheck = false;
   TConVar<bool> gTConVar_sim_PlaceCheckMemoCheck(
-    EConOwner::Simulation,
     "sim_PlaceCheckMemoCheck",
     "With sim_PlaceCheckMemo, also runs every reused check and logs a PLACEMEMO mismatch when it differs (for tests).",
     &sim_PlaceCheckMemoCheck

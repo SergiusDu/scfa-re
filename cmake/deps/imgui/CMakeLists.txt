@@ -7,7 +7,7 @@
 #   scfa_imgui_sdl   + the SDL3 platform backend and SDL's renderer: the developer windows
 #                   (src/platform/sdl/ToolWindow.cpp, issue #412), on every platform.
 #
-# The SDL3 targets (cmake/deps/sdl3, cmake/ScfaPosixClient.cmake) are named, not required here.
+# The SDL3 targets (cmake/deps/sdl3, cmake/deps/sdl3/with-audio.cmake) are named, not required here.
 
 set(_imgui "${SCFA_DEPENDENCIES_DIR}/imgui")
 if(NOT EXISTS "${_imgui}/imgui.cpp")
@@ -33,7 +33,7 @@ if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_imgui_core PRIVATE -w)
   set_target_properties(scfa_imgui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 else()
-  target_compile_options(scfa_imgui_core PRIVATE /W0)
+  target_compile_options(scfa_imgui_core PRIVATE -w)
   target_link_libraries(scfa_imgui_core PRIVATE scfa_codegen)
 endif()
 set_target_properties(scfa_imgui_core PROPERTIES FOLDER "dependencies")
@@ -41,7 +41,7 @@ set_target_properties(scfa_imgui_core PROPERTIES FOLDER "dependencies")
 if(NOT SCFA_PLATFORM_POSIX)
   # The editor's panels draw their text through FreeType with hinting (misc/freetype; the editor sets the loader).
   add_library(scfa_imgui STATIC "${_imgui}/backends/imgui_impl_win32.cpp" "${_imgui}/misc/freetype/imgui_freetype.cpp")
-  target_compile_options(scfa_imgui PRIVATE /W0)
+  target_compile_options(scfa_imgui PRIVATE -w)
   target_link_libraries(scfa_imgui PRIVATE scfa_codegen)
   target_link_libraries(scfa_imgui PUBLIC scfa_imgui_core dwmapi scfa_freetype)
   set_target_properties(scfa_imgui PROPERTIES FOLDER "dependencies")
@@ -55,7 +55,7 @@ if(SCFA_PLATFORM_POSIX)
   target_compile_options(scfa_imgui_sdl PRIVATE -w)
   set_target_properties(scfa_imgui_sdl PROPERTIES POSITION_INDEPENDENT_CODE ON)
 else()
-  target_compile_options(scfa_imgui_sdl PRIVATE /W0)
+  target_compile_options(scfa_imgui_sdl PRIVATE -w)
   target_link_libraries(scfa_imgui_sdl PRIVATE scfa_codegen)
 endif()
 set_target_properties(scfa_imgui_sdl PROPERTIES FOLDER "dependencies")

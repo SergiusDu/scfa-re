@@ -63,7 +63,6 @@
 #include "moho/terrain/water/Waterfall.h"
 #include "moho/ui/EMauiKeyCodeTypeInfo.h"
 #include "moho/ui/UiRuntimeTypes.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/core/UserUnit.h"
 #include "platform/NanSign.h"
 
@@ -126,24 +125,24 @@ moho::WRenViewport::WRenViewport(
 moho::WRenViewport::~WRenViewport() = default;
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> ren_Fx;
-  extern scfa::TSharedSetting<bool> ren_Terrain;
+  extern bool ren_Fx;
+  extern bool ren_Terrain;
   /**
    * Added in our engine implementation (the map editor's mesh terrain): false skips only the height field's
    * surface; the shadow pass then leaves its depth out too.
    */
   bool ren_TerrainSurface = true;
   extern bool ren_ShowSkeletons;
-  extern scfa::TSharedSetting<bool> ren_Water;
-  extern scfa::TSharedSetting<bool> ren_Reflection;
-  extern scfa::TSharedSetting<bool> ren_SkyDome;
-  extern scfa::TSharedSetting<bool> ren_Oblivion;
-  extern scfa::TSharedSetting<bool> ren_Bloom;
-  extern scfa::TSharedSetting<bool> ren_ShowNormals;
-  extern scfa::TSharedSetting<bool> fog_DistanceFog;
-  extern scfa::TSharedSetting<float> fog_OffsetMultiplier;
-  extern scfa::TSharedSetting<bool> ren_PlayableBoundary;
-  extern scfa::TSharedSetting<bool> ren_FogOfWar;
+  extern bool ren_Water;
+  extern bool ren_Reflection;
+  extern bool ren_SkyDome;
+  extern bool ren_Oblivion;
+  extern bool ren_Bloom;
+  extern bool ren_ShowNormals;
+  extern bool fog_DistanceFog;
+  extern float fog_OffsetMultiplier;
+  extern bool ren_PlayableBoundary;
+  extern bool ren_FogOfWar;
   extern bool ren_FogOfWarHidden;
 
   /**
@@ -152,11 +151,11 @@ namespace moho
    * ren_Ui/ren_Fx/fog_DistanceFog/ren_Shadows above. Defined (with
    * byte-verified defaults) in RuntimeTuningGlobals.cpp.
    */
-  extern scfa::TSharedSetting<bool> ren_WorldBorder; // true by default
-  extern scfa::TSharedSetting<bool> ren_Select;      // true by default
-  extern scfa::TSharedSetting<bool> ren_fog;         // true by default
-  extern scfa::TSharedSetting<bool> ren_Shadows;     // true by default
-  extern scfa::TSharedSetting<float> ren_ShadowCoeff;
+  extern bool ren_WorldBorder; // true by default
+  extern bool ren_Select;      // true by default
+  extern bool ren_fog;         // true by default
+  extern bool ren_Shadows;     // true by default
+  extern float ren_ShadowCoeff;
 } // namespace moho
 
 /**
@@ -354,7 +353,7 @@ namespace moho
   /**
    * Monotonic index appended to each dumped frame's filename. Default 0.
    */
-  scfa::TSharedSetting<int> dump_outputFrameNumber{0};
+  int dump_outputFrameNumber = 0;
 
   /**
    * Timestamp token embedded in dumped frame filenames. Default empty.
@@ -408,8 +407,7 @@ void moho::REN_MaybeDumpFrame(
   resources->Func10(dumpSheet, renderTarget, dumpSheet);
 
   // Build the numbered output path: "<name>\SCFrame_<timestamp>_<NNNNN>.bmp".
-  const int frameNumber = moho::dump_outputFrameNumber;
-  moho::dump_outputFrameNumber = frameNumber + 1;
+  const int frameNumber = moho::dump_outputFrameNumber++;
   const fa::string dest = scfa::STR_Printf(
     "%s\\SCFrame_%s_%05d.bmp", moho::dump_frameDumpName.c_str(), moho::dump_Timestamp.c_str(), frameNumber
   );
@@ -433,15 +431,15 @@ namespace moho
    * defined in the unrecovered console-vars TU; extern-declared here per the
    * established frontier pattern.
    */
-  extern scfa::TSharedSetting<bool> ren_Ui;
-  extern scfa::TSharedSetting<bool> ren_UnitSilhouette;
-  extern scfa::TSharedSetting<bool> ren_ShowFrameTimes;
-  extern scfa::TSharedSetting<bool> ren_ShowNetworkStats;
-  extern scfa::TSharedSetting<bool> ren_ShowBandwidthUsage;
-  extern scfa::TSharedSetting<bool> UI_ShowControlUnderMouse;
-  extern scfa::TSharedSetting<bool> ed_EnableHook;
-  extern scfa::TSharedSetting<float> ren_BandwidthDisplaySeconds;
-  extern scfa::TSharedSetting<float> ren_BandwidthDisplayKernel;
+  extern bool ren_Ui;
+  extern bool ren_UnitSilhouette;
+  extern bool ren_ShowFrameTimes;
+  extern bool ren_ShowNetworkStats;
+  extern bool ren_ShowBandwidthUsage;
+  extern bool UI_ShowControlUnderMouse;
+  extern bool ed_EnableHook;
+  extern float ren_BandwidthDisplaySeconds;
+  extern float ren_BandwidthDisplayKernel;
 
   // ed_EnableHook gates ED_Render at the end of RenderUI;
   // RenderPreviewImage clears it while it draws.
@@ -450,9 +448,9 @@ namespace moho
    * Frame-driver tuning globals read by WRenViewport::D3DWindowOnDeviceRender /
    * WRenViewport::Render.
    */
-  extern scfa::TSharedSetting<bool> ren_RenderNothing;
-  extern scfa::TSharedSetting<bool> ren_ShowWireframe;
-  extern scfa::TSharedSetting<bool> ren_OnlyFirstView;
+  extern bool ren_RenderNothing;
+  extern bool ren_ShowWireframe;
+  extern bool ren_OnlyFirstView;
 
   /**
    * Sound-frame sequence counter bumped once per rendered frame by the frame
@@ -2804,7 +2802,7 @@ void moho::WRenViewport::Render(
 
   // Clamp the requested fidelity into the range this adapter actually supports.
   if (moho::graphics_Fidelity >= moho::graphics_FidelitySupported) {
-    moho::graphics_Fidelity = moho::graphics_FidelitySupported.Get();
+    moho::graphics_Fidelity = moho::graphics_FidelitySupported;
   }
   if (moho::graphics_Fidelity < 0) {
     moho::graphics_Fidelity = 0;

@@ -19,14 +19,13 @@
 
 #include <gtest/gtest.h>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 #include "lua/LuaRuntimeTypes.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> lua_FastSort;
-  extern scfa::TSharedSetting<bool> lua_SortByKeys;
+  extern bool lua_FastSort;
+  extern bool lua_SortByKeys;
   extern std::atomic<std::uint32_t> gLuaSortsByKeys;
 } // namespace moho
 

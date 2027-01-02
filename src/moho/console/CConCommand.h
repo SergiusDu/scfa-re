@@ -2,18 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
 #include <string_view>
-#include <type_traits>
 
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
-#include "moho/console/ConSharedText.h"
-#include "scfa/core/utils/SharedSetting.h"
 
 struct lua_State;
 
@@ -38,33 +34,6 @@ namespace moho
     return index < args.size() ? &args[index] : nullptr;
   }
 
-  /**
-   * Added in our engine implementation: the thread that owns what a command changes. The command runs there alone,
-   * whoever calls it, so that no other thread reads a setting while it changes.
-   */
-  enum class EConOwner : std::uint8_t
-  {
-    Window,     ///< the program's main thread, between two frames
-    Simulation, ///< the thread that runs the beats, between two of them; from a script of the simulation at once
-    Caller,     ///< changes nothing itself: an alias, whose text is given to the console where it was called
-  };
-
-  /**
-   * Added in our engine implementation: what the console asks of an owner's thread.
-   */
-  struct SConOwnerThread
-  {
-    bool (*isHere)() = nullptr; ///< may the calling thread run the owner's commands itself?
-    void (*run)(std::function<void()> work) =
-      nullptr; ///< hands `work` over; what one thread hands over keeps its order
-  };
-
-  /**
-   * Added in our engine implementation: whoever runs the owner's thread says so, at static initialisation. Without that
-   * the owner's commands run where they are called. Returns what was said before.
-   */
-  SConOwnerThread CON_SetOwnerThread(EConOwner owner, SConOwnerThread thread);
-
   class CConCommand
   {
   public:
@@ -86,17 +55,12 @@ namespace moho
      */
     const char* mSetNote = nullptr;
 
-    /**
-     * Added in our engine implementation.
-     */
-    const EConOwner mOwner;
-
   protected:
     /**
-     * Initializes base command metadata and registers the command when name is present. The owner has no default: who
-     * writes a command says which thread it belongs to.
+     * const char* name, const char* description Initializes base command metadata and registers the command when name
+     * is present.
      */
-    CConCommand(EConOwner owner, const char* name, const char* description) noexcept;
+    CConCommand(const char* name, const char* description) noexcept;
 
     /**
      * Unregisters the command when it has a name. Non-virtual: the vtable's only slot is `Handle`. Each console
@@ -108,67 +72,67 @@ namespace moho
   /**
    * Address-backed startup convar payloads.
    */
-  extern scfa::TSharedSetting<bool> con_TestVarBool;
-  extern scfa::TSharedSetting<int> con_TestVar;
-  extern scfa::TSharedSetting<std::uint8_t> con_TestVarUByte;
-  extern scfa::TSharedSetting<float> con_TestVarFloat;
-  extern CConSharedText con_TestVarStr;
-  extern scfa::TSharedSetting<bool> snd_ExtraDoWorkCalls;
-  extern scfa::TSharedSetting<int> recon_debug;
-  extern scfa::TSharedSetting<int> rule_Paranoid;
-  extern scfa::TSharedSetting<float> rule_BlueprintReloadDelay;
+  extern bool con_TestVarBool;
+  extern int con_TestVar;
+  extern std::uint8_t con_TestVarUByte;
+  extern float con_TestVarFloat;
+  extern fa::string con_TestVarStr;
+  extern bool snd_ExtraDoWorkCalls;
+  extern int recon_debug;
+  extern int rule_Paranoid;
+  extern float rule_BlueprintReloadDelay;
 
   /**
    * Trace level for the sim driver's issue thread (0 = silent).
    */
-  extern scfa::TSharedSetting<int> sim_IssueThreadDebugLevel;
+  extern int sim_IssueThreadDebugLevel;
 
   /**
    * Milliseconds of beat lead the issue thread runs with.
    */
-  extern scfa::TSharedSetting<float> net_Lag;
-  extern scfa::TSharedSetting<float> ai_InitialEnergyCurrency;
-  extern scfa::TSharedSetting<float> ai_InitialMassCurrency;
-  extern scfa::TSharedSetting<float> ai_InitialEnergyCurrencyMax;
-  extern scfa::TSharedSetting<float> ai_InitialMassCurrencyMax;
+  extern float net_Lag;
+  extern float ai_InitialEnergyCurrency;
+  extern float ai_InitialMassCurrency;
+  extern float ai_InitialEnergyCurrencyMax;
+  extern float ai_InitialMassCurrencyMax;
 
   /**
    * Console-tunable globals with no other subsystem owner (no consumer reads
    * them yet; storage lives in CConCommand.cpp alongside the rest of this
    * "no other home" bucket).
    */
-  extern scfa::TSharedSetting<float> cam_TrackProjectileTimeout;
-  extern scfa::TSharedSetting<bool> dbg_MonitorAddressSpace;
-  extern scfa::TSharedSetting<float> dump_Rate;
-  extern scfa::TSharedSetting<float> efx_WaveCutoff;
-  extern scfa::TSharedSetting<float> sc_FrameTimeClamp;
-  extern scfa::TSharedSetting<bool> sc_SkipIntro;
-  extern scfa::TSharedSetting<bool> ren_Clutter;
-  extern scfa::TSharedSetting<int> ren_FogIntensity;
-  extern scfa::TSharedSetting<bool> ren_HideSecondary;
-  extern scfa::TSharedSetting<bool> ren_NewFogUpdate;
-  extern scfa::TSharedSetting<bool> ren_NewPipeline;
-  extern scfa::TSharedSetting<bool> ren_Refraction;
-  extern scfa::TSharedSetting<bool> ren_RegenShore;
-  extern scfa::TSharedSetting<bool> ren_ShowBoneNames;
+  extern float cam_TrackProjectileTimeout;
+  extern bool dbg_MonitorAddressSpace;
+  extern float dump_Rate;
+  extern float efx_WaveCutoff;
+  extern float sc_FrameTimeClamp;
+  extern bool sc_SkipIntro;
+  extern bool ren_Clutter;
+  extern int ren_FogIntensity;
+  extern bool ren_HideSecondary;
+  extern bool ren_NewFogUpdate;
+  extern bool ren_NewPipeline;
+  extern bool ren_Refraction;
+  extern bool ren_RegenShore;
+  extern bool ren_ShowBoneNames;
   extern bool ren_ShowSkeletons;
-  extern scfa::TSharedSetting<bool> ren_TTerrainGlow;
-  extern scfa::TSharedSetting<int> ren_TeamColorLookupCount;
-  extern scfa::TSharedSetting<bool> ren_Trees;
-  extern scfa::TSharedSetting<float> ren_ViewError;
-  extern scfa::TSharedSetting<bool> sim_DebugCheats;
-  extern scfa::TSharedSetting<int> sim_DebugDelay;
-  extern scfa::TSharedSetting<bool> sim_Interlocked;
-  extern scfa::TSharedSetting<int> sim_LogSize;
-  extern scfa::TSharedSetting<bool> sim_ReportCheats;
-  extern scfa::TSharedSetting<float> ui_BuildPlaceTarmacAlpha;
-  extern scfa::TSharedSetting<float> ui_CommandClickScale;
-  extern scfa::TSharedSetting<float> ui_fuelbarHeight;
+  extern bool ren_TTerrainGlow;
+  extern int ren_TeamColorLookupCount;
+  extern bool ren_Trees;
+  extern float ren_ViewError;
+  extern bool sim_DebugCheats;
+  extern int sim_DebugDelay;
+  extern bool sim_Interlocked;
+  extern int sim_LogSize;
+  extern bool sim_ReportCheats;
+  extern float ui_BuildPlaceTarmacAlpha;
+  extern float ui_CommandClickScale;
+  extern float ui_fuelbarHeight;
   /**
    * Added in our engine implementation: planned factory ghost selection and
    * pre-orders switch.
    */
-  extern scfa::TSharedSetting<bool> ui_FactoryPreOrders;
+  extern bool ui_FactoryPreOrders;
   [[nodiscard]] bool IsFactoryPreOrdersEnabled();
   void SetFactoryPreOrdersEnabled(bool enabled);
 
@@ -722,20 +686,13 @@ namespace moho
   class TConVar final : public CConCommand
   {
   public:
-    /**
-     * Added in our engine implementation: any thread may read the variable while its command changes it, the frame, a
-     * beat or a worker of either. A plain variable doesn't compile.
-     */
-    using Value = std::conditional_t<std::is_arithmetic_v<T>, scfa::TSharedSetting<T>, CConSharedText>;
-
     TConVar(
-      const EConOwner owner,
       const char* name,
       const char* description,
-      Value* value,
+      T* value,
       const char* setNote = nullptr
     ) noexcept
-      : CConCommand(owner, name, description)
+      : CConCommand(name, description)
       , mValue(value)
     {
       mSetNote = setNote;
@@ -743,27 +700,7 @@ namespace moho
 
     void Handle(const fa::vector<fa::string>& args) override;
 
-    /**
-     * Added in our engine implementation: what the variable holds now, on any thread.
-     */
-    [[nodiscard]] T Read() const noexcept
-      requires std::is_arithmetic_v<T>
-    {
-      return *mValue;
-    }
-
-    /**
-     * Added in our engine implementation: gives the variable its new value at once, never a part of a change.
-     */
-    void Write(
-      const T value
-    ) const noexcept
-      requires std::is_arithmetic_v<T>
-    {
-      *mValue = value;
-    }
-
-    Value* mValue;
+    T* mValue;
   };
 
   /**

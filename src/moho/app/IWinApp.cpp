@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "IWinApp.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <array>
 #include <cstdint>
@@ -22,10 +22,9 @@
 #include "moho/core/Thread.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/resource/ResourceManager.h"
+#include "platform/ProgramArguments.h"
 
 using namespace moho;
-
-extern char** __argv;
 
 namespace
 {
@@ -88,7 +87,6 @@ namespace
    * opened by `/logsync`, the writes stay in the logging thread whatever this says.
    */
   moho::TConVar<bool> gTConVar_log_Background(
-    EConOwner::Window,
     "log_Background",
     "The /log file is written on a thread of its own (1), or in the thread that logs at every message (0, as the "
     "original; /logsync at startup). The same file either way.",

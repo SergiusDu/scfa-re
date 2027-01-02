@@ -9,7 +9,6 @@
 #include <memory>
 #include <span>
 
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/CInfluenceMap.h"
 #include "platform/PlatformDefines.h"
 
@@ -32,9 +31,9 @@ namespace moho
   enum EReconFlags : std::int32_t;
 
 #if SCFA_ARCH_64BIT
-  extern scfa::TSharedSetting<bool> sim_ReconTickAhead;
-  extern scfa::TSharedSetting<bool> sim_ReconTickAheadCheck;
-  extern scfa::TSharedSetting<int> sim_ReconTickAheadMin;
+  extern bool sim_ReconTickAhead;
+  extern bool sim_ReconTickAheadCheck;
+  extern int sim_ReconTickAheadMin;
 
   class CReconTickAhead
   {

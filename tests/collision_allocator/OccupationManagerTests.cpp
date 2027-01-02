@@ -28,16 +28,14 @@
 #include "moho/unit/tasks/PatrolSearch.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/containers/ReadArchive.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/containers/WriteArchive.h"
 #include "../sim/LoneUnit.h"
-#include "../TemporaryFile.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> sim_GatherOccupiedCells; // COGrid.cpp
-  extern scfa::TSharedSetting<bool> sim_GatherProjectileCells;
-  extern scfa::TSharedSetting<bool> sim_PatrolUnitBlocks;
+  extern bool sim_GatherOccupiedCells; // COGrid.cpp
+  extern bool sim_GatherProjectileCells;
+  extern bool sim_PatrolUnitBlocks;
 }
 
 #if defined(SCFA_OCCUPATION_DELETE_TRACE)
@@ -117,27 +115,36 @@ namespace
 
 // GNU/LLVM linker wrapping observes which overload a call site selects without
 // replacing the engine's allocator. Every call goes on to the real function.
-extern "C" void* __real__Znwm(std::size_t);
-extern "C" void* __real__Znam(std::size_t);
+#if !defined(SCFA_OCCUPATION_NEW_SIZE)
+#define SCFA_OCCUPATION_NEW_SIZE m
+#endif
+#define SCFA_ALLOCATION_NAME_INNER(symbol, size) symbol##size
+#define SCFA_ALLOCATION_NAME(symbol, size) SCFA_ALLOCATION_NAME_INNER(symbol, size)
+#define SCFA_REAL_SCALAR_NEW SCFA_ALLOCATION_NAME(__real__Znw, SCFA_OCCUPATION_NEW_SIZE)
+#define SCFA_REAL_ARRAY_NEW SCFA_ALLOCATION_NAME(__real__Zna, SCFA_OCCUPATION_NEW_SIZE)
+#define SCFA_WRAP_SCALAR_NEW SCFA_ALLOCATION_NAME(__wrap__Znw, SCFA_OCCUPATION_NEW_SIZE)
+#define SCFA_WRAP_ARRAY_NEW SCFA_ALLOCATION_NAME(__wrap__Zna, SCFA_OCCUPATION_NEW_SIZE)
+extern "C" void* SCFA_REAL_SCALAR_NEW(std::size_t);
+extern "C" void* SCFA_REAL_ARRAY_NEW(std::size_t);
 extern "C" void __real__ZdlPv(void*) noexcept;
 extern "C" void __real__ZdaPv(void*) noexcept;
-extern "C" void* __wrap__Znwm(
+extern "C" void* SCFA_WRAP_SCALAR_NEW(
   std::size_t bytes
 )
 {
   ++traceDepth;
-  void* const pointer = __real__Znwm(bytes);
+  void* const pointer = SCFA_REAL_SCALAR_NEW(bytes);
   --traceDepth;
   if (activeTrace && traceDepth == 0)
     activeTrace->RecordNew(pointer, false);
   return pointer;
 }
-extern "C" void* __wrap__Znam(
+extern "C" void* SCFA_WRAP_ARRAY_NEW(
   std::size_t bytes
 )
 {
   ++traceDepth;
-  void* const pointer = __real__Znam(bytes);
+  void* const pointer = SCFA_REAL_ARRAY_NEW(bytes);
   --traceDepth;
   if (activeTrace && traceDepth == 0)
     activeTrace->RecordNew(pointer, true);
@@ -1481,11 +1488,10 @@ namespace
    */
   std::string SavedOrder(
     const moho::EntityOccupationManager& manager,
-    const moho::EntityDB& entities,
-    const scfa::test::OpenFile open = &std::tmpfile
+    const moho::EntityDB& entities
   )
   {
-    const std::shared_ptr<std::FILE> file = scfa::test::TemporaryFile(open);
+    const std::shared_ptr<std::FILE> file(std::tmpfile(), &std::fclose);
     const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(file));
     manager.SaveBucketOrder(archive.get(), entities);
     archive->Close();
@@ -1498,11 +1504,10 @@ namespace
   void LoadOrder(
     moho::EntityOccupationManager& manager,
     const moho::EntityDB& entities,
-    const std::string& bytes,
-    const scfa::test::OpenFile open = &std::tmpfile
+    const std::string& bytes
   )
   {
-    const std::shared_ptr<std::FILE> file = scfa::test::TemporaryFile(open);
+    const std::shared_ptr<std::FILE> file(std::tmpfile(), &std::fclose);
     (void)std::fwrite(bytes.data(), 1u, bytes.size(), file.get());
     std::rewind(file.get());
     const std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(file));
@@ -1632,20 +1637,6 @@ namespace
     }
     moho::sim_GridUnitCells = true;
     moho::sim_GridUnitCellsCheck = false;
-  }
-
-  TEST(
-    OccupationManagerGather,
-    ASaveOrALoadWithoutATemporaryFileSaysSo
-  )
-  {
-    moho::EntityOccupationManager manager(256u, 128u);
-    const moho::EntityDB entities;
-    const scfa::test::OpenFile none = []() -> std::FILE* {
-      return nullptr;
-    };
-    EXPECT_THROW((void)SavedOrder(manager, entities, none), std::runtime_error);
-    EXPECT_THROW(LoadOrder(manager, entities, "bytes", none), std::runtime_error);
   }
 
   TEST(

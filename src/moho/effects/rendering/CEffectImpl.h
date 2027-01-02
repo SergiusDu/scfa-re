@@ -8,12 +8,11 @@
 #include "scfa/core/containers/FastVector.h"
 #include "moho/entity/SEntAttachInfo.h"
 #include "moho/math/VMatrix4.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/effects/rendering/IEffect.h"
 
 namespace moho
 {
-  extern scfa::TSharedSetting<bool> sim_EffectInputsOnDemand; // Added in our engine implementation
+  extern bool sim_EffectInputsOnDemand; // Added in our engine implementation
 
   class CEffectImpl : public IEffect
   {

@@ -1340,7 +1340,7 @@
   },
   "user||FafGameFiles_UpdateState": {
    "returns": [
-    {"type": "table", "text": "`state`, `step`, `message`, `result` (`'current <version>'`, `'staged <version>'` or `'unsupported <version>'`, an older one than this engine runs), and what this start applied: `applied`, `applyRefused`"}
+    {"type": "table", "text": "`state`, `step`, `message`, `result` (`'current <version>'` or `'staged <version>'`), and what this start applied: `applied`, `applyRefused`"}
    ]
   },
   "user||FafLibrary_DeleteReview": {
@@ -1490,8 +1490,7 @@
   },
   "user||FafOnline_GameListReady": {
    "returns": [
-    {"name": "ready", "type": "boolean", "text": "true once the first list has come"},
-    {"name": "whole", "type": "boolean", "text": "true once the lobby has listed all its games: one that isn't in the list is over"}
+    {"type": "boolean", "text": "true once the first list has come"}
    ]
   },
   "user||FafOnline_Games": {

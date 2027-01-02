@@ -19,7 +19,6 @@
 
 #include "moho/math/VMatrix4.h"
 #include "moho/render/LightLayerPlan.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/SkyRows.h"
 
 namespace scfa::gal
@@ -36,14 +35,14 @@ namespace moho
   class Shadow;
   class SkyDome;
 
-  extern scfa::TSharedSetting<int> ren_SkySim;
-  extern scfa::TSharedSetting<int> ren_Clouds;
-  extern scfa::TSharedSetting<int> ren_CloudsHalf;
-  extern scfa::TSharedSetting<int> ren_CloudsQuads;
-  extern scfa::TSharedSetting<int> ren_CloudsSkipEmpty;
-  extern scfa::TSharedSetting<float> ren_CloudShadows;
-  extern scfa::TSharedSetting<int> ren_SkySimDecals;
-  extern scfa::TSharedSetting<int> ren_SkySimHidden;
+  extern int ren_SkySim;
+  extern int ren_Clouds;
+  extern int ren_CloudsHalf;
+  extern int ren_CloudsQuads;
+  extern int ren_CloudsSkipEmpty;
+  extern float ren_CloudShadows;
+  extern int ren_SkySimDecals;
+  extern int ren_SkySimHidden;
 
   class SkySim
   {

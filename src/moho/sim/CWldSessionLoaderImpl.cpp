@@ -43,18 +43,16 @@ namespace moho
 
   namespace
   {
-    scfa::TSharedSetting<bool> wld_LoadMapEarly{true};
+    bool wld_LoadMapEarly = true;
     TConVar<bool> gTConVar_wld_LoadMapEarly(
-      EConOwner::Window,
       "wld_LoadMapEarly",
       "Load the map on a helper thread while the rules are built (1, the default), or after SessionInit.lua as the "
       "binary does (0). The same map either way.",
       &wld_LoadMapEarly
     );
 
-    scfa::TSharedSetting<bool> wld_StartSimEarly{true};
+    bool wld_StartSimEarly = true;
     TConVar<bool> gTConVar_wld_StartSimEarly(
-      EConOwner::Window,
       "wld_StartSimEarly",
       "With wld_LoadMapEarly, build the sim's Lua state as soon as the rules are built and start a single-player "
       "game's or a replay's sim then (1, the default), or build it after the session's copy of the rules and start "
@@ -336,9 +334,6 @@ namespace moho
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
         const lua::script_watch::LoadingScope watched(scenario->mState->m_state); // ui_ScriptSeconds
-        if (scenario->mWithoutInterfaceMods) {
-          scenario->mState->GetGlobals().SetBoolean("ScfaWithoutInterfaceMods", true); // data/scfa/lua/mods.lua
-        }
         (void)SCR_LuaDoScript(scenario->mState, "/lua/SessionInit.lua", nullptr);
       }
       AdvanceLoadingProgress(loadControl);
@@ -456,18 +451,14 @@ namespace moho
 
   SWldScenarioInfo* CWldSessionLoaderImpl::FindOrCreateScenarioInfo(
     const char* const mapName,
-    const fa::string& gameMods,
-    const bool withoutInterfaceMods
+    const fa::string& gameMods
   )
   {
     const fa::string loweredMap = scfa::STR_ToLower(mapName ? mapName : "");
 
     for (auto* node = mScenarioHead.mNext; node != &mScenarioHead; node = node->mNext) {
       auto* const scenario = static_cast<SWldScenarioInfo*>(node);
-      if (
-        scenario->mMapName == loweredMap && scenario->mGameMods == gameMods &&
-        scenario->mWithoutInterfaceMods == withoutInterfaceMods && !scenario->mUnloadRequested
-      ) {
+      if (scenario->mMapName == loweredMap && scenario->mGameMods == gameMods && !scenario->mUnloadRequested) {
         if (!scenario->mLoaded || scenario->mWldMap != nullptr) {
           return scenario;
         }
@@ -480,7 +471,6 @@ namespace moho
     }
 
     auto* const created = new SWldScenarioInfo(loweredMap.c_str(), gameMods);
-    created->mWithoutInterfaceMods = withoutInterfaceMods;
     created->ListLinkAfter(&mScenarioHead);
     return created;
   }
@@ -494,7 +484,7 @@ namespace moho
     SetCreated();
 
     const fa::string requestedMods = gameMods ? *gameMods : fa::string{};
-    SWldScenarioInfo* result = FindOrCreateScenarioInfo(mapName, requestedMods, false);
+    SWldScenarioInfo* result = FindOrCreateScenarioInfo(mapName, requestedMods);
     result->ListLinkAfter(&mScenarioHead);
 
     if (setGameData) {
@@ -512,14 +502,13 @@ namespace moho
 
   SWldScenarioInfo* CWldSessionLoaderImpl::CreateScenarioInfo(
     const char* const mapName,
-    fa::string* const gameMods,
-    const bool withoutInterfaceMods
+    fa::string* const gameMods
   )
   {
     SetCreated();
 
     const fa::string requestedMods = gameMods ? *gameMods : fa::string{};
-    SWldScenarioInfo* const scenario = FindOrCreateScenarioInfo(mapName, requestedMods, withoutInterfaceMods);
+    SWldScenarioInfo* const scenario = FindOrCreateScenarioInfo(mapName, requestedMods);
     mGameData = scenario;
     scenario->ListLinkAfter(&mScenarioHead);
     mLoaded = true;

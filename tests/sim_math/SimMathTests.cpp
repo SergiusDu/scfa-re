@@ -61,6 +61,7 @@
 #if !defined(SCFA_SIM_MATH_SUBSET)
 #include "scfa/core/algorithms/Cluster.h"
 #include "moho/sim/CRandomStream.h"
+#include "Checkout.h"
 #endif
 
 namespace
@@ -705,8 +706,6 @@ namespace
     return "windows-x64";
 #elif SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X86
     return "windows-x86";
-#elif SCFA_PLATFORM_WINDOWS && SCFA_ARCH_ARM64
-    return "windows-arm64";
 #elif SCFA_PLATFORM_ANDROID && SCFA_ARCH_ARM64 // Android, which is Linux to the other macros
     return "android-arm64";
 #elif SCFA_PLATFORM_ANDROID && SCFA_ARCH_X64   // Android's own name, as above
@@ -966,12 +965,10 @@ namespace
       return gGoldenPath;
     }
     std::error_code ec;
-#if defined(SCFA_SIM_MATH_GOLDEN)
-    const std::filesystem::path compiledGolden(SCFA_SIM_MATH_GOLDEN);
+    const std::filesystem::path compiledGolden(scfa::tests::InCheckout("tests/sim_math/golden.txt"));
     if (std::filesystem::exists(compiledGolden, ec)) {
       return compiledGolden.string();
     }
-#endif
     const std::filesystem::path cur = std::filesystem::current_path(ec);
     for (const auto& rel : {"sim_math/golden.txt", "tests/sim_math/golden.txt"}) {
       const std::filesystem::path found = FindInAncestors(cur, rel);

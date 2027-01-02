@@ -44,7 +44,6 @@
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
-#include "platform/ProgramEnding.h"
 #include "platform/NumberText.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/net/CarryTunnel.h"
@@ -92,10 +91,11 @@ namespace
 {
   using Clock = std::chrono::steady_clock;
 
-  /**
-   * headless built with its live player (SCFA_HEADLESS_LIVE)
-   */
-  constexpr const char* kProgramFile = "headless_live" SCFA_PROGRAM_ENDING;
+#if SCFA_PLATFORM_WINDOWS
+  constexpr const char* kProgramFile = sizeof(void*) == 8 ? "headless_live_x64.exe" : "headless_live.exe";
+#else
+  constexpr const char* kProgramFile = "headless_live"; // headless built with its live player (SCFA_HEADLESS_LIVE)
+#endif
 
   /**
    * A simulating program loads the game's data before it serves, and the other simulating programs' links come up
@@ -514,8 +514,8 @@ namespace
     state.savedSendRate = moho::net_MaxSendRate;
     state.savedBacklog = moho::net_MaxBacklog;
     state.rateRaised = true;
-    moho::net_MaxSendRate = std::max<std::int32_t>(moho::net_MaxSendRate, kTunnelSendRate);
-    moho::net_MaxBacklog = std::max<std::int32_t>(moho::net_MaxBacklog, kTunnelSendRate);
+    moho::net_MaxSendRate = std::max(moho::net_MaxSendRate, kTunnelSendRate);
+    moho::net_MaxBacklog = std::max(moho::net_MaxBacklog, kTunnelSendRate);
     scfa::Logf(
       "SIMULATE: this game travels over the lobby's links%s%s.",
       programAt.empty() ? "" : "; this PC's simulating program writes to ",

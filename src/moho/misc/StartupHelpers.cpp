@@ -30,13 +30,13 @@
 #include <system_error>
 #include <direct.h>
 
-#include <Windows.h>
+#include <windows.h>
 #include <mmsystem.h>
 #include <mmreg.h>
 #include <dsound.h>
 #include <shellapi.h>
-#include <ShlObj.h>
-#include <Shlwapi.h>
+#include <shlobj.h>
+#include <shlwapi.h>
 
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "scfa/core/utils/EmbeddedFiles.h"
@@ -65,9 +65,7 @@
 #include "lua/LuaCrashDump.h"
 #include "platform/CacheFolder.h"
 #include "platform/NumberText.h"
-
-extern int __argc;
-extern char** __argv;
+#include "platform/ProgramArguments.h"
 
 namespace
 {
@@ -763,7 +761,7 @@ namespace
     }
     // The data is scfa.nx2, which the executable carries (issue #700, scfa/core/utils/EmbeddedFiles.h), or the `scfa`
     // folder (data/scfa in the repository) and scfa-ui.nx2 (the interface's typeface and logo,
-    // cmake/ScfaUiArchive.cmake) next to it. In a development build the folder replaces the carried data; a release
+    // cmake/assets/ui-archive.cmake) next to it. In a development build the folder replaces the carried data; a release
     // build keeps its own, so files an older package left there can't mix with it. Never both: a hook removed from the
     // folder would still be found in the archive. An executable without the data (Linux, macOS, Android) uses the loose
     // files.
@@ -1637,19 +1635,15 @@ moho::MovieManagerPresentHook moho::sMovieManagerPresent = nullptr;
  * gates emitters by it (CEffectManagerImpl.cpp); the client's fidelity setup
  * writes it. Device caps and the options apply later.
  */
-scfa::TSharedSetting<std::int32_t> moho::graphics_Fidelity{2};
+std::int32_t moho::graphics_Fidelity = 2;
 
 namespace
 {
   /**
    * Here for a headless build too: a replay's checksums are the same at every level.
    */
-  moho::TConVar<int> gTConVar_graphics_Fidelity(
-    moho::EConOwner::Window,
-    "graphics_Fidelity",
-    "current graphics fidelity setting",
-    &moho::graphics_Fidelity
-  );
+  moho::TConVar<int>
+    gTConVar_graphics_Fidelity("graphics_Fidelity", "current graphics fidelity setting", &moho::graphics_Fidelity);
 } // namespace
 
 /**

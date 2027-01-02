@@ -14,8 +14,8 @@
 #include <filesystem>
 #include <system_error>
 
-#include <Windows.h>
-#include <ShlObj.h>
+#include <windows.h>
+#include <shlobj.h>
 
 namespace platform
 {

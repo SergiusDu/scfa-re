@@ -3,7 +3,6 @@
 #pragma once
 
 #include "scfa/core/containers/FastVector.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/command/CmdDefs.h"
 
 namespace moho
@@ -18,7 +17,7 @@ namespace moho
    * factory go along when the player drags it, by one ordinary attack-move for all of them. Who waits where:
    * `moho/ui/WaypointFollowers.h`; this is its way to the session, on the interface's thread.
    */
-  extern scfa::TSharedSetting<bool> ui_EngineersFollowWaypoint;
+  extern bool ui_EngineersFollowWaypoint;
 
   /**
    * `engineer`'s queue is about to become the orders [`begin`, `end`) that the simulation reported.

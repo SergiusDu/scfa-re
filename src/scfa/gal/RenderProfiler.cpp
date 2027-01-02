@@ -10,7 +10,7 @@
 #include <cstring>
 #include <ctime>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/PlatformDefines.h"
 #if SCFA_PLATFORM_WINDOWS
@@ -63,13 +63,12 @@ namespace scfa::gal
     }
 
     /**
-     * what ThreadWorkUnits counts in, read now: the time-stamp counter on Windows (on ARM64 the cycle counter),
-     * nanoseconds elsewhere
+     * what ThreadWorkUnits counts in, read now: the time-stamp counter on Windows, nanoseconds elsewhere
      */
     std::uint64_t WorkStamp() noexcept
     {
 #if SCFA_PLATFORM_WINDOWS
-      return static_cast<std::uint64_t>(ReadTimeStampCounter());
+      return static_cast<std::uint64_t>(__rdtsc());
 #else
       timespec now{};
       clock_gettime(CLOCK_MONOTONIC, &now);

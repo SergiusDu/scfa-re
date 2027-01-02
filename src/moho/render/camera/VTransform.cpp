@@ -102,9 +102,8 @@ namespace moho
   // VTransform's copy constructor and copy assignment are inline in
   // VTransform.h.
 
-  scfa::TSharedSetting<bool> mem_InlineTransformCopy{true};
+  bool mem_InlineTransformCopy = true;
   TConVar<bool> gTConVar_mem_InlineTransformCopy(
-    EConOwner::Window,
     "mem_InlineTransformCopy",
     "Copy transforms with inline byte copies instead of the binary's out-of-line memcpy_s (same bytes).",
     &mem_InlineTransformCopy

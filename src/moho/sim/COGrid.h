@@ -22,7 +22,6 @@
 #include "platform/PlatformDefines.h"
 #include "moho/math/Sphere3.h"
 #include "moho/math/Vector3.h"
-#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/AxisAlignedBox3.h"
 
 namespace moho
@@ -63,21 +62,21 @@ namespace moho
    * Added in our engine implementation (64-bit builds): a target search skips grid cells whose units all belong
    * to its army's allies.
    */
-  extern scfa::TSharedSetting<bool> sim_TargetSkipAllyCells;
+  extern bool sim_TargetSkipAllyCells;
   /**
    * With sim_TargetSkipAllyCells, also gather in full and log a TARGETSKIP mismatch when the non-ally units differ.
    */
-  extern scfa::TSharedSetting<bool> sim_TargetSkipAllyCellsCheck;
+  extern bool sim_TargetSkipAllyCellsCheck;
 
   /**
    * Added in our engine implementation (64-bit builds): the grid keeps the units of its cells in `CUnitCells` instead
    * of a list for each cell.
    */
-  extern scfa::TSharedSetting<bool> sim_GridUnitCells;
+  extern bool sim_GridUnitCells;
   /**
    * With sim_GridUnitCells, keep the lists too and compare both in every search (GRIDCELLS mismatch lines).
    */
-  extern scfa::TSharedSetting<bool> sim_GridUnitCellsCheck;
+  extern bool sim_GridUnitCellsCheck;
 
   struct BVIntSet;
   /**
@@ -97,9 +96,9 @@ namespace moho
    * once: the buckets were relinked, or a prop blueprint was registered again.
    */
   extern std::atomic<std::uint32_t> gPropPlaceGeneration;
-  extern scfa::TSharedSetting<bool> sim_PatrolCandidates;
-  extern scfa::TSharedSetting<bool> sim_PatrolCandidatesCheck;
-  extern scfa::TSharedSetting<bool> sim_PatrolUnitBlocks;
+  extern bool sim_PatrolCandidates;
+  extern bool sim_PatrolCandidatesCheck;
+  extern bool sim_PatrolUnitBlocks;
 
   /**
    * Added in our engine implementation (`sim_PatrolCandidates`): what a prop's blueprint offers a patrol, as bits.
@@ -191,7 +190,7 @@ namespace moho
   /**
    * Added in our engine implementation: a prepared gather stays good while nothing changed in the cells it walked.
    */
-  extern scfa::TSharedSetting<bool> sim_GatherAreaStamps;
+  extern bool sim_GatherAreaStamps;
 
   /**
    * Added in our engine implementation (`sim_PatrolCandidates`): `CollectEntitiesInBox`'s two tests of one candidate.

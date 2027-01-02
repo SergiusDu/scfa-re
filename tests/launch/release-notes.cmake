@@ -1,21 +1,33 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Checks the game's generated notes against a fixture repository.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
+
 # The notes of a release, from the commits of a small repository to the files that go out: which commits and which
-# release before it tools/release/Release.cmake takes, and that no letter is lost on the way. With the real Git and the
+# release before it tools/release/inspect-release.cmake takes, and that no letter is lost on the way. With the real Git and the
 # real program; ReleaseNotesTests.cpp has what the texts say. ctest runs it as `release_notes`:
 #
 #   cmake -DWORK=<a folder of its own> -P tests/launch/release-notes.cmake
 #
 # It uses no network and writes some kB into WORK, and the program into build/release-tool.
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
-get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
-file(REMOVE_RECURSE "${WORK}")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/files/write.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/run/run.cmake")
+cmake_path(SET ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
+set(SCFA_ROOT "${ROOT}")
+cmake_path(GET WORK PARENT_PATH build)
+scfa_delete("${WORK}" IN "${build}" WHY "start the bounded release fixture without earlier outputs")
+scfa_mark(mark_failed "${WORK}")
+if(mark_failed)
+  scfa_fault(file-stays FOUND "${WORK} could not be marked: ${mark_failed}"
+    NEEDED "a fixture folder owned by this checkout" NEXT "Check write access to the test build folder")
+endif()
 file(MAKE_DIRECTORY "${WORK}/zips")
 
 function(git)
-  execute_process(COMMAND git -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.autocrlf=false ${ARGN}
-    WORKING_DIRECTORY "${WORK}" OUTPUT_VARIABLE said ERROR_VARIABLE said RESULT_VARIABLE status)
-  if(NOT status EQUAL 0)
-    message(FATAL_ERROR "git ${ARGN} ended with ${status}: ${said}")
-  endif()
+  scfa_run(WHY "prepare the isolated release history fixture"
+    COMMAND git -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.autocrlf=false ${ARGN}
+    WORKING_DIRECTORY "${WORK}" OUTPUT_VARIABLE said ERROR_VARIABLE error)
 endfunction()
 
 # A commit of <file> with the text <message>, one minute after the last one, so that the order of the tags is certain.
@@ -25,8 +37,8 @@ function(commit file message)
   set(minute ${minute} PARENT_SCOPE)
   set(ENV{GIT_AUTHOR_DATE} "2026-11-20T12:${minute}:00Z")
   set(ENV{GIT_COMMITTER_DATE} "2026-11-20T12:${minute}:00Z")
-  file(WRITE "${WORK}/${file}" "${minute}")
-  file(WRITE "${WORK}/message" "${message}")
+  scfa_write("${WORK}/${file}" CONTENT "${minute}" WHY "write a bounded release fixture")
+  scfa_write("${WORK}/message" CONTENT "${message}" WHY "write a bounded release fixture")
   git(add "${file}")
   git(commit -q -F message)
 endfunction()
@@ -50,12 +62,16 @@ set(ENV{GIT_DIR} "${WORK}/.git")
 set(ENV{GH_HOST} "127.0.0.1:9")
 set(ENV{GH_TOKEN} none)
 
-# Release.cmake has to end with <wanted> and to say <text>.
+# The release inspector has to end with <wanted> and to say <text>.
 function(expect what wanted text)
-  execute_process(COMMAND "${CMAKE_COMMAND}" -P "${ROOT}/tools/release/Release.cmake" ${ARGN}
-    WORKING_DIRECTORY "${WORK}" RESULT_VARIABLE status OUTPUT_VARIABLE said ERROR_VARIABLE said)
-  if(NOT status EQUAL wanted OR NOT "${said}" MATCHES "${text}")
-    message(SEND_ERROR "${what}: ended with ${status} and not with ${wanted}, or does not say \"${text}\":\n${said}")
+  scfa_ask(said WHY "inspect the ${what} release fixture" ENDS 0 1 3
+    COMMAND "${CMAKE_COMMAND}" "-DSCFA_STARTS_ELSEWHERE=release fixture owns its input package paths"
+      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tools/release/inspect-release.cmake" ${ARGN}
+    WORKING_DIRECTORY "${WORK}" ERROR_VARIABLE error)
+  string(APPEND said "\n${error}")
+  if(NOT said_END EQUAL wanted OR NOT "${said}" MATCHES "${text}")
+    scfa_fault(program-end FOUND "${what}: status ${said_END}; ${said}"
+      NEEDED "status ${wanted} and the diagnostic '${text}'" NEXT "Check the release inspector against this fixture")
   endif()
 endfunction()
 
@@ -65,14 +81,14 @@ function(expect_in file)
   foreach(part IN LISTS ARGN)
     string(FIND "${text}" "${part}" at)
     if(at EQUAL -1)
-      message(SEND_ERROR "${file} has no \"${part}\":\n${text}")
+      scfa_fault(test-inputs FOUND "${file} is missing the expected text: ${part}"
+        NEEDED "the generated release notes contain this entry" NEXT "Check the release notes fixture output")
     endif()
   endforeach()
 endfunction()
 
-file(WRITE "${WORK}/zips/SHA256SUMS.txt" "0  scfa-engine-2019.11.016-x64.zip\n")
-execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${WORK}" OUTPUT_VARIABLE head
-  OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+scfa_write("${WORK}/zips/SHA256SUMS.txt" CONTENT "0  scfa-engine-2019.11.016-x64.zip\n" WHY "write a bounded release fixture")
+scfa_ask(head WHY "identify the last fixture commit" ENDS 0 COMMAND git rev-parse HEAD WORKING_DIRECTORY "${WORK}")
 set(ENV{SHA} "${head}")
 set(ENV{PREVIOUS} 2019.11.015-nightly)
 set(ENV{NOTE} "One; two \"three\" $x \\y.")
@@ -117,7 +133,7 @@ expect("no such commit" 1 "" faf-draft sha=nobody print)
 
 # GitHub's gh says which release carried notes for FAF without a file in its commit.
 if(NOT CMAKE_HOST_WIN32) # CMake starts no script by its name there
-  file(WRITE "${WORK}/bin/gh" "#!/bin/sh\n[ \"$3\" = 2019.11.014 ] && printf 'main.exe\\nfaf-notes.json\\n'\n")
+  scfa_write("${WORK}/bin/gh" CONTENT "#!/bin/sh\n[ \"$3\" = 2019.11.014 ] && printf 'main.exe\\nfaf-notes.json\\n'\n" WHY "write a bounded release fixture")
   file(CHMOD "${WORK}/bin/gh" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
   set(ENV{PATH} "${WORK}/bin:$ENV{PATH}")
   expect("a release that GitHub knows" 0 "1 notes for FAF since 2019\\.11\\.014"
@@ -144,7 +160,7 @@ expect("the files for FAF" 0 "faf-notes\\.json: 1 summary and 1 listed notes for
   faf-notes tag=2019.11.016 in=draft.md out=zips/faf-notes.json markdown=zips/faf-notes.md)
 expect_in(zips/faf-notes.json "\"release_url\": \"https://github.com/Draiget/scfa-re/releases/tag/2019.11.016\"")
 expect_in(zips/faf-notes.md "## Engine 2019.11.016\n\n### Bug Fixes\n\n- The fourth.\n")
-file(WRITE "${WORK}/draft.md" "# Summary\n\n## Speed\n\n- Faster.\n")
+scfa_write("${WORK}/draft.md" CONTENT "# Summary\n\n## Speed\n\n- Faster.\n" WHY "write a bounded release fixture")
 expect("a category that FAF lacks" 1 "draft\\.md: line 3: 'Speed' is not one of FAF's categories"
   faf-notes tag=2019.11.016 in=draft.md out=zips/faf-notes.json)
-file(REMOVE_RECURSE "${WORK}")
+scfa_delete("${WORK}" IN "${build}" WHY "the release fixture has finished")

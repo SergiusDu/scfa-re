@@ -20,7 +20,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
@@ -255,7 +255,7 @@ namespace moho
         "ThreadPlacement: mode %d, %zu physical cores / %d logical processors; main cpu %s (eff %u, L3 %llu KB), "
         "sim cpu %s (eff %u, L3 %llu KB), issue cpu %s (eff %u, L3 %llu KB) (their SMT siblings left idle); "
         "worker cores (sim workers from the left, user workers from the right, siblings after '/'): %s",
-        static_cast<int>(sys_ThreadPlacement),
+        sys_ThreadPlacement,
         cores.size(),
         logicalCount,
         FormatCpu(sPlan.mMain, multiGroup).c_str(),
@@ -276,13 +276,14 @@ namespace moho
      */
     [[nodiscard]] int ResolvePlacementMode()
     {
-      int mode = sys_ThreadPlacement;
+      std::atomic_ref<int> setting(sys_ThreadPlacement);
+      int mode = setting.load(std::memory_order_acquire);
       if (mode < 0) {
         fa::vector<fa::string> args;
         const int resolved = CFG_GetArgOption("/threadplacement", 1u, &args) && !args.empty()
           ? platform::ReadInt(args[0].c_str())
           : kDefaultThreadPlacement;
-        if (sys_ThreadPlacement.SetIfStill(mode, resolved)) {
+        if (setting.compare_exchange_strong(mode, resolved, std::memory_order_acq_rel, std::memory_order_acquire)) {
           mode = resolved;
         }
       }
@@ -304,10 +305,9 @@ namespace moho
     }
   } // namespace
 
-  scfa::TSharedSetting<int> sys_ThreadPlacement{-1};
+  int sys_ThreadPlacement = -1;
 
   TConVar<int> gTConVar_sys_ThreadPlacement(
-    EConOwner::Window,
     "sys_ThreadPlacement",
     "Where threads run: 0 lets the OS decide, 1 gives the main, sim and issue threads and the workers "
     "ideal processors on separate physical cores, 2 pins them there. Applies to threads as they start.",
@@ -390,9 +390,7 @@ namespace moho
 #if SCFA_PLATFORM_ANDROID // see the header
   namespace
   {
-    scfa::TSharedSetting<bool> sys_FastCores{
-      false
-    }; // on only once a device shows a gain; the ratings are logged either way
+    bool sys_FastCores = false; // on only once a device shows a gain; the ratings are logged either way
 
     /**
      * The threads that draw and simulate, by PlaceCurrentThread, while they run.
@@ -433,7 +431,6 @@ namespace moho
     }
 
     TConVar<bool> gTConVar_sys_FastCores(
-      EConOwner::Window,
       "sys_FastCores",
       "On Android, use the fast cores for drawing and simulation (1) or all cores (0, the default). Checked once "
       "a second.",

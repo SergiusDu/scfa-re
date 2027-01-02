@@ -165,8 +165,10 @@ namespace
   }
 } // namespace
 
-// Operands of any size and kind: denormals, whose products only a register holds, huge ones, infinities, NaNs.
-// Operands of any size and kind: denormals, whose products only a register holds, huge ones, infinities, NaNs.
+/**
+ * Operands of any size and kind: denormals, whose products only a register holds, huge ones, infinities, NaNs.
+ * Operands of any size and kind: denormals, whose products only a register holds, huge ones, infinities, NaNs.
+ */
 TEST(
   X87Fast,
   OperandsOfAnySizeKeepTheExactBits

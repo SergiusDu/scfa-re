@@ -72,7 +72,7 @@ namespace moho
       }
       mSupported = mEdges != nullptr && mWeights != nullptr && mBlend != nullptr;
       if (mSupported) {
-        scfa::Logf("SMAA: available on this renderer (ren_Fxaa %d)", ren_Fxaa.Get());
+        scfa::Logf("SMAA: available on this renderer (ren_Fxaa %d)", ren_Fxaa);
       }
     }
     return mSupported && !mFailed;
