@@ -1,0 +1,81 @@
+A folder with a blank in its name stays one word where LLVM's build asks the compiler.
+
+Without this nothing stops: each question with such a folder in it is answered with no. The builtins then lose 18 options and
+atomic.c, LLVM libc every feature of the compiler and the processor, and its math functions become others.
+
+- BuiltinTests.cmake took all quotes away and divided the command at each blank.
+- LLVM libc gave -I<folder> as a definition, and CMake writes definitions down without quotes. INCLUDE_DIRECTORIES gets them.
+- libc++ asked whether the compiler knows -fdebug-prefix-map, with both folders in the question. The pinned Clang knows it.
+
+https://github.com/Draiget/scfa-re/blob/master/docs/development/build/stack/one-stack-on-every-system.md#windows-runtime-patches
+
+--- a/compiler-rt/cmake/Modules/BuiltinTests.cmake
++++ b/compiler-rt/cmake/Modules/BuiltinTests.cmake
+@@ -55,13 +55,13 @@ function(try_compile_only output)
+   foreach(substitution ${substitutions})
+     if(substitution STREQUAL "<CMAKE_C_COMPILER>")
+       string(REPLACE "<CMAKE_C_COMPILER>"
+-             "${CMAKE_C_COMPILER}" test_compile_command ${test_compile_command})
++             "\"${CMAKE_C_COMPILER}\"" test_compile_command ${test_compile_command})
+     elseif(substitution STREQUAL "<OBJECT>")
+       string(REPLACE "<OBJECT>"
+-             "${CMAKE_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/test.o"
++             "\"${CMAKE_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/test.o\""
+              test_compile_command ${test_compile_command})
+     elseif(substitution STREQUAL "<SOURCE>")
+-      string(REPLACE "<SOURCE>" "${SIMPLE_C}" test_compile_command
++      string(REPLACE "<SOURCE>" "\"${SIMPLE_C}\"" test_compile_command
+              ${test_compile_command})
+     elseif(substitution STREQUAL "<FLAGS>")
+       string(REPLACE "<FLAGS>" "${CMAKE_C_FLAGS} ${extra_flags}"
+@@ -72,13 +72,8 @@ function(try_compile_only output)
+     endif()
+   endforeach()
+ 
+-  # Strip quotes from the compile command, as the compiler is not expecting
+-  # quoted arguments (see discussion on D62063 for when this can come up). If
+-  # the quotes were there for arguments with spaces in them, the quotes were
+-  # not going to help since the string gets split on spaces below.
+-  string(REPLACE "\"" "" test_compile_command "${test_compile_command}")
+-
+-  string(REPLACE " " ";" test_compile_command "${test_compile_command}")
++  # A folder can have a blank in its name: the command is divided as the shell divides it, and the quotes go there.
++  separate_arguments(test_compile_command NATIVE_COMMAND "${test_compile_command}")
+ 
+   execute_process(
+     COMMAND ${test_compile_command}
+--- a/libc/cmake/modules/CheckCompilerFeatures.cmake
++++ b/libc/cmake/modules/CheckCompilerFeatures.cmake
+@@ -106,7 +106,8 @@ foreach(feature IN LISTS ALL_COMPILER_FEATURES)
+       has_feature
+       ${CMAKE_CURRENT_BINARY_DIR}/compiler_features
+       SOURCES ${LIBC_SOURCE_DIR}/cmake/modules/compiler_features/check_${feature}.cpp
+-      COMPILE_DEFINITIONS -I${LIBC_SOURCE_DIR} ${compile_options}
++      CMAKE_FLAGS "-DINCLUDE_DIRECTORIES=${LIBC_SOURCE_DIR}"
++      COMPILE_DEFINITIONS ${compile_options}
+       LINK_OPTIONS ${link_options}
+     )
+   endif()
+--- a/libc/cmake/modules/LLVMLibCCheckCpuFeatures.cmake
++++ b/libc/cmake/modules/LLVMLibCCheckCpuFeatures.cmake
+@@ -70,7 +70,8 @@ foreach(feature IN LISTS ALL_CPU_FEATURES)
+     has_feature
+     ${CMAKE_CURRENT_BINARY_DIR}/cpu_features
+     SOURCES ${LIBC_SOURCE_DIR}/cmake/modules/cpu_features/check_${feature}.cpp
+-    COMPILE_DEFINITIONS -I${LIBC_SOURCE_DIR} ${LIBC_COMPILE_OPTIONS_NATIVE}
++    CMAKE_FLAGS "-DINCLUDE_DIRECTORIES=${LIBC_SOURCE_DIR}"
++    COMPILE_DEFINITIONS ${LIBC_COMPILE_OPTIONS_NATIVE}
+   )
+   if(has_feature)
+     list(APPEND AVAILABLE_CPU_FEATURES ${feature})
+--- a/libcxx/include/CMakeLists.txt
++++ b/libcxx/include/CMakeLists.txt
+@@ -1731,7 +1731,7 @@ target_include_directories(cxx-headers INTERFACE ${LIBCXX_GENERATED_INCLUDE_TARG
+ # Make sure to map the generated include directory back to libc++'s actual source directory when generating
+ # debug information. Otherwise, the debug information will refer to generated headers which are created during
+ # the build and generally not persistent.
+-target_add_compile_flags_if_supported(cxx-headers INTERFACE "-fdebug-prefix-map=${LIBCXX_GENERATED_INCLUDE_DIR}=${LIBCXX_SOURCE_DIR}/include")
++target_compile_options(cxx-headers INTERFACE "-fdebug-prefix-map=${LIBCXX_GENERATED_INCLUDE_DIR}=${LIBCXX_SOURCE_DIR}/include")
+ 
+ if (LIBCXX_INSTALL_HEADERS)
+   foreach(file ${files})

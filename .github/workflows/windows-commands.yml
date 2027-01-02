@@ -6,20 +6,32 @@ name: Commands on Windows
 # compiles as such. Nothing here builds the game. A pull request's code runs with a read-only token and no
 # secrets, and only restores the caches.
 on:
-  pull_request:
-    paths:
+  push:
+    branches: [master]
+    paths: &paths
       - ".github/actions/**"
       - "CMakeLists.txt"
       - "dependencies/**"
       - ".gitmodules"
       - "cmake/**"
+      - "tools/project-rules/**"
       - "launch/**"
       - "scfa"
       - "scfa.cmd"
       - "tools/release/windows/scfa-launch.cmake"
       - "tools/sampler/**"
       - "tests/launch/**"
-      - "tests/CppText.h"
+      - "tests/plan/**"
+      - "tests/startup/**"
+      - "tests/lua/**"
+      - "tests/reflection/**"
+      - "tests/windows/crt/**"
+      - "tests/platform/CallThatMayFaultTests.cpp"
+      - "data/scfa/lua/**"
+      - "src/lua/**"
+      - "src/platform/windows/CallThatMayFault.*"
+      - "src/scfa/core/reflection/**"
+      - "tests/launch/CppTextSupport.h"
       - "tools/replays/**" # the launch tests compile it, and these files of the engine with it
       - "src/remote/SyncPolicy.*"
       - "src/lua/LuaBytes.h"
@@ -86,7 +98,6 @@ on:
       - "tests/sim_math/StoredStepsTests.cpp"
       - "tools/x87-registers/**"
       - "CMakePresets.json"
-      - "tests/CMakeLists.txt"
       - "tools/difffuzz/**"
       # What scfa_difffuzz compiles besides src/legacy/math (tools/difffuzz/difffuzz.cmake).
       - "src/moho/math/**"
@@ -95,10 +106,12 @@ on:
       - "docs/rules/**" # the launch tests read these, too
       - "CONTRIBUTING.md"
       - ".github/scripts/**"
-      - "tools/release/Release.cmake" # people draft the notes of a release here, too
+      - "tools/release/inspect-release.cmake" # people draft the notes of a release here, too
       - "tools/release/check/**"
       - "tools/release/linux/scfa-launch"
       - ".github/workflows/windows-commands.yml"
+  pull_request:
+    paths: *paths
   workflow_dispatch:
 
 permissions:
@@ -106,11 +119,12 @@ permissions:
 
 concurrency:
   group: windows-commands-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 cache-mode: read
 jobs:
   commands:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     defaults:
@@ -123,42 +137,27 @@ jobs:
       - uses: $/.github/actions/windows-build
         with:
           ccache: "true"
-      - run: cmake -P tests/launch/on-windows.cmake
-      - run: cmake --preset windows-x64-test
-      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests scfa_speed_tests scfa_nan_sign_tests scfa_draw_thread_tests scfa_map_picture_tests
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -j 4 -R "^launch_"
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^engine_objects$"
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^release_notes$"
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^commit_reach$|^data_folder$|^plan_paths$"
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^replays_tool$"
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyframe_file$"
-      # The command `test` starts ctest through this program, which has code of its own for each system.
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^test_[ew]"
-      # With real key presses, which go to whatever window is in front.
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyboard_read$"
-        env:
-          SCFA_KEYS_NEEDED: 1
-      # Windows says only since 2022 what a program asked of it, so this computer reads the requests back.
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^speed$"
-      # Its link fails when an SSE register lives on over an x87 calculation (cmake/ScfaX87Registers.cmake).
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^compiler_cache$"
+          msvc-compatibility: "true"
+      - uses: $/.github/actions/compiled
+        with:
+          part: windows-x64-commands
+      - run: ./scfa.cmd check windows-commands --job commands
         env:
           SCFA_CCACHE_NEEDED: 1
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^clean_cache$"
-      # The texts of numbers, against Windows' own functions: the other systems are held to the same table.
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^nan_sign$"
-      # Direct3D 12's commands on a second thread, on Windows' software device: no other job compiles them.
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^draw_thread$"
-        env:
-          SCFA_WARP12_NEEDED: 1
-      # Its sources name each header that they use: on Linux another one can bring it in.
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^map_picture$"
-      # When `scfa` leaves CMake out, with git, paths and file times as Windows has them.
-      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^configured$"
-      - run: cmake --preset clang-x86-release
-      # scfa_difffuzz compares our mathematics with the original game's. Nobody has the original here, so it is only built:
-      # a source it takes that was renamed or lost a function fails.
-      - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests scfa_nan_sign_tests scfa_difffuzz scfa_draw_thread_tests scfa_map_picture_tests
-      - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$|^nan_sign$|^draw_thread$|^map_picture$"
-        env:
-          SCFA_WARP12_NEEDED: 1
+          SCFA_KEYS_NEEDED: 1 # keyboard_read presses real keys: only on a machine nobody works at
+      - id: compiled
+        uses: $/.github/actions/compiled
+        with:
+          part: windows-x64-commands
+          done: "true"
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-windows-x64-commands-${{ steps.compiled.outputs.version }}
+      - if: failure()
+        uses: $/.github/actions/red-job
+        with:
+          build: build/check-windows-commands-commands
+          name: windows-commands
+          again: scfa.cmd check windows-commands

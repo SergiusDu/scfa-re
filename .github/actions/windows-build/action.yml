@@ -1,7 +1,7 @@
 name: What a build for Windows needs
 description: >-
   The LLVM of cmake/settings/tools.cmake, checked against its digest there, Ninja, Python, and the downloads that other
-  runs left in the cache. Sets LLVM_ROOT, and VCToolsInstallDir to the MSVC of that file.
+  runs left in the cache. Sets LLVM_ROOT and supplies the pinned MSVC toolset to older builds and the clang-cl command fixture.
 inputs:
   commit:
     description: Takes the version from this commit, as .github/actions/tools does
@@ -14,6 +14,9 @@ inputs:
     default: "true"
   ccache:
     description: Whether to install the ccache of cmake/settings/tools.cmake, for the test of the compiler cache
+    default: "false"
+  msvc-compatibility:
+    description: Whether the job runs the clang-cl command fixture
     default: "false"
 outputs:
   windows-llvm:
@@ -65,8 +68,9 @@ runs:
         & "$folder\bin\clang-cl.exe" --version
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         "LLVM_ROOT=$folder" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-    # The image has several, and its default one changes with the image: a release keeps the one of the file.
-    - shell: pwsh
+    # The MinGW-w64 row first appeared with the GNU Windows toolchain.
+    - if: inputs.msvc-compatibility == 'true' || steps.tools.outputs.windows-mingw-w64 == ''
+      shell: pwsh
       env:
         MSVC_VERSION: ${{ steps.tools.outputs.windows-msvc }}
       run: |- # zizmor: ignore[github-env] # a folder that is there, below the one that Visual Studio names

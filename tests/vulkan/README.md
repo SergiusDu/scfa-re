@@ -3,7 +3,7 @@
 The names of all of them begin with `vulkan_`. macOS and Linux build a part of them:
 
 ```sh
-scfa test release -R vulkan
+scfa test dev -R vulkan
 ```
 
 ## Limits

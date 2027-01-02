@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -48,7 +49,7 @@ namespace
           heard[name] = table.concat(units, ' ') .. (applied and ' pressed' or ' made')
         end)
         )" +
-        extra + FileText(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/selection.lua")
+        extra + FileText(scfa::tests::InCheckout("data/scfa/lua/ui/game/selection.lua"))
       );
     }
   };

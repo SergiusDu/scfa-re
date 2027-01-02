@@ -44,10 +44,10 @@ namespace
   {
     std::string what; // "create", "change", "destroy", "light"
     std::uint32_t id = 0;
-    SEffectLaneOp op;
-    std::string blueprint;
-    std::string texture;
-    std::string ramp;
+    SEffectLaneOp op{};
+    std::string blueprint{};
+    std::string texture{};
+    std::string ramp{};
   };
 
   /**

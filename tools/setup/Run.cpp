@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <system_error>
@@ -17,7 +16,6 @@
 #include "Setup.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "online/Json.h"
-#include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "update/FafGameFiles.h"
 #include "update/Utf8Path.h"
@@ -82,20 +80,6 @@ Used by the game's updater, which starts setup and then quits:
       std::fprintf(stderr, "\nerror: %s\n", error.c_str());
     }
   } // namespace
-
-  std::string UtcNow()
-  {
-    const std::time_t now = std::time(nullptr);
-    std::tm utc{};
-#if SCFA_PLATFORM_WINDOWS
-    gmtime_s(&utc, &now);
-#else
-    gmtime_r(&now, &utc);
-#endif
-    char text[32];
-    std::strftime(text, sizeof text, "%Y-%m-%dT%H:%M:%SZ", &utc);
-    return text;
-  }
 
   const char* Usage()
   {

@@ -2,7 +2,8 @@ name: A red job keeps what it knew
 description: >-
   The last step of a job that builds or tests, with `if: failure()`. The first failures and the command for one's own computer go
   into the summary, and one small archive has the output of each failed test alone, the stacks of a crashed one, and what the machine was
-  (cmake/ScfaRedJob.cmake). The steps before write what they print into <build>/red/<step>.txt.
+  (cmake/launch/github/failed-job-evidence.cmake). Its logs are those that `scfa` keeps in tmp/logs; a step that starts no `scfa` writes
+  what it prints into <build>/red/<step>.txt.
 inputs:
   build:
     description: The build folder
@@ -22,11 +23,14 @@ runs:
         AGAIN: ${{ inputs.again }}
       run: |
         mkdir -p "$BUILD/red"
-        cmake "-DBUILD=$PWD/$BUILD" "-DSUMMARY=$GITHUB_STEP_SUMMARY" "-DAGAIN=$AGAIN" -P cmake/ScfaRedJob.cmake
-        if [ -s "$BUILD/red/crashed.txt" ]; then
+        job=$PWD
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DBUILD=$job/$BUILD" "-DLOGS=$job/tmp/logs" "-DSUMMARY=$GITHUB_STEP_SUMMARY" "-DAGAIN=$AGAIN" \
+          -P cmake/launch/github/failed-job-evidence.cmake
+        if [ -s "$job/$BUILD/red/crashed.txt" ]; then
           sudo=$(command -v sudo || true)
           $sudo apt-get install -y --no-install-recommends gdb > /dev/null || echo "::warning::gdb did not come, so there are no stacks"
-          cmake "-DBUILD=$PWD/$BUILD" -DSTACKS=ON -P cmake/ScfaRedJob.cmake
+          cmake "-DBUILD=$job/$BUILD" -DSTACKS=ON -P cmake/launch/github/failed-job-evidence.cmake
         fi
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

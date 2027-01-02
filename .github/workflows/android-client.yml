@@ -12,9 +12,10 @@ on:
       - ".github/actions/**"
       - "src/**"
       - "cmake/**"
+      - "tools/project-rules/**"
       - "data/**"
       - "tools/fa-lua/**"
-      - "docs/images/logo.png" # in scfa-ui.nx2, which the app packages (cmake/ScfaUiArchive.cmake)
+      - "docs/images/logo.png" # in scfa-ui.nx2, which the app packages (cmake/assets/ui-archive.cmake)
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "android/**"
       - "dependencies/**"
@@ -66,44 +67,6 @@ jobs:
           script: |-
             const { reaches } = require('./.github/scripts/shipped-form.js');
             await reaches({ github, context, core });
-      - id: scfa-cache
-        uses: $/.github/actions/android-build-cache
-        with:
-          ndk: ${{ steps.needs.outputs.android-ndk }}
-          shipped: ${{ steps.form.outputs.shipped }}
-      - if: steps.form.outputs.shipped == 'true'
-        uses: $/.github/actions/compiled-code
-        with:
-          job: android
-      - name: Configure (shipped)
-        if: steps.form.outputs.shipped == 'true'
-        shell: bash
-        env:
-          SCFA_LINKER_CACHE_SIZE: 700m # about 235 MB in GitHub's cache, within its row in cmake/settings/cache.cmake
-        run: |
-          mkdir -p build/android-arm64-release/red
-          cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_COMPILER_CACHE=ON -DSCFA_LINKER_CACHE=ON |& tee build/android-arm64-release/red/configure.txt
-      - name: Configure (plain)
-        if: steps.form.outputs.shipped == 'false'
-        shell: bash
-        run: |
-          mkdir -p build/android-arm64-release/red
-          cmake --preset android-arm64-release-plain -B build/android-arm64-release -DSCFA_POSIX_CLIENT=ON |& tee build/android-arm64-release/red/configure.txt # the folder that the next steps read
-      # libscfa_client.so, libdxcompiler.so, the scfa folder, scfa-lua.nx2 and scfa-ui.nx2: what the app packages.
-      - name: Build
-        shell: bash # stops at a command that fails before a pipe, too
-        run: |
-          mkdir -p build/android-arm64-release/red
-          cmake --build --preset android-arm64-release --target scfa_client |& tee build/android-arm64-release/red/build.txt
-      - uses: $/.github/actions/keep-android-build-cache
-        with:
-          ndk: ${{ steps.needs.outputs.android-ndk }}
-          shipped: ${{ steps.form.outputs.shipped }}
-          scfa-matched: ${{ steps.scfa-cache.outputs.scfa-matched }}
-      - if: steps.form.outputs.shipped == 'true'
-        uses: $/.github/actions/keep-compiled-code
-        with:
-          job: android
       # Gradle's downloads (the wrapper's Gradle, the plugins and libraries): without them every run asks Maven Central
       # for all of them, which answers 429 Too Many Requests often enough to fail the job. Master pushes save them.
       # Gradle itself has an entry of its own, and never one of another gradle-wrapper.properties: the wrapper compares the
@@ -119,45 +82,17 @@ jobs:
           path: ~/.gradle/caches
           key: gradle-caches-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
           restore-keys: gradle-caches-
-      # The runner's JDK and Android SDK; Gradle itself comes through the wrapper. A refused download (429) is tried
-      # again once after a minute.
-      - name: APK and the app's JVM tests
-        working-directory: android
-        shell: bash
-        run: |
-          { ./gradlew --no-daemon assembleRelease testReleaseUnitTest || { sleep 60; ./gradlew --no-daemon assembleRelease testReleaseUnitTest; }; } \
-            |& tee ../build/android-arm64-release/red/app.txt
-      # The engine's own files are in the APK (gradle copies whatever the build folder has, so a missing one is silent).
-      - name: The APK's engine files
-        run: |
-          listing=$(unzip -l android/app/build/outputs/apk/release/app-release.apk)
-          for f in assets/engine/scfa-lua.nx2 assets/engine/scfa-ui.nx2; do
-            grep -q " $f\$" <<< "$listing" || { echo "::error::the APK has no $f"; exit 1; }
-          done
-      # Phones with memory pages of 16 KB start no library whose parts are aligned for 4 KB, and Google Play takes none.
-      # SDL's activity looks up SDL_main by its name, which hidden visibility (cmake/settings/fast.cmake) must not hide.
-      - name: The APK's libraries
-        env:
-          NDK_VERSION: ${{ steps.needs.outputs.android-ndk }}
-        run: |
-          unzip -q -o android/app/build/outputs/apk/release/app-release.apk 'lib/*' 'assets/map-java/*' -d build/apk
-          tools="$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          # The map generator's Java brings libraries of its own, which the app unpacks.
-          find build/apk/lib/arm64-v8a build/apk/assets/map-java -name '*.so' > build/libraries
-          grep -q '/libjvm[.]so$' build/libraries || { echo "::error::the APK has no Java for the map generator"; exit 1; }
-          while read -r library; do
-            "$tools/llvm-readelf" -lW "$library" | awk '$1 == "LOAD" { n++; if ($NF ~ /^0x[0-3]?[0-9a-f][0-9a-f]?[0-9a-f]?$/) bad = 1 } END { exit bad || !n }' \
-              || { echo "::error::$library is not aligned for pages of 16 KB"; exit 1; }
-          done < build/libraries
-          "$tools/llvm-nm" -D --defined-only build/apk/lib/arm64-v8a/libscfa_client.so | grep ' SDL_main$' > /dev/null \
-            || { echo "::error::libscfa_client.so does not export SDL_main"; exit 1; }
-          # Java looks up our functions by name too. Only the form that people get hides one that lacks JNIEXPORT.
-          for library in build/apk/lib/arm64-v8a/libscfa_*.so; do "$tools/llvm-nm" -D --defined-only "$library"; done \
-            | grep -oE 'Java_[A-Za-z0-9_]+$' | sort -u > build/exported
-          grep -rhoE '\bJava_[A-Za-z0-9_]+' src | sort -u > build/called
-          test -s build/called
-          hidden=$(comm -13 build/exported build/called)
-          test -z "$hidden" || { echo "::error::none of our libraries exports ${hidden//$'\n'/, }"; exit 1; }
+      # Also for the plain form, which takes DXC and FFmpeg from it: each of the two is built once and is in both forms the same.
+      - uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-client
+      # The runner's JDK and Android SDK; Gradle itself comes through the wrapper.
+      - run: ./scfa check android-client --job ${{ steps.form.outputs.shipped == 'false' && 'build-plain' || 'build' }}
+      - id: compiled
+        uses: $/.github/actions/compiled
+        with:
+          part: android-arm64-client
+          done: "true"
       - if: steps.gradle-itself.outputs.cache-hit != 'true'
         uses: $/.github/actions/save-cache
         with:
@@ -172,7 +107,7 @@ jobs:
         uses: $/.github/actions/client-size
         with:
           name: android-arm64
-          files: android/app/build/outputs/apk/release/app-release.apk,build/android-arm64-release/libscfa_client.so
+          files: android/app/build/outputs/apk/release/app-release.apk,build/check-android-client-build/libscfa_client.so
       # Releases have the app. Whoever wants the one of a branch starts this workflow on it by hand.
       - if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -180,9 +115,14 @@ jobs:
           name: scfa-re-android-arm64
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 7 # a record: the app that somebody asked for by hand
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-android-arm64-client-${{ steps.compiled.outputs.version }}
       - if: failure()
         uses: $/.github/actions/red-job
         with:
-          build: build/android-arm64-release
+          build: build/check-android-client-build${{ steps.form.outputs.shipped == 'false' && '-plain' || '' }}
           name: android-client
-          again: cmake --preset ${{ steps.form.outputs.shipped == 'false' && 'android-arm64-release-plain -B build/android-arm64-release' || 'android-arm64-release' }} -DSCFA_POSIX_CLIENT=ON && cmake --build --preset android-arm64-release --target scfa_client && (cd android && ./gradlew assembleRelease testReleaseUnitTest)
+          again: ./scfa check android-client --job ${{ steps.form.outputs.shipped == 'false' && 'build-plain' || 'build' }}

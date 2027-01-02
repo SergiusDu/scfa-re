@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -83,7 +84,7 @@ namespace
 
     void Load()
     {
-      LoadModule("Places", SCFA_LAUNCHER_LUA_DIR "/../hud/places.lua");
+      LoadModule("Places", scfa::tests::InCheckout("data/scfa/modules/lua/ui/hud/places.lua"));
       Run(R"(
         function Part(id)
           for _, part in Places.Parts do

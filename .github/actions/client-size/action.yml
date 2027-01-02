@@ -1,7 +1,7 @@
 name: By how much the client grows
 description: >-
   Shows the size of what a build made beside that of master's last build, in the summary, and keeps the new sizes when master itself is
-  built (cmake/ScfaClientSize.cmake). It fails no check. The job needs `cache-mode: write`, as master's run saves.
+  built (cmake/launch/github/client-size-change.cmake). It fails no check. The job needs `cache-mode: write`, as master's run saves.
 inputs:
   name:
     description: The platform, one word
@@ -23,7 +23,10 @@ runs:
         FILES: ${{ inputs.files }}
       run: |
         mkdir -p tmp/client-size
-        cmake "-DFILES=$FILES" "-DKEPT=tmp/client-size/$NAME.txt" "-DSUMMARY=$GITHUB_STEP_SUMMARY" -P cmake/ScfaClientSize.cmake
+        job=$PWD
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DFILES=$job/${FILES//,/,$job/}" "-DKEPT=$job/tmp/client-size/$NAME.txt" "-DSUMMARY=$GITHUB_STEP_SUMMARY" \
+          -P cmake/launch/github/client-size-change.cmake
     - uses: $/.github/actions/save-cache
       with:
         path: tmp/client-size

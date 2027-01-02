@@ -758,15 +758,19 @@ namespace
   {
     if (call == "PlaceCurrentThread(placement)")
       return work == Work::Frame || work == Work::Sim; // the row's PlacementFor names the role
+    if (call.contains("SetThreadWork(platform::posix::ThreadWork::Frame")) {
+      return work == Work::Frame;
+    }
+    if (call.contains("GiveWay(")) {
+      return work == Work::Loader;
+    }
     static const std::vector<std::pair<std::regex, Work>> calls = {
       {std::regex(R"((PlaceCurrentThread|PlacementFor)\(EThreadRole::Sim)"), Work::Sim},
       {std::regex(R"((PlaceCurrentThread|PlacementFor)\(EThreadRole::(Main|Issue|UserWorker))"), Work::Frame},
       {std::regex(R"(PlaceNetworkThread|PlaceThisThreadOnce|placeThisThread|SetThreadPriority\(.*, 2\))"),
        Work::Network},
       {std::regex(R"(SetThreadPriority\(.*THREAD_PRIORITY_(TIME_CRITICAL|HIGHEST))"), Work::Frame},
-      {std::regex(R"(SetThreadWork\(platform::posix::ThreadWork::Frame)"), Work::Frame},
-      {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader},
-      {std::regex(R"(GiveWay\()"), Work::Loader}
+      {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader}
     };
     return std::ranges::any_of(calls, [&](const auto& known) {
       return known.second == work && std::regex_search(call, known.first);

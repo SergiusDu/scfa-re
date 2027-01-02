@@ -1,0 +1,70 @@
+include_guard(GLOBAL)
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The rendering sources of moho/render that stand together in the engine's link order, kept in that order.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#layers
+
+function(scfa_render_sources out)
+  set(${out}
+  moho/render/SDecalInfoTypeInfo.cpp
+  moho/render/CDecalBufferTypeInfo.cpp
+  moho/render/CWldTerrainDecal.cpp
+  moho/render/CDecalHandleTypeInfo.cpp
+  moho/render/AmbientOcclusion.cpp
+  moho/render/AmbientOcclusionRenderer.cpp
+  moho/render/Atmosphere.cpp
+  moho/render/BounceLight.cpp
+  moho/render/GrassCover.cpp
+  moho/render/GroundHeights.cpp
+  moho/render/HitMarks.cpp
+  moho/render/ShieldRipples.cpp
+  moho/render/WreckGround.cpp
+  moho/render/GroundInterface.cpp
+  moho/render/HiddenUnits.cpp
+  moho/render/UnitMotion.cpp
+  moho/render/DynamicLights.cpp
+  moho/render/ShadingRate.cpp
+  moho/render/TemporalAA.cpp
+  moho/render/FrameLimiter.cpp
+  moho/render/Backdrop.cpp
+  moho/render/Benchmark.cpp
+  moho/render/DynamicResolution.cpp
+  moho/render/RenderFeatures.cpp
+  moho/render/ImageQualityFeatures.cpp
+  moho/render/DeviceClass.cpp
+  moho/render/VisualPreset.cpp
+  moho/render/VisualPresetFeatures.cpp
+  moho/render/InterfaceInWindow.cpp
+  moho/render/RenderScale.cpp
+  moho/render/BoundaryRenderer.cpp
+  moho/render/FxaaRenderer.cpp
+  moho/render/PostRenderer.cpp
+  moho/render/HdrRenderer.cpp
+  moho/render/EffectCover.cpp
+  moho/render/EffectCoverPatch.cpp
+  moho/render/GroundSlope.cpp
+  moho/render/SmaaRenderer.cpp
+  moho/render/SkySim.cpp
+  moho/render/EnvPrefilter.cpp
+  moho/render/Weather.cpp
+  moho/render/environment/Environment.cpp
+  moho/render/environment/EnvironmentLua.cpp
+  moho/render/environment/EnvironmentModel.cpp
+  moho/render/environment/EnvironmentSpec.cpp
+  moho/render/environment/EnvironmentUserLua.cpp
+  moho/render/environment/LobbyEnvironment.cpp
+  moho/render/environment/LowGround.cpp
+  moho/render/lightning/Lightning.cpp
+  moho/render/lightning/LightningModel.cpp
+  moho/render/LeanBloom.cpp
+  moho/render/WideBloomRenderer.cpp
+  moho/render/UiBackdrop.cpp
+  moho/render/BoxRenderer.cpp
+  moho/render/CRenFrame.cpp
+  moho/render/CDecalTypes.cpp
+  moho/render/ScreenQuadVertexSheet.cpp
+  moho/render/Silhouette.cpp
+  moho/render/CDecalHandleSerializer.cpp
+    PARENT_SCOPE)
+endfunction()

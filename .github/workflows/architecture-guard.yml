@@ -21,7 +21,7 @@ concurrency:
 
 cache-mode: none
 jobs:
-  # Check locally: cmake -P tools/architecture-guard/Check.cmake
+  # Check locally: ./scfa check architecture-guard
   # Why: docs/rules/a-module-stays-within-its-declared-architecture.md
   architecture-guard:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
@@ -31,4 +31,4 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/tools
-      - run: cmake -P tools/architecture-guard/Check.cmake
+      - run: ./scfa check architecture-guard --job architecture-guard

@@ -15,7 +15,7 @@
 #include <string>
 #include <utility>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <gtest/gtest.h>
 

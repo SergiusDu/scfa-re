@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "headless/ReplayLuaBadCalls.h"
 
-#include <Windows.h>
+#include <windows.h>
 #if SCFA_PLATFORM_POSIX
 #include <csignal>
 #include <fcntl.h>
@@ -687,7 +687,7 @@ namespace scfa::headless
       void Finish(
         const std::size_t slot,
         const SRunning& ended,
-        const int status
+        int status
       )
       {
         const SJob& job = ended.job;

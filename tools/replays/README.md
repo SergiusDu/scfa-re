@@ -7,7 +7,7 @@ It is a program of its own, without the engine: a change of the engine does not 
 ## To start it by hand
 
 ```
-cmake -P tools/replays/Build.cmake
+cmake -P cmake/launch/build-replays-program.cmake
 build/replays-tool/scfa_replays shard --help
 ```
 

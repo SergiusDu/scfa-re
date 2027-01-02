@@ -6,7 +6,7 @@
 #include "platform/posix/Win32WindowPosix.h"
 #include "platform/sdl/SetFocusRaise.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <gtest/gtest.h>
 
 using platform::window::sdl::FocusWindow;

@@ -7,7 +7,7 @@
 //
 // usage: scfa_zip_offset_tests
 
-#include <Windows.h>
+#include <windows.h>
 #include <winioctl.h>
 
 #include <cstdint>

@@ -9,7 +9,7 @@
 #endif
 #include "scfa/core/utils/Unreachable.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <psapi.h>
 
 #include <algorithm>

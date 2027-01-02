@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 #include <zlib.h>
 
+#include "../checkout/Checkout.h"
 #include "CoreTestSupport.h"
 #include "moho/net/SNetPacket.h"
 #include "moho/sim/DesyncDump.h"
@@ -30,7 +31,7 @@ namespace
     const std::string& name
   )
   {
-    return std::string(SCFA_SAMPLES_DIR) + "/" + name;
+    return scfa::tests::InCheckout("tests/samples") + "/" + name;
   }
 
   Files FilesOfZip(

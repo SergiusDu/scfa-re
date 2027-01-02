@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"

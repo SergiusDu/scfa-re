@@ -3,11 +3,12 @@
 // Added in our engine implementation, dedicated server: which sim speed news reaches the
 // server's console.
 //
-// Build: cmake --build --preset linux-clang-x64-release-plain --target scfa_server_tests
-// Run:   build/linux-clang-x64-release-plain/scfa_server_tests   (exit code = failures)
+// Build: cmake --build --preset linux-x64-dev --target scfa_server_tests
+// Run:   build/linux-x64-dev/scfa_server_tests   (exit code = failures)
 
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 #include <gtest/gtest.h>
 
@@ -126,7 +127,11 @@ namespace
     Check(SpeedOfBeatRate(9.9) == 0, "a beat lost in ten seconds is still +0");
     Check(SpeedOfBeatRate(12.6) == 1, "12.6 beats a second is +1");
     Check(SpeedOfBeatRate(7.94) == -1, "7.94 beats a second is -1");
+    Check(SpeedOfBeatRate(11.22) == 0 && SpeedOfBeatRate(11.23) == 1, "the positive half-step separates +0 and +1");
+    Check(SpeedOfBeatRate(8.92) == 0 && SpeedOfBeatRate(8.91) == -1, "the negative half-step separates +0 and -1");
     Check(SpeedOfBeatRate(0.0) == -10, "no beats is the slowest speed");
+    Check(SpeedOfBeatRate(std::numeric_limits<double>::denorm_min()) == -10, "a tiny rate stays in range");
+    Check(SpeedOfBeatRate(std::numeric_limits<double>::quiet_NaN()) == -10, "a nonfinite rate has no speed");
     Check(SpeedOfBeatRate(1.0e9) == 50, "a burst stays in range");
   }
 

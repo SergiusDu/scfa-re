@@ -11,7 +11,7 @@
 #include <thread>
 #include <gtest/gtest.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/EnvNames.h"
 #include "scfa/core/diagnostics/CrashReport.h"

@@ -17,6 +17,7 @@
 include_guard()
 
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
+include("${SCFA_ROOT}/cmake/base/run/run.cmake")
 
 set(SCFA_PLAN_FOLDER "build/plan") # what the planner reads and writes; `clean` deletes it with build/
 set(SCFA_PLAN_POLICY "tools/plan/policy.json")
@@ -52,8 +53,10 @@ function(scfa_plan_tool out)
     _scfa_plan_ask(status said "${CMAKE_COMMAND}" -S "${SCFA_ROOT}/tools/plan" -B "${SCFA_ROOT}/${folder}" -G Ninja
       -DCMAKE_BUILD_TYPE=Release "-DCMAKE_TOOLCHAIN_FILE=${SCFA_ROOT}/${toolchain}")
     if(NOT status EQUAL 0)
-      # A computer that only plans has no compiler for the engine: the planner asks less, any one for C++23 will do.
-      scfa_delete(kept "${SCFA_ROOT}" "${SCFA_ROOT}/${folder}") # without a line: --json prints the plan alone
+      # A computer that only plans has no compiler for the engine: the planner asks less, any one for C++23 will do. Its
+      # answer does not depend on which; that it is another one is said all the same.
+      message("The planner is built with the compiler that CMake finds here: that of the builds does not configure.")
+      scfa_delete_made(kept "${SCFA_ROOT}" "${SCFA_ROOT}/${folder}") # without a line: --json prints the plan alone
       _scfa_plan_ask(status said "${CMAKE_COMMAND}" -S "${SCFA_ROOT}/tools/plan" -B "${SCFA_ROOT}/${folder}" -G Ninja
         -DCMAKE_BUILD_TYPE=Release)
     endif()
@@ -90,7 +93,7 @@ endfunction()
 function(scfa_plan_build_folder out configuration)
   set(${out} "" PARENT_SCOPE)
   file(READ "${SCFA_ROOT}/CMakePresets.json" json)
-  foreach(how IN ITEMS dev test debug play)
+  foreach(how IN ITEMS dev debug play)
     if(json MATCHES "\"name\": *\"${configuration}-${how}\"")
       scfa_preset_folder("${configuration}-${how}" folder)
       if(EXISTS "${SCFA_ROOT}/${folder}/build.ninja" AND EXISTS "${SCFA_ROOT}/${folder}/.ninja_deps"
@@ -135,7 +138,7 @@ function(scfa_plan_snapshot out tool configuration folder file)
     scfa_print("${folder}: its build tool does not say what each file includes (${status}), so it is no snapshot")
     return()
   endif()
-  get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
+  cmake_path(GET CMAKE_COMMAND PARENT_PATH bin)
   execute_process(COMMAND "${bin}/ctest" --test-dir "${SCFA_ROOT}/${folder}" --show-only=json-v1
     OUTPUT_FILE "${raw}/tests.json" ERROR_QUIET RESULT_VARIABLE status)
   if(NOT status EQUAL 0)
@@ -221,14 +224,18 @@ endfunction()
 # checkout's against upstream's master; without SCFA_PLAN_HEAD the change ends at the files as they are now. The change
 # starts where its end left the line of the base.
 function(scfa_plan_make out usable)
-  set(given_BASE "${SCFA_PLAN_BASE}")
-  set(given_HEAD "${SCFA_PLAN_HEAD}")
+  foreach(end BASE HEAD)
+    set(given_${end} "")
+    if(DEFINED SCFA_PLAN_${end})
+      set(given_${end} "${SCFA_PLAN_${end}}")
+    endif()
+  endforeach()
   set(folder "${SCFA_ROOT}/${SCFA_PLAN_FOLDER}")
   set(${out} "${folder}/plan.json" PARENT_SCOPE)
   set(${usable} OFF PARENT_SCOPE)
   scfa_plan_tool(tool)
   if(SCFA_DRY_RUN)
-    scfa_print("> ${tool} plan --policy ${SCFA_PLAN_POLICY} --changes ... --out ${SCFA_PLAN_FOLDER}/plan.json")
+    scfa_show_answer("> ${tool} plan --policy ${SCFA_PLAN_POLICY} --changes ... --out ${SCFA_PLAN_FOLDER}/plan.json")
     return()
   endif()
   file(MAKE_DIRECTORY "${folder}/graphs")
@@ -369,7 +376,7 @@ function(scfa_plan_keep which)
   endif()
   scfa_plan_tool(tool)
   if(SCFA_DRY_RUN)
-    scfa_print("> ${tool} snapshot ... --out ${SCFA_PLAN_FOLDER}/graphs/${configuration}.json")
+    scfa_show_answer("> ${tool} snapshot ... --out ${SCFA_PLAN_FOLDER}/graphs/${configuration}.json")
     return()
   endif()
   file(MAKE_DIRECTORY "${SCFA_ROOT}/${SCFA_PLAN_FOLDER}/graphs")
@@ -378,7 +385,7 @@ function(scfa_plan_keep which)
   if(NOT made)
     scfa_exit(1)
   endif()
-  scfa_print("Written: ${SCFA_PLAN_FOLDER}/graphs/${configuration}.json")
+  scfa_show_answer("Written: ${SCFA_PLAN_FOLDER}/graphs/${configuration}.json")
 endfunction()
 
 # Sets <out> to the build folder <given> from the checkout's root, and refuses one that Ninja does not build.
@@ -407,7 +414,7 @@ function(scfa_plan_same which)
   scfa_plan_tool(tool)
   set(work "${SCFA_ROOT}/${SCFA_PLAN_FOLDER}/same")
   if(SCFA_DRY_RUN)
-    scfa_print("> ${tool} snapshot ... --out ${SCFA_PLAN_FOLDER}/same/first.json\n\
+    scfa_show_answer("> ${tool} snapshot ... --out ${SCFA_PLAN_FOLDER}/same/first.json\n\
 > ${tool} snapshot ... --out ${SCFA_PLAN_FOLDER}/same/second.json\n\
 > ${tool} compare --before ${SCFA_PLAN_FOLDER}/same/first.json --after ${SCFA_PLAN_FOLDER}/same/second.json --target ...")
     return()
@@ -473,18 +480,18 @@ ${SCFA_PLAN_FOLDER}/same/first-registrations.txt and second-registrations.txt")
   endif()
 
   # What the program without a window imports. Its own build refuses a window, graphics or sound library already
-  # (cmake/HeadlessImports.cmake); here the two lists are compared with each other.
+  # (cmake/programs/headless-imports.cmake); here the two lists are compared with each other.
   if(SCFA_IMPORTS_READER)
     set(imports "")
     foreach(name IN ITEMS first second)
       set(program "${SCFA_ROOT}/${${name}}/${SCFA_HEADLESS}")
       # The reader stands beside the compiler. A build with a toolchain file keeps LLVM's folder and no compiler.
-      scfa_cached("${${name}}" SCFA_LLVM_ROOT tools)
+      scfa_cached("${${name}}" SCFA_LLVM_OF_THIS_BUILD tools)
       if(tools)
         string(APPEND tools "/bin")
       else()
         scfa_cached("${${name}}" CMAKE_CXX_COMPILER compiler)
-        get_filename_component(tools "${compiler}" DIRECTORY)
+        cmake_path(GET compiler PARENT_PATH tools)
       endif()
       list(GET SCFA_IMPORTS_READER 0 reader)
       list(SUBLIST SCFA_IMPORTS_READER 1 -1 options)
@@ -528,7 +535,7 @@ ${SCFA_PLAN_FOLDER}/same/first-registrations.txt and second-registrations.txt")
     message("failed: ${second} is not built of the same as ${first}: ${differs}")
     scfa_exit(1)
   endif()
-  scfa_print("\nNothing that was compared differs between ${first} and ${second}.")
+  scfa_show_answer("\nNothing that was compared differs between ${first} and ${second}.")
 endfunction()
 
 # Prints the plan of the change: for a person, or with JSON the plan itself and nothing else. The command ends with 1
@@ -543,11 +550,12 @@ function(scfa_plan_show json)
     scfa_exit(1)
   endif()
   if(json)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${file}")
+    scfa_run(WHY "the plan, as somebody asked for it" COMMAND "${CMAKE_COMMAND}" -E cat "${file}")
   else()
     scfa_plan_tool(tool)
-    execute_process(COMMAND "${tool}" describe "${file}")
+    scfa_run(WHY "the plan in words, as somebody asked for it" COMMAND "${tool}" describe "${file}")
   endif()
+  scfa_show_answer()
 endfunction()
 
 # Sets <out> to those of the tests <...> that took more than SCFA_PLAN_QUICK_SECONDS a run in the build folder of

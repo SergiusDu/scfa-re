@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "Checkout.h"
 #include "moho/ui/UiDrawings.h"
 #include "moho/ui/UiVecPack.h"
 #include "moho/ui/UiVecSvg.h"
@@ -23,7 +24,7 @@ namespace
   std::vector<std::filesystem::path> DrawingFiles()
   {
     std::vector<std::filesystem::path> files;
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(SCFA_DRAWINGS_DIR)) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(scfa::tests::InCheckout("data/scfa/svg"))) {
       if (entry.path().extension() == ".svg") {
         files.push_back(entry.path());
       }
@@ -111,7 +112,7 @@ TEST(
       ASSERT_TRUE(compiled.has_value()) << compiled.error();
       EXPECT_FALSE(compiled->layers.empty()) << file.string();
       if (moho::UiDrawingStretches(text)) {
-        const std::string rest = std::filesystem::relative(file, SCFA_DRAWINGS_DIR).generic_string();
+        const std::string rest = std::filesystem::relative(file, scfa::tests::InCheckout("data/scfa/svg")).generic_string();
         pictures.emplace_back("svg/" + std::string(faction) + "/" + rest, std::move(*compiled));
       }
     }

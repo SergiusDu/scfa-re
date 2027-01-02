@@ -4,7 +4,7 @@
 // What the graphics layer calls outside the files that scfa_gal_tests links. The engine's own files for it lead to its
 // memory pool, its reflection and from there to the whole game.
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <d3d11.h>
 

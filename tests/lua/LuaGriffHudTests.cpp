@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -66,7 +67,7 @@ namespace
      */
     void LoadHud()
     {
-      const std::string path = std::string(SCFA_GRIFF_LUA_DIR) + "/griffhud.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff/griffhud.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
@@ -120,7 +121,8 @@ namespace
     std::istringstream names(
       Str("local list = {} for name in named do table.insert(list, name) end return table.concat(list, ';')")
     );
-    const std::filesystem::path data = std::filesystem::path(SCFA_GRIFF_LUA_DIR) / ".." / ".." / ".." / "..";
+    const std::filesystem::path data =
+      std::filesystem::path(scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff")) / ".." / ".." / ".." / "..";
     int found = 0;
     for (std::string name; std::getline(names, name, ';'); ++found) {
       EXPECT_TRUE(std::filesystem::is_regular_file(data / name.substr(std::string("/scfa/").size()))) << name;
@@ -486,7 +488,7 @@ namespace
     WhatThePlayerOpenedTellsItsWindowsApart
   )
   {
-    const std::string path = std::string(SCFA_GRIFF_LUA_DIR) + "/opened.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff/opened.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
@@ -519,7 +521,7 @@ namespace
     TheChatIsNoWindowTheRailMovesBeside
   )
   {
-    const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/maui/window.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/lua/maui/window.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     Run("Window = {__init = function() end}");
@@ -548,7 +550,7 @@ namespace
     OpenedMenuBoxesIncludesDialogsAndDropdownsAndExcludesMinimap
   )
   {
-    const std::string path = std::string(SCFA_GRIFF_LUA_DIR) + "/opened.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff/opened.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
@@ -583,7 +585,7 @@ namespace
     WindowHookExcludesOnlyMinimapFromMenuBoxesAndWorksWithoutGriff
   )
   {
-    const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/maui/window.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/lua/maui/window.lua");
     std::ifstream in(path, std::ios::binary);
     ASSERT_TRUE(in.good()) << path;
     Run("Window = {__init = function() end}");
@@ -722,13 +724,13 @@ namespace
             end
         end
       )");
-      LoadFile(std::string(SCFA_GRIFF_LUA_DIR) + "/griffmode.lua");
-      LoadFile(std::string(SCFA_GRIFF_LUA_DIR) + "/griffwheel.lua");
+      LoadFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff/griffmode.lua"));
+      LoadFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/griff/griffwheel.lua"));
     }
 
     void FactoryPanel()
     {
-      LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/construction.lua", R"(
+      LoadFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/construction.lua"), R"(
         function Factory(id, kind)
             local unit = Unit(id)
             function unit:IsInCategory(category) return category == (kind or 'FACTORY') end
@@ -857,7 +859,7 @@ namespace
     SecondLayoutInTouchSettingsKeepsTheGriffGestureEngine
   )
   {
-    const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua";
+    const std::string path = scfa::tests::InCheckout("data/scfa/lua/options/options.lua");
     LoadFile(path, R"(
       __language='DE'
       options={gameplay={items={}}}
@@ -1086,7 +1088,7 @@ namespace
     CompactRolloverReturnsInClassicGriff
   )
   {
-    LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/unitview.lua", R"(
+    LoadFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/unitview.lua"), R"(
       local controls={}
       function CreateUI()
           bg={alpha=1}
@@ -1107,7 +1109,7 @@ namespace
     DetailCaptureDoesNotOpenOnHoverOrChangeProfileOptions
   )
   {
-    LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/unitviewdetail.lua", R"(
+    LoadFile(scfa::tests::InCheckout("data/scfa/lua/ui/game/unitviewdetail.lua"), R"(
       local options = {gui_render_armament_detail=0}
       function OriginalOption() return options.gui_render_armament_detail end
       function Show(bp) shown=bp end

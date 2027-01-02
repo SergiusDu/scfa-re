@@ -1,3 +1,10 @@
+include_guard()
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Runs the tests on the code that people download, as `scfa test shipped` does.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/CHECKS.md#checks
+
 # test shipped [<part>...] [ctest options]: runs the tests on the code that people download
 #
 # Group:     Look for faults
@@ -19,9 +26,6 @@
 #            the output of every test, LastTestsFailed.log with the names of
 #            those that failed.
 # Exit:      0 when no test failed, else not 0.
-
-# A part of `test`.
-list(APPEND SCFA_TEST_PARTS shipped)
 
 function(scfa_test_shipped)
   scfa_build_tests("test shipped" shipped failure ${ARGV})

@@ -575,16 +575,25 @@ namespace
   std::array<moho::SNetlinkPeerInfo, 3> LinksWithACutName()
   {
     std::array<moho::SNetlinkPeerInfo, 3> links;
-    links[0] = {.id = 42, .login = "abcdefghijklmnopqrstuvwxy", .connected = true, .localType = "relay"};
+    links[0] = {
+      .id = 42,
+      .login = "abcdefghijklmnopqrstuvwxy",
+      .state = "",
+      .connected = true,
+      .localType = "relay",
+      .remoteType = ""
+    };
     links[0].resends = 5;
     links[0].received = 100;
     links[0].lossPercent = 1.5;
-    links[1] = {.id = 77, .login = "abcdefghijklmnopqrstuvwx", .connected = true};
+    links[1] = {
+      .id = 77, .login = "abcdefghijklmnopqrstuvwx", .state = "", .connected = true, .localType = "", .remoteType = ""
+    };
     links[1].resends = 900;
     links[1].received = 100;
     links[1].lossPercent = 30.0;
     links[1].onSteam = true;
-    links[2] = {.id = 90, .login = "Far", .connected = true};
+    links[2] = {.id = 90, .login = "Far", .state = "", .connected = true, .localType = "", .remoteType = ""};
     links[2].resends = 7;
     return links;
   }

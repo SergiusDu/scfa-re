@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -62,7 +63,7 @@ namespace
         }
         function import(path) return assert(modules[path], path) end
       )");
-      LoadModule("Meter", SCFA_GAME_UI_LUA_DIR "/../remaster/fpsmeter.lua");
+      LoadModule("Meter", scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/fpsmeter.lua"));
       Run(R"(
         panel, line = Control(), Control()
         line.MapName = Control()

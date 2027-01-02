@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens or refreshes the pull request of .github/workflows/tool-updates.yml for the rows of KIND: enters RAISES, a list by
-# cmake/ScfaToolUpdates.cmake, into the files of this checkout, and pushes them as the one commit of BRANCH. What became
+# cmake/base/tools/updates.cmake, into the files of this checkout, and pushes them as the one commit of BRANCH. What became
 # of the branch is decided here alone and told in GITHUB_OUTPUT under the name OUTCOME (free or proof, one name for each
 # leg of the matrix job): pushed, ready, refused-ruleset, refused-workflow (both suffixes when GitHub answers both),
 # or nothing. A failure writes no word.
@@ -39,14 +39,14 @@ main() {
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   remote="https://github.com/$GITHUB_REPOSITORY.git"
 
-  # On the newest master before any row is entered, with no rebase after: cmake/ScfaToolRaise.cmake then judges
+  # On the newest master before any row is entered, with no rebase after: cmake/base/tools/raise.cmake then judges
   # HELD and "taken already" on the newest files, and the one commit stands on that master, so it never carries a
   # workflow file older than master's - a job's token can never create or update one, and GitHub refuses such a push.
   git fetch --quiet "$remote" refs/heads/master
   git checkout --quiet FETCH_HEAD
 
   cmake "-DRAISES=$folder/raises.txt" "-DKIND=$KIND" "-DBODY=$folder/body.md" "-DFORMER=$folder/former.md" \
-    -P cmake/ScfaToolRaise.cmake
+    -P cmake/base/tools/raise.cmake
 
   if [[ ! -s "$folder/body.md" ]]; then
     echo "Nothing of this kind is behind"

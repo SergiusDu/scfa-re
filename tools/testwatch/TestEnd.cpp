@@ -9,7 +9,7 @@
  * that point never ran. GoogleTest deletes the file that TEST_PREMATURE_EXIT_FILE names at its regular end, so this
  * program makes one, and a file that is still there afterwards says that the end was not reached.
  *
- * ctest starts each GoogleTest program through it (cmake/ScfaTests.cmake). A status that is not 0 stays as it is, and a
+ * ctest starts each GoogleTest program through it (cmake/programs/test-programs.cmake). A status that is not 0 stays as it is, and a
  * program that crashed ends this one in the same way, so that ctest names the reason as before.
  */
 

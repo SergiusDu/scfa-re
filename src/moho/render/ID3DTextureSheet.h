@@ -10,7 +10,7 @@
 #include "moho/math/Vector3.h"
 
 // On Linux, the POSIX stand-ins (platform/posix/win32): <d3d9types.h> declares D3DLOCKED_RECT
-// and <Windows.h> RECT.
+// and <windows.h> RECT.
 #include <d3d9types.h>
 
 namespace scfa

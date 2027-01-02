@@ -1,7 +1,13 @@
+# The SHA-256 of what lies here is compared with a stored one (cmake/deps/ffmpeg) or is in the name of an entry that the
+# build shares. It has to be the same on Windows. First, as the rows below say more about some of these files.
+cmake/** text=auto eol=lf
+src/platform/windows/start/InitializersInLinkOrder.c text eol=lf
+
 # Dependency patches are byte-exact. Their body lines carry the CR that CRLF
 # target files have, while headers and LF targets do not. core.autocrlf would
 # normalise that away and the patches would only apply inside this work tree.
 dependencies/patches/*.patch -text
+cmake/deps/cxx-library/patches/*.patch -text
 
 # No shell takes Windows line ends, and a checkout made on Windows also works in WSL. It reads the first line of a
 # program too, to find the one that runs it.
@@ -15,6 +21,12 @@ launch/macos/*.command text eol=lf
 .shellcheckrc text eol=lf
 tools/release/linux/scfa-launch text eol=lf
 
+# A renormalizing merge wraps flat recipes before combining their commands.
+cmake/launch/checks/*.cmake text eol=lf filter=scfa-check-recipe
+
+# Its first line, #!special-case-list, names the form for clang and starts no program.
+cmake/settings/memory-ignored.txt text eol=lf
+
 # Its content is in the names of entries of GitHub's cache. The job that deletes replaced ones runs on Linux, and makes
 # the same name as Windows only from the same bytes.
 cmake/settings/tools.cmake text eol=lf
@@ -23,7 +35,7 @@ cmake/settings/tools.cmake text eol=lf
 dependencies/fsr3/** text eol=lf
 
 # The Linux build's stored profile.
-cmake/pgo/*.profdata binary
+cmake/options/pgo/*.profdata binary
 
 # What the engine and the Go programs are both tested with.
 tests/samples/*.txt text eol=lf
@@ -40,7 +52,7 @@ docs/measurements/*.zip binary
 tests/replay_sets/*.sets binary
 tests/replay_sets/*.tsv text eol=lf
 
-# FAF Lua that scfa-re ships (tools/fa-lua/Refresh.cmake): kept byte for byte as FAF has it (LF).
+# FAF Lua that scfa-re ships (tools/fa-lua/refresh.cmake): kept byte for byte as FAF has it (LF).
 data/fa-lua/** -text
 
 # A game host's first-boot script (docs/servers/PROVISIONING.md), run by the machine's Linux shell.

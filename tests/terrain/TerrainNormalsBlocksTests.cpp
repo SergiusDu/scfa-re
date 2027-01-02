@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/terrain/TerrainNormalsBlocks.h"
 #include "moho/terrain/TerrainStrataPatch.h"
 

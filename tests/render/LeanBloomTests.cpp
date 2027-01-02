@@ -21,7 +21,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/render/EffectCoverPatch.h"
 #include "moho/render/GlassBlur.h"
 #include "moho/render/LeanBloomShader.h"

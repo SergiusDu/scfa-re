@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..', '..');
 // folder does too until somebody has looked at it.
 const OUTSIDE = [
   /^(docs|tests|android|decomp|launch|mcp|docker)\//,
-  /^tools\/(?!linux\/)/,
+  /^tools\/(?!(release\/)?linux\/)/,
   /^\.github\/(?!actions\/|workflows\/(linux|android)-client\.yml$|scripts\/shipped-form\.js$)/,
   /^cmake\/launch\//,
   /^data\//, // scripts, effects and pictures. SIM_PATHS has those of the simulation
@@ -61,8 +61,8 @@ function clientOnly(text) {
    * @param {string} name
    */
   const list = (name) => {
-    const block = new RegExp(`^set\\(${name}\\n([\\s\\S]*?"\\))$`, 'm').exec(text.replaceAll('\r\n', '\n'));
-    const patterns = [...(block?.[1] ?? '').matchAll(/^ {2}"(.+)"\)?$/gm)].map((m) => new RegExp(m[1].replaceAll('\\\\', '\\')));
+    const block = new RegExp(`^ *set\\(${name}\\n([\\s\\S]*?"\\))$`, 'm').exec(text.replaceAll('\r\n', '\n'));
+    const patterns = [...(block?.[1] ?? '').matchAll(/^ {2,4}"(.+)"\)?$/gm)].map((m) => new RegExp(m[1].replaceAll('\\\\', '\\')));
     if (patterns.length === 0) throw new Error(`src/sim_sources.cmake has no list ${name}`);
     return patterns;
   };
@@ -285,7 +285,7 @@ async function test() {
     'src/moho/sim/Sim.cpp', 'src/moho/sim/UserArmy.h.in', 'src/moho/render/CDecalBuffer.cpp', 'src/lua/lvm.c', 'src/legacy/math/X87Soft.cpp',
     'src/legacy/containers/Vector.h', 'src/moho/render/camera/VTransform.h', 'src/scfa/core/utils/Hash.cpp', 'src/sources.cmake', 'src/sim_sources.cmake', 'src/CMakeLists.txt',
     'src/editor/CMakeLists.txt', 'src/server/ServerMain.cpp', 'data/scfa/lua/simInit.lua', 'data/scfa/modules/lua/sim/Orders.lua',
-    'cmake/settings/fast.cmake', 'cmake/pgo/headless-linux-x64.profdata', 'cmake/ScfaPosixClient.cmake', 'CMakePresets.json', 'CMakeLists.txt',
+    'cmake/settings/fast.cmake', 'cmake/options/pgo/headless-linux-x64.profdata', 'cmake/programs/client.cmake', 'CMakePresets.json', 'CMakeLists.txt',
     'dependencies/SDL3', '.gitmodules', 'tools/linux/toolchain.sh', '.github/actions/android-build/action.yml',
     '.github/workflows/android-client.yml', '.github/scripts/shipped-form.js', 'a-new-folder/file.cpp',
   ]) assert.strictEqual(asks(file), file, file);

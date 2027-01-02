@@ -10,7 +10,7 @@
 # The download must run on the oldest glibc that players have, the row LINUX oldest-glibc of
 # cmake/settings/tools.cmake (issue #394): the engine is checked to need nothing newer, and
 # Microsoft's DXC libraries, built on glibc 2.38, get libfaf-glibc-compat.so (glibc_compat.c) and
-# weak GLIBC_2.35+ requirements (tools/release/Release.cmake). The step fails when any file still needs a
+# weak GLIBC_2.35+ requirements (tools/release/inspect-release.cmake). The step fails when any file still needs a
 # newer glibc, or when DXC needs a function from a newer glibc that the compat library lacks.
 # tools/release/linux/check-package.sh then loads the result on several distributions.
 set -euo pipefail
@@ -21,9 +21,14 @@ out="$3"
 suffix="${4:-}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-glibc_max=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P "$root/cmake/ScfaTools.cmake")
-llvm=$(cmake "-DTOOL=LINUX llvm RELEASE" -P "$root/cmake/ScfaTools.cmake")
+glibc_max=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P "$root/cmake/base/tools/tool-of.cmake")
+llvm=$(cmake "-DTOOL=LINUX llvm RELEASE" -P "$root/cmake/base/tools/tool-of.cmake")
 llvm="/usr/lib/llvm-${llvm%%.*}/bin"
+
+inspect_glibc() (
+  cd "$root"
+  cmake -P tools/release/inspect-release.cmake glibc "$@"
+)
 
 stage="$(mktemp -d)/pkg"
 mkdir -p "$stage" "$out"
@@ -32,8 +37,8 @@ install -m 0755 "$build/server" "$stage/server" # the game starts it to host a g
 install -m 0755 "$root/dependencies/dxc-linux/lib/libdxcompiler.so" "$root/dependencies/dxc-linux/lib/libdxil.so" "$stage/"
 cp -r "$root/data/scfa" "$stage/"
 install -m 0644 "$build/scfa-lua.nx2" "$stage/"
-cp -R "$build/licenses" "$stage/" # cmake/ScfaLicences.cmake
-install -m 0644 "$build/scfa-ui.nx2" "$stage/" # cmake/ScfaUiArchive.cmake
+cp -R "$build/licenses" "$stage/" # cmake/assets/package-licences.cmake
+install -m 0644 "$build/scfa-ui.nx2" "$stage/" # cmake/assets/ui-archive.cmake
 install -m 0755 "$here/scfa-launch" "$stage/scfa-launch"
 # The oldest and the newest game version of FAF that this engine plays: scfa-launch reads it when FAF's client starts it.
 tr -d '\r' < "$root/src/moho/sim/FafGameVersionNumber.h" |
@@ -53,7 +58,7 @@ today=$(date +%F)
 } > "$stage/INSTALL.txt"
 
 # The engine and its server must not need more than that.
-cmake -P "$root/tools/release/Release.cmake" glibc report "$stage/ForgedAlliance" "$stage/server"
+inspect_glibc report "$stage/ForgedAlliance" "$stage/server"
 "$llvm/llvm-readelf" -d "$stage/ForgedAlliance" "$stage/server" | grep NEEDED
 
 # DXC: its few newer glibc functions come from the compat library when glibc lacks them.
@@ -65,8 +70,8 @@ for lib in libdxcompiler.so libdxil.so; do
   existing="$(patchelf --print-rpath "$stage/$lib")"
   patchelf --set-rpath "\$ORIGIN${existing:+:$existing}" "$stage/$lib"
 done
-cmake -P "$root/tools/release/Release.cmake" glibc weaken "$stage/libdxcompiler.so" "$stage/libdxil.so"
-cmake -P "$root/tools/release/Release.cmake" glibc report \
+inspect_glibc weaken "$stage/libdxcompiler.so" "$stage/libdxil.so"
+inspect_glibc report \
   "$stage/libdxcompiler.so" "$stage/libdxil.so" "$stage/libfaf-glibc-compat.so"
 # Every symbol bound to a weakened (newer) version must be one the compat library defines.
 provided="$(nm -D --defined-only "$stage/libfaf-glibc-compat.so" | awk '{print $3}' | sort -u)"

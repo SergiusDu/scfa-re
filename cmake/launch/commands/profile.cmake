@@ -15,13 +15,14 @@
 #                        this computer, and plays games that were not recorded
 #                        with both, in turns
 #            --store     records nothing: puts the profile of this computer into
-#                        cmake/pgo, for a pull request: only the same kind of
+#                        cmake/options/pgo, for a pull request: only the same kind of
 #                        processor and the same compiler take it
 #            --released  behind --store: under the name that releases and every
 #                        computer without a profile of its own take it by
 # Example:   scfa profile
 # Time:      The build, then one to several hours: the games run slower with the
-#            counters, one at a time. The first run also downloads.
+#            counters, one at a time. The first run also downloads. Leave the
+#            code as it is meanwhile: after an edit the command stops.
 # Results:   In the shared cache. The counts take at most 200 MB on the way, and
 #            are deleted after each game. The games' reports are in
 #            tmp/replays/profile. What --compare measured is printed and is in
@@ -31,16 +32,12 @@
 
 set(SCFA_NEEDS curl) # for what scfa_replays gets from FAF
 
+include("${SCFA_ROOT}/cmake/launch/profiles.cmake")
 include("${SCFA_ROOT}/cmake/launch/replays.cmake")
 
 # Different maps, two to twelve players, from the corpus of `test replays`: 28221755 has the most players, 28161683 is
 # the longest, 28257003 has the built-in AI, and the last three are short ones with eight, six and two players.
 set(SCFA_PROFILE_GAMES 28221755 28161683 28257003 28226258 28234073 28134984)
-
-# What --compare plays, so often with each build: the games that were recorded gain more than others. Twelve and eight
-# players, of the same corpus.
-set(SCFA_PROFILE_COMPARED 28273167 28197354)
-set(SCFA_PROFILE_ROUNDS 3)
 
 # So many bytes may the games write for the counts, all together.
 set(SCFA_PROFILE_BYTES 200000000)
@@ -53,8 +50,8 @@ function(_scfa_profile_tool out folder)
   endif()
   scfa_compiler_program(compiler "${folder}")
   file(REAL_PATH "${compiler}" compiler)
-  get_filename_component(programs "${compiler}" DIRECTORY)
-  find_program(tool llvm-profdata HINTS "${programs}" NO_DEFAULT_PATH NO_CACHE)
+  cmake_path(GET compiler PARENT_PATH programs)
+  find_program(tool llvm-profdata HINTS "${programs}" NO_DEFAULT_PATH NO_CACHE OPTIONAL)
   if(NOT tool)
     message("There is no llvm-profdata beside the compiler, ${compiler}. It belongs to LLVM and to Xcode.")
     scfa_exit(1)
@@ -81,7 +78,7 @@ function(_scfa_profile_add bytes folder raw all tool)
     set(before "${all}")
   endif()
   list(TRANSFORM files REPLACE "^.*/" "${raw}/")
-  scfa_run("" "${tool}" merge -sparse -o "${all}.new" ${before} ${files})
+  scfa_run_shown("" "${tool}" merge -sparse -o "${all}.new" ${before} ${files})
   set(build "${SCFA_ROOT}/${folder}")
   scfa_replace(failed "${build}" "${SCFA_ROOT}/${all}.new" "${SCFA_ROOT}/${all}")
   if(failed)
@@ -92,14 +89,20 @@ function(_scfa_profile_add bytes folder raw all tool)
   set(${bytes} ${size} PARENT_SCOPE)
 endfunction()
 
+function(_scfa_profile_llvm_version out tool)
+  scfa_ask(llvm WHY "which LLVM made the profile" ENDS 0 COMMAND "${tool}" --version)
+  string(REGEX MATCH "LLVM version [^\r\n ]+" version "${llvm}")
+  set(${out} "${version}" PARENT_SCOPE)
+endfunction()
+
 # Makes the profile that is kept, in pgo/made of the build folder <folder>, from all counts so far, and writes beside it
 # what the compiler finds in it.
-function(_scfa_profile_make folder tool)
+function(_scfa_profile_make folder tool commit)
   set(work "${folder}/pgo")
   # The names of its functions without folders, so that every checkout finds them.
-  scfa_run("" cmake -E make_directory "${work}/made")
-  scfa_run("" cmake "-DSTORE=${work}/made/headless.profdata" "-DPROFDATA=${tool}" "-DRAW=${work}/all.profdata"
-    -P cmake/ScfaPgoNames.cmake)
+  scfa_run_shown("" cmake -E make_directory "${work}/made")
+  scfa_run_shown("" cmake "-DSTORE=${work}/made/headless.profdata" "-DPROFDATA=${tool}" "-DRAW=${work}/all.profdata"
+    -P cmake/options/pgo-names.cmake)
   if(SCFA_DRY_RUN)
     return()
   endif()
@@ -108,21 +111,55 @@ function(_scfa_profile_make folder tool)
   scfa_pgo_matches(matches "${SCFA_ROOT}/${folder}" "${made}/headless.profdata" ${jobs})
   scfa_profile_place(system arch row)
   string(TIMESTAMP day "%Y-%m-%d" UTC)
-  execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${SCFA_ROOT}" OUTPUT_VARIABLE commit
-    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  execute_process(COMMAND "${tool}" --version OUTPUT_VARIABLE llvm ERROR_QUIET)
-  string(REGEX MATCH "LLVM version [^\r\n ]+" llvm "${llvm}")
+  _scfa_profile_llvm_version(llvm "${tool}")
   list(JOIN SCFA_PROFILE_GAMES " " games)
   list(JOIN matches "\n" matches)
   file(WRITE "${made}/headless.matches" "# Recorded by `scfa profile` on ${day}, ${system} ${row}, ${llvm}, commit ${commit}.
 # Games: ${games}
-# How many functions the compiler found in the profile then, for some sources (cmake/ScfaPgoShare.cmake).
+# How many functions the compiler found in the profile then, for some sources (cmake/options/pgo-share.cmake).
 ${matches}\n")
+endfunction()
+
+# Sets <out> to a digest of all that the game is built from. It stays the same when somebody only commits what is there.
+function(_scfa_profile_code out commit)
+  set(paths src cmake dependencies CMakeLists.txt CMakePresets.json docs/reference/SWITCHES.md)
+  scfa_git(changes "" diff --binary --no-ext-diff --no-color "${commit}" -- ${paths})
+  string(SHA256 code "${changes}")
+  scfa_git(new "" ls-files --others --exclude-standard -- ${paths})
+  scfa_git_names(names "${new}")
+  foreach(name IN LISTS names)
+    scfa_unpack(name "${name}")
+    file(SHA256 "${SCFA_ROOT}/${name}" digest)
+    string(APPEND code "\n${digest} ${name}")
+  endforeach()
+  set(${out} "${code}" PARENT_SCOPE)
+endfunction()
+
+# Ends the command when the code is another than <code>, the digest from before the build. What the compiler finds in the
+# profile is asked at the end, of the code that is there then, and written down as if it were the one that was played.
+function(_scfa_profile_same_code code commit)
+  if(SCFA_DRY_RUN)
+    return()
+  endif()
+  _scfa_profile_code(now "${commit}")
+  if(NOT now STREQUAL code)
+    message("Stopped, and nothing is stored: the code has changed since the build with the counters began, so its counts do not
+fit it. `git diff ${commit}` shows what is different from the commit of that time.
+Leave the checkout as it is while this runs, or record in another one:
+  git worktree add <folder>")
+    scfa_exit(1)
+  endif()
 endfunction()
 
 function(_scfa_profile_record)
   scfa_replays_need(forged_alliance version)
+  scfa_git(commit "" rev-parse HEAD)
+  set(code "")
+  if(NOT SCFA_DRY_RUN)
+    _scfa_profile_code(code "${commit}")
+  endif()
   scfa_build_target(profile headless)
+  _scfa_profile_same_code("${code}" "${commit}")
   scfa_build_folder(profile folder)
   set(headless "${folder}/${SCFA_HEADLESS}")
   set(work "${folder}/pgo")
@@ -150,7 +187,7 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
   endif()
 
   # What comes after hours of games is tried before them, with the counts of that start.
-  _scfa_profile_make("${folder}" "${tool}")
+  _scfa_profile_make("${folder}" "${tool}" "${commit}")
 
   foreach(game IN LISTS SCFA_PROFILE_GAMES)
     # Once as a server, which computes the view of each player, and once with what only a player's game reads: effects at
@@ -167,18 +204,21 @@ Fewer games: SCFA_PROFILE_GAMES in cmake/launch/commands/profile.cmake.")
         _scfa_profile_add(size "${folder}" "${raw}" "${work}/all.profdata" "${tool}")
         math(EXPR written "${written} + ${size}")
       endif()
+      _scfa_profile_same_code("${code}" "${commit}")
     endforeach()
   endforeach()
   unset(ENV{LLVM_PROFILE_FILE})
 
-  _scfa_profile_make("${folder}" "${tool}")
+  _scfa_profile_make("${folder}" "${tool}" "${commit}")
   if(SCFA_DRY_RUN)
+    scfa_did("the profile")
     return()
   endif()
   scfa_profile_compiler(compiler "${folder}")
+  _scfa_profile_same_code("${code}" "${commit}") # what the compiler found in the profile is of the code that is there now
   scfa_keep_profile("${SCFA_ROOT}/${work}/made" "${compiler}")
   scfa_remove("${work}/all.profdata")
-  scfa_print("Recorded. The next build of the game takes the profile by itself; it wrote ${written} bytes of counts.
+  scfa_show_answer("Recorded. The next build of the game takes the profile by itself; it wrote ${written} bytes of counts.
 To compare that build with the recorded games: ${SCFA_COMMAND} test release replays
 To measure what it is worth:                  ${SCFA_COMMAND} profile --compare
 To put the profile into a pull request:        ${SCFA_COMMAND} profile --store")
@@ -238,7 +278,7 @@ function(_scfa_profile_compare)
   scfa_profile_compiler(compiler "${folder}")
   scfa_processor_profile(stored "${row}" "${system}" "${compiler}")
   if(NOT stored)
-    message("cmake/pgo has no profile for this computer, so there is nothing to compare with.")
+    message("cmake/options/pgo has no profile for this computer, so there is nothing to compare with.")
     scfa_exit(1)
   endif()
   if(NOT SCFA_DRY_RUN)
@@ -253,19 +293,22 @@ function(_scfa_profile_compare)
   # ---- Both builds, in the folder of `play` ----
   set(work tmp/replays/compare)
   scfa_remove("${work}")
-  scfa_run("" cmake -E make_directory "${work}")
+  scfa_run_shown("" cmake -E make_directory "${work}")
   scfa_build_folder(play play)
-  get_filename_component(ending "${SCFA_HEADLESS}" LAST_EXT)
+  cmake_path(GET SCFA_HEADLESS EXTENSION LAST_ONLY ending)
   foreach(which stored own)
     scfa_build_target(play headless -DSCFA_PROFILE=ON "-DSCFA_PGO_PROFILE=${${which}}")
-    scfa_run("" cmake -E copy "${play}/${SCFA_HEADLESS}" "${work}/headless-${which}${ending}")
+    scfa_run_shown("" cmake -E copy "${play}/${SCFA_HEADLESS}" "${work}/headless-${which}${ending}")
     set(tenths_${which} "")
   endforeach()
 
   # ---- The games ----
-  foreach(round RANGE 1 ${SCFA_PROFILE_ROUNDS})
+  # The games that were recorded gain more than others. These have twelve and eight players, of the same corpus.
+  set(compared 28273167 28197354)
+  set(rounds 3)
+  foreach(round RANGE 1 ${rounds})
     foreach(which stored own)
-      scfa_play_replays("compare-${which}" extended "${SCFA_PROFILE_COMPARED}" 1 "${work}/headless-${which}${ending}" ""
+      scfa_play_replays("compare-${which}" extended "${compared}" 1 "${work}/headless-${which}${ending}" ""
         "${forged_alliance}" "${version}" "test release replays")
       if(NOT SCFA_DRY_RUN)
         file(READ "${SCFA_ROOT}/tmp/replays/compare-${which}/results/results.jsonl" results)
@@ -278,12 +321,13 @@ function(_scfa_profile_compare)
     return()
   endif()
   _scfa_profile_table(table "${tenths_stored}" "${tenths_own}")
-  list(JOIN SCFA_PROFILE_COMPARED ", " games)
-  file(WRITE "${SCFA_ROOT}/${work}/compare.md" "Headless with each profile, games ${games}, in turns:\n\n${table}\n")
+  list(JOIN compared ", " games)
+  scfa_write("${SCFA_ROOT}/${work}/compare.md" CONTENT "Headless with each profile, games ${games}, in turns:\n\n${table}\n"
+    WHY "the table stays beside the results that it was made from")
   scfa_print("${table}\nAlso in ${work}/compare.md. Another program that worked meanwhile makes it worthless.")
 endfunction()
 
-# Puts the profile of this computer into cmake/pgo, under the name of its processor and compiler, or with TRUE under that of
+# Puts the profile of this computer into cmake/options/pgo, under the name of its processor and compiler, or with TRUE under that of
 # its architecture, which a release takes.
 function(_scfa_profile_store released)
   scfa_build_folder(profile folder)
@@ -301,20 +345,19 @@ function(_scfa_profile_store released)
   endif()
   scfa_processor_profile_name(name "${row}" "${system}" "${compiler}")
   string(REGEX REPLACE "[.]profdata$" "" name "${name}")
-  get_filename_component(copy "${own}" DIRECTORY)
+  cmake_path(GET own PARENT_PATH copy)
   # The list beside a profile says that it was stored here. Another one can be somebody's own that git does not have.
-  execute_process(COMMAND git status --porcelain --untracked-files=all --ignored -- "cmake/pgo/${name}.profdata"
-    "cmake/pgo/${name}.matches"
-    WORKING_DIRECTORY "${SCFA_ROOT}" OUTPUT_VARIABLE theirs)
-  scfa_why_it_stays(why "${SCFA_ROOT}/cmake/pgo" "${SCFA_ROOT}/cmake/pgo/${name}.matches")
-  if(theirs AND (why OR NOT EXISTS "${SCFA_ROOT}/cmake/pgo/${name}.matches") AND NOT SCFA_DRY_RUN)
-    message("cmake/pgo has a ${name} that is not in git, and `profile` did not make it. Nothing was changed.")
+  scfa_git(theirs "" status --porcelain --untracked-files=all --ignored -- "cmake/options/pgo/${name}.profdata"
+    "cmake/options/pgo/${name}.matches")
+  scfa_why_it_stays(why "${SCFA_ROOT}/cmake/options/pgo" "${SCFA_ROOT}/cmake/options/pgo/${name}.matches")
+  if(theirs AND (why OR NOT EXISTS "${SCFA_ROOT}/cmake/options/pgo/${name}.matches") AND NOT SCFA_DRY_RUN)
+    message("cmake/options/pgo has a ${name} that is not in git, and `profile` did not make it. Nothing was changed.")
     scfa_exit(1)
   endif()
   foreach(end profdata matches)
-    scfa_run("" cmake -E copy "${copy}/headless.${end}" "cmake/pgo/${name}.${end}")
+    scfa_run_shown("" cmake -E copy "${copy}/headless.${end}" "cmake/options/pgo/${name}.${end}")
   endforeach()
-  scfa_print("Stored as cmake/pgo/${name}.profdata, with what matched then beside it.
+  scfa_show_answer("Stored as cmake/options/pgo/${name}.profdata, with what matched then beside it.
 A table in cmake/settings names the profile of each processor: docs/development/BUILDING.md.")
 endfunction()
 

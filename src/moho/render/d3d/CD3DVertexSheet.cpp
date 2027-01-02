@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CD3DVertexSheet.h"
 
-#if defined(_MSC_VER)
+#if SCFA_PLATFORM_WINDOWS
 #include <intrin.h>
 #endif
 
@@ -161,7 +161,7 @@ namespace moho
     for (std::uint32_t streamIndex = 0; streamIndex < streamCount; ++streamIndex) {
       if (!IsStreamOwned(streamIndex)) {
         scfa::HandleAssertFailure(kOwnedStreamAssertMessage, kOwnedStreamAssertLine, kOwnedStreamAssertFile);
-#if defined(_MSC_VER)
+#if SCFA_PLATFORM_WINDOWS
         __debugbreak();
 #endif
         return false;

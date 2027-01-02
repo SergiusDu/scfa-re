@@ -1,0 +1,3 @@
+LIBRARY vcruntime140_1d.dll
+EXPORTS
+    ScfaCrtProviderFixture

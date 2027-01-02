@@ -14,7 +14,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/mesh/MeshBoneEffectPatch.h"
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 
 namespace
 {

@@ -1,0 +1,8 @@
+# /b/one.cpp
+preprocessed_cache_hit
+local_storage_hit
+# ../src/two.cpp
+cache_miss
+local_storage_write
+# /b/CMakeFiles/scfa-ccache.cpp
+recache

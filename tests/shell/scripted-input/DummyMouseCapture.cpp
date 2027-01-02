@@ -11,6 +11,9 @@ extern "C" {
 
 #include <string_view>
 
+using MouseCapture = bool (*)(SDL_Window*);
+extern "C" MouseCapture SCFA_SDL_ReplaceMouseCapture(MouseCapture capture);
+
 namespace scripted_input
 {
   DummyMouseCapture::DummyMouseCapture()
@@ -20,23 +23,21 @@ namespace scripted_input
       return;
     }
     takes = drops = 0;
-    auto& capture = SDL_GetMouse()->CaptureMouse;
-    previous = capture;
-    capture = [](SDL_Window* const window) {
+    previous = SCFA_SDL_ReplaceMouseCapture([](SDL_Window* const window) {
       if (window) {
         ++takes;
       } else {
         ++drops;
       }
       return true;
-    };
+    });
     installed = true;
   }
 
   DummyMouseCapture::~DummyMouseCapture()
   {
     if (installed) {
-      SDL_GetMouse()->CaptureMouse = previous;
+      SCFA_SDL_ReplaceMouseCapture(previous);
     }
   }
 

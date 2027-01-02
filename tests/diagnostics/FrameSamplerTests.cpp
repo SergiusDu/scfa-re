@@ -4,7 +4,7 @@
 // thread that samples the marking thread's stack once a millisecond, and every frame of at least <ms> is reported as
 // [FRAMESAMPLE] log lines; with SCFA_FRAME_SAMPLER_DUMP=<path> each non-zero dbg_FrameSamplerPhase's whole stacks are
 // appended to <path>.<phase>.folded when the phase changes. ctest sets both variables for this program
-// (tests/diagnostics/CMakeLists.txt), since the threshold is read once per process.
+// (cmake/tests/core.cmake), since the threshold is read once per process.
 // Also checked: the sampled thread may load libraries while it is sampled, and no sample is taken once the process
 // exits, so none can leave the thread suspended.
 
@@ -21,7 +21,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <atomic>

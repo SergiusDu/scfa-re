@@ -5,7 +5,7 @@
 #include "core/facts/table/FactTable.h"
 #include "core/model/names/NamePool.h"
 
-#include <KeptFacts_generated.h>
+#include <kept-facts-generated.h>
 #include <algorithm>
 #include <bit>
 #include <flatbuffers/flatbuffers.h>

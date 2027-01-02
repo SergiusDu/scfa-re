@@ -11,7 +11,7 @@
  * The programs for Windows carry the engine's own data: its Lua hooks and modules, its effect files and the textures of
  * its interface. FAF takes the exe alone, https://github.com/Draiget/scfa-re/issues/700.
  *
- * It is scfa.nx2 in a compressed tar, the resource SCFA_DATA of the program (cmake/ScfaDataArchive.cmake).
+ * It is scfa.nx2 in a compressed tar, the resource SCFA_DATA of the program (cmake/assets/data-archive.cmake).
  */
 namespace scfa::release::data
 {

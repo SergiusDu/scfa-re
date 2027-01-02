@@ -8,7 +8,7 @@
 set(SCFA_LIBARCHIVE_DIR "${SCFA_DEPENDENCIES_DIR}/libarchive" CACHE PATH "Where the libarchive release is unpacked")
 set(_la "${SCFA_LIBARCHIVE_DIR}/libarchive")
 if(NOT EXISTS "${_la}/archive.h")
-  message(FATAL_ERROR "Dependencies: libarchive not found in ${SCFA_LIBARCHIVE_DIR} (cmake -P cmake/ScfaDependencies.cmake)")
+  message(FATAL_ERROR "Dependencies: libarchive not found in ${SCFA_LIBARCHIVE_DIR} (cmake -P cmake/deps/dependencies.cmake)")
 endif()
 
 set(_la_sources
@@ -54,8 +54,14 @@ target_include_directories(scfa_archive SYSTEM PUBLIC "${_la}")
 target_include_directories(scfa_archive PRIVATE "${SCFA_LIBARCHIVE_DIR}/contrib/android/include")
 # A static library: archive.h declares its functions without dllimport.
 target_compile_definitions(scfa_archive PUBLIC LIBARCHIVE_STATIC)
-target_compile_definitions(scfa_archive PRIVATE
-    "PLATFORM_CONFIG_H=\"${CMAKE_CURRENT_SOURCE_DIR}/scfa_archive_config.h\"")
 target_compile_options(scfa_archive PRIVATE -w)
 target_link_libraries(scfa_archive PRIVATE ZLIB::ZLIB scfa_lzma scfa_codegen)
 set_target_properties(scfa_archive PROPERTIES FOLDER "dependencies")
+
+# scfa_archive_config.h stands in for the header of the configure step, by its name alone: a path of this checkout would
+# keep every other one from taking the objects.
+function(scfa_give_archive_its_settings)
+  target_include_directories(scfa_archive PRIVATE "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
+  target_compile_definitions(scfa_archive PRIVATE "PLATFORM_CONFIG_H=\"scfa_archive_config.h\"")
+endfunction()
+scfa_give_archive_its_settings()

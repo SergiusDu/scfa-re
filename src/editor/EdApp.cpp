@@ -14,11 +14,11 @@
 #include <regex>
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <windowsx.h>
 #include <dwmapi.h>
 #include <shellapi.h>
-#include <ShlObj.h>
+#include <shlobj.h>
 #include <commdlg.h>
 
 #include <algorithm>
@@ -95,6 +95,7 @@
 #include "editor/ui/EdImGuiRenderer.h"
 #include "editor/view/EdLiveTerrain.h"
 #include "editor/view/EdMapScene.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/memory/MemoryRefusal.h"
@@ -5776,7 +5777,7 @@ namespace scfa::editor
         (void)localtime_s(&local, &now);
         (void)std::strftime(stamp, sizeof(stamp), "%Y%m%d_%H%M%S", &local);
         out << "== FAF map editor diagnostics, " << stamp << "\n";
-        out << "build: " << __DATE__ << " " << __TIME__ << "\n";
+        out << "build: " << scfa::diag::BuildIdentity() << "\n";
         const std::filesystem::path settingsFolder =
           mSettingsFile.empty() ? EditorSettingsFolder() : mSettingsFile.parent_path();
         out << "settings folder: " << settingsFolder.string() << "\n";

@@ -7,7 +7,7 @@ Two modes, headless on every system and gui on Windows:
 - **headless** (the default) plays each replay in `headless_x64.exe`, the console replay player that links the simulation alone (no window, rendering or audio; [docs/reference/SWITCHES.md](../../docs/reference/SWITCHES.md#headless)). The sim runs flat out, so it is the fast way to screen a build: replay 26942923 (5:40 of game time) plays in about 10 s.
 - **gui** plays each replay in the game (`main_x64.exe`, hidden) with `wld_RunWithTheWind 1` at `WLD_GameSpeed 50`. Slower, but it tests the client as players run it: use it for changes to the session, UI-side Lua or anything headless does not link.
 
-`parity.cmd` builds the program first, which takes half a minute once and does nothing when no source of it changed, and hands it its words. It needs a CMake; Ninja, LLVM and a newer CMake are fetched when this computer lacks them, as the commands of `scfa` do. On Linux and macOS start it by hand: `cmake -P tools/replays/Build.cmake`, then `build/replays-tool/scfa_replays runner`, with `headless_exe` set in the config to a `headless` that has an `init_faf.lua` beside it.
+`parity.cmd` builds the program first, which takes half a minute once and does nothing when no source of it changed, and hands it its words. It needs a CMake; Ninja, LLVM and a newer CMake are fetched when this computer lacks them, as the commands of `scfa` do. On Linux and macOS start it by hand: `cmake -P cmake/launch/build-replays-program.cmake`, then `build/replays-tool/scfa_replays runner`, with `headless_exe` set in the config to a `headless` that has an `init_faf.lua` beside it.
 
 ## Quick start
 

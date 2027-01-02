@@ -16,8 +16,8 @@ Copies drift apart, and nobody is told: the compilers' versions stood in 21 file
    | version of a tool, a library or an image | [`tools.cmake`](../../cmake/settings/tools.cmake) | builds, commands, workflows | [its rule](every-version-stands-in-one-file.md) |
    | systems and processors | [`support.cmake`](../../cmake/settings/support.cmake) | builds, [the table of commands](../development/COMMANDS.md#on-each-system) | [`EachSystemHasItOrAReason`](../../tests/launch/CommandRules.cpp) |
    | released game | [`CMakePresets.json`](../../CMakePresets.json), `release-<package>` | `scfa package`, [the nightly](../../.github/workflows/nightly-release.yml) | [`EachReleasedPackageHasItsJob`](../../tests/launch/ReleaseRules.cpp) |
-   | linter | [`linters`](../../cmake/launch/linters) | `format`, `test`, `check`, GitHub | [`TheWorkflowHasNoListOfItsOwn`](../../tests/launch/LintRules.cpp) |
-   | rule | this folder | [CONTRIBUTING](../../CONTRIBUTING.md#rules) | [`EachRuleFileIsNamedByItsRule`](../../tests/launch/GuideRules.cpp) |
+   | linter | [`linters`](../../cmake/launch/linters) | `format`, `test`, `check`, GitHub | [`workflow-script-lint`](../../tools/project-rules/families/workflows/policy.cpp) |
+   | rule | this folder | [CONTRIBUTING](../../CONTRIBUTING.md#rules) | [`guide-rule-name`](../../tools/project-rules/families/documents/names.cpp) |
 
 2. Read it. [In a text, link it](a-document-links-what-changes.md) and leave the value out.
 3. A new kind of fact gets its source, its guard and a row above.
@@ -31,8 +31,8 @@ Copies drift apart, and nobody is told: the compilers' versions stood in 21 file
 
 ## Guard
 
-The last column, such as [`LintRules.TheWorkflowHasNoListOfItsOwn`](../../tests/launch/LintRules.cpp) for a second list.
+The last column, such as [`workflow-script-lint`](../../tools/project-rules/families/workflows/policy.cpp) for a second list.
 
 ## Exception
 
-A format that cannot read another file, such as a workflow's `container:` or the default of an input. A **test compares** that copy with the source: [`ToolRules.CopiesInWorkflowsAreEqual`](../../tests/launch/ToolRules.cpp).
+The rule `workflow-tool-values` checks copies in workflow fields such as `container:` and input defaults. [`ToolRules.CopiesInDockerAreEqual`](../../tests/launch/ToolRules.cpp) checks Docker arguments.

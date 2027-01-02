@@ -3,7 +3,7 @@
 #pragma once
 
 // Added in our engine implementation (issue #255): what the Linux window system (issue #256, SDL3)
-// tells the Win32 window, cursor and key-state calls of platform/posix/win32/Windows.h.
+// tells the Win32 window, cursor and key-state calls of platform/posix/win32/windows.h.
 // Win32WindowPosix.cpp keeps the state; these functions update it from the window system's events.
 
 #include <string>

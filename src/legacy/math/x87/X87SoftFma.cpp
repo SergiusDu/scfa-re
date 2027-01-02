@@ -26,7 +26,7 @@
 //   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#x86-64-with-fma
 //   Guard: x87_layers fails when a header of the fast paths is included outside the marks, or when another file of
 //     legacy/math names a processor's feature:
-//     https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCheckX87Layers.cmake
+//     https://github.com/Draiget/scfa-re/blob/master/cmake/engine/gates/check-x87-layers.cmake
 //   To change it: keep X87Math.cpp's test of the processor before each call, and run scfa_x87_fma_check.
 #pragma clang attribute push(__attribute__((target("fma"), internal_linkage)), apply_to = function)
 #include "legacy/math/x87/fast/AnglesAttempt.h"

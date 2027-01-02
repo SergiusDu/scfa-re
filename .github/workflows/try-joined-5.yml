@@ -1,0 +1,110 @@
+name: What of the joined tree does not compile (trial)
+
+# The new build with master joined into it: does it configure, and does everything of the game and its tests compile and link?
+# Each job goes on behind a fault (-k 0), so one run names all of them. No secret, no file of the game; never merged.
+on:
+  push:
+    branches: ["try/claude-joined-5"]
+permissions:
+  contents: read
+concurrency:
+  group: try-joined-5
+  cancel-in-progress: true
+cache-mode: read
+jobs:
+  linux:
+    if: github.repository != 'Draiget/scfa-re'
+    runs-on: ubuntu-26.04
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tools/linux/toolchain.sh --client
+      # This trial asks only what does not compile. The 790 breaches of the rules are known from the run before and are cured
+      # beside it; nothing of this line leaves the trial.
+      - shell: bash
+        run: sed -i.before "s|if(NOT EXISTS .*CMAKE_CURRENT_SOURCE_DIR}/.git.*|if(ON)|" cmake/launch/rules.cmake && grep -n "if(ON)" cmake/launch/rules.cmake
+      # The other forms: only whether they configure. Each is asked, and the step is red when one does not.
+      - if: always()
+        shell: bash
+        run: |
+          bad=0
+          for form in linux-x64-play linux-x64-shipped linux-x64-debug linux-x64-coverage linux-x64-races linux-x64-memory linux-clang-x64-release release-linux-x64; do
+            echo "::group::$form"; cmake --preset "$form" || { bad=1; echo "FORM DOES NOT CONFIGURE: $form"; }; echo "::endgroup::"
+          done
+          exit $bad
+      - if: always()
+        run: cmake --preset linux-x64-dev
+      - if: always()
+        run: cmake --build build/linux-x64-dev --target scfa_client server scfa_tests -- -k 0
+      - if: always()
+        run: ctest --test-dir build/linux-x64-dev --output-on-failure --no-tests=error -j 4 --timeout 900 2>&1 | tail -n 9000
+      - if: always()
+        run: if [ -x "$(find build/linux-x64-dev -name scfa_launch_tests -type f | head -1)" ]; then "$(find build/linux-x64-dev -name scfa_launch_tests -type f | head -1)" 2>&1 | tail -n 400; fi
+  windows:
+    if: github.repository != 'Draiget/scfa-re'
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        processor: [x64]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/windows-build
+        with:
+          ccache: true
+      # This trial asks only what does not compile. The 790 breaches of the rules are known from the run before and are cured
+      # beside it; nothing of this line leaves the trial.
+      - shell: bash
+        run: sed -i.before "s|if(NOT EXISTS .*CMAKE_CURRENT_SOURCE_DIR}/.git.*|if(ON)|" cmake/launch/rules.cmake && grep -n "if(ON)" cmake/launch/rules.cmake
+      - run: cmake --preset windows-${{ matrix.processor }}-dev
+      - run: cmake --build build/windows-${{ matrix.processor }}-dev --target scfa_main server scfa_tests -- -k 0
+      - if: always()
+        run: ctest --test-dir build/windows-${{ matrix.processor }}-dev --output-on-failure --no-tests=error -j 4 --timeout 900 2>&1 | Select-Object -Last 9000
+  android:
+    if: github.repository != 'Draiget/scfa-re'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/android-build
+      # This trial asks only what does not compile. The 790 breaches of the rules are known from the run before and are cured
+      # beside it; nothing of this line leaves the trial.
+      - shell: bash
+        run: sed -i.before "s|if(NOT EXISTS .*CMAKE_CURRENT_SOURCE_DIR}/.git.*|if(ON)|" cmake/launch/rules.cmake && grep -n "if(ON)" cmake/launch/rules.cmake
+      - run: cmake --preset android-arm64-dev
+      - run: cmake --build --preset android-arm64-dev -- -k 0
+      - if: always()
+        run: cmake --preset release-android-arm64 && cmake --build build/release-android-arm64 --target scfa_client -- -k 0
+  # The files that FFmpeg's configure makes for Windows: made anew on each system, they are the ones that are checked in.
+  ffmpeg:
+    if: github.repository != 'Draiget/scfa-re'
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-26.04, windows-2025]
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - if: runner.os == 'Linux'
+        uses: $/.github/actions/tools
+      - if: runner.os == 'Windows'
+        uses: $/.github/actions/windows-build
+      - run: cmake -P cmake/deps/ffmpeg/Generate.cmake
+      - run: git diff --exit-code

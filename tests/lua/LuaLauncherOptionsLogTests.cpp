@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ namespace
       function LOG(text) table.insert(logged, text) end
       function WARN(text) warned = text end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionspage.lua")) + R"LUA(
       local window = { data = {}, Paint = noop }
       Model(window)
       window:Load()
@@ -89,7 +90,7 @@ namespace
       button = { key = 'arrange', type = 'button', default = false, custom = { text = 'Arrange' },
                  update = function(control, value) if value == 0 then presses = presses + 1 end end }
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionspage.lua")) + R"LUA(
       window = { data = { ui = { items = { button } } }, tab = 'ui', Paint = noop }
       Model(window)
       window:Load()
@@ -130,7 +131,7 @@ namespace
           return setmetatable({}, { __index = function() return noop end })
       end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua"));
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/optionspage.lua")));
     Run(R"LUA(
       -- As ScfaTranslateRows (optionslogic.lua) leaves a row of the engine's: its title is German, its own one is kept.
       engines = { key = 'client_predict', type = 'toggle', title = 'Schnellere Reaktion der Einheiten',
@@ -167,7 +168,7 @@ namespace
           return fromHere(path)
       end
     )LUA");
-    Run(ReadLuaFile(std::string(SCFA_GAME_UI_LUA_DIR) + "/optionsglass.lua") + R"LUA(
+    Run(ReadLuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/optionsglass.lua")) + R"LUA(
       function Found(query)
           local keys = {}
           local data = { gameplay = { title = 'Spielverlauf', items = { { type = 'header', title = 'Faster' }, engines } },

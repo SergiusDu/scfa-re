@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "legacy/math/X87Block.h"
 #include "platform/FpControl.h"

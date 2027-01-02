@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "moho/mesh/MeshDepthFirst.h"
 #include "moho/mesh/MeshDepthFirstPatch.h"
 

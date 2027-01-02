@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -44,7 +45,7 @@ namespace
     {
       LuaFixture::SetUp();
       Run(kPrelude);
-      const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/ui/dialogs/eschandler.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/lua/ui/dialogs/eschandler.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
@@ -107,7 +108,7 @@ namespace
                 Open = function(list) entries = list end}
       end
     )");
-    std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/tabs.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/ui/game/tabs.lua"), std::ios::binary);
     ASSERT_TRUE(in.good());
     Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     Run("BuildContent('main')");

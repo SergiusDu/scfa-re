@@ -16,6 +16,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/StartupHelpers.h"
+#include "platform/ProgramArguments.h"
 
 namespace
 {

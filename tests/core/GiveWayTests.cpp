@@ -8,7 +8,7 @@
 #include <thread>
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #elif SCFA_PLATFORM_MACOS // quality-of-service classes
 #include <pthread.h>
 #include <pthread/qos.h>

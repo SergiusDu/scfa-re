@@ -1,0 +1,29 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+//
+// Which objects of the simulation have read each file: what the check of the log says to the tests with --graph.
+// https://github.com/Draiget/scfa-re/blob/master/docs/development/build/proof/architecture-rule-verification.md#what-the-simulation-was-compiled-with
+namespace scfa.simulation_includes.record;
+
+table CompiledSimulationObject {
+  source: string (required);
+  output: string (required);
+  precompiled_header: bool;
+  included_files: uint; // without its own source
+}
+
+table ReadFile {
+  path: string (required);
+  readers: [uint] (required); // places in `objects`
+}
+
+table SimulationFileReaders {
+  version: uint;
+  objects: [CompiledSimulationObject] (required);
+  files: [ReadFile] (required); // in the order of their paths, without a source that only its own object has read
+}
+
+root_type SimulationFileReaders;
+file_identifier "SSFR";
+file_extension "fb";

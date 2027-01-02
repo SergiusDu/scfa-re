@@ -9,6 +9,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -56,7 +57,7 @@ namespace
         function CreateNinePatchStd() return {} end
         function QuickDialog(parent, text) CreateNinePatchStd() return { text = text } end
       )");
-      Run(LuaFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/uiutil.lua"));
+      Run(LuaFile(scfa::tests::InCheckout("data/scfa/lua/ui/uiutil.lua")));
     }
 
     void LoadVector()
@@ -77,7 +78,7 @@ namespace
           return n
         end
       )");
-      Run(LuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../remaster/vector.lua"));
+      Run(LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/vector.lua")));
     }
   };
 
@@ -138,7 +139,7 @@ namespace
           end }
       end }
     )");
-    Run(LuaFile(std::string(SCFA_GAME_UI_LUA_DIR) + "/quickglass.lua"));
+    Run(LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/quickglass.lua")));
     Run(R"(
       content = Control(428, 120)
       content._button1, content._button2, content._button3 = Control(100, 40), Control(100, 40), false

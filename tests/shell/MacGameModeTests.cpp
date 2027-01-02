@@ -18,6 +18,7 @@
 
 #include "platform/ProgramFolder.h"
 #include "platform/Window.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -41,8 +42,8 @@ namespace
   template <typename Ref>
   using Owned = std::unique_ptr<std::remove_pointer_t<Ref>, Release>;
 
-  const std::filesystem::path kBundle = SCFA_TEST_CLIENT_BUNDLE;
-  const std::filesystem::path kBuild = SCFA_TEST_BUILD_FOLDER;
+  const std::filesystem::path kBundle = scfa::tests::PathFromBuild("client-bundle");
+  const std::filesystem::path kBuild = scfa::tests::PathFromBuild("build-folder");
 
   /**
    * The built client as macOS reads it.
@@ -124,7 +125,7 @@ TEST_F(
   EXPECT_TRUE(std::filesystem::is_regular_file(program))
     << kNoGameMode << "the client's bundle names no program of its own (" << program << ")";
   // Where the build puts the client, so that a bundle left by an earlier build does not hide a bare executable.
-  EXPECT_EQ(std::filesystem::path(SCFA_TEST_CLIENT_PROGRAM), program)
+  EXPECT_EQ(std::filesystem::path(scfa::tests::PathFromBuild("client-program")), program)
     << kNoGameMode << "the build makes the client outside the app bundle";
 }
 

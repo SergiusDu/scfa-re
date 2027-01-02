@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The facts that architecture-guard keeps from one run to the next. The build makes the C++ of this file
-// (libraries/PartLibraries.cmake of the part). Whoever changes what a field means changes the identifier too.
+// (libraries/part-libraries.cmake of the part). Whoever changes what a field means changes the identifier too.
 // https://github.com/Draiget/scfa-re/blob/master/docs/development/architecture-guard/GROWTH.md#a-store
 namespace architecture_guard.kept;
 

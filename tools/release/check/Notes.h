@@ -58,7 +58,7 @@ namespace scfa::release::notes
   };
 
   /**
-   * The commits that tools/release/Release.cmake (read_log) had Git write.
+   * The commits that tools/release/inspect-release.cmake (read_log) had Git write.
    */
   [[nodiscard]] std::vector<Commit> ReadLog(std::string_view log);
 

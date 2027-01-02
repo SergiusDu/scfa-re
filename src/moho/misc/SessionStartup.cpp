@@ -5,11 +5,11 @@
 #include "moho/misc/SessionStartup.h"
 #include "moho/net/SessionSave.h"
 
-#include <atomic>
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>

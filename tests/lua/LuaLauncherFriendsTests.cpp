@@ -9,6 +9,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaTestSupport.h"
 
 namespace
@@ -108,7 +109,7 @@ namespace
           end
         end
       )LUA");
-      LoadModule("gamecards", std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua");
+      LoadModule("gamecards", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/gamecards.lua"));
     }
 
     /**
@@ -118,7 +119,7 @@ namespace
       const std::string& checks
     )
     {
-      std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()} + checks);
     }
@@ -282,7 +283,7 @@ namespace
     ANewStartIsAnnouncedBeforeTheClick
   )
   {
-    LoadModule("switchMod", std::string(SCFA_LAUNCHER_LUA_DIR) + "/switchmod.lua");
+    LoadModule("switchMod", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/switchmod.lua"));
     Run(R"LUA(
       local plainImport = import
       function import(path)

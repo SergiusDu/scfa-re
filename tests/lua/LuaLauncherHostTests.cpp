@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -133,9 +134,13 @@ namespace
           return {}
         end
       )");
-      std::ifstream battle(SCFA_LAUNCHER_LUA_DIR "/battle.lua", std::ios::binary);
-      std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
-      std::ifstream switchMod(SCFA_LAUNCHER_LUA_DIR "/switchmod.lua", std::ios::binary);
+      std::ifstream battle(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/battle.lua"), std::ios::binary);
+      std::ifstream launcher(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua"), std::ios::binary
+      );
+      std::ifstream switchMod(
+        scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/switchmod.lua"), std::ios::binary
+      );
       ASSERT_TRUE(battle.good() && launcher.good() && switchMod.good());
       Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
@@ -795,7 +800,9 @@ namespace
     ASearchForAMatchGoesToTheUsualFilesFirst
   )
   {
-    std::ifstream matchPage(SCFA_LAUNCHER_LUA_DIR "/matchpage.lua", std::ios::binary);
+    std::ifstream matchPage(
+      scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/matchpage.lua"), std::ios::binary
+    );
     ASSERT_TRUE(matchPage.good());
     Run(R"(
       -- A screen that takes everything: only what a press on Search does counts here.
@@ -1154,7 +1161,7 @@ namespace
     {
       std::set<std::string> names;
       for (const char* const file : {"/launcher.lua", "/updates.lua"}) {
-        std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + file, std::ios::binary);
+        std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher") + file, std::ios::binary);
         const std::string source(std::istreambuf_iterator<char>(in), {});
         const std::regex call(R"(Battle\.Leave\('(\w+)')");
         for (std::sregex_iterator hit(source.begin(), source.end(), call), end; hit != end; ++hit) {
@@ -1487,7 +1494,7 @@ namespace
     TheTitleIsOneThatFafTakes
   )
   {
-    LoadModule("russian", SCFA_LAUNCHER_LUA_DIR "/lang/ru.lua");
+    LoadModule("russian", scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/lang/ru.lua"));
     Run(R"(
       __language = 'ru'
       prefs = {}
@@ -1796,7 +1803,7 @@ namespace
     WhyNotJoinableAllowsAutoInstallableFeaturedModOnlyWhenSignedIn
   )
   {
-    std::ifstream cards(SCFA_LAUNCHER_LUA_DIR "/gamecards.lua", std::ios::binary);
+    std::ifstream cards(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/gamecards.lua"), std::ios::binary);
     ASSERT_TRUE(cards.good());
     Run(R"(
       local real = import
@@ -1901,7 +1908,7 @@ namespace
     EnsureMenuMovieUsesModuleLocalMovieClass
   )
   {
-    std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
+    std::ifstream launcher(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/launcher.lua"), std::ios::binary);
     ASSERT_TRUE(launcher.good());
     const std::string source{std::istreambuf_iterator<char>(launcher), std::istreambuf_iterator<char>()};
     Run(R"(

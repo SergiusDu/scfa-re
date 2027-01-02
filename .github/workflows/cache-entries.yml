@@ -1,10 +1,20 @@
 name: Cache entries
 
 # Deletes the entries of GitHub's cache that a newer one replaced, after each run on master that may have saved one, and
-# says how full it is. What it may hold: cmake/settings/cache.cmake. docs/development/COMMANDS.md, "GitHub's cache".
+# says how full it is. What it may hold: cmake/settings/github-cache-entries.cmake. docs/development/COMMANDS.md,
+# "GitHub's cache".
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] # only after a run on master: no code of a pull request
-    workflows: ["Linux client", "AddressSanitizer", "Android client", "Parity prewarm"]
+    # Each one that saves a row with NEWEST_OF: the rule `workflow-cache-stores`.
+    workflows:
+      - Linux client
+      - AddressSanitizer
+      - Android client
+      - Android simulation
+      - Commands on Windows
+      - Network links
+      - Release checks
+      - Parity prewarm
     types: [completed]
     branches: [master]
   workflow_dispatch:

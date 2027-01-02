@@ -39,7 +39,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "moho/ui/GriffAttack.h"
 #include "moho/ui/GriffCameraClear.h"

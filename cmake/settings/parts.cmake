@@ -4,7 +4,6 @@
 #   scfa <do> <how> <what> [--target <where>]
 #
 # scfa_system(<COLUMN> <system>)               a column of the table, and the word for it behind --target
-# scfa_makes(<COLUMN> <COLUMN>...)              a computer of the first builds for these too, where the table says so
 # scfa_how(<word> "<what it is for>")          a way to build
 # scfa_part(<word> "<what it is>")             a part of the project
 # scfa_cells(<do>... <part>... HOW <word>... <SYSTEM> <value>... [ELSE <value>])
@@ -12,7 +11,9 @@
 #   value   for `build` the target that is built, else `yes`, or `wsl` when Windows does it in WSL with the build of Linux; or
 #           "-- <reason>", which a refusal prints
 # scfa_usual(<do> <how>)                       the way that a refusal proposes
-# scfa_was(<do> <word> "<command>")            what an older spelling is called now
+# scfa_was(<do> <word> "<command>")            what an older spelling is called now. With a <word> that is still a way,
+# it is
+#                                              the line that names no part, `all` or `changed`
 # scfa_default(<do> <part>...)                 what the verb takes without a part; `all` is every part that it can do here
 # scfa_only(<do> <how>)                        the only way that the verb has, which then has no word for it
 # A combination without a row stops the tests of tests/launch, and so does one with two.
@@ -22,7 +23,6 @@ scfa_system(X86 windows-x86)
 scfa_system(LINUX linux-x64)
 scfa_system(MACOS macos-arm64)
 scfa_system(ANDROID android-arm64)
-scfa_makes(WINDOWS X86)
 
 scfa_how(dev "optimized, without optimization across files and without the recorded profile: for daily work")
 scfa_how(release "optimized, as players get the game")
@@ -50,6 +50,7 @@ scfa_usual(test dev)
 scfa_usual(play release)
 scfa_usual(debug debug)
 scfa_was(build test "test dev -N")
+scfa_was(test release "test dev") # alone, with all or with changed: its scripts and recorded games would pass for all tests
 
 scfa_default(build game server)
 scfa_default(test all)
@@ -70,7 +71,7 @@ scfa_cells(build headless HOW dev release debug WINDOWS headless LINUX headless 
 scfa_cells(build editor HOW dev release debug WINDOWS scfa_editor ELSE "-- the map editor is a program for Windows")
 scfa_cells(build app HOW dev release debug ELSE "-- scfa package app builds it")
 scfa_cells(build tools HOW dev release debug
-  ELSE "-- no command builds it alone, and scfa test release runs its tests")
+  ELSE "-- no command builds it alone, and scfa test dev runs its tests")
 scfa_cells(build replays scripts HOW dev release debug ELSE "-- nothing is built of it")
 scfa_cells(build game server headless editor tools app replays scripts HOW memory races coverage shipped
   ELSE "${_tests}")
@@ -80,14 +81,19 @@ scfa_cells(build game server editor tools app replays scripts HOW profile
 
 # ---- test ----
 
-scfa_cells(test game server headless tools HOW dev release debug memory coverage WINDOWS yes LINUX yes MACOS yes
-  X86 "-- only the code that people download is tested for 32 bits: scfa test shipped --target windows-x86" ANDROID "-- GitHub tests it: scfa check android-sim")
+scfa_cells(test game server headless tools HOW dev debug memory coverage WINDOWS yes LINUX yes MACOS yes
+  X86 "-- only the code that people download is tested for 32 bits: scfa test shipped --target windows-x86"
+  ANDROID "-- GitHub tests it: scfa check android-sim")
+# The optimizer across files would work through the engine again in each test program, which takes hours, and a release
+# without it is neither the daily build nor the game that people get.
+scfa_cells(test game server headless editor tools HOW release
+  ELSE "-- the C++ tests have one optimized build, dev, here and on GitHub, and scfa test shipped tests the code that people download")
 scfa_cells(test game server headless tools HOW shipped WINDOWS yes X86 yes LINUX yes MACOS yes
   ANDROID "-- GitHub tests it: scfa check android-sim")
 scfa_cells(test game server headless tools HOW races WINDOWS wsl LINUX yes MACOS yes
-  X86 "-- clang-cl has no ThreadSanitizer" ANDROID "-- the same code is searched on Linux")
-scfa_cells(test editor HOW races ELSE "-- clang-cl has no ThreadSanitizer, and the map editor is a program for Windows")
-scfa_cells(test editor HOW dev release debug memory coverage shipped WINDOWS yes
+  X86 "-- LLVM has no ThreadSanitizer for Windows" ANDROID "-- the same code is searched on Linux")
+scfa_cells(test editor HOW races ELSE "-- LLVM has no ThreadSanitizer for Windows, and the map editor is a program for Windows")
+scfa_cells(test editor HOW dev debug memory coverage shipped WINDOWS yes
   ELSE "-- the map editor is a program for Windows")
 scfa_cells(test scripts HOW dev release WINDOWS yes LINUX yes MACOS yes
   ELSE "-- its tests do not depend on the system: leave --target out")
@@ -128,25 +134,3 @@ scfa_cells(package server headless editor tools replays scripts HOW release
   ELSE "-- it has no package, and the server, the setup and the pictures come with the game's")
 scfa_cells(package game app server headless editor tools replays scripts
   HOW dev debug memory races coverage shipped profile ELSE "-- people get only release")
-
-# ---- The C++ tests of each part ----
-
-# scfa_tests_of(<part>... FOLDERS <folder of tests/>...). A folder that several parts are built of stands behind all of
-# them. One that stands nowhere stops the configure (cmake/ScfaTests.cmake).
-scfa_tests_of(game server headless FOLDERS containers core lua memory platform reflection registry resource startup zip)
-# A program without a source in tests/ stands there by its own name.
-scfa_tests_of(server headless FOLDERS scfa_math_dump ai collision_allocator entity math_dump math_types sim sim_math x87_soft)
-scfa_tests_of(game server FOLDERS net netcore netlink)
-scfa_tests_of(server FOLDERS remote server)
-scfa_tests_of(headless FOLDERS replay replay_sets)
-scfa_tests_of(game FOLDERS ao app audio console diagnostics dxgi effect_scan environment featab font gal image_codec
-  lighting lights linux macos mesh movie online particles postprocess prefs profiling render render_math renderscale
-  scripted_decal shadow shell speed terrain touch tread_rotation ui view vulkan water)
-scfa_tests_of(editor FOLDERS editor)
-scfa_tests_of(tools FOLDERS launch netmodel plan release setup)
-# Tests that ctest runs and that are scripts, by the name of the test.
-scfa_tests_of(server headless NAMES x87_codegen_shape x87_codegen_shape_thinlto x87_compile_commands x87_includes x87_layers)
-scfa_tests_of(tools NAMES bring_tools cache_entries clean_cache commit_reach compiler_cache configured data_folder engine_objects faf_client_linux
-  kept_edits launch_raise_tools lost_files macos_launcher plan_paths red_job release_files release_notes replays_tool
-  sanitizers_start
-  test_each_has_a_part test_ends tool_updates with_pull_requests)
