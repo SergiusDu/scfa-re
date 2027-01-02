@@ -91,8 +91,9 @@ function(scfa_linux_toolchain processor)
   # driver's own builtins remain the last resort for what the bundle lacks, and its resource folder (profile and
   # sanitizer archives) is untouched. A C link gets the same unwinder and builtins by name, and no C++ library.
   set(CMAKE_CXX_FLAGS_INIT "-stdlib++-isystem \"${SCFA_CXX_LIBRARY}/include/c++/v1\"" PARENT_SCOPE)
+  # libc++.a holds libc++abi too (LIBCXX_ENABLE_STATIC_ABI_LIBRARY of the recipe), as on Windows: no second copy is named.
   set(CMAKE_CXX_STANDARD_LIBRARIES_INIT "-Wl,--start-group \"${SCFA_CXX_LIBRARY}/lib/libc++.a\" \
-\"${SCFA_CXX_LIBRARY}/lib/libc++abi.a\" \"${SCFA_CXX_LIBRARY}/lib/libunwind.a\" \
+\"${SCFA_CXX_LIBRARY}/lib/libunwind.a\" \
 \"${SCFA_CXX_LIBRARY}/lib/${triple}/libclang_rt.builtins.a\" -Wl,--end-group" PARENT_SCOPE)
   set(CMAKE_C_STANDARD_LIBRARIES_INIT "-Wl,--start-group \"${SCFA_CXX_LIBRARY}/lib/libunwind.a\" \
 \"${SCFA_CXX_LIBRARY}/lib/${triple}/libclang_rt.builtins.a\" -Wl,--end-group" PARENT_SCOPE)

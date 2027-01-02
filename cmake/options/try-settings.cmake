@@ -265,7 +265,7 @@ function(_scfa_try_settings)
       if(SCFA_PLATFORM_LINUX AND DEFINED SCFA_CXX_LIBRARY AND COMMAND scfa_cxx_library_triple)
         # Both controls link the bundle itself, by full paths: the library that the row decides about is the one
         # the game links, not an installed LLVM's, whose fat objects (or lack of them) would judge another library.
-        set(_scfa_trial_archives "${SCFA_CXX_LIBRARY}/lib/libc++.a" "${SCFA_CXX_LIBRARY}/lib/libc++abi.a"
+        set(_scfa_trial_archives "${SCFA_CXX_LIBRARY}/lib/libc++.a"
           "${SCFA_CXX_LIBRARY}/lib/libunwind.a")
         set(_scfa_trial_processor "")
         if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")

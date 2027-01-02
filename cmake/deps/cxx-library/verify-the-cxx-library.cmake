@@ -37,7 +37,7 @@ function(scfa_verify_cxx_library_bundle bundle system triple digest)
       NEEDED "a bundle the recipe made and judged (look-at-finished-library.cmake)"
       NEXT "Remove -DSCFA_CXX_LIBRARY, or point it at a bundle folder the recipe made")
   endif()
-  set(expected "include/c++/v1" "lib/libc++.a" "lib/libc++abi.a" "lib/libunwind.a"
+  set(expected "include/c++/v1" "lib/libc++.a" "lib/libunwind.a"
     "lib/${triple}/libclang_rt.builtins.a")
   if(system STREQUAL "WINDOWS")
     list(APPEND expected "lib/${triple}/libllvmlibc.a")

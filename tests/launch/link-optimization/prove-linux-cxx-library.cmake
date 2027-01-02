@@ -32,7 +32,7 @@ file(MAKE_DIRECTORY "${BUILD}")
 set(fixture "${CMAKE_CURRENT_LIST_DIR}/LinuxCxxLibraryGame.cpp")
 set(callback "${CMAKE_CURRENT_LIST_DIR}/LinuxCxxLibraryCallback.c")
 set(headers "-stdlib++-isystem" "${BUNDLE}/include/c++/v1")
-set(archives "${BUNDLE}/lib/libc++.a" "${BUNDLE}/lib/libc++abi.a" "${BUNDLE}/lib/libunwind.a"
+set(archives "${BUNDLE}/lib/libc++.a" "${BUNDLE}/lib/libunwind.a"
   "${BUNDLE}/lib/${TRIPLE}/libclang_rt.builtins.a")
 list(JOIN headers " " header_words)
 list(JOIN archives " " archive_words)
@@ -73,13 +73,13 @@ endfunction()
 # distribution's libc++ was found before the bundle. The content is the bundle's; the origin is not, and the judge
 # has to refuse it by path in the map.
 file(MAKE_DIRECTORY "${BUILD}/elsewhere")
-foreach(archive IN ITEMS libc++.a libc++abi.a libunwind.a)
+foreach(archive IN ITEMS libc++.a libunwind.a)
   file(COPY "${BUNDLE}/lib/${archive}" DESTINATION "${BUILD}/elsewhere")
 endforeach()
-set(planted_line "\"${CXX}\" \"${BUILD}/game.o\" \"${BUILD}/callback.o\" -fuse-ld=lld -nostdlib++ -pthread -L\"${BUILD}/elsewhere\" -Wl,--start-group -l:libc++.a -l:libc++abi.a -l:libunwind.a \"${BUNDLE}/lib/${TRIPLE}/libclang_rt.builtins.a\" -Wl,--end-group -Wl,-Map=${BUILD}/planted.map -o \"${BUILD}/planted\"")
+set(planted_line "\"${CXX}\" \"${BUILD}/game.o\" \"${BUILD}/callback.o\" -fuse-ld=lld -nostdlib++ -pthread -L\"${BUILD}/elsewhere\" -Wl,--start-group -l:libc++.a -l:libunwind.a \"${BUNDLE}/lib/${TRIPLE}/libclang_rt.builtins.a\" -Wl,--end-group -Wl,-Map=${BUILD}/planted.map -o \"${BUILD}/planted\"")
 scfa_run(WHY "link the fixture game with a C++ library from elsewhere (planted)"
   COMMAND "${CXX}" "${BUILD}/game.o" "${BUILD}/callback.o" -fuse-ld=lld -nostdlib++ -pthread "-L${BUILD}/elsewhere"
-    -Wl,--start-group -l:libc++.a -l:libc++abi.a -l:libunwind.a "${BUNDLE}/lib/${TRIPLE}/libclang_rt.builtins.a"
+    -Wl,--start-group -l:libc++.a -l:libunwind.a "${BUNDLE}/lib/${TRIPLE}/libclang_rt.builtins.a"
     -Wl,--end-group "-Wl,-Map=${BUILD}/planted.map" -o "${BUILD}/planted")
 file(WRITE "${BUILD}/planted.lines" "${compile_line}\n${callback_line}\n${planted_line}\n")
 scfa_ask(refused WHY "whether the judge refuses a C++ library from elsewhere (planted)" ENDS 1

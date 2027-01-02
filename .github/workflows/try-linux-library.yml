@@ -220,7 +220,7 @@ jobs:
         run: |
           set -euo pipefail
           cxx="$LLVM_ROOT/bin/clang++"
-          archives=("$BUNDLE/lib/libc++.a" "$BUNDLE/lib/libc++abi.a" "$BUNDLE/lib/libunwind.a" "$BUNDLE/lib/$TRIAL_TRIPLE/libclang_rt.builtins.a")
+          archives=("$BUNDLE/lib/libc++.a" "$BUNDLE/lib/libunwind.a" "$BUNDLE/lib/$TRIAL_TRIPLE/libclang_rt.builtins.a")
           "$cxx" -stdlib++-isystem "$BUNDLE/include/c++/v1" -O2 -flto=thin -pthread -c build/thin.cpp -o build/thin.o
           "$cxx" build/thin.o -nostdlib++ -fuse-ld=lld -pthread -Wl,--start-group "${archives[@]}" -Wl,--end-group -o build/thin-apart
           "$cxx" build/thin.o -nostdlib++ -fuse-ld=lld -pthread -Wl,--fat-lto-objects -Wl,--start-group "${archives[@]}" -Wl,--end-group -o build/thin-joined

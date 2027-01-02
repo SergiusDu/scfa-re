@@ -61,7 +61,7 @@ if(NOT only_lines)
   # What was taken from the bundle is asked of the members the map selected, and what must be named is asked of the
   # link lines below: an archive a valid link needs no member of (the builtins, when every call they answer is
   # already answered) is in no map, and the archives stand directly in lib, with no folder between lib and the name.
-  foreach(archive IN ITEMS libc++.a libc++abi.a libunwind.a)
+  foreach(archive IN ITEMS libc++.a libunwind.a)
     string(REPLACE "+" "[+]" escaped "${archive}")
     if(NOT words MATCHES "<bundle>/lib/${escaped}[((]")
       scfa_fault(option-effect FOUND "the link selected no member of ${archive} from the bundle ${BUNDLE}"
@@ -118,13 +118,6 @@ if(DEFINED LINES AND NOT LINES STREQUAL "" AND EXISTS "${LINES}")
           NEEDED "<bundle>/lib/libunwind.a and <bundle>/lib/<triple>/libclang_rt.builtins.a on every clang link line"
           NEXT "Look at CMAKE_<LANG>_STANDARD_LIBRARIES_INIT in cmake/base/toolchains/linux-clang-common.cmake")
       endif()
-      if(line MATCHES "libc[+]\\+[.]a" OR line MATCHES "libc[+]\\+abi[.]a")
-        if(NOT line MATCHES "<bundle>/lib/libc[+]\\+[.]a" OR NOT line MATCHES "<bundle>/lib/libc[+]\\+abi[.]a")
-          scfa_fault(option-effect FOUND "a link line names one of libc++ and libc++abi without both from the bundle: ${line}"
-            NEEDED "<bundle>/lib/libc++.a and <bundle>/lib/libc++abi.a together, named in full"
-            NEXT "Look at CMAKE_CXX_STANDARD_LIBRARIES_INIT in cmake/base/toolchains/linux-clang-common.cmake")
-        endif()
-      endif()
     endif()
   endforeach()
   if(lines MATCHES "[-]l:libc[+]\\+")
@@ -153,7 +146,7 @@ if(only_lines)
 endif()
 
 scfa_ask(dynamic WHY "whether the finished program needs a shared C++ library" ENDS 0
-  COMMAND "${READELF}" -d "${PROGRAM}" OUTPUT_VARIABLE dynamic)
+  COMMAND "${READELF}" -d "${PROGRAM}")
 string(REGEX MATCHALL "Shared library: \\[[^]]+\\]" needed_entries "${dynamic}")
 set(system_libraries "libc.so.6" "libm.so.6" "libgcc_s.so.1" "libpthread.so.0" "libdl.so.2" "librt.so.1"
   "libutil.so.1" "ld-linux-x86-64.so.2" "ld-linux-aarch64.so.1")
@@ -172,7 +165,7 @@ foreach(entry IN LISTS needed_entries)
   endif()
 endforeach()
 scfa_ask(versions WHY "which versions of glibc the finished program needs" ENDS 0
-  COMMAND "${READELF}" -V "${PROGRAM}" OUTPUT_VARIABLE versions)
+  COMMAND "${READELF}" -V "${PROGRAM}")
 string(REGEX MATCHALL "GLIBC_[0-9.]+" needed "${versions}")
 foreach(version IN LISTS needed)
   string(REGEX REPLACE "^GLIBC_" "" number "${version}")
@@ -183,7 +176,7 @@ foreach(version IN LISTS needed)
   endif()
 endforeach()
 scfa_ask(names WHY "what the finished program defines" ENDS 0
-  COMMAND "${NM}" --defined-only "${PROGRAM}" OUTPUT_VARIABLE names)
+  COMMAND "${NM}" --defined-only "${PROGRAM}")
 string(REGEX MATCHALL "\n[0-9a-fA-F]+ [A-Za-z] _Unwind_RaiseException\n" unwinds "\n${names}")
 list(LENGTH unwinds unwinding)
 if(NOT unwinding EQUAL 1)
