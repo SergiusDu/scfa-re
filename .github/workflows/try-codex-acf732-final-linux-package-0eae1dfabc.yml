@@ -1,0 +1,390 @@
+name: Recorder Linux test bundle of the exact commit
+
+# TEST-BUNDLE PREPARATION ONLY (acf732 v2). This is not the shipped Linux Release package: it stages no
+# DXC libraries, no licences, no launcher and no installer files (tools/release/linux/package.sh keeps
+# that duty, and the full shipped packaging stays required under the registration task that tracks it).
+# What it prepares is the exact native Linux test bundle: Release scfa_client + server and the standalone
+# inspector scfa_performance_recording, built cold from 0eae1dfabc6a9dc0dc8bff0dfdaa3ac317a72dcb, for
+# verifying the current recorder during real matches and replays on the fork. One Linux job only.
+#
+# AUDIT v1 CURES IN THIS CARRIER (audit-v1.md items 1-11):
+# - Bounded prerequisite before rebuilding, in two monitored steps (watched.sh), after the
+#   toolchain and the dependency-download restore and before every configure. Neither has
+#   continue-on-error or an if:, so success of both is required to continue: a failure in
+#   either ends the work there (every later step is skipped but the always() receipt, no
+#   upload), and the receipt names each part separately. (1) Verified transfer
+#   (ffmpeg_transfer, source in ffmpeg_source): the one pinned FFmpeg 9.1 archive alone.
+#   If the stock checkout-local file dependencies/.downloads/ffmpeg-9.1.tar.xz already has
+#   the exact size and SHA-256 of the pin, it is used as it stands and recorded as
+#   source=already-valid. Otherwise curl (installed by the toolchain step) fetches the
+#   pinned URL under watched.sh with verified HTTPS under default trust (no -k, no
+#   --cacert) via ffmpeg-transfer.sh (copied before the product detach): its `head -c
+#   12557533` caps the write one byte past the exact size; a wrong count or digest rejects it, and
+#   only a verified file is atomically published (mv within the directory) under the stock
+#   name, recorded as source=fetched. (2) Exact stock unpack (ffmpeg_unpack): the existing
+#   single-dependency command, cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P
+#   cmake/ScfaDependencies.cmake, which validates that archive and unpacks it unchanged.
+#   Why curl carries the transfer here: in run 53110765639 on this same runner the stock
+#   CMake downloader alone returned an SSL connect error (log 1759) while the installed
+#   curl in the same container returned verified HTTP 206 and one byte (log 1777); the v5
+#   one-byte probe that only reported this is gone, because curl is now the transfer
+#   itself. No cache save is added, no trust setting changes, and no download location
+#   outside the stock checkout-local directory is used.
+# - Cold build: no compiled-code restore step at all, and both game configures pass
+#   -DSCFA_COMPILER_CACHE=OFF (the option's default is OFF, cmake/ScfaCompilerCache.cmake). Only the
+#   archived dependency downloads (dependencies/.downloads cache) are restored, as before.
+# - Configures first (inspector, Release), then builds with -k 0; every build and test
+#   step runs under watched.sh, ctest included.
+# - Both reader test suites and the format conformance test run natively in the plain preset
+#   build and gate this package: the inspector tests (performance_recording_inspector,
+#   performance_recording_cli and, at the joined commit, performance_recording_format,
+#   registered by tests/performance_recording/CMakeLists.txt, which adds tools/performance)
+#   and the ordinary reader tests (performance_reading,
+#   scfa_performance_reading_tests in cmake/ScfaPosixClient.cmake, whose sources now include
+#   PerformanceRecording.cpp). The standalone tools/performance project registers no tests at
+#   the joined product commit, so no standalone inspector configure or build runs here.
+# - The console change's two named cases run from the existing scfa_core_tests target in the
+#   Release build that already stands (see the console steps after the Release build below).
+# - The upload has no `if:` (no !cancelled()): steps after a failed step are skipped by the default
+#   success(), so the artifact uploads only after admission succeeds. Admission (pre-upload, strict)
+#   proves: exact file inventory, no non-regular files, scfa/ tree-identical to data/scfa, every
+#   regular-file/executable/non-empty check on its own line, SHA256SUMS, the full commit embedded in
+#   both scfa_client and server, HEAD still the product commit and a clean tracked tree. The inspector
+#   carries no commit (standalone tool); source-revision.txt is provenance, not the proof.
+# - One machine-readable receipt line carries every phase plus admission, upload and the artifact
+#   digest (SHA-256 of recorder-linux/SHA256SUMS); the external parser requires all of them.
+# - scfa-ui.nx2 is staged: building scfa_client already emits it beside the executable
+#   (cmake/ScfaUiArchive.cmake, scfa_stage_ui_archive in cmake/ScfaPosixClient.cmake).
+on:
+  push:
+    branches: [try/codex-acf732-final-linux-package-0eae1dfabc]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recorder-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PRODUCT_REVISION: 0eae1dfabc6a9dc0dc8bff0dfdaa3ac317a72dcb
+
+jobs:
+  recorder-linux:
+    if: github.repository == 'SergiusDu/scfa-re'
+    strategy:
+      matrix:
+        machine: [1]
+    runs-on: ubuntu-26.04
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # git for the checkout, zstd for the caches, as in linux-client.yml; procps for watched.sh.
+      - name: Install git, zstd and procps
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd procps
+      - name: Check out this workflow's commit (it and the one under it)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Prove the commit under this workflow's and build exactly it
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          echo "Workflow commit: $GITHUB_SHA"
+          product=$(git rev-parse HEAD^)
+          echo "Commit under it: $product"
+          test "$product" = "$PRODUCT_REVISION"
+          cp .github/trial/watched.sh .github/trial/ffmpeg-transfer.sh "$RUNNER_TEMP/"
+          git checkout --quiet --detach "$product"
+          echo "Built commit: $(git rev-parse HEAD)"
+          git log -1 --oneline HEAD
+          test "$(git rev-parse HEAD)" = "$PRODUCT_REVISION"
+          test -z "$(git status --porcelain --untracked-files=no --ignore-submodules=all)"
+      - name: Install the pinned Linux toolchain, its headers and ccache
+        run: |
+          bash tools/linux/toolchain.sh --client
+      - name: Restore the downloaded dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: dependencies/.downloads
+          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
+          restore-keys: deps-
+      # Bounded prerequisite, before rebuilding anything: the one pinned FFmpeg 9.1 archive
+      # alone, in two steps under watched.sh like the builds and tests. Neither step has
+      # continue-on-error or an if:, so success of both is required to continue: a failure in
+      # either skips every later step but the always() receipt (no configure, no build, no
+      # upload), and the upload below stays gated by the default success(). The pin is the
+      # product commit's own row (cmake/settings/tools.cmake at the product revision: RELEASE 9.1,
+      # URL https://ffmpeg.org/releases/ffmpeg-<release>.tar.xz, SHA256 any
+      # 1a4d394a...; written whole here because this workflow already freezes that exact
+      # product commit). The archive's name in the stock cache is the URL's basename
+      # (cmake/ScfaTools.cmake: no FILE row, so get_filename_component NAME of the URL):
+      # ffmpeg-9.1.tar.xz, and its stock place is dependencies/.downloads/<name>
+      # (cmake/ScfaDownloads.cmake: own = ${SCFA_DEPENDENCIES_DIR}/.downloads/<name>), which
+      # the stock downloader takes first when its SHA-256 is right, without downloading.
+      # Its exact size, 12557532 bytes, was observed independently as the origin's
+      # Content-Length for this URL. Step 1 (transfer) therefore only has to put that exact
+      # verified file at that exact stock place: an already-valid file there is used as it
+      # stands (source=already-valid); otherwise ffmpeg-transfer.sh runs curl under
+      # watched.sh with default trust (no -k, no --cacert, no install; the toolchain
+      # step installs curl), streaming under pipefail through `head -c 12557533` into a
+      # uniquely owned temp file in the same directory; a wrong count or digest rejects it before
+      # anything is published. Only the verified temp file is published, by mv within the
+      # directory (an atomic rename, never a partial file under the stock name), recorded
+      # as source=fetched. Step 2 (unpack) is the existing stock command unchanged: it
+      # re-validates the archive's digest and unpacks it. No cache save is added anywhere
+      # in this job, and nothing outside the stock checkout-local directory is written.
+      - id: ffmpeg_transfer
+        name: Fetch and verify the pinned FFmpeg archive (transfer)
+        run: |
+          url="https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz"
+          downloads="dependencies/.downloads"
+          archive="$downloads/ffmpeg-9.1.tar.xz"
+          want_size=12557532
+          want_sha256="1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+          mkdir -p "$downloads"
+          if [ -f "$archive" ]; then
+            size=$(stat -c %s "$archive")
+            have=$(sha256sum "$archive" | cut -d' ' -f1)
+            if [ "$size" = "$want_size" ] && [ "$have" = "$want_sha256" ]; then
+              echo "FFMPEG-ARCHIVE source=already-valid size=$size sha256=$have file=$archive"
+              echo "source=already-valid" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "FFMPEG-ARCHIVE-PRESENT mismatch size=$size sha256=$have (expected size=$want_size sha256=$want_sha256): fetching a verified copy to replace it"
+          fi
+          if ! command -v curl > /dev/null 2>&1; then
+            echo "::error::Prerequisite failed: the verified transfer needs curl, which the toolchain step installs; it is not in PATH. No configure has run and no upload will follow."
+            exit 1
+          fi
+          tmp=$(mktemp "$downloads/.ffmpeg-9.1.tar.xz.tmp.XXXXXX")
+          status=0
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/ffmpeg-transfer.log" \
+            bash "$RUNNER_TEMP/ffmpeg-transfer.sh" "$url" "$tmp" || status=$?
+          if [ "$status" -ne 0 ]; then
+            rm -f "$tmp"
+            echo "::error::Prerequisite failed: verified transfer of the pinned FFmpeg archive (watched curl exit $status, bound 12557533 bytes, default trust). No configure has run and no upload will follow."
+            exit "$status"
+          fi
+          size=$(stat -c %s "$tmp")
+          have=$(sha256sum "$tmp" | cut -d' ' -f1)
+          if [ "$size" != "$want_size" ] || [ "$have" != "$want_sha256" ]; then
+            rm -f "$tmp"
+            echo "::error::Prerequisite failed: transferred FFmpeg archive rejected: size=$size sha256=$have (expected size=$want_size sha256=$want_sha256). Nothing was published; no configure has run and no upload will follow."
+            exit 1
+          fi
+          mv -f "$tmp" "$archive"
+          echo "FFMPEG-ARCHIVE source=fetched size=$size sha256=$have file=$archive"
+          echo "source=fetched" >> "$GITHUB_OUTPUT"
+      - id: ffmpeg_unpack
+        name: Validate and unpack the pinned FFmpeg archive (stock command)
+        run: |
+          status=0
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/ffmpeg-unpack.log" \
+            cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/ScfaDependencies.cmake || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Prerequisite failed: the stock single-dependency command rejected or did not unpack the verified FFmpeg archive (watched exit $status). The transfer was verified before it; no configure has run and no upload will follow."
+            exit "$status"
+          fi
+      # Configures first (after the prerequisite above), cold: no compiled-code restore anywhere
+      # in this job and the compiler cache explicitly OFF in both game configures. A configure
+      # fault shows before any build starts.
+      - id: inspector_configure
+        continue-on-error: true
+        name: Configure the plain build for the inspector and reading tests (native registration)
+        run: |
+          cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON -DSCFA_COMPILER_CACHE=OFF
+      - id: build_configure
+        name: Configure the Release client and server
+        run: |
+          cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON -DSCFA_COMPILER_CACHE=OFF
+      # The inspector and its tests, natively registered: tests/performance_recording/CMakeLists.txt
+      # adds tools/performance (binary dir performance-inspector) and registers
+      # performance_recording_inspector and performance_recording_cli there; the plain preset's
+      # ctest sees them. Builds -k 0 and ctest under watched.sh.
+      - id: inspector_build
+        continue-on-error: true
+        name: Build the inspector
+        run: |
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/inspector-build.log" \
+            cmake --build --preset linux-clang-x64-release-plain --target scfa_performance_recording scfa_performance_recording_tests -- -k 0
+      - id: inspector_test
+        continue-on-error: true
+        name: Test the inspector
+        run: |
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/inspector-test.log" \
+            ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error \
+            -R '^performance_recording_inspector$'
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/inspector-cli-test.log" \
+            ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error \
+            -R '^performance_recording_cli$'
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/inspector-format-test.log" \
+            ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error \
+            -R '^performance_recording_format$'
+      # The recorder file tests in the game build: cmake/ScfaPosixClient.cmake defines
+      # scfa_performance_reading_tests (with PerformanceRecordingFileTests.cpp and, at the
+      # final product commit, PerformanceRecording.cpp itself) and the test
+      # performance_reading. Built with the plain preset, as linux-client.yml builds its tests.
+      - id: reading_build
+        continue-on-error: true
+        name: Build scfa_performance_reading_tests
+        run: |
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/reading-build.log" \
+            cmake --build --preset linux-clang-x64-release-plain --target scfa_performance_reading_tests -- -k 0
+      - id: reading_test
+        continue-on-error: true
+        name: Run the reading tests
+        run: |
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/reading-test.log" \
+            ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error \
+            -R '^performance_reading$'
+      - if: ${{ always() && (steps.inspector_configure.outcome == 'failure' || steps.inspector_build.outcome == 'failure' || steps.inspector_test.outcome == 'failure' || steps.reading_build.outcome == 'failure' || steps.reading_test.outcome == 'failure') }}
+        name: Fail before packaging if an inspector or reading phase failed
+        run: |
+          echo "::error::The inspector or ordinary reader configure, build or tests failed (see those steps above)."
+          exit 1
+      # The Release client and server, as the Linux job's released-client and the Linux release build
+      # them (tools/release/linux/package.sh takes both from this build folder). Building scfa_client
+      # also stages scfa/, scfa-lua.nx2 and scfa-ui.nx2 beside it (cmake/ScfaPosixClient.cmake).
+      - id: build
+        name: Build the Release client and server
+        run: |
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/release-build.log" \
+            cmake --build --preset linux-clang-x64-release --target scfa_client server -- -k 0
+      # The console change's own tests, so the joined package proves them on the exact commit:
+      # scfa_core_tests is the existing target of cmake/ScfaPosix.cmake:1349 (tests/core/*.cpp
+      # with scfa_sim), registered there as the unfiltered `core` CTest entry (:1356), so each
+      # named case runs by the binary's own filter; --gtest_fail_if_no_test_selected makes a
+      # missing or renamed case fail instead of passing with nothing selected. Building the
+      # target in this Release build reuses the client build's objects; only the test sources
+      # under tests/core compile anew. No continue-on-error and no if:: a failure here skips
+      # staging, admission and upload, and the always() receipt below still names the phase.
+      - id: console_build
+        name: Build scfa_core_tests in the Release build
+        run: |
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/console-build.log" \
+            cmake --build --preset linux-clang-x64-release --target scfa_core_tests -- -k 0
+      - id: console_test
+        name: Run the two named Console cases
+        run: |
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/console-test-bool-word.log" \
+            build/linux-clang-x64-release/scfa_core_tests \
+            --gtest_filter=Console.BoolWordVariableReadsThroughItsAccessor --gtest_fail_if_no_test_selected
+          bash "$RUNNER_TEMP/watched.sh" 10 "$RUNNER_TEMP/console-test-bool-toggle.log" \
+            build/linux-clang-x64-release/scfa_core_tests \
+            --gtest_filter=Console.BoolToggleEchoPrintsItsCallbackResultNotAReread --gtest_fail_if_no_test_selected
+      # Places the client looks: scfa/ beside the executable, mounted at /scfa
+      # (cmake/ScfaDataFolder.cmake, staged by cmake/ScfaPosixClient.cmake), scfa-lua.nx2 next to
+      # the executable (src/moho/misc/ScfaLuaOverrides.h, staged by cmake/ScfaLuaArchive.cmake) and
+      # scfa-ui.nx2 next to it (cmake/ScfaUiArchive.cmake).
+      - id: stage
+        name: Stage the recorder-linux artifact and its checksums
+        run: |
+          mkdir -p recorder-linux
+          install -m 0755 build/linux-clang-x64-release/scfa_client recorder-linux/scfa_client
+          install -m 0755 build/linux-clang-x64-release/server recorder-linux/server
+          install -m 0755 build/linux-clang-x64-release-plain/performance-inspector/scfa_performance_recording \
+            recorder-linux/scfa_performance_recording
+          cmake -E copy_directory build/linux-clang-x64-release/scfa recorder-linux/scfa
+          install -m 0644 build/linux-clang-x64-release/scfa-lua.nx2 recorder-linux/scfa-lua.nx2
+          install -m 0644 build/linux-clang-x64-release/scfa-ui.nx2 recorder-linux/scfa-ui.nx2
+          printf '%s\n' "$PRODUCT_REVISION" > recorder-linux/source-revision.txt
+          (cd recorder-linux && find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z \
+            > "$RUNNER_TEMP/recorder-linux-sha-list.txt")
+          (cd recorder-linux && xargs -0 sha256sum < "$RUNNER_TEMP/recorder-linux-sha-list.txt" > SHA256SUMS)
+      # Pre-upload admission. No continue-on-error and no if: this runs only while every step before
+      # it succeeded, and the upload after it runs only if this step succeeds. One test per line, so
+      # no check can hide inside an && list. Strict inventory: the fixed files exactly, scfa/ equal
+      # to data/scfa tree for tree, and no entry that is not a regular file or a directory.
+      - id: admission
+        name: Prove the artifact by strict inventory, embedded revision and clean tree
+        run: |
+          cd recorder-linux
+          find . -type f | LC_ALL=C sort > "$RUNNER_TEMP/recorder-linux-files.txt"
+          cat "$RUNNER_TEMP/recorder-linux-files.txt"
+          test -z "$(find . ! -type f ! -type d -print)"
+          printf '%s\n' ./scfa_client ./server ./scfa_performance_recording ./scfa-lua.nx2 \
+            ./scfa-ui.nx2 ./source-revision.txt ./SHA256SUMS \
+            > "$RUNNER_TEMP/recorder-linux-expected-fixed.txt"
+          grep -v '^\./scfa/' "$RUNNER_TEMP/recorder-linux-files.txt" \
+            > "$RUNNER_TEMP/recorder-linux-fixed.txt"
+          # Set comparison: both sides in the same C-locale order (the find above is sorted,
+          # the literal list is not), so only a missing or extra fixed path can refuse.
+          LC_ALL=C sort -o "$RUNNER_TEMP/recorder-linux-expected-fixed.txt" \
+            "$RUNNER_TEMP/recorder-linux-expected-fixed.txt"
+          LC_ALL=C sort -o "$RUNNER_TEMP/recorder-linux-fixed.txt" \
+            "$RUNNER_TEMP/recorder-linux-fixed.txt"
+          diff -u "$RUNNER_TEMP/recorder-linux-expected-fixed.txt" \
+            "$RUNNER_TEMP/recorder-linux-fixed.txt"
+          test -d scfa
+          diff -r "$GITHUB_WORKSPACE/data/scfa" scfa
+          test -f scfa_client
+          test -s scfa_client
+          test -x scfa_client
+          test -f server
+          test -s server
+          test -x server
+          test -f scfa_performance_recording
+          test -s scfa_performance_recording
+          test -x scfa_performance_recording
+          test -f scfa-lua.nx2
+          test -s scfa-lua.nx2
+          test -f scfa-ui.nx2
+          test -s scfa-ui.nx2
+          test -f source-revision.txt
+          test -s source-revision.txt
+          test -f SHA256SUMS
+          test -s SHA256SUMS
+          grep -qx "$PRODUCT_REVISION" source-revision.txt
+          sha256sum -c SHA256SUMS
+          grep -a -F -q "$PRODUCT_REVISION" scfa_client
+          echo "revision_client=success" >> "$GITHUB_OUTPUT"
+          grep -a -F -q "$PRODUCT_REVISION" server
+          echo "revision_server=success" >> "$GITHUB_OUTPUT"
+          cd "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$PRODUCT_REVISION"
+          test -z "$(git status --porcelain --untracked-files=no --ignore-submodules=all)"
+          echo "tree_clean=success" >> "$GITHUB_OUTPUT"
+          digest=$(sha256sum recorder-linux/SHA256SUMS | cut -d' ' -f1)
+          echo "artifact_sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "Pre-upload artifact digest (SHA-256 of SHA256SUMS): $digest"
+      # No `if:` by design: the default success() gates this upload on admission (and everything
+      # before it) having succeeded. A failed admission means no upload, ever.
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: recorder-linux
+          path: recorder-linux
+          retention-days: 2
+          if-no-files-found: error
+      - if: always()
+        name: Say what came out
+        env:
+          FFMPEG_TRANSFER: ${{ steps.ffmpeg_transfer.outcome }}
+          FFMPEG_SOURCE: ${{ steps.ffmpeg_transfer.outputs.source }}
+          FFMPEG_UNPACK: ${{ steps.ffmpeg_unpack.outcome }}
+          INSPECTOR_CONFIGURE: ${{ steps.inspector_configure.outcome }}
+          INSPECTOR_BUILD: ${{ steps.inspector_build.outcome }}
+          INSPECTOR_TEST: ${{ steps.inspector_test.outcome }}
+          READING_BUILD: ${{ steps.reading_build.outcome }}
+          READING_TEST: ${{ steps.reading_test.outcome }}
+          BUILD_CONFIGURE: ${{ steps.build_configure.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          CONSOLE_BUILD: ${{ steps.console_build.outcome }}
+          CONSOLE_TEST: ${{ steps.console_test.outcome }}
+          STAGE: ${{ steps.stage.outcome }}
+          ADMISSION: ${{ steps.admission.outcome }}
+          UPLOAD: ${{ steps.upload.outcome }}
+          REVISION_CLIENT: ${{ steps.admission.outputs.revision_client }}
+          REVISION_SERVER: ${{ steps.admission.outputs.revision_server }}
+          TREE_CLEAN: ${{ steps.admission.outputs.tree_clean }}
+        run: |
+          if [ -f recorder-linux/SHA256SUMS ]; then
+            digest=$(sha256sum recorder-linux/SHA256SUMS | cut -d' ' -f1)
+          else
+            digest=none
+          fi
+          echo "RECORDER-LINUX ffmpeg_transfer=$FFMPEG_TRANSFER ffmpeg_source=${FFMPEG_SOURCE:-not-proven} ffmpeg_unpack=$FFMPEG_UNPACK inspector_configure=$INSPECTOR_CONFIGURE inspector_build=$INSPECTOR_BUILD inspector_test=$INSPECTOR_TEST reading_build=$READING_BUILD reading_test=$READING_TEST build_configure=$BUILD_CONFIGURE build=$BUILD console_build=$CONSOLE_BUILD console_test=$CONSOLE_TEST stage=$STAGE admission=$ADMISSION upload=$UPLOAD artifact_sha256=$digest revision_client=${REVISION_CLIENT:-not-proven} revision_server=${REVISION_SERVER:-not-proven} tree_clean=${TREE_CLEAN:-not-proven}"
+          if [ -d recorder-linux ]; then du -sb recorder-linux; fi
