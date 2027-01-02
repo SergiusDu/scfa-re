@@ -19,5 +19,15 @@ namespace moho
      * Unsubscribes the listener when the session is torn down.
      */
     virtual void DetachFromSessionListenerLane(CWldSession* session) = 0;
+
+    /**
+     * Added in our engine implementation: hears that this session's teardown is about to drain
+     * its driver's last syncs, while the session and driver still stand. Listeners that keep a
+     * fact of the session as it stands take it here; the detach above follows the drain.
+     */
+    virtual void BeforeSessionTeardownDrain(
+      CWldSession*
+    )
+    {}
   };
 } // namespace moho

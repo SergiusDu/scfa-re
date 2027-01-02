@@ -143,6 +143,9 @@ namespace moho
     using Clock = std::chrono::steady_clock;
 
     std::string sReplayPath;
+    SReplayAppliedSeek sAppliedSeek;
+    std::uint64_t sOutgoingReplaySeekEpoch = 0;
+    std::uint64_t sOutgoingReplayGeneration = 0;
     std::int32_t sTotalBeats = 0;
 
     struct SKeyframeFile
@@ -1128,6 +1131,9 @@ namespace moho
       sFastForwarding = false;
       sTargetTick = -1;
       gReplayFastForward.store(false);
+      // Added in our engine implementation: a forward jump no beat applied for never took effect.
+      // One whose beats were applied already cleared its pending jump at the first of them.
+      sAppliedSeek.AbandonForward();
     }
 
     /**
@@ -1203,6 +1209,31 @@ namespace moho
     return sessionInfo;
   }
 
+  std::string_view REPLAY_ViewerSource() noexcept
+  {
+    return sReplayPath;
+  }
+
+  std::uint64_t REPLAY_SeekEpoch() noexcept
+  {
+    return sAppliedSeek.epoch;
+  }
+
+  std::uint64_t REPLAY_OutgoingSeekEpoch() noexcept
+  {
+    return sOutgoingReplaySeekEpoch;
+  }
+
+  std::uint64_t REPLAY_SimGeneration() noexcept
+  {
+    return sAppliedSeek.generation;
+  }
+
+  std::uint64_t REPLAY_OutgoingSimGeneration() noexcept
+  {
+    return sOutgoingReplayGeneration;
+  }
+
   std::int32_t REPLAY_TotalTicks()
   {
     return sTotalBeats;
@@ -1254,8 +1285,13 @@ namespace moho
     if (tick == current) {
       return;
     }
+    // Added in our engine implementation: the jump is requested here, when it is accepted — and
+    // stamped only when its beats are applied (see SReplayAppliedSeek). Nothing the viewer shows
+    // changes at this point, so nothing it shows is filed under the new segment yet.
+    const bool loadsKeyframe = SeekLoadsKeyframe(current, tick);
+    sAppliedSeek.Request(loadsKeyframe);
     StartSeekClock(current);
-    if (SeekLoadsKeyframe(current, tick)) {
+    if (loadsKeyframe) {
       RequestRestart(tick);
       return;
     }
@@ -1385,6 +1421,10 @@ namespace moho
     if (!sFastForwarding) {
       return;
     }
+    // Added in our engine implementation: this frame's applied beats stamp the jump they belong
+    // to, at the first of them. The forward stretch after a restart's held beats is the same
+    // jump and stamps nothing again (no jump stands pending then).
+    sAppliedSeek.ApplyForwardBeat(beatsApplied > 0);
     const Clock::time_point now = Clock::now();
     if (beatsApplied > 0 || session.mGameTick != sLastProgressTick) {
       sLastProgress = now;
@@ -1406,6 +1446,9 @@ namespace moho
     RemoveLeftoverKeyframes();
     EndSeek();
     sReplayPath = next != nullptr ? next->path : std::string();
+    sOutgoingReplaySeekEpoch = sAppliedSeek.epoch;
+    sOutgoingReplayGeneration = sAppliedSeek.generation;
+    sAppliedSeek.Reset();
     sTotalBeats = next != nullptr ? next->beats : 0;
     sPrepareStartDue = next != nullptr;
     sRestartWanted = false;
@@ -1449,6 +1492,9 @@ namespace moho
     const CWldSession& session
   )
   {
+    // Added in our engine implementation: the held beats were applied just before this call (in
+    // StepReplaySimSwap), so the jump stamps here — epoch and the new sim's generation together.
+    sAppliedSeek.ApplyRestart();
     NoteRunEnd(session.mGameTick);
     scfa::Logf(
       "Replay timeline: a keyframe loads in %.1f s, and ticks play at %.0f a second", sLoadSeconds, sTicksPerSecond
@@ -1488,6 +1534,8 @@ namespace moho
       sRestarting = false;
       sTargetTick = -1;
       gReplayFastForward.store(false);
+      // Added in our engine implementation: no new sim was made, so the jump was never applied.
+      sAppliedSeek.AbandonRestart();
     }
     return sessionInfo;
   }

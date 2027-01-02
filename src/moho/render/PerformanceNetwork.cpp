@@ -24,6 +24,7 @@ namespace moho::perfpanel
     if (link == links.end() || !link->connected) {
       return;
     }
+    player.linked = true;
     player.lossPercent = link->received > 0 ? link->lossPercent : -1.0;
     player.resends = link->resends;
     player.relayed = link->Relayed();
@@ -106,11 +107,14 @@ namespace moho::perfpanel
     double changes = 0.0;
     std::size_t changed = 0;
     // The rates are of the last second, summed step by step: a link that goes takes its count along, and the step in
-    // which that happened tells nothing about this count.
+    // which that happened tells nothing about this count. Only a pair whose both ends were counted by the sum's own
+    // source (the native links, or the server's bytes) adds its delta and its seconds: a delta across an end that
+    // told nothing is no measurement of this count, and its seconds are not this rate's time.
     struct Sum
     {
       std::uint64_t NetSample::* count;
       double NetReading::* rate;
+      bool serverBytes = false;
       std::uint64_t added = 0;
       double seconds = 0.0;
     };
@@ -119,13 +123,14 @@ namespace moho::perfpanel
        {&NetSample::received, &NetReading::receivedPerSecond},
        {&NetSample::resends, &NetReading::resendsPerSecond},
        {&NetSample::copies, &NetReading::copiesPerSecond},
-       {&NetSample::bytes, &NetReading::bytesPerSecond}}
+       {&NetSample::bytes, &NetReading::bytesPerSecond, true}}
     };
     for (std::size_t at = 0; at < mEntries.size(); ++at) {
       const auto& [sample, waited] = mEntries[at];
       NetReading::Column& column = reading.columns[kColumns - 1 - static_cast<std::size_t>(now - TenthOf(sample.at))];
       column.pingMs = sample.pingMs;
       column.steps = sample.server ? static_cast<float>(std::max(0.0, sample.depth)) : static_cast<float>(sample.ready);
+      column.stepsObserved = sample.server || sample.simulatedHere;
       column.waited = column.waited || waited;
       if (at == 0) {
         continue;
@@ -137,7 +142,10 @@ namespace moho::perfpanel
       }
       if (sample.at > reading.last.at - 1.0) {
         for (Sum& sum : sums) {
-          if (sample.*sum.count >= before.*sum.count) {
+          const bool observed = sum.serverBytes
+            ? before.server && sample.server
+            : before.simulatedHere && before.counted && sample.simulatedHere && sample.counted;
+          if (observed && sample.*sum.count >= before.*sum.count) {
             sum.added += sample.*sum.count - before.*sum.count;
             sum.seconds += sample.at - before.at;
           }
@@ -146,9 +154,12 @@ namespace moho::perfpanel
     }
     if (changed != 0) {
       reading.jitterMs = changes / static_cast<double>(changed);
+      reading.jitterObserved = true;
     }
-    for (const Sum& sum : sums) {
+    for (std::size_t index = 0; index < sums.size(); ++index) {
+      const Sum& sum = sums[index];
       if (sum.seconds > 0.0) {
+        reading.rateObserved[index] = true;
         reading.*sum.rate = static_cast<double>(sum.added) / sum.seconds;
       }
     }

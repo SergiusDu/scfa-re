@@ -301,17 +301,8 @@ namespace
       const bool loads = action == moho::EWldFrameAction::Preload || action == moho::EWldFrameAction::Loading;
       return loads && !MenuBattleLoads();
     }
-    const LuaPlus::LuaObject scenario = session->GetScenarioInfo();
-    if (!scenario.IsTable()) {
-      return true;
-    }
-    const LuaPlus::LuaObject options = scenario["Options"];
-    if (!options.IsTable()) {
-      return true;
-    }
-    const LuaPlus::LuaObject battle = options["ScfaMenuBattle"];
-    return !(battle.IsBoolean() && battle.GetBoolean()) &&
-      !(battle.IsString() && std::string_view(battle.GetString()) == "true");
+    // Unsettled options still count as a match here, as they did when this read the tables itself.
+    return moho::ClassifySessionScenario(session->GetScenarioInfo()) != moho::EWldSessionMatch::MenuBattle;
   }
 
   /**

@@ -191,6 +191,7 @@ namespace scfa::remote::client
       const double p95 = lateness[at95];
       mStats.latenessMedianMs = median * 1000.0;
       mStats.lateness95Ms = p95 * 1000.0;
+      mStats.latenessObserved = true;
 
       if (mConfig.enabled && mConfig.adaptive && n >= kWarmup) {
         // One beat, and the margin by which the slowest views (the 95th percentile) come later than the usual ones,

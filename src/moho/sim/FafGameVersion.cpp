@@ -337,6 +337,8 @@ namespace moho
     std::vector<SScfaResourceBonus> sSessionResourceBonuses; ///< of the current session, from its launch
 
     int sSessionGameVersion = kFafGameVersionLatest;
+
+    SScfaSessionVersionFacts sSessionVersionFacts;
   } // namespace
 
   bool SCFA_FlowFieldTestSwitches() noexcept
@@ -349,9 +351,14 @@ namespace moho
     return sSessionGameVersion;
   }
 
+  SScfaSessionVersionFacts SCFA_GetSessionVersionFacts() noexcept
+  {
+    return sSessionVersionFacts;
+  }
+
   SScfaSessionState SCFA_SaveSessionState()
   {
-    return {sSessionGameVersion, gScfaSessionSimFixes, sSessionResourceBonuses};
+    return {sSessionGameVersion, gScfaSessionSimFixes, sSessionResourceBonuses, sSessionVersionFacts};
   }
 
   void SCFA_RestoreSessionState(
@@ -361,6 +368,7 @@ namespace moho
     sSessionGameVersion = state.sessionGameVersion;
     gScfaSessionSimFixes = state.simFixes;
     sSessionResourceBonuses = state.resourceBonuses;
+    sSessionVersionFacts = state.versionFacts;
   }
 
   int SCFA_ParseLuaVersionFile(
@@ -395,23 +403,40 @@ namespace moho
     return 0;
   }
 
+  SScfaMountedGameData SCFA_ReadMountedGameVersion()
+  {
+    using Outcome = SScfaMountedGameData::Outcome;
+    SScfaMountedGameData read;
+    CVirtualFileSystem* const vfs = DISK_GetVFS();
+    if (vfs == nullptr) {
+      read.outcome = Outcome::NoFileSystem;
+      return read;
+    }
+    fa::string diskPath{};
+    (void)vfs->FindFile(&diskPath, "/lua/version.lua", nullptr);
+    if (diskPath.empty()) {
+      read.outcome = Outcome::FileNotFound;
+      return read;
+    }
+    const scfa::MemBuffer<const char> text = DISK_MemoryMapFile(diskPath.c_str());
+    if (text.mBegin == nullptr) {
+      read.outcome = Outcome::FileNotReadable;
+      return read;
+    }
+    const int gameVersion =
+      SCFA_ParseLuaVersionFile(std::string_view(text.mBegin, static_cast<std::size_t>(text.mEnd - text.mBegin)));
+    if (gameVersion == 0) {
+      read.outcome = Outcome::NotParseable;
+      return read;
+    }
+    read.outcome = Outcome::Value;
+    read.value = gameVersion;
+    return read;
+  }
+
   int SCFA_GetGameDataVersion()
   {
-    fa::string diskPath{};
-    if (CVirtualFileSystem* const vfs = DISK_GetVFS(); vfs != nullptr) {
-      (void)vfs->FindFile(&diskPath, "/lua/version.lua", nullptr);
-    }
-    if (!diskPath.empty()) {
-      const scfa::MemBuffer<const char> text = DISK_MemoryMapFile(diskPath.c_str());
-      if (text.mBegin != nullptr) {
-        const int gameVersion =
-          SCFA_ParseLuaVersionFile(std::string_view(text.mBegin, static_cast<std::size_t>(text.mEnd - text.mBegin)));
-        if (gameVersion != 0) {
-          return gameVersion;
-        }
-      }
-    }
-    return kFafGameVersionOldestSupported;
+    return SCFA_ReadMountedGameVersion().Number();
   }
 
   bool SCFA_FlowFieldWanted() noexcept
@@ -655,22 +680,40 @@ namespace moho
     return std::string_view(launchInfo->mScenarioInfo.data(), launchInfo->mScenarioInfo.size());
   }
 
-  void SCFA_BeginSession(
+  SScfaSessionVersionFacts SCFA_BeginSession(
     const SWldSessionInfo& sessionInfo
   )
   {
     const std::string_view scenarioInfoText = SCFA_SessionScenarioText(sessionInfo);
     int gameVersion = 0;
+    // Added in our engine implementation: this begin's facts, returned to the caller that accepts the
+    // session and retained beside the session globals. The branches, their order and their numbers are
+    // unchanged; a console choice keeps the replay setup's mounted read when this start is a replay, and
+    // a live start with a console choice made no read. A failed mounted read selects its fallback as
+    // `GameDataFallback`, never as a successful `GameData` read.
+    SScfaSessionVersionFacts facts;
     const char* source = "replay";
     if (sim_FafGameVersion != 0) {
       gameVersion = sim_FafGameVersion;
+      facts.selectedBy = SScfaSessionVersionFacts::SelectedBy::ConsoleOverride;
+      facts.mounted = sessionInfo.mMountedGameData.value_or(
+        SScfaMountedGameData{SScfaMountedGameData::Outcome::NotReadConsoleChose}
+      );
       source = "sim_FafGameVersion";
     } else if (sessionInfo.mIsReplay && sessionInfo.mReplayGameVersion) {
       gameVersion = *sessionInfo.mReplayGameVersion;
+      facts.selectedBy = SScfaSessionVersionFacts::SelectedBy::Replay;
+      facts.mounted = sessionInfo.mMountedGameData.value_or(SScfaMountedGameData{});
     } else {
-      gameVersion = SCFA_GetGameDataVersion();
+      const SScfaMountedGameData read = SCFA_ReadMountedGameVersion();
+      gameVersion = read.Number();
+      facts.selectedBy = read.IsFailure() ? SScfaSessionVersionFacts::SelectedBy::GameDataFallback
+                                          : SScfaSessionVersionFacts::SelectedBy::GameData;
+      facts.mounted = read;
       source = "game data";
     }
+    facts.selectedGameVersion = gameVersion;
+    sSessionVersionFacts = facts;
     sSessionGameVersion = gameVersion;
     if (gameVersion > kFafGameVersionLatest) {
       scfa::Warnf(
@@ -726,6 +769,7 @@ namespace moho
       forced.empty() ? "" : ", forced:",
       forced.c_str()
     );
+    return facts;
   }
 
   int SCFA_ParseReplayGameVersion(
@@ -769,6 +813,29 @@ namespace moho
       }
     }
     return true;
+  }
+
+  std::string_view SCFA_LiveReplayGameId(
+    const std::string_view name
+  ) noexcept
+  {
+    if (!SCFA_IsLiveReplayStream(name)) {
+      return {};
+    }
+    constexpr std::string_view kScheme = "gpgnet://";
+    const auto hostEnd = name.find('/', kScheme.size());
+    if (hostEnd == std::string_view::npos) {
+      return {};
+    }
+    const auto idEnd = name.find('/', hostEnd + 1);
+    const std::string_view id =
+      name.substr(hostEnd + 1, idEnd == std::string_view::npos ? std::string_view::npos : idEnd - hostEnd - 1);
+    for (const char c : id) {
+      if (c < '0' || c > '9') {
+        return {};
+      }
+    }
+    return id;
   }
 
   std::string SCFA_LiveStreamDataMismatch(

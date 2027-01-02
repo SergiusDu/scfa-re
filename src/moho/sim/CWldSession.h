@@ -235,6 +235,23 @@ namespace moho
     ~SSessionSaveData();
   };
 
+  /**
+   * Whether a live session is the launcher's menu backdrop battle, a real match or replay, or its scenario
+   * options have not settled yet: no scenario table, or no options table in it.
+   */
+  enum class EWldSessionMatch : std::int32_t
+  {
+    MenuBattle = 0,
+    RealMatch = 1,
+    OptionsNotSettled = 2,
+  };
+
+  /**
+   * Classifies one session scenario-info value by its settled game options, reading Lua tables only. The one
+   * reader of the menu-battle option for a live session: the quit question and the performance recorder ask it.
+   */
+  [[nodiscard]] EWldSessionMatch ClassifySessionScenario(const LuaPlus::LuaObject& scenarioInfo);
+
   class CWldSession
   {
   public:
@@ -726,6 +743,12 @@ namespace moho
      */
     WeakSet<UserEntity> mVizUpdates;
     LuaPlus::LuaObject mScenarioInfo;
+    /**
+     * Added in our engine implementation: this session's match kind, classified once by the
+     * session's owner when it parsed its scenario above and retained for its whole life — a
+     * menu backdrop stays one, and no reader re-reads the scenario to ask again.
+     */
+    EWldSessionMatch mScenarioMatch = EWldSessionMatch::OptionsNotSettled;
     std::int32_t mGameTick;
     std::int32_t mLastBeatWasTick;
     float mTimeSinceLastTick;
@@ -740,6 +763,13 @@ namespace moho
     bool IsBeingRecorded;
     bool ReplayWanted; // added in our engine implementation: SWldSessionInfo::mReplayWanted, for a restart
     bool IsMultiplayer;
+    /**
+     * Added in our engine implementation: the version facts this session's begin selected, copied by
+     * value from its setup (`SWldSessionInfo::mVersionFacts`) at construction and frozen for the
+     * session's life: a replay seek replaces the sim behind this session, never this session, so the
+     * facts stand through it. The default (`NotSelectedHere`) stands when no begin ran for this start.
+     */
+    SScfaSessionVersionFacts mVersionFacts;
     bool IsObservingAllowed;
     int32_t FocusArmy;
     uint8_t IsGameOver;

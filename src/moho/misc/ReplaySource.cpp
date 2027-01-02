@@ -27,7 +27,8 @@ namespace
   [[nodiscard]] std::expected<void, std::string> CopyMatch(
     const moho::SMatchRecording& match,
     const std::string& folder,
-    const std::filesystem::path& target
+    const std::filesystem::path& target,
+    const bool publish
   )
   {
     try {
@@ -50,16 +51,29 @@ namespace
     if (!whole || to.fail()) {
       return std::unexpected("it isn't this match's any more, or can't be read or written");
     }
-    std::error_code apart; // also set when there is no file under that name
-    if (std::filesystem::equivalent(file, target, apart) && !apart) {
-      return {}; // the match was recorded under that very name
+    if (!publish) {
+      // Save Replay replaces its target, so the match already standing under that very name is saved.
+      // Preservation publishes only to a free name: an existing file there, even a hard link to the source,
+      // must refuse below, never count as preserved.
+      std::error_code apart; // also set when there is no file under that name
+      if (std::filesystem::equivalent(file, target, apart) && !apart) {
+        return {};
+      }
     }
     std::error_code none; // the list of replays goes by when they were played
     const auto played = std::filesystem::last_write_time(file, none);
     if (!none) {
       std::filesystem::last_write_time(copy->Part(), played, none);
     }
-    if (const std::error_code refused = copy->Replace(target)) {
+    if (publish) {
+      const auto published = copy->Publish(target);
+      if (!published) {
+        return std::unexpected(published.error().message());
+      }
+      if (!*published) {
+        return std::unexpected("the preserved name is already taken");
+      }
+    } else if (const std::error_code refused = copy->Replace(target)) {
       return std::unexpected(refused.message());
     }
     return {};
@@ -80,6 +94,112 @@ void moho::SMatchRecording::End(
 {
   seal = written;
   state = written.has_value() ? ERecordingState::Whole : ERecordingState::Failed;
+}
+
+std::optional<std::string> moho::SMatchRecording::RequestPreservation(
+  const std::filesystem::path& performanceFile
+) const
+{
+  std::filesystem::path asked = performanceFile;
+  asked.replace_extension(USER_GetReplayExt().to_std());
+  if (program || file.empty()) {
+    scfa::Logf(
+      "Preserve replay: \"%s\" has no local file of this match, nothing is preserved at \"%s\"",
+      file.c_str(),
+      PathToUtf8(asked).c_str()
+    );
+    return std::nullopt;
+  }
+  if (performanceFile.parent_path().empty()) {
+    scfa::Logf("Preserve replay: \"%s\" names no folder for \"%s\"", PathToUtf8(asked).c_str(), file.c_str());
+    return std::nullopt;
+  }
+  if (state.load(std::memory_order_acquire) == ERecordingState::Failed) {
+    scfa::Logf(
+      "Preserve replay: \"%s\" was not sealed whole, no preserved copy is promised at \"%s\"",
+      file.c_str(),
+      PathToUtf8(asked).c_str()
+    );
+    return std::nullopt;
+  }
+  if (preservation == EPreservationState::Failed) {
+    scfa::Logf(
+      "Preserve replay: \"%s\" preservation at \"%s\" already failed, refusing \"%s\"",
+      file.c_str(),
+      preservedFile ? PathToUtf8(*preservedFile).c_str() : "",
+      PathToUtf8(asked).c_str()
+    );
+    return std::nullopt;
+  }
+  if (preservedFile) {
+    // One companion per match: a later recording in the folder that fixed it shares its name; another
+    // folder has no sibling to point at.
+    if (preservedFile->parent_path() == performanceFile.parent_path()) {
+      return PathToUtf8(preservedFile->filename());
+    }
+    scfa::Logf(
+      "Preserve replay: \"%s\" already preserves at \"%s\", refusing \"%s\"",
+      file.c_str(),
+      PathToUtf8(*preservedFile).c_str(),
+      PathToUtf8(asked).c_str()
+    );
+    return std::nullopt;
+  }
+  preservedFile = asked;
+  preservation = EPreservationState::Pending;
+  return PathToUtf8(asked.filename());
+}
+
+bool moho::SMatchRecording::PreserveSealedReplay() const
+{
+  if (preservation != EPreservationState::Pending) {
+    return preservation == EPreservationState::Preserved;
+  }
+  // The seal is only safe to read once the state says Whole, so acquire the state first, as
+  // REPLAY_SaveMatchRecording does. This is the final close: either outcome ends the ask.
+  switch (state.load(std::memory_order_acquire)) {
+  case ERecordingState::Whole:
+    break;
+  case ERecordingState::Failed:
+    preservation = EPreservationState::Failed;
+    scfa::Logf(
+      "Preserve replay: \"%s\" was not sealed whole, no preserved copy at \"%s\"",
+      file.c_str(),
+      PathToUtf8(*preservedFile).c_str()
+    );
+    return false;
+  case ERecordingState::Written:
+    preservation = EPreservationState::Failed;
+    scfa::Logf(
+      "Preserve replay: \"%s\" is still being written and not sealed at match close, no preserved copy at \"%s\"",
+      file.c_str(),
+      PathToUtf8(*preservedFile).c_str()
+    );
+    return false;
+  }
+  if (!seal.has_value()) {
+    preservation = EPreservationState::Failed;
+    scfa::Logf(
+      "Preserve replay: \"%s\" closed without a seal, no preserved copy at \"%s\"",
+      file.c_str(),
+      PathToUtf8(*preservedFile).c_str()
+    );
+    return false;
+  }
+  preservation = EPreservationState::Failed; // claimed once: a refused name is never overwritten on a retry
+  const auto copied = CopyMatch(*this, PathToUtf8(preservedFile->parent_path()), *preservedFile, true);
+  if (!copied) {
+    scfa::Logf(
+      "Preserve replay: \"%s\" isn't preserved at \"%s\": %s",
+      file.c_str(),
+      PathToUtf8(*preservedFile).c_str(),
+      copied.error().c_str()
+    );
+    return false;
+  }
+  preservation = EPreservationState::Preserved;
+  scfa::Logf("Preserve replay: \"%s\" preserved at \"%s\"", file.c_str(), PathToUtf8(*preservedFile).c_str());
+  return true;
 }
 
 std::shared_ptr<moho::SMatchRecording> moho::REPLAY_Recording(
@@ -160,6 +280,11 @@ void moho::CMatchStart::SetRecording(
   mRecording = std::move(recording);
 }
 
+std::shared_ptr<const moho::SMatchRecording> moho::CMatchStart::Recording() const noexcept
+{
+  return mRecording ? *mRecording : nullptr;
+}
+
 void moho::CMatchStart::Take()
 {
   if (mRecording.has_value()) {
@@ -199,7 +324,7 @@ std::expected<void, std::string> moho::REPLAY_SaveMatchRecording(
   case ERecordingState::Whole:
     break;
   }
-  const auto saved = CopyMatch(*sMatchRecording, folder, NativeFolder(folder + name));
+  const auto saved = CopyMatch(*sMatchRecording, folder, NativeFolder(folder + name), false);
   if (!saved) {
     scfa::Logf("Save Replay: \"%s\" isn't copied: %s", sMatchRecording->file.c_str(), saved.error().c_str());
     return std::unexpected("The replay couldn't be copied.");

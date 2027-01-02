@@ -26,6 +26,8 @@
 #include "platform/NumberText.h"
 #include "remote/client/InterpBuffer.h"
 
+#include <string_view>
+
 namespace moho
 {
 
@@ -205,6 +207,7 @@ namespace moho
     IsBeingRecorded = sessionInfo.mIsBeingRecorded;
     ReplayWanted = sessionInfo.mReplayWanted;
     IsMultiplayer = sessionInfo.mIsMultiplayer;
+    mVersionFacts = sessionInfo.mVersionFacts; // this session's own begin facts, by value, for its whole life
     IsGameOver = 0;
 
     // Added in our engine implementation (issues #216, #218): the desync dump's header names the
@@ -302,6 +305,9 @@ namespace moho
       (void)SCR_FromString(&parsedScenario, launchInfo->mScenarioInfo, mState);
       mScenarioInfo = parsedScenario;
     }
+    // Added in our engine implementation: classify the scenario this session parsed, once, and
+    // retain it on the session. Readers of the menu-battle option ask the session, not the table.
+    mScenarioMatch = ClassifySessionScenario(mScenarioInfo);
 
     // Added in our engine implementation (water bodies, .plans/water-levels/PLAN.md): the
     // session's own map gets the bodies the sim fills from the same scenario under the same game
@@ -2477,5 +2483,22 @@ namespace moho
   LuaPlus::LuaObject CWldSession::GetScenarioInfo() const
   {
     return LuaPlus::LuaObject(mScenarioInfo);
+  }
+
+  EWldSessionMatch ClassifySessionScenario(
+    const LuaPlus::LuaObject& scenarioInfo
+  )
+  {
+    if (!scenarioInfo.IsTable()) {
+      return EWldSessionMatch::OptionsNotSettled;
+    }
+    const LuaPlus::LuaObject options = scenarioInfo["Options"];
+    if (!options.IsTable()) {
+      return EWldSessionMatch::OptionsNotSettled;
+    }
+    const LuaPlus::LuaObject battle = options["ScfaMenuBattle"];
+    const bool menuBattle = (battle.IsBoolean() && battle.GetBoolean()) ||
+      (battle.IsString() && std::string_view(battle.GetString()) == "true");
+    return menuBattle ? EWldSessionMatch::MenuBattle : EWldSessionMatch::RealMatch;
   }
 } // namespace moho

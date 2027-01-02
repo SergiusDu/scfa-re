@@ -751,7 +751,7 @@ void moho::REN_DebugStuff(
   if (
     !moho::ren_ShowFrameTimes && !moho::ren_ShowNetworkStats && !moho::ren_ShowBandwidthUsage &&
     !moho::UI_ShowControlUnderMouse && !moho::net_ShowPanel && !moho::geomdebug::ren_GeometryDebug &&
-    !moho::perfpanel::ren_PerformancePanel
+    !moho::perfpanel::Shown()
   ) {
     return; // batcher shared_ptr destructs here
   }

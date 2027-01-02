@@ -65,6 +65,7 @@ namespace scfa::remote::client
     std::int32_t target = 0; // beats the display keeps behind the newest view
     double depth = 0.0;      // and how many it is behind now
     double lateness95Ms = 0.0;
+    bool latenessObserved = false;
     std::uint64_t lateViews = 0;
     std::uint64_t underruns = 0;
     std::uint64_t synthesized = 0;

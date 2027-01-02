@@ -209,9 +209,9 @@ namespace
     // Updating a timestamp replaces its dot. Counts from the last update still use the full quarter second.
     // Read gives the correct rate and latest values but also puts the superseded dot in column 98.
     NetHistory history;
-    history.Add({.at = 1.0, .pingMs = 11.0f, .sent = 10, .ready = 1});
-    history.Add({.at = 1.25, .pingMs = 22.0f, .sent = 17, .ready = 2});
-    history.Add({.at = 1.25, .pingMs = 33.0f, .sent = 20, .ready = 3});
+    history.Add({.at = 1.0, .pingMs = 11.0f, .sent = 10, .ready = 1, .simulatedHere = true});
+    history.Add({.at = 1.25, .pingMs = 22.0f, .sent = 17, .ready = 2, .simulatedHere = true});
+    history.Add({.at = 1.25, .pingMs = 33.0f, .sent = 20, .ready = 3, .simulatedHere = true});
 
     const NetReading reading = history.Read();
     ExpectColumn(reading, 97, 11.0f, 1.0f);
@@ -254,15 +254,21 @@ namespace
   )
   {
     // Divide each counter delta by 0.375 s at startup and by 1.25 s once the last second has a preceding sample.
-    // Read uses those two spans and measures each packet counter and bytes independently.
+    // Read uses those two spans for the native counters. Bytes are a server's own count, measured in a server
+    // history of their own: a native sample tells no bytes, and a server sample tells no native counters.
     NetHistory history;
-    history.Add({.at = 20.0, .sent = 100, .received = 200, .resends = 20, .copies = 30, .bytes = 1000});
-    history.Add({.at = 20.375, .sent = 160, .received = 230, .resends = 23, .copies = 36, .bytes = 2500});
-    ExpectRates(history.Read(), 160, 80, 8, 16, 4000);
+    history.Add({.at = 20.0, .sent = 100, .received = 200, .resends = 20, .copies = 30, .simulatedHere = true});
+    history.Add({.at = 20.375, .sent = 160, .received = 230, .resends = 23, .copies = 36, .simulatedHere = true});
+    ExpectRates(history.Read(), 160, 80, 8, 16, 0);
 
-    history.Add({.at = 21.125, .sent = 170, .received = 260, .resends = 25, .copies = 40, .bytes = 3500});
-    history.Add({.at = 21.625, .sent = 185, .received = 280, .resends = 28, .copies = 46, .bytes = 5000});
-    ExpectRates(history.Read(), 20, 40, 4, 8, 2000);
+    history.Add({.at = 21.125, .sent = 170, .received = 260, .resends = 25, .copies = 40, .simulatedHere = true});
+    history.Add({.at = 21.625, .sent = 185, .received = 280, .resends = 28, .copies = 46, .simulatedHere = true});
+    ExpectRates(history.Read(), 20, 40, 4, 8, 0);
+
+    NetHistory server;
+    server.Add({.at = 20.0, .server = true, .bytes = 1000});
+    server.Add({.at = 20.375, .server = true, .bytes = 2500});
+    ExpectRates(server.Read(), 0, 0, 0, 0, 4000);
   }
 
   TEST(
@@ -273,8 +279,8 @@ namespace
     // When a peer leaves and some totals drop, those counters show zero while a counter still rising has a valid rate.
     // Read clamps the drops independently and keeps the received rate at 12 packets/s.
     NetHistory history;
-    history.Add({.at = 4.0, .sent = 100, .received = 100, .resends = 12, .copies = 10, .bytes = 2000});
-    history.Add({.at = 4.5, .sent = 30, .received = 106, .resends = 3, .copies = 1, .bytes = 400});
+    history.Add({.at = 4.0, .sent = 100, .received = 100, .resends = 12, .copies = 10, .simulatedHere = true});
+    history.Add({.at = 4.5, .sent = 30, .received = 106, .resends = 3, .copies = 1, .simulatedHere = true});
 
     ExpectRates(history.Read(), 0, 12, 0, 0, 0);
   }
@@ -287,9 +293,9 @@ namespace
     // After a peer leaves, the next increase uses the new baseline. The counter that never fell uses both intervals.
     // Read still compares both counters to the oldest sample and shows 0 sent/s and 16 received/s.
     NetHistory history;
-    history.Add({.at = 4.0, .sent = 100, .received = 100});
-    history.Add({.at = 4.25, .sent = 30, .received = 106});
-    history.Add({.at = 4.5, .sent = 35, .received = 108});
+    history.Add({.at = 4.0, .sent = 100, .received = 100, .simulatedHere = true});
+    history.Add({.at = 4.25, .sent = 30, .received = 106, .simulatedHere = true});
+    history.Add({.at = 4.5, .sent = 35, .received = 108, .simulatedHere = true});
 
     ExpectRates(history.Read(), 20, 16, 0, 0, 0);
   }
@@ -336,9 +342,17 @@ namespace
     // A new game with a lower step and lower counters starts with no history. Its next sample has a valid rate.
     // Read drops the previous game, including its wait, and measures from the new baseline.
     NetHistory history;
-    history.Add({.at = 3.0, .pingMs = 55.0f, .sent = 300, .step = 100});
-    history.Add({.at = 3.125, .pingMs = 60.0f, .sent = 400, .step = 100, .wait = Wait::Data, .waitsFor = "Far"});
-    history.Add({.at = 3.25, .pingMs = 10.0f, .sent = 3, .step = 1, .ready = 2});
+    history.Add({.at = 3.0, .pingMs = 55.0f, .sent = 300, .step = 100, .simulatedHere = true});
+    history.Add(
+      {.at = 3.125,
+       .pingMs = 60.0f,
+       .sent = 400,
+       .step = 100,
+       .wait = Wait::Data,
+       .waitsFor = "Far",
+       .simulatedHere = true}
+    );
+    history.Add({.at = 3.25, .pingMs = 10.0f, .sent = 3, .step = 1, .ready = 2, .simulatedHere = true});
 
     const NetReading fresh = history.Read();
     ExpectColumn(fresh, 98, 0.0f, -1.0f);
@@ -347,8 +361,34 @@ namespace
     ExpectNoWaits(fresh);
     EXPECT_DOUBLE_EQ(fresh.jitterMs, 0.0);
 
-    history.Add({.at = 3.375, .pingMs = 12.0f, .sent = 8, .step = 2, .ready = 1});
+    history.Add({.at = 3.375, .pingMs = 12.0f, .sent = 8, .step = 2, .ready = 1, .simulatedHere = true});
     EXPECT_DOUBLE_EQ(history.Read().sentPerSecond, 40.0);
+  }
+
+  TEST(
+    PerformanceNetwork,
+    RatesCountOnlyPairsWithinTheObservedSource
+  )
+  {
+    // One sample tells no counters. The pairs into and out of it add neither their delta nor their seconds, so only
+    // the last half second counts: 100 packets in it, 200/s. Across the gap the count rose by 200 more, in time that
+    // was not counted.
+    NetHistory history;
+    history.Add({.at = 10.0, .sent = 0, .simulatedHere = true});
+    history.Add({.at = 10.5, .sent = 100, .simulatedHere = true});
+    history.Add({.at = 11.0, .sent = 100, .counted = false, .simulatedHere = true});
+    history.Add({.at = 11.5, .sent = 300, .simulatedHere = true});
+    history.Add({.at = 12.0, .sent = 400, .simulatedHere = true});
+    const NetReading reading = history.Read();
+    EXPECT_DOUBLE_EQ(reading.sentPerSecond, 200.0);
+    EXPECT_TRUE(reading.rateObserved[0]);
+
+    // Two equal known pings are a counted change of nothing: jitter of 0, observed.
+    NetHistory pings;
+    pings.Add({.at = 1.0, .pingMs = 50.0f});
+    pings.Add({.at = 1.125, .pingMs = 50.0f});
+    EXPECT_TRUE(pings.Read().jitterObserved);
+    EXPECT_DOUBLE_EQ(pings.Read().jitterMs, 0.0);
   }
 
   TEST(

@@ -98,7 +98,7 @@ else()
 endif()
 if(SCFA_FETCH_DEPENDENCIES)
   set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio DirectXTex DirectXMath stb freetype msdfgen lunasvg
-    meshoptimizer libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg exo2)
+    meshoptimizer libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg exo2 flatbuffers)
   if(_scfa_dxc_from_source) # its headers too
     list(APPEND SCFA_DEPENDENCIES_ONLY dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
   else()
@@ -286,37 +286,6 @@ target_include_directories(scfa_geometry_debug_tests PRIVATE "${PROJECT_SOURCE_D
 target_compile_options(scfa_geometry_debug_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_geometry_debug_tests PRIVATE gtest_main)
 add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
-# The performance panel's numbers and words (moho/render/PerformanceReading.h), the history behind its Network tab
-# (moho/render/PerformanceNetwork.h), its reading as JSON (moho/render/PerformanceJson.h) and what a closed panel costs
-# (moho/render/PerformanceHooks.h, whose tests stand counters in the place of PerformancePanel.cpp, which no test links):
-# no engine objects. The processor kinds come from this system's adapter alone, as in tests/CMakeLists.txt.
-if(APPLE)
-  set(_scfa_panel_processors macos/ProcessorsMacos.cpp)
-else()
-  set(_scfa_panel_processors linux/ProcessorsLinux.cpp)
-endif()
-list(TRANSFORM _scfa_panel_processors PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
-add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceReadingTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/FrameTimesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceNetworkTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp"
-  "${PROJECT_SOURCE_DIR}/src/netlink/Json.cpp"
-  "${PROJECT_SOURCE_DIR}/src/platform/Processors.cpp" ${_scfa_panel_processors})
-target_include_directories(scfa_performance_reading_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_options(scfa_performance_reading_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
-target_compile_definitions(scfa_performance_reading_tests PRIVATE SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main)
-add_test(NAME performance_reading COMMAND scfa_performance_reading_tests)
 # The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it; when the busy
 # spinner shows (moho/ui/UiBusy.h); which units show bars (moho/ui/UnitBars.h); and the list of interface images
 # prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h); the range rings' grid
@@ -655,6 +624,10 @@ foreach(_src IN LISTS SCFA_EVENT_TABLE_SOURCES)
   set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" TARGET_DIRECTORY scfa_client_objs
     APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 endforeach()
+# The performance recorder alone gets the header of its schema (cmake/ScfaPerformanceRecordingSchema.cmake), as in
+# scfa_engine of src/CMakeLists.txt.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaPerformanceRecordingSchema.cmake")
+scfa_performance_recording_inside(scfa_client_objs)
 scfa_precompile(scfa_client_objs) # after the options of single sources above
 add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).

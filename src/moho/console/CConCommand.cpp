@@ -266,21 +266,57 @@ namespace
   }
 
   /**
-   * Parses bool convar commands (`=`, on/off/true/false/show/tog, numeric fallback).
+   * Parses bool convar commands (`=`, on/off/true/false/show/tog, numeric fallback). Each assigning form
+   * is applied once and answers the value its own application produced: by `onChange` when one is given,
+   * which then owns the value and any synchronized transition behind it and returns that value, else here
+   * on `*value`. `show` reads the standing value through `readValue` when one is given (a callback-backed
+   * variable whose value stands elsewhere, read through the same reader BoolValue uses), else through
+   * `*value`, and applies nothing. The no-argument toggle prints the value its own application returned,
+   * never a reread: a change another thread lands between the application and the print cannot stand in
+   * for the state this command changed.
    */
   void HandleBoolConVarCommand(
     const fa::vector<fa::string>& args,
     const char* name,
-    bool* value
+    bool* value,
+    bool (*onChange)(BoolConVarAction),
+    bool (*readValue)()
   )
   {
-    if (value == nullptr) {
+    if (value == nullptr && readValue == nullptr) {
       return;
     }
+    const auto current = [value, readValue]() {
+      return readValue != nullptr ? readValue() : *value;
+    };
+    const auto apply = [value, onChange, current](const BoolConVarAction action) {
+      if (onChange != nullptr) {
+        return onChange(action);
+      }
+      if (value == nullptr) {
+        return current();
+      }
+      switch (action) {
+      case BoolConVarAction::SetTrue:
+        *value = true;
+        return true;
+      case BoolConVarAction::SetFalse:
+        *value = false;
+        return false;
+      case BoolConVarAction::Toggle:
+        *value = !current();
+        return *value;
+      default:
+        return current();
+      }
+    };
+    const auto assign = [apply](const bool newValue) {
+      apply(newValue ? BoolConVarAction::SetTrue : BoolConVarAction::SetFalse);
+    };
 
     if (args.size() < 2) {
-      *value = !*value;
-      CON_Printf("toggled %s equals %s", name ? name : "", *value ? "on" : "off");
+      const bool toggled = apply(BoolConVarAction::Toggle);
+      CON_Printf("toggled %s equals %s", name ? name : "", toggled ? "on" : "off");
       return;
     }
 
@@ -288,27 +324,27 @@ namespace
     const fa::string* const rhs = ConCommandArg(args, 2);
 
     if (TokenEq(op, "=") && rhs != nullptr) {
-      *value = ParseIntToken(rhs) != 0;
+      assign(ParseIntToken(rhs) != 0);
       return;
     }
     if (TokenEqNoCase(op, "on") || TokenEqNoCase(op, "true")) {
-      *value = true;
+      assign(true);
       return;
     }
     if (TokenEqNoCase(op, "off") || TokenEqNoCase(op, "false")) {
-      *value = false;
+      assign(false);
       return;
     }
     if (TokenEqNoCase(op, "show")) {
-      CON_Printf("flag %s is %s", name ? name : "", *value ? "on" : "off");
+      CON_Printf("flag %s is %s", name ? name : "", current() ? "on" : "off");
       return;
     }
     if (TokenEqNoCase(op, "tog")) {
-      *value = !*value;
+      apply(BoolConVarAction::Toggle);
       return;
     }
 
-    *value = ParseIntToken(op) != 0;
+    assign(ParseIntToken(op) != 0);
   }
 
   /**
@@ -1530,7 +1566,7 @@ void moho::TConVar<bool>::Handle(
   const fa::vector<fa::string>& args
 )
 {
-  HandleBoolConVarCommand(args, mName, mValue);
+  HandleBoolConVarCommand(args, mName, mValue, mOnBoolChange, mReadBool);
 }
 
 /**

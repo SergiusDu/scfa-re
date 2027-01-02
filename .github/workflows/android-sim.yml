@@ -5,8 +5,10 @@ name: Android simulation
 # phone. A pull request gets what only this workflow can show: the arm64 build, whose toolchain
 # check, sim-math golden tests (tests/sim_math), software x87 tests (tests/x87_soft), the sim job
 # stream's tests (tests/sim/JobStreamTests.cpp), those of the path search's four-lane distance
-# (tests/sim/PathReachedNodesTests.cpp) and those of sleeping tasks (tests/sim/TaskStageTests.cpp,
-# SteeringSleepTests.cpp) run on an arm64 runner, where the x87 routines are the software ones (legacy/math/x87). The whole
+# (tests/sim/PathReachedNodesTests.cpp), those of sleeping tasks (tests/sim/TaskStageTests.cpp,
+# SteeringSleepTests.cpp) and those of the performance recorder and its reader (tests/render,
+# tests/performance_recording) run on an arm64 runner, where the x87 routines are the software ones
+# (legacy/math/x87). The whole
 # x86_64 build and its tests run on master pushes and manual runs; on a pull request the Linux
 # client workflow already builds and tests the simulation for x86_64. The programs are linked
 # statically (SCFA_ANDROID_STATIC_EXECUTABLES), as a Linux runner has no Android dynamic linker. The
@@ -22,6 +24,8 @@ on:
       - cmake/**
       - src/**
       - tests/**
+      - tools/performance/** # the reader of recordings (scfa_performance_reading_tests, scfa_performance_recording_tests)
+      - docs/playing/PERFORMANCE_PANEL.md # the names of the numbers, which scfa_performance_reading_tests compares
       - dependencies/**
       - .gitmodules
       - .github/workflows/android-sim.yml
@@ -63,7 +67,8 @@ jobs:
       # scfa_nan_sign_tests, scfa_path_reached_nodes_tests, scfa_sim_block_lane_tests, scfa_task_stage_tests,
       # scfa_sync_walk_chunks_tests, scfa_navigators_ahead_tests, scfa_steering_ahead_tests, scfa_target_gathers_tests,
       # scfa_unit_tick_split_tests, scfa_unit_ticks_ahead_tests,
-      # scfa_recon_tick_ahead_tests, scfa_lua_tests, scfa-sim-link and the toolchain check.
+      # scfa_recon_tick_ahead_tests, scfa_lua_tests, scfa_performance_reading_tests, scfa_performance_recording_tests with
+      # the program that it tests, scfa-sim-link and the toolchain check.
       - name: Build
         env:
           FOLDER: build/android-${{ matrix.abi }}-release
@@ -101,6 +106,10 @@ jobs:
             build/android-x64-release/scfa_unit_ticks_ahead_tests
             build/android-x64-release/scfa_recon_tick_ahead_tests
             build/android-x64-release/scfa_lua_tests
+            build/android-x64-release/scfa_performance_reading_tests
+            build/android-x64-release/scfa_performance_recording_tests
+            # What `scfa telemetry` reads a recording with, started as that command starts it.
+            cmake "-DINSPECTOR=$PWD/build/android-x64-release/scfa_performance_recording" "-DRECORDING_TESTS=$PWD/build/android-x64-release/scfa_performance_recording_tests" -P tools/performance/CliTests.cmake
           } |& tee build/android-x64-release/red/tests.txt
       - if: matrix.abi == 'arm64'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -125,6 +134,9 @@ jobs:
             build/android-arm64-release/scfa_unit_ticks_ahead_tests
             build/android-arm64-release/scfa_recon_tick_ahead_tests
             build/android-arm64-release/scfa_lua_tests
+            build/android-arm64-release/scfa_performance_reading_tests
+            build/android-arm64-release/scfa_performance_recording_tests
+            build/android-arm64-release/scfa_performance_recording
             build/android-arm64-release/scfa-linux-toolchain-check
           retention-days: 1 # a hand-over: test-arm64 of this run starts them
       - if: failure()
@@ -145,7 +157,13 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             tests/sim_math
+            tests/performance_recording
+            tools/performance
+            docs/playing
+            src/
             cmake/
+      # the CMake that tools/performance/CliTests.cmake needs
+      - uses: $/.github/actions/tools
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-arm64-tests
@@ -182,9 +200,12 @@ jobs:
             # Of the Lua tests, those that need none of the game's Lua files. The collector's threads share marks and lists:
             # the same weakly ordered CPU.
             bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*:LuaFastBuiltins.*:LuaTailDispatch.*:LuaJoinedOps.*:LuaKeyframe.*:LuaNameRecords.*:LuaProfile.*:LuaQuickCategories.*:LuaQuickTables.*:LuaTableSort.*:LuaSortByKeys.*:LuaBaseLib*:LuaStringLib.*'
+            # The recorder hands its samples to a thread of its own: the same weakly ordered CPU. Its files of the checkout lie
+            # where the build had them, as both machines have the checkout in the same folder.
+            bin/scfa_performance_reading_tests
+            bin/scfa_performance_recording_tests
+            cmake "-DINSPECTOR=$PWD/bin/scfa_performance_recording" "-DRECORDING_TESTS=$PWD/bin/scfa_performance_recording_tests" -P tools/performance/CliTests.cmake
           } |& tee bin/red/tests.txt
-      - if: failure()
-        uses: $/.github/actions/tools
       - if: failure()
         uses: $/.github/actions/red-job
         with:

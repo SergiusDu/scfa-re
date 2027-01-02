@@ -1552,3 +1552,64 @@ TEST_F(
     SCR_LuaDoString("assert(table.getn(told) == 1 and told[1].CommandType == 'BuildMobile')", mSession->mState)
   );
 }
+
+TEST(
+  SessionMatchClassification,
+  OnlySettledRealOptionsClassifyAsRealMatch
+)
+{
+  LuaPlus::LuaState state(LuaPlus::LuaState::LIB_BASE);
+  const auto scenarioWithOptions = [&state](const auto& setOptions) {
+    LuaPlus::LuaObject scenarioInfo;
+    scenarioInfo.AssignNewTable(&state, 0, 0);
+    LuaPlus::LuaObject options;
+    options.AssignNewTable(&state, 0, 0);
+    setOptions(options);
+    scenarioInfo.SetObject("Options", options);
+    return scenarioInfo;
+  };
+
+  // Not settled: no scenario table, a scenario without options, non-table options. The quit question counts
+  // these as a match; the recorder waits for settled options instead of binding them.
+  LuaPlus::LuaObject noScenario;
+  EXPECT_EQ(moho::ClassifySessionScenario(noScenario), moho::EWldSessionMatch::OptionsNotSettled);
+  LuaPlus::LuaObject bareScenario;
+  bareScenario.AssignNewTable(&state, 0, 0);
+  EXPECT_EQ(moho::ClassifySessionScenario(bareScenario), moho::EWldSessionMatch::OptionsNotSettled);
+  LuaPlus::LuaObject numberOptions;
+  numberOptions.AssignNewTable(&state, 0, 0);
+  numberOptions.SetNumber("Options", 1.0f);
+  EXPECT_EQ(moho::ClassifySessionScenario(numberOptions), moho::EWldSessionMatch::OptionsNotSettled);
+
+  // Settled and real: the menu-battle option absent, false, or the string "false".
+  EXPECT_EQ(
+    moho::ClassifySessionScenario(scenarioWithOptions([](LuaPlus::LuaObject&) {})),
+    moho::EWldSessionMatch::RealMatch
+  );
+  EXPECT_EQ(
+    moho::ClassifySessionScenario(
+      scenarioWithOptions([](LuaPlus::LuaObject& options) { options.SetBoolean("ScfaMenuBattle", false); })
+    ),
+    moho::EWldSessionMatch::RealMatch
+  );
+  EXPECT_EQ(
+    moho::ClassifySessionScenario(
+      scenarioWithOptions([](LuaPlus::LuaObject& options) { options.SetString("ScfaMenuBattle", "false"); })
+    ),
+    moho::EWldSessionMatch::RealMatch
+  );
+
+  // Settled menu backdrop battle: boolean true and the string "true", as the launcher writes both.
+  EXPECT_EQ(
+    moho::ClassifySessionScenario(
+      scenarioWithOptions([](LuaPlus::LuaObject& options) { options.SetBoolean("ScfaMenuBattle", true); })
+    ),
+    moho::EWldSessionMatch::MenuBattle
+  );
+  EXPECT_EQ(
+    moho::ClassifySessionScenario(
+      scenarioWithOptions([](LuaPlus::LuaObject& options) { options.SetString("ScfaMenuBattle", "true"); })
+    ),
+    moho::EWldSessionMatch::MenuBattle
+  );
+}

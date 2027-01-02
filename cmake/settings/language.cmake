@@ -10,6 +10,15 @@ scfa_setting(exceptions compile "a function in C may throw" FOR own
   MACOS "-- clang's default"
   ANDROID "-- clang's default")
 
+# The FlatBuffers schema compiler that a build makes (cmake/ScfaPerformanceRecordingSchema.cmake) is third-party code
+# built here, and it stops with exceptions: on Windows it takes /EHsc, as its own build does. Elsewhere clang has
+# exceptions on by itself, as the row above says.
+scfa_setting(flatc-exceptions compile "the FlatBuffers schema compiler stops with exceptions" FOR flatc
+  WINDOWS /EHsc
+  LINUX "-- clang's default"
+  MACOS "-- clang's default"
+  ANDROID "-- clang's default")
+
 scfa_setting(standard-only compile "Microsoft's own readings of C++ are off" FOR own
   WINDOWS /permissive-
   LINUX "-- it has none of them"

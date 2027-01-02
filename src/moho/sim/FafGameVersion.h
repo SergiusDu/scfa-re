@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -152,6 +153,75 @@ namespace moho
   [[nodiscard]] int SCFA_GetSessionGameVersion() noexcept;
 
   /**
+   * Added in our engine implementation: one read of the mounted game data's version, outcome apart from
+   * the number: `Value` carries the read number; each failure (no file system, no file, unreadable file,
+   * text with no version) carries only `fallback`, the number `SCFA_GetGameDataVersion` returns instead,
+   * so a fallback is never told as a successful read. `NotReadConsoleChose` (a console choice made no
+   * read for this start), `NotReadForThisMatch` (nothing was read or selected for this session) and
+   * `NotReadYet` (a recording header written before any eligible match was held) name the absence.
+   */
+  struct SScfaMountedGameData
+  {
+    enum class Outcome : std::uint8_t
+    {
+      Value = 0,
+      NoFileSystem = 1,
+      FileNotFound = 2,
+      FileNotReadable = 3,
+      NotParseable = 4,
+      NotReadConsoleChose = 5,
+      NotReadForThisMatch = 6,
+      NotReadYet = 7,
+    };
+
+    Outcome outcome = Outcome::NotReadForThisMatch;
+    int value = 0;
+    int fallback = kFafGameVersionOldestSupported;
+
+    /** The number this read gives a session: the read value, or the fallback when the read failed. */
+    [[nodiscard]] int Number() const noexcept
+    {
+      return outcome == Outcome::Value ? value : fallback;
+    }
+    /** Whether this read was made and gave no value: the fallback is the number such a read selects. */
+    [[nodiscard]] bool IsFailure() const noexcept
+    {
+      return outcome == Outcome::NoFileSystem || outcome == Outcome::FileNotFound ||
+        outcome == Outcome::FileNotReadable || outcome == Outcome::NotParseable;
+    }
+  };
+
+  /**
+   * Added in our engine implementation: the version facts one session begin selected, by value: the number in
+   * effect, who selected it, and the mounted game-data observation made for that start, when that start made
+   * one. A mounted read that failed selects its fallback as `GameDataFallback`, never `GameData`.
+   * `selectedGameVersion` stands at 0, absent, while `selectedBy` is `NotSelectedHere`: nothing was
+   * selected for the session the facts stand for, and no number — neither the latest nor a last
+   * selection from another start in this process — stands for its match.
+   * Returned by `SCFA_BeginSession` (for a replay the setup's own read travels in the session info) and
+   * saved and restored with `SScfaSessionState`. The window session owner stamps them on the session setup
+   * (`SWldSessionInfo::mVersionFacts`); the session copies them by value at its construction, and a consumer
+   * copies them once, at its bind, from that session and reads no version itself.
+   */
+  struct SScfaSessionVersionFacts
+  {
+    enum class SelectedBy : std::uint8_t
+    {
+      NotSelectedHere = 0,
+      ConsoleOverride = 1,
+      Replay = 2,
+      GameData = 3,
+      GameDataFallback = 4,
+    };
+
+    int selectedGameVersion = 0;
+    SelectedBy selectedBy = SelectedBy::NotSelectedHere;
+    SScfaMountedGameData mounted{};
+  };
+
+  [[nodiscard]] SScfaSessionVersionFacts SCFA_GetSessionVersionFacts() noexcept;
+
+  /**
    * Added in our engine implementation (player handicap): one player's income bonus in the current session, in
    * percent.
    */
@@ -170,6 +240,7 @@ namespace moho
     int sessionGameVersion;
     std::uint32_t simFixes;
     std::vector<SScfaResourceBonus> resourceBonuses;
+    SScfaSessionVersionFacts versionFacts;
   };
 
   [[nodiscard]] SScfaSessionState SCFA_SaveSessionState();
@@ -178,8 +249,12 @@ namespace moho
   /**
    * Fixes the game version and the active simulation fixes for a session that is about to create its sim: the version
    * the replay carries (`mReplayGameVersion`), the game data's version otherwise (`SCFA_GetGameDataVersion`).
+   * Returns this begin's selected version facts by value, beside setting the session globals above: the window
+   * session owner stamps them on the session setup before creating the session that takes them (an early
+   * start stamps its pending setup, which a load given up drops with it). Callers with no window session
+   * discard the return. The selection order and numbers are unchanged.
    */
-  void SCFA_BeginSession(const SWldSessionInfo& sessionInfo);
+  SScfaSessionVersionFacts SCFA_BeginSession(const SWldSessionInfo& sessionInfo);
 
   /**
    * Added in our engine implementation (flow-field pathing): the key in a launch's `ScenarioInfo.Options` that says
@@ -295,8 +370,17 @@ namespace moho
 
   /**
    * The game version of the mounted game data: `Version` in `/lua/version.lua`, as FAF's `GetVersion()` returns it.
+   * The read value, or the oldest supported version when the read fails: one number for success and failure,
+   * as it always was. `SCFA_ReadMountedGameVersion` tells the two apart.
    */
   [[nodiscard]] int SCFA_GetGameDataVersion();
+
+  /**
+   * Added in our engine implementation: one read of the mounted game data's version with its outcome apart:
+   * the value when `lua/version.lua` was read and parsed, else the failure that stopped the read beside the
+   * fallback number `SCFA_GetGameDataVersion` returns. The one read behind that getter; no read is added.
+   */
+  [[nodiscard]] SScfaMountedGameData SCFA_ReadMountedGameVersion();
 
   /**
    * Reads `local Version = "3839"` (either quote) out of the text of FAF's `lua/version.lua`;
@@ -315,6 +399,14 @@ namespace moho
    * while it is played (`gpgnet://<host>/<path>`, the scheme's case ignored), rather than a file.
    */
   [[nodiscard]] bool SCFA_IsLiveReplayStream(std::string_view name) noexcept;
+
+  /**
+   * Added in our engine implementation: the game id of a live stream name (`gpgnet://<host>/<game id>/...`, the
+   * scheme's case ignored), as a view of `name`; empty when the name is no live stream or the segment after the
+   * host is not all digits. A segment that is not digits (a watch token) is never handed on, and nothing past the
+   * id segment (a player's name) is part of the answer.
+   */
+  [[nodiscard]] std::string_view SCFA_LiveReplayGameId(std::string_view name) noexcept;
 
   /**
    * Added in our engine implementation (issue #535): why a live stream recorded on FAF game version `streamVersion`

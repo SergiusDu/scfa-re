@@ -2022,6 +2022,8 @@ void CScApp::Main()
   if (!moho::WLD_Frame(smoothedFrameSeconds) && gShellApp != nullptr) {
     gShellApp->ExitMainLoop();
   }
+  moho::perfpanel::DriveRecordingSession(); // Added in our engine implementation (ren_PerformancePanel):
+  // the recorder's bind, due offers and finals go with this pass, not with a paint that may never come.
 
   moho::CWldSession* const activeSession = moho::WLD_GetActiveSession();
   std::int32_t gameTick = activeSession != nullptr ? activeSession->mGameTick : 0;

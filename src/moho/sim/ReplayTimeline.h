@@ -6,6 +6,7 @@
 #include <memory>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "legacy/containers/AutoPtr.h"
@@ -37,6 +38,70 @@ namespace moho
   inline std::atomic<bool> gReplayFastForward{false};
 
   /**
+   * Added in our engine implementation: the identity a sample joins by at the moment its beats
+   * were applied, not when its jump was asked for. A jump is requested when the timeline accepts
+   * it and applied only at its application boundary — the first fast-forward beat for a same-sim
+   * move, the held beats for a keyframe restart — so every pass between request and apply still
+   * joins the showing sim, and a failed or abandoned jump stamps nothing. One pending jump at a
+   * time stands: a deferred move is requested only when the timeline accepts it as a jump, and a
+   * retarget of a jump under way is that jump still. One instance stands per viewer replay; the
+   * timeline resets it with the replay. How many: one. Read by: the recorder's capture, once per
+   * sample. Written by: the seek boundaries below, once per jump.
+   */
+  struct SReplayAppliedSeek
+  {
+    std::uint64_t epoch = 0; ///< accepted jumps whose beats were applied
+    std::uint64_t generation = 0; ///< sim replacements whose held beats were applied
+    bool pending = false; ///< an accepted jump not yet applied
+    bool pendingRestart = false; ///< the pending jump replaces the sim
+
+    void Request(
+      const bool restart
+    ) noexcept
+    {
+      if (!pending) {
+        pending = true;
+        pendingRestart = restart;
+      }
+    }
+    void ApplyForwardBeat(
+      const bool beatsApplied
+    ) noexcept
+    {
+      if (beatsApplied && pending && !pendingRestart) {
+        ++epoch;
+        pending = false;
+      }
+    }
+    void ApplyRestart() noexcept
+    {
+      if (pending && pendingRestart) {
+        ++epoch;
+        ++generation;
+        pending = false;
+        pendingRestart = false;
+      }
+    }
+    void AbandonForward() noexcept
+    {
+      if (pending && !pendingRestart) {
+        pending = false;
+      }
+    }
+    void AbandonRestart() noexcept
+    {
+      if (pending && pendingRestart) {
+        pending = false;
+        pendingRestart = false;
+      }
+    }
+    void Reset() noexcept
+    {
+      *this = {};
+    }
+  };
+
+  /**
    * `VCR_SetupReplaySession` for a viewer: the launch has the file and its length (`mReplayView`), for the bar and for
    * restarts.
    */
@@ -47,6 +112,29 @@ namespace moho
   );
 
   [[nodiscard]] std::int32_t REPLAY_TotalTicks();
+
+  /** @return The currently loaded viewer source, or an empty view outside the viewer. Main thread only. */
+  [[nodiscard]] std::string_view REPLAY_ViewerSource() noexcept;
+
+  /**
+   * @return The number of seeks since the viewer opened this replay whose beats were applied.
+   * A seek asked for but not yet applied — a pass, or a client frame, between request and apply —
+   * is not counted here: the showing sim still belongs to the previous epoch. Main thread only.
+   */
+  [[nodiscard]] std::uint64_t REPLAY_SeekEpoch() noexcept;
+
+  /**
+   * @return The applied seek epoch of the replay that ended last, stored by `REPLAY_StartNext` before it resets the
+   * live identity. A sample captured before that reset carries its own applied epoch and never reads this; only a
+   * capture taken after the reset (the closing observation of a teardown) reads it. Main thread only.
+   */
+  [[nodiscard]] std::uint64_t REPLAY_OutgoingSeekEpoch() noexcept;
+
+  /** @return The sim replacements applied since the viewer opened this replay. Main thread only. */
+  [[nodiscard]] std::uint64_t REPLAY_SimGeneration() noexcept;
+
+  /** @return The applied sim generation of the replay that ended last. Main thread only. */
+  [[nodiscard]] std::uint64_t REPLAY_OutgoingSimGeneration() noexcept;
 
   /**
    * The lines of the hidden process's moments file read so far, in order (headless/ReplayMoments.h has the format);

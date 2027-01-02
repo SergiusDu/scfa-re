@@ -1,0 +1,34 @@
+module performance-recorder
+duty   Records what the performance panel shows during play.
+file   PerformanceRecording.fbs
+
+layer  core
+duty   Holds the values a sample is taken from, and says when a sample is due.
+avoid  flatbuffers windows cwldsession
+part   core/reading
+duty   The values of one reading, and the reading with private detail taken out of it.
+header algorithm array cstddef cstdint optional platform/ProcessorValues.h string vector
+public PerformanceReadingValues.h ReadingAnonymization.h
+part   core/schedule
+duty   Says when a sample is due and how many of them are kept.
+header cstdint optional string_view
+public RecordingSampleSchedule.h
+
+layer  format
+duty   What writer and reader of a recording have to agree on.
+part   format/layout
+duty   The bytes of a record and the names of its fields.
+header array cstddef cstdint flatbuffers/base.h optional span
+public PerformanceRecordingFamily.h PerformanceRecordingFrameExtentAndDigest.h PerformanceRecordingMetricFields.h
+
+layer  adapters
+duty   Joins the recorder to the file and to the game.
+part   adapters/file
+duty   Writes a recording on its own thread.
+header array atomic cerrno cmath concepts cstdint expected filesystem fstream functional memory new optional PerformanceRecording_generated.h span string system_error thread type_traits utility vector
+public PerformanceRecording.h
+use    core/reading format/layout
+part   adapters/session
+duty   Joins the recorder to the match, the console and the window.
+header algorithm chrono cstdint cstdio exception filesystem memory moho/console/CConCommand.h moho/misc/ReplaySource.h moho/misc/SessionReplayIdentity.h moho/misc/StartupHelpers.h moho/sim/CWldSession.h moho/sim/DesyncRecorder.h moho/sim/FafGameVersion.h moho/sim/ReplayTimeline.h optional platform/Process.h platform/Window.h scfa/core/diagnostics/BuildInfo.h scfa/core/utils/Logging.h scfa/gal/Device.hpp string string_view thread update/Utf8Path.h utility
+use    adapters/file core/reading core/schedule

@@ -243,8 +243,10 @@ function(scfa_add_tests_target directory)
   _scfa_collect_gtest_targets("${directory}" targets)
   _scfa_tests_reach_their_end(${targets})
   # Tests ctest runs that aren't GoogleTest programs: the difffuzz golden check (tools/difffuzz/dump.cmake), and the
-  # programs that count their checks themselves.
-  foreach(extra scfa_math_dump scfa_light_tests scfa_shadow_tests scfa_ao_tests)
+  # programs that count their checks themselves. The command scfa_performance_recording is what the script
+  # tools/performance/CliTests.cmake starts.
+  foreach(extra scfa_math_dump scfa_light_tests scfa_shadow_tests scfa_ao_tests scfa_performance_recording_tests
+      scfa_performance_recording)
     if(TARGET ${extra})
       list(APPEND targets ${extra})
     endif()

@@ -21,6 +21,7 @@
 
 #include "moho/app/SimulateStart.h"
 #include "moho/misc/ReplaySource.h"
+#include "moho/misc/SessionReplayIdentity.h"
 #include "moho/render/Backdrop.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/SkyDome.h"
@@ -354,6 +355,30 @@ namespace moho
 
       return result;
     }
+
+    /**
+     * Added in our engine implementation: tells every registered session listener that the
+     * teardown drain is about to run, while the session and its driver still stand unreset.
+     * Mirrors DoTeardownCallbacks above; the detach there still follows the drain.
+     */
+    [[nodiscard]] std::intptr_t DoTeardownCallbacksBeforeDrain(
+      WldTeardownCallbackVector* const callbacks
+    )
+    {
+      if (callbacks == nullptr) {
+        return 0;
+      }
+
+      std::intptr_t result = reinterpret_cast<std::intptr_t>(callbacks->data());
+
+      const std::size_t callbackCount = callbacks->size();
+      for (std::size_t i = 0; i < callbackCount; ++i) {
+        ISessionListener* const listener = (*callbacks)[i];
+        listener->BeforeSessionTeardownDrain(gActiveWldSession);
+      }
+
+      return result;
+    }
     /**
      * Drives the world-session `Preload` frame action: tears down any active world-session runtime, saves user
      * preferences, restarts the in-game UI lane on the active Lua state, opens the world UI provider's loading dialog.
@@ -457,6 +482,7 @@ namespace moho
       std::string language; // the launch info's, checked against the session's once that exists
     };
     SEarlySimStart sEarlySim;
+    std::shared_ptr<const SMatchRecording> sSessionMatchRecording;
 
     ISTIDriver* EarlySimDriver() noexcept
     {
@@ -531,7 +557,10 @@ namespace moho
       }
       sEarlySim.language = language;
 
-      SCFA_BeginSession(*sessionInfo);
+      // Added in our engine implementation: the early begin's facts go on this start's own setup; the
+      // session that takes this driver copies them at its construction, and a load given up drops the
+      // pending setup with them.
+      sessionInfo->mVersionFacts = SCFA_BeginSession(*sessionInfo);
       CMatchStart matchStart;
       fa::auto_ptr<scfa::Stream> replayStream = OpenReplaySink(*sessionInfo, matchStart);
 
@@ -683,7 +712,14 @@ namespace moho
       // it and before the driver creates the sim.
       // Issue #720: an embedded player already set it for this game, and its sim reads it.
       if (!simStartedEarly && !SIM_EmbeddedRuns()) {
-        SCFA_BeginSession(*sessionInfo);
+        sessionInfo->mVersionFacts = SCFA_BeginSession(*sessionInfo);
+      } else if (!simStartedEarly && SIM_EmbeddedRuns()) {
+        // Added in our engine implementation: no begin runs here (it would take the embedded
+        // player's selection from its sim), so this window session takes that player's accepted
+        // facts by value, transferred by this session's owner at its creation. Where no such
+        // player runs in this process, nothing is transferred and no begin stands here: the
+        // setup's absence stands truthfully in the session built from it.
+        sessionInfo->mVersionFacts = SCFA_GetSessionVersionFacts();
       }
 
       fa::auto_ptr<scfa::Stream> replayStream(nullptr);
@@ -702,6 +738,9 @@ namespace moho
       fa::auto_ptr<CWldMap> mapOwner(gameData.mWldMap);
       gameData = SWldGameData{};
       CWldSession* const wldSession = WLD_CreateSession(stateOwner, rulesOwner, mapOwner, *sessionInfo);
+      // Added in our engine implementation: the constructor copied this setup's version facts into the
+      // session by value: an early start's, this pass's begin above, or — beside an embedded player —
+      // the accepted facts transferred above. A start no owner stamped stands `NotSelectedHere`.
       ISTIDriver* driver = nullptr;
       if (simStartedEarly) {
         const char* const sessionLanguage = wldSession->mState->GetGlobal("__language").ToString();
@@ -821,8 +860,10 @@ namespace moho
 #endif
         }
       }
+      auto recording = driver != nullptr ? matchStart.Recording() : nullptr;
       sSimDriver.reset(driver);
       matchStart.Take(); // Added in our engine implementation (issue #1477): only now is it the last match
+      sSessionMatchRecording = std::move(recording);
 
       gWldFrameAction = EWldFrameAction::Initialize;
       BeginLoadStep();
@@ -1480,6 +1521,10 @@ namespace moho
 
   void WLD_Teardown()
   {
+    // Added in our engine implementation: listeners first take what they keep of the session as
+    // it stands — before the next replay's identity reset below and before the drain applies
+    // the driver's last beats to it. The teardown callbacks after the drain submit what stands.
+    (void)DoTeardownCallbacksBeforeDrain(WLD_GetOnTeardownCallbacks());
     // Added in our engine implementation: the scripts hear of it while the whole game still stands.
     if (gActiveWldSession != nullptr) {
       UI_GameClosing(gActiveWldSession->mState);
@@ -1513,12 +1558,38 @@ namespace moho
     sWorldParticles.ClearRenderBuckets();
     (void)g_UIManager->SetNewLuaState(nullptr);
 
-    delete gActiveWldSession;
+    delete gActiveWldSession; // its version facts go with it, as members of the session
     gActiveWldSession = nullptr;
     gWldFrameAction = EWldFrameAction::Inactive;
     sSimDriver.reset();
+    // Added in our engine implementation (issue #1473): the driver above held the replay sink, so it is sealed
+    // now. Preserve its copy on this thread, before the next match opens the reusable name.
+    if (sSessionMatchRecording) {
+      sSessionMatchRecording->PreserveSealedReplay();
+    }
+    sSessionMatchRecording.reset();
     SIM_DropKeyframeRestore(); // Added in our engine implementation: left by a sim that failed or got no thread
     RES_DropKept();            // Added in our engine implementation (res_KeepSeconds)
+  }
+
+  std::optional<SessionReplayIdentity> CurrentSessionReplayIdentity()
+  {
+    if (gWldFrameAction != EWldFrameAction::Playing || gActiveWldSession == nullptr) {
+      return std::nullopt;
+    }
+    if (gActiveWldSession->IsReplay) {
+      if (const auto source = REPLAY_ViewerSource(); !source.empty()) {
+        return SessionReplayIdentity{SessionReplayKind::Viewer, std::string(source), nullptr};
+      }
+    } else if (sSessionMatchRecording) {
+      if (!sSessionMatchRecording->file.empty()) {
+        return SessionReplayIdentity{
+          SessionReplayKind::LocalFile, sSessionMatchRecording->file, sSessionMatchRecording
+        };
+      }
+      return SessionReplayIdentity{SessionReplayKind::Relay, {}, sSessionMatchRecording};
+    }
+    return std::nullopt;
   }
 
   /**

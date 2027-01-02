@@ -32,6 +32,7 @@
 #include "moho/render/PerformanceJson.h"
 #include "moho/render/PerformancePanelPlace.h"
 #include "moho/render/PerformancePlace.h"
+#include "moho/render/PerformancePointer.h"
 #include "moho/render/PerformanceReading.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DFont.h"
@@ -43,6 +44,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/ISessionListener.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/telemetry/adapters/session/RecordingSession.h"
 #include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiShape.h"
 #include "remote/client/ServerConnect.h"
@@ -57,19 +59,61 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/FrameCounters.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/DynamicResolution.h"
 #include "update/Utf8Path.h"
 
 namespace moho::perfpanel
 {
-  bool ren_PerformancePanel = false;
+  PanelStateWord gPanelStateWord;
 
+  PanelStateView gPanelStateView{gPanelStateWord.View()};
+
+  GestureOwner gGestureOwner;
+
+  // The console reads the two panel values where they stand, in the word, through the read-only view:
+  // the parser's `show` answer, the Lua console-variable query and the switches capture all reach them
+  // through BoolValue on their TConVar, never through a bool storage of their own. The no-argument
+  // toggle answer instead prints the value its own word change returned (below).
+  static bool ShownValue()
+  {
+    return Snapshot().shown;
+  }
+
+  static bool LargeValue()
+  {
+    return Snapshot().large;
+  }
+
+  static_assert(kMouseMove == WM_MOUSEMOVE);
+  static_assert(kLeftButtonDown == WM_LBUTTONDOWN);
+  static_assert(kLeftButtonUp == WM_LBUTTONUP);
+  static_assert(kLeftButtonDoubleClick == WM_LBUTTONDBLCLK);
+
+  // The console turns the state word by compare-and-swap alone, as the shortcut and the panel's cross
+  // do, and never waits for the panel's lock. The owner embodies the new revision at its next entry: a
+  // closing there ends a taken press's action and drag once, even when a showing follows before that
+  // entry, and no second write stands behind a newer one.
   static TConVar<bool> gTConVar_ren_PerformancePanel(
     "ren_PerformancePanel",
     "The performance panel (also the key for the frames per second): FPS and its 1% low, the simulation's speed, the "
     "processor's load and the game's part of it, the game's use of GPU and memory, and what limits the frame rate. "
     "Default 0.",
-    &ren_PerformancePanel
+    nullptr,
+    nullptr,
+    [](const BoolConVarAction action) {
+      switch (action) {
+      case BoolConVarAction::SetFalse:
+        return SetVisible(false).shown;
+      case BoolConVarAction::SetTrue:
+        return SetVisible(true).shown;
+      case BoolConVarAction::Toggle:
+        return ToggleVisible().shown;
+      default:
+        return false;
+      }
+    },
+    &ShownValue
   );
 
   int ren_PerformancePanelTab = 0;
@@ -80,13 +124,25 @@ namespace moho::perfpanel
     &ren_PerformancePanelTab
   );
 
-  bool ren_PerformancePanelLarge = false;
-
   static TConVar<bool> gTConVar_ren_PerformancePanelLarge(
     "ren_PerformancePanelLarge",
     "The performance panel as the large window with tabs, bars and the graph of the frame times. Default 0: the small "
     "one, with the same numbers.",
-    &ren_PerformancePanelLarge
+    nullptr,
+    nullptr,
+    [](const BoolConVarAction action) {
+      switch (action) {
+      case BoolConVarAction::SetFalse:
+        return SetPanelLarge(false).large;
+      case BoolConVarAction::SetTrue:
+        return SetPanelLarge(true).large;
+      case BoolConVarAction::Toggle:
+        return TogglePanelLarge().large;
+      default:
+        return false;
+      }
+    },
+    &LargeValue
   );
 
   namespace
@@ -220,6 +276,23 @@ namespace moho::perfpanel
     };
     std::optional<DumpRequest> sDump;
     /**
+     * The outgoing final sample, collected in the pass that first saw the bound session leave
+     * Playing (or at the teardown entry itself) and kept whole — its own reading, its plan's
+     * moment and its captured position — until the world ending that follows the drain hands it
+     * to the writer. A measurement reset in between cannot reach inside it, and the tick and
+     * replay segment the writer files are the captured ones, taken with the reading before the
+     * drain: the submit after the drain files no re-read. Its session is the very one the
+     * teardown callback is called for, which stands until that callback has run.
+     */
+    struct PreservedFinal
+    {
+      const CWldSession* session;
+      RecordingSampleSchedule::Decision plan;
+      Reading reading;
+      telemetry::CapturedRecordingSample captured;
+    };
+    std::optional<PreservedFinal> sPreservedFinal;
+    /**
      * Finish waits for it. Its destructor would do so too late: exit() on Windows holds a lock that the thread needs.
      */
     [[clang::no_destroy]] std::future<void> sWriting;
@@ -250,6 +323,45 @@ namespace moho::perfpanel
       &DumpCommand
     );
 
+    using telemetry::RecordingAction;
+    void RequestRecording(RecordingAction action, std::optional<RecordingSampleRate> rate = {});
+
+    void RecordCommand(
+      const fa::vector<fa::string>& args
+    )
+    {
+      if (args.size() < 2U) {
+        RequestRecording(RecordingAction::Status);
+        return;
+      }
+      if (args.size() == 2U && args[1] == "0") {
+        RequestRecording(RecordingAction::Stop);
+        return;
+      }
+      if (args.size() > 3U || args[1] != "1") {
+        telemetry::ReportRecording(
+          "use ren_PerformanceRecord with no argument, 1 [samplePercent] to start, or 0 to stop", {}
+        );
+        return;
+      }
+      if (args.size() == 2U) {
+        RequestRecording(RecordingAction::Start);
+        return;
+      }
+      const auto rate = RecordingSampleRate::ParsePercent({args[2].c_str(), args[2].size()});
+      if (!rate) {
+        telemetry::ReportRecording("sample rate must be a whole percentage from 1 to 100", {});
+        return;
+      }
+      RequestRecording(RecordingAction::Start, *rate);
+    }
+
+    CConFunc gCConFunc_ren_PerformanceRecord(
+      "ren_PerformanceRecord",
+      "Start or stop recording the raw readings from the full performance panel.",
+      &RecordCommand
+    );
+
     [[nodiscard]] const CWldSession* PlayingSession()
     {
       const CWldSession* const session = WLD_GetActiveSession();
@@ -277,32 +389,22 @@ namespace moho::perfpanel
       return !sWriting.valid() || sWriting.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
     }
 
-    /**
-     * What a press can hit: a tab, or a key. The window's thread asks, so both sides lock.
-     */
-    struct Hit
-    {
-      float left = 0.0f;
-      float top = 0.0f;
-      float right = 0.0f;
-      float bottom = 0.0f;
-      int tab = kCross;
-      static constexpr int kCross = -1;
-      static constexpr int kNext = -2; ///< on a small screen one name stands for all tabs, and goes on to the next
-      static constexpr int kSize = -3; ///< the arrow: large or small
-      static constexpr int kGrip = -4; ///< the dots: the panel moves with the mouse
-
-      [[nodiscard]] bool Has(
-        const float x,
-        const float y
-      ) const noexcept
-      {
-        return x >= left && x < right && y >= top && y < bottom;
-      }
-    };
     std::mutex sHitsMutex;
+
+    /**
+     * The guard the seam's place operations make over the panel's lock: the one lock of placement, press and
+     * layout generation, taken the same way by every operation beside the press.
+     */
+    std::lock_guard<std::mutex> LockHitsMutex(
+      std::mutex& mutex
+    )
+    {
+      return std::lock_guard<std::mutex>(mutex);
+    }
+
     std::vector<Hit> sHits;
-    std::optional<Hit> sPressed;
+    PanelPointer sPress;                 ///< the press, with its place owner inside it; under sHitsMutex here
+    std::uint64_t sLayoutGeneration = 0; ///< bumped with the hits it strands; behind sHitsMutex
 
     /**
      * Where the mouse is, and what it holds down: for the look of what it can press. Behind sHitsMutex.
@@ -339,58 +441,16 @@ namespace moho::perfpanel
       Size screen;
     };
     Drawn sDrawn;
-    PanelPlace sPlace;
-
-    constexpr const char* kPlacePreference = "Windows.PerformancePanel";
-    constexpr const char* kPlaceRightPreference = "Windows.PerformancePanel.right";
-    constexpr const char* kPlaceTopPreference = "Windows.PerformancePanel.top";
-
-    class PreferredPlace final : public PlaceStore
-    {
-    public:
-      [[nodiscard]] std::optional<Place> Read() override
-      {
-        IUserPrefs* const prefs = USER_GetPreferences();
-        return prefs == nullptr
-          ? std::nullopt
-          : PlaceFrom(prefs->GetNumber(kPlaceRightPreference, -1.0f), prefs->GetNumber(kPlaceTopPreference, -1.0f));
-      }
-
-      /**
-       * Writes the place at once, as the interface does with its options: a game that crashes keeps it too.
-       */
-      void Keep(
-        const std::optional<Place> place
-      ) override
-      {
-        IUserPrefs* const prefs = USER_GetPreferences();
-        if (prefs == nullptr) {
-          return;
-        }
-        if (place) {
-          prefs->SetNumber(kPlaceRightPreference, place->right);
-          prefs->SetNumber(kPlaceTopPreference, place->top);
-        } else {
-          const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock()); // the nil is of its Lua state
-          LuaPlus::LuaObject nothing;
-          nothing.AssignNil(static_cast<LuaPlus::LuaState*>(prefs->GetState()));
-          prefs->SetObject(kPlacePreference, &nothing);
-        }
-        USER_SavePreferences();
-      }
-    };
-    PreferredPlace sPreferredPlace;
 
     /**
-     * The mouse holds nothing of the panel any more.
+     * The drawn hits are stale: gone until the next publishing, and any drawing still building hits for the
+     * layout they came from cannot publish them. The caller holds sHitsMutex.
      */
-    void LetGo()
+    void InvalidateLayoutLocked()
     {
-      {
-        const std::lock_guard lock(sHitsMutex);
-        sPressed.reset();
-      }
-      sPlace.LetGo(sPreferredPlace);
+      sHits.clear();
+      sPress.LayoutChanged(gGestureOwner);
+      ++sLayoutGeneration;
     }
 
     Page sShownPage = Page::Overview;
@@ -477,6 +537,7 @@ namespace moho::perfpanel
       if (lanes.active) {
         ServerLink server;
         if (const std::optional<scfa::remote::SServerLinkView> link = scfa::remote::ServerSessionLinkView()) {
+          server.linkObserved = true;
           if (link->roundTrip) {
             server.pingMs = link->roundTrip->ms;
           }
@@ -485,6 +546,7 @@ namespace moho::perfpanel
         }
         server.lateViews = lanes.interp.lateViews;
         server.late95Ms = lanes.interp.lateness95Ms;
+        server.latenessObserved = lanes.interp.latenessObserved;
         server.madeUp = lanes.interp.synthesized;
         server.missing = lanes.interp.underruns;
         server.waitedSeconds = lanes.interp.stallSeconds;
@@ -536,6 +598,7 @@ namespace moho::perfpanel
       }
       CSimDriver::SNetGraphSample sample;
       driver->TakeNetGraphSample(sample);
+      net.simulatedHere = true;
       net.step = sample.mBeat;
       net.ready = sample.mReady;
       net.coming = sample.mPending;
@@ -571,10 +634,14 @@ namespace moho::perfpanel
         scene.height = device->GetHeadHeight(0);
       }
       scene.worldShare = static_cast<double>(REN_RenderShareInUse());
-      // Sync runs just before the device publishes these counters for the completed frame.
+      // Sync runs just before the device publishes these counters for the completed frame: until the first publish
+      // the pending tally is the process-wide zero it starts at, and afterwards it holds that frame's submissions,
+      // a completed frame that drew nothing included. The profiler counts the publishes (RenderProfiler.cpp,
+      // EndFrame) and a device rebind resets neither it nor the pending tally, so it alone tells the two apart.
       const scfa::gal::DrawStatistics& drawn = scfa::gal::PendingDrawStatistics();
       scene.drawCalls = drawn.drawCalls;
       scene.triangles = drawn.primitives;
+      scene.drawsObserved = scfa::gal::RenderProfiler::Get().GetSummary().frames != 0;
       scfa::gal::DeviceRuntimeInfo info{};
       if (
         scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -590,7 +657,7 @@ namespace moho::perfpanel
       if (driver == nullptr) {
         return scene;
       }
-      // The numbers of the net graph (Shift+F11), so that both windows say the same.
+      // The numbers behind the performance panel's Network tab and its small panel, so that both say the same.
       CSimDriver::SNetGraphSample sample;
       driver->TakeNetGraphSample(sample);
       const SNetlinkSnapshot links = NETLINK_GetSnapshot();
@@ -1036,6 +1103,56 @@ namespace moho::perfpanel
       return std::ceil(most);
     }
 
+    [[nodiscard]] float RecordingControlsHeight(
+      const Canvas& canvas
+    ) noexcept
+    {
+      return canvas.rowStep * (telemetry::RecordingPath().empty() ? 1.0f : 2.0f);
+    }
+
+    void DrawRecordingControls(
+      const Canvas& canvas,
+      const float left,
+      const float right,
+      const float bottom,
+      const Pointer& pointer,
+      std::vector<Hit>& hits
+    )
+    {
+      const Writer& writer = canvas.Text();
+      const bool recording = telemetry::HasRecording();
+      const auto label = sSay(recording ? "Stop" : "Record");
+      const float x = left + canvas.pad;
+      const float y = bottom - canvas.pad - RecordingControlsHeight(canvas);
+      const float outer = right - canvas.pad;
+      const float end = x + writer.Width(label) + canvas.wide;
+      const Hit record{x, y, end, y + canvas.rowStep, recording ? Hit::kStopRecording : Hit::kStartRecording};
+      const auto ink = canvas.Key(record, kVeryLow, telemetry::RecordingAcceptsSamples(), pointer, hits);
+      writer.Write(label, x + canvas.wide * 0.5f, y + canvas.Baseline(), ink);
+      auto status = sSay(telemetry::RecordingStatusHead());
+      if (const auto detail = telemetry::RecordingStatusDetail(); !detail.empty()) {
+        status += ": ";
+        status += detail;
+      }
+      writer.Write(
+        writer.Cut(status, outer - end - canvas.gap),
+        end + canvas.gap,
+        y + canvas.Baseline(),
+        telemetry::RecordingFailed() ? kVeryLow : sStyle.text
+      );
+      if (const auto& path = telemetry::RecordingPath(); !path.empty()) {
+        const float pathY = y + canvas.rowStep;
+        const auto copy = sSay("Copy path");
+        const float pathX = x + writer.Width(copy) + canvas.wide;
+        const Hit copyPath{x, pathY, pathX, pathY + canvas.rowStep, Hit::kCopyRecordingPath};
+        const auto copyInk = canvas.Key(copyPath, sStyle.glow, false, pointer, hits);
+        writer.Write(copy, x + canvas.wide * 0.5f, pathY + canvas.Baseline(), copyInk);
+        writer.Write(
+          writer.Cut(path, outer - pathX - canvas.gap), pathX + canvas.gap, pathY + canvas.Baseline(), sStyle.text
+        );
+      }
+    }
+
     /**
      * The small window: two halves side by side, a label, a number and its unit in each.
      */
@@ -1060,12 +1177,14 @@ namespace moho::perfpanel
       };
       const float width =
         canvas.pad + half[0] + canvas.wide + half[1] + canvas.wide + canvas.ButtonsWidth() + canvas.pad;
-      const float height = 2.0f * canvas.pad + canvas.rowStep * static_cast<float>(sPairs.size());
+      const float height =
+        2.0f * canvas.pad + canvas.rowStep * static_cast<float>(sPairs.size()) + RecordingControlsHeight(canvas);
       const float left = canvas.Stand({width, height});
       const float right = left + width;
       const float bottom = canvas.top + height;
       canvas.Plate(left, right, bottom);
       canvas.Buttons(right, false, pointer, hits);
+      DrawRecordingControls(canvas, left, right, bottom, pointer, hits);
 
       float baseline = canvas.top + canvas.pad + canvas.Baseline();
       for (const Pair& pair : sPairs) {
@@ -1176,7 +1295,7 @@ namespace moho::perfpanel
       for (const Row& row : sRows) {
         content += heightOf(row) + (row.group ? between : 0.0f);
       }
-      const float height = 2.0f * canvas.pad + tabs + content;
+      const float height = 2.0f * canvas.pad + tabs + content + RecordingControlsHeight(canvas);
 
       const float left = canvas.Stand({width, height});
       const float right = left + width;
@@ -1226,6 +1345,7 @@ namespace moho::perfpanel
         x = end + canvas.wide;
       }
       canvas.Buttons(right, true, pointer, hits);
+      DrawRecordingControls(canvas, left, right, canvas.top + height, pointer, hits);
 
       // ---- lines, bars, the graph and the key ----
       const float barHeight = canvas.Pixels(4.0f);
@@ -1306,7 +1426,8 @@ namespace moho::perfpanel
 
     void ResetMeasurement(
       const bool on,
-      const CWldSession* const session
+      const CWldSession* const session,
+      const PanelState snapshot
     )
     {
       const bool starting = on && !scfa::gal::gFrameCounters.on;
@@ -1325,11 +1446,15 @@ namespace moho::perfpanel
       sLastFrame = 0.0;
       sLastUsage = 0.0;
       PACE_KeepRecentTicks(on);
-      LetGo();
+      InvalidateGesture(); // the token alone; the seam's reset below ends the visual press with the hits
+      PlaceSnapshot moved;
       {
         const std::lock_guard lock(sHitsMutex);
-        sHits.clear();
+        static_cast<void>(sPress.Reconcile(snapshot, gGestureOwner));
+        InvalidateLayoutLocked();
+        moved = sPress.ResetAll();
       }
+      static_cast<void>(sPress.SavePlace(PreferredPlaceStore(), moved));
       if (starting) {
         sMemoryTotal = platform::process::MemoryOfTheComputer();
         sCores = std::max(1u, std::thread::hardware_concurrency());
@@ -1346,7 +1471,144 @@ namespace moho::perfpanel
       ReportDump("game ended before the reading. No file written to ", PathToUtf8(path));
     }
 
-    class DumpSessionListener final : public ISessionListener
+    void RefreshReading(
+      const double now,
+      const bool keepReading
+    )
+    {
+      sLastUsage = now;
+      sHistory.Add(ReadNow(now));
+      std::vector<Tick> steps;
+      const Clock::time_point moment{std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(now))};
+      for (const SPaceTick& tick : PACE_RecentTicks(static_cast<float>(History::kLowSeconds), moment)) {
+        steps.push_back({tick.mAge, tick.mMilliseconds});
+      }
+      sHistory.Add(steps, now);
+      if (keepReading) {
+        sReading = sHistory.Read(now, static_cast<double>(FrameLimitFps()), sCores, ReadScene());
+        sRows.clear();
+      }
+    }
+
+    /** The double-seconds form of a pass's one integer reading, for the metric ages of its collection. */
+    [[nodiscard]] double SecondsOf(
+      const RecordingSampleSchedule::SteadyNanoseconds moment
+    ) noexcept
+    {
+      return static_cast<double>(moment) / 1'000'000'000.0;
+    }
+
+    /**
+     * Collects one recording reading at `nowSeconds`: a current network observation first, when
+     * one is due on the history's own beat and a session stands to take it from — the paint pass
+     * samples the same history when it runs, and a pass with no paint arranges its own here, so
+     * a minimized recording files current network facts, never a stale sample as current and
+     * never a frame invented for a pass that drew nothing. With no observation arranged, the
+     * history stands as it is: empty after a reset, its facts absent with their causes.
+     */
+    void CollectRecordingReading(
+      const double nowSeconds,
+      const bool arrangeNet
+    )
+    {
+      if (arrangeNet && WLD_GetActiveSession() != nullptr && NetHistory::IsDue(sLastNet, nowSeconds)) {
+        sLastNet = nowSeconds;
+        sNet.Add(SampleNet(nowSeconds));
+      }
+      RefreshReading(nowSeconds, true);
+    }
+
+    /**
+     * Takes the final sample at once, in this pass: collection and its captured submit stand in
+     * one try inside this noexcept funnel, so a failure at either files no sample and ends the
+     * file unclean through the one collection-failed submit. Nothing after a successful submit
+     * in that path throws, so the failure submit can never file a second sample.
+     */
+    void TakeFinalRecordingSample(
+      const CWldSession* const session,
+      const RecordingSampleSchedule::SteadyNanoseconds moment,
+      const bool outgoingReplay = false,
+      const bool arrangeNet = true
+    ) noexcept
+    {
+      const auto plan = telemetry::PlanRecordingSample(moment, true);
+      const auto presentSerial = scfa::gal::gFramePacing.frame;
+      try {
+        if (!arrangeNet) {
+          sNet.Clear(); // no current observation can be taken now: absent with its cause, never stale
+        }
+        CollectRecordingReading(SecondsOf(moment), arrangeNet);
+        telemetry::SubmitRecordingSample(
+          session, presentSerial, plan, &*sReading, false, true, false, outgoingReplay
+        );
+      } catch (const std::exception& error) {
+        scfa::Warnf("Performance recording: cannot collect the final sample: %s", error.what());
+        telemetry::SubmitRecordingSample(
+          session, presentSerial, plan, nullptr, false, true, true, outgoingReplay
+        );
+      }
+      sReading.reset();
+    }
+
+    /**
+     * Collects the outgoing final reading and its position together, once, at the first
+     * pre-drain sighting of the bound session's end — the app pass that first saw it leave
+     * Playing, or the teardown entry itself — and keeps them whole for the submit after the
+     * drain. Within this noexcept funnel, collection, capture and the keeping assignment stand
+     * in one try: a failure at any of them files no sample and ends the file unclean here, as
+     * a final taken at once would, through the one collection-failed submit that builds no
+     * position and stops without throwing.
+     */
+    void PreserveFinalRecordingSample(
+      const CWldSession* const session,
+      const RecordingSampleSchedule::SteadyNanoseconds moment
+    ) noexcept
+    {
+      if (sPreservedFinal) {
+        return;
+      }
+      const auto plan = telemetry::PlanRecordingSample(moment, true);
+      try {
+        CollectRecordingReading(SecondsOf(moment), true);
+        const auto captured =
+          telemetry::CaptureRecordingSample(session, scfa::gal::gFramePacing.frame, false);
+        sPreservedFinal = PreservedFinal{session, plan, *sReading, captured};
+        telemetry::PreserveFinalOffer(true);
+      } catch (const std::exception& error) {
+        scfa::Warnf("Performance recording: cannot collect the final sample: %s", error.what());
+        telemetry::SubmitRecordingSample(
+          session, scfa::gal::gFramePacing.frame, plan, nullptr, false, true, true
+        );
+      }
+    }
+
+    /**
+     * Submits the preserved outgoing final for `session`, if one stands: the teardown callback
+     * after the drain, or program exit before it. True when one stood and was handed off.
+     */
+    bool SubmitPreservedFinal(
+      const CWldSession* const session,
+      const bool outgoingReplay
+    ) noexcept
+    {
+      if (!sPreservedFinal || sPreservedFinal->session != session) {
+        return false;
+      }
+      telemetry::SubmitCapturedRecordingSample(
+        session,
+        sPreservedFinal->plan,
+        &sPreservedFinal->reading,
+        false,
+        true,
+        false,
+        sPreservedFinal->captured,
+        outgoingReplay
+      );
+      sPreservedFinal.reset();
+      return true;
+    }
+
+    class PanelSessionListener final : public ISessionListener
     {
     public:
       void AttachToSessionListenerLane(
@@ -1354,22 +1616,206 @@ namespace moho::perfpanel
       ) override
       {}
 
+      void BeforeSessionTeardownDrain(
+        CWldSession* session
+      ) override
+      {
+        if (telemetry::RecordsSession(session)) {
+          PreserveFinalRecordingSample(session, telemetry::RecordingNowNanoseconds());
+        }
+      }
+
       void DetachFromSessionListenerLane(
         CWldSession* session
       ) override
       {
+        if (telemetry::RecordsSession(session)) {
+          if (!SubmitPreservedFinal(session, true)) {
+            // Teardown already started the next replay (`REPLAY_StartNext` before the driver shuts down), so this
+            // sample belongs to the outgoing replay's seek segment, not the reset live epoch.
+            TakeFinalRecordingSample(session, telemetry::RecordingNowNanoseconds(), true, false);
+          }
+        } else if (sPreservedFinal && sPreservedFinal->session == session) {
+          // The writer no longer accepts (it finished or failed while the world stopped): the kept
+          // final can never be handed off, so it goes, and the adapter may close what stands.
+          sPreservedFinal.reset();
+          telemetry::PreserveFinalOffer(false);
+        }
         if (sDump && sDump->session == session) {
           CancelDump();
         }
         if (scfa::gal::gFrameCounters.on && sMeasuredSession == session) {
-          ResetMeasurement(ren_PerformancePanel, nullptr);
+          const PanelState snapshot = Snapshot();
+          ResetMeasurement(snapshot.shown || telemetry::HasRecording(), nullptr, snapshot);
         }
       }
     };
+
+    void RegisterPanelSessionListener()
+    {
+      static PanelSessionListener listener;
+      static const auto* const registered = WLD_AddOnTeardownCallback(&listener);
+      (void)registered;
+    }
+
+    /**
+     * Captures the bound session's final before a record command acts when that session has
+     * already left Playing and its final stands uncaptured: commands update no session, but the
+     * Start case still does, and its replaced-session close must never stand ahead of the
+     * last-sample owner. A bound session still Playing owes nothing here — its beats, and its
+     * final, come with the passes that follow.
+     */
+    void CaptureOwedFinalBeforeRecordingAction()
+    {
+      if (sPreservedFinal) {
+        return;
+      }
+      const CWldSession* const active = WLD_GetActiveSession();
+      if (active != nullptr && telemetry::RecordsSession(active) && PlayingSession() != active) {
+        PreserveFinalRecordingSample(active, telemetry::RecordingNowNanoseconds());
+      }
+    }
+
+    void RequestRecording(
+      const RecordingAction action,
+      const std::optional<RecordingSampleRate> rate
+    )
+    {
+      if (::GetCurrentThreadId() != THREAD_GetMainThreadId()) {
+        THREAD_InvokeAsync([action, rate] {
+          RequestRecording(action, rate);
+        }, 0u);
+        return;
+      }
+      CaptureOwedFinalBeforeRecordingAction();
+      if (action == RecordingAction::Start) {
+        RegisterPanelSessionListener();
+      }
+      const CWldSession* const session = PlayingSession();
+      telemetry::RequestRecordingAction(action, session, sCores, rate);
+      if (telemetry::HasRecording() && (!scfa::gal::gFrameCounters.on || sMeasuredSession != session)) {
+        ResetMeasurement(true, session, Snapshot());
+      }
+    }
   } // namespace
+
+  void InvalidateGesture() noexcept
+  {
+    gGestureOwner.Invalidate();
+  }
+
+  void CancelGesture() noexcept
+  {
+    const PanelState snapshot = gPanelStateWord.Load();
+    const std::lock_guard lock(sHitsMutex);
+    static_cast<void>(sPress.Reconcile(snapshot, gGestureOwner));
+    ApplyFocusLost(sPress, gGestureOwner);
+  }
+
+  PanelState SetVisible(
+    const bool shown
+  ) noexcept
+  {
+    return ApplyVisibility(gPanelStateWord, shown);
+  }
+
+  PanelState ToggleVisible() noexcept
+  {
+    return ApplyToggleVisibility(gPanelStateWord);
+  }
+
+  PanelState SetPanelLarge(
+    const bool large
+  ) noexcept
+  {
+    return ApplyPanelLarge(gPanelStateWord, large);
+  }
+
+  PanelState TogglePanelLarge() noexcept
+  {
+    return ApplyTogglePanelLarge(gPanelStateWord);
+  }
+
+  PanelState ToggleLargePanel() noexcept
+  {
+    return ApplyToggleLarge(gPanelStateWord);
+  }
+
+  /**
+   * One app pass of the recorder, called from the main loop after the world frame, painted or not (a
+   * minimized window paints nothing): the bind, the due periodic offer, the Stop and game-over final
+   * and the session update all decide and act here, on the one clock reading this pass takes — the
+   * collection ages of an offer's metrics and the moment its persisted position counts are that same
+   * reading. The metrics are collected here from the history the paint pass keeps; no frame is
+   * invented for a pass with no paint, and paint offers nothing itself. A bound session the world
+   * frame has left Playing keeps its final reading and captured position whole for the teardown
+   * submit after the drain (PreserveFinalRecordingSample), instead of an end cut at whatever tick
+   * a long stop had reached. With no recording asked for, no session is asked at all.
+   */
+  void DriveRecordingSession()
+  {
+    static_assert(History::kBeat == RecordingSampleSchedule::kTraceDrainSeconds);
+    if (!telemetry::HasRecording()) {
+      return;
+    }
+    const auto now = telemetry::RecordingNowNanoseconds();
+    const CWldSession* const playing = PlayingSession();
+    if (telemetry::RecordsSession(playing)) {
+      if (telemetry::RecordingIsFinal(playing)) {
+        TakeFinalRecordingSample(playing, now);
+      } else if (const auto plan = telemetry::PlanRecordingSample(now, false); plan.drainTrace) {
+        const bool shown = Snapshot().shown;
+        if (plan.collectMetrics) {
+          CollectRecordingReading(SecondsOf(now), true);
+        }
+        telemetry::SubmitRecordingSample(
+          playing, scfa::gal::gFramePacing.frame, plan, plan.collectMetrics ? &*sReading : nullptr, shown, false
+        );
+        if (plan.collectMetrics && !shown) {
+          sReading.reset();
+        }
+      }
+      return;
+    }
+    if (
+      const CWldSession* const active = WLD_GetActiveSession();
+      telemetry::RecordsSession(active) && playing != active
+    ) {
+      PreserveFinalRecordingSample(active, now);
+      return;
+    }
+    telemetry::UpdateRecording(playing, now);
+    if (
+      telemetry::RecordsSession(playing) && (!scfa::gal::gFrameCounters.on || sMeasuredSession != playing)
+    ) {
+      ResetMeasurement(true, playing, Snapshot());
+    }
+  }
 
   void Finish() noexcept
   {
+    try {
+      const PanelState snapshot = Snapshot();
+      ApplyPlaceReset(snapshot); // an asked-for reset first, so no deferred place outlives it
+      // The deferred owner, before the recording is finished and preferences saved.
+      static_cast<void>(
+        SavePendingPlace(sPress, gGestureOwner, snapshot, PreferredPlaceStore(), sHitsMutex, LockHitsMutex)
+      );
+    } catch (const std::exception& error) {
+      scfa::Warnf("Performance panel: cannot save the dragged place at exit: %s", error.what());
+    } catch (...) {
+      scfa::Warnf("Performance panel: cannot save the dragged place at exit");
+    }
+    if (const auto* const active = WLD_GetActiveSession(); telemetry::RecordsSession(active)) {
+      // Exit submits the preserved outgoing final when the world already left, else collects its own.
+      if (!SubmitPreservedFinal(active, false)) {
+        TakeFinalRecordingSample(active, telemetry::RecordingNowNanoseconds());
+      }
+    } else if (sPreservedFinal) {
+      sPreservedFinal.reset(); // no session stands to file the kept final against
+      telemetry::PreserveFinalOffer(false);
+    }
+    telemetry::FinishRecording();
     if (sWriting.valid()) {
       sWriting.wait();
     }
@@ -1397,13 +1843,11 @@ namespace moho::perfpanel
       ReportDump("cannot resolve ", path + " (" + error.message() + ")");
       return;
     }
-    static DumpSessionListener listener;
-    static const auto* const registered = WLD_AddOnTeardownCallback(&listener);
-    (void)registered;
+    RegisterPanelSessionListener();
     const bool replaced = sDump.has_value();
     sDump = DumpRequest{std::move(absolute), session};
     if (!scfa::gal::gFrameCounters.on || sMeasuredSession != session) {
-      ResetMeasurement(true, session);
+      ResetMeasurement(true, session, Snapshot());
     }
     ReportDump(replaced ? "replaced pending request. Will write " : "will write ", PathToUtf8(sDump->path));
   }
@@ -1411,81 +1855,44 @@ namespace moho::perfpanel
   bool opened::Mouse(
     const unsigned message,
     const float x,
-    const float y
+    const float y,
+    const PanelState snapshot
   )
   {
-    ApplyPlaceReset(); // before a new drag, which counts from there on
-    std::optional<Hit> clicked;
-    bool reset = false;
-    bool dropped = false;
+    ApplyPlaceReset(snapshot); // an asked-for reset first: it ends the old press and clears any pending place
+                               // before a hit is decided here
+    MouseOutcome outcome;
     {
       const std::lock_guard lock(sHitsMutex);
       sPointer.x = x;
       sPointer.y = y;
-      const auto at = std::ranges::find_if(sHits, [&](const Hit& hit) {
-        return hit.Has(x, y);
-      });
-      switch (message) {
-      case WM_LBUTTONDOWN:
-      case WM_LBUTTONDBLCLK:
-        if (at == sHits.end()) {
-          return false;
-        }
-        sPressed = *at;
-        if (at->tab != Hit::kGrip) {
-          return true;
-        }
-        if (message == WM_LBUTTONDBLCLK) {
-          reset = true;
-        } else {
-          sPlace.Take(x, y, sDrawn.corner);
-        }
-        break;
-      case WM_MOUSEMOVE:
-        sPlace.Move(x, y, sDrawn.panel, sDrawn.screen);
-        return false; // the game goes on following the mouse
-      case WM_LBUTTONUP:
-        if (!sPressed) {
-          return false; // a press that the game took
-        }
-        if (sPressed->tab == Hit::kGrip) {
-          dropped = true;
-          break;
-        }
-        if (at != sHits.end() && at->tab == sPressed->tab) {
-          clicked = *at;
-        }
-        sPressed.reset();
-        break;
-      default:
-        return false;
-      }
+      outcome = sPress.Mouse(
+        message, x, y, sHits, sDrawn.corner, sDrawn.panel, sDrawn.screen, gGestureOwner, snapshot
+      );
     }
-    if (reset) {
-      sPlace.Reset(sPreferredPlace);
-    }
-    if (dropped) {
-      LetGo();
-    }
-    if (clicked) {
-      if (clicked->tab == Hit::kCross) {
-        ren_PerformancePanel = false;
-      } else if (clicked->tab == Hit::kSize) {
-        ren_PerformancePanelLarge = !ren_PerformancePanelLarge;
+    ApplyMousePlaceOutcome(
+      outcome, sPress, gGestureOwner, snapshot, sLayoutGeneration, PreferredPlaceStore(), sHitsMutex, LockHitsMutex
+    );
+    if (outcome.clickedTab) {
+      const int tab = *outcome.clickedTab;
+      if (tab == Hit::kCross) {
+        // One strong swap against the exact word this release read: a refusal changed nothing, the
+        // newer showing stands, and the next entry embodies it from a fresh snapshot, never from this.
+        static_cast<void>(gPanelStateWord.CloseFrom(snapshot));
+      } else if (tab == Hit::kSize) {
+        static_cast<void>(gPanelStateWord.ResizeFrom(snapshot));
+      } else if (tab == Hit::kStartRecording) {
+        RequestRecording(RecordingAction::Start);
+      } else if (tab == Hit::kStopRecording) {
+        RequestRecording(RecordingAction::Stop);
+      } else if (tab == Hit::kCopyRecordingPath) {
+        RequestRecording(RecordingAction::CopyPath);
       } else {
         ren_PerformancePanelTab =
-          clicked->tab == Hit::kNext ? (static_cast<int>(OpenPage()) + 1) % static_cast<int>(kPages) : clicked->tab;
+          tab == Hit::kNext ? (static_cast<int>(OpenPage()) + 1) % static_cast<int>(kPages) : tab;
       }
     }
-    return true;
-  }
-
-  void ToggleNetwork() noexcept
-  {
-    const bool shown = ren_PerformancePanel && ren_PerformancePanelLarge && OpenPage() == Page::Network;
-    ren_PerformancePanel = !shown;
-    ren_PerformancePanelLarge = true;
-    ren_PerformancePanelTab = static_cast<int>(Page::Network);
+    return outcome.consumed;
   }
 
   void measured::HeldByLimit() noexcept
@@ -1503,27 +1910,50 @@ namespace moho::perfpanel
     }
   }
 
-  void measured::ResetPlace()
+  void measured::ResetPlace(
+    const PanelState snapshot
+  )
   {
-    sPlace.ResetIfAsked(sPreferredPlace);
+    // The one production operation: it claims the ask, ends the taken press and its layout under the lock,
+    // then forgets the place in the store outside it. A double click reaches the same end through
+    // ApplyMousePlaceOutcome in opened::Mouse above.
+    static_cast<void>(ApplyClaimedPlaceReset(
+      sPress, gGestureOwner, snapshot, sLayoutGeneration, PreferredPlaceStore(), sHitsMutex, LockHitsMutex
+    ));
   }
 
-  void measured::Sample()
+  void measured::Sample(
+    const PanelState snapshot
+  )
   {
     const CWldSession* const session = PlayingSession();
+    // The recorder is driven by the app pass (DriveRecordingSession), with or without a paint: its
+    // bind, due offers and finals stand there. This pass keeps the history its collections read, the
+    // drawing's reading and the dump.
     if (sDump && sDump->session != session) {
       CancelDump();
     }
-    const bool shown = ren_PerformancePanel;
+    const bool shown = snapshot.shown;
     if (!shown) {
-      LetGo(); // a closed panel does not see the button come up
+      // This entry embodies its one snapshot: validity, drag and hits end here, with no preference
+      // write. A closed panel's press stays owned until its release or a new left press.
+      InvalidateGesture();
+      const std::lock_guard lock(sHitsMutex);
+      static_cast<void>(sPress.Reconcile(snapshot, gGestureOwner));
+      sPress.BecameHidden();
     }
-    if (!shown && !sDump) {
-      ResetMeasurement(false, nullptr);
+    // The deferred owner, also while recording with the panel hidden.
+    static_cast<void>(
+      SavePendingPlace(sPress, gGestureOwner, snapshot, PreferredPlaceStore(), sHitsMutex, LockHitsMutex)
+    );
+    // While hidden, only a bound recording (or a dump) keeps measuring: an armed file waiting for a
+    // match and a draining one start no metric work here.
+    if (!shown && !sDump && !telemetry::RecordsSession(session)) {
+      ResetMeasurement(false, nullptr, snapshot);
       return;
     }
     if (!scfa::gal::gFrameCounters.on || sMeasuredSession != session) {
-      ResetMeasurement(true, session);
+      ResetMeasurement(true, session, snapshot);
     }
 
     const double now = Now();
@@ -1554,25 +1984,17 @@ namespace moho::perfpanel
 
     const bool ready = sDump && now - sStarted >= History::kLowSeconds && WriterAvailable();
     if (ready || (shown && !sReading) || now - sLastUsage >= History::kBeat) {
-      sLastUsage = now;
-      sHistory.Add(ReadNow(now));
-      std::vector<Tick> steps;
-      const Clock::time_point moment{std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(now))};
-      for (const SPaceTick& tick : PACE_RecentTicks(static_cast<float>(History::kLowSeconds), moment)) {
-        steps.push_back({tick.mAge, tick.mMilliseconds});
-      }
-      sHistory.Add(steps, now);
-      if (shown || ready) {
-        sReading = sHistory.Read(now, static_cast<double>(FrameLimitFps()), sCores, ReadScene());
-        sRows.clear();
-      }
+      RefreshReading(now, shown || ready);
     }
     if (ready) {
       const std::filesystem::path path = std::move(sDump->path);
       sDump.reset();
       Reading reading = shown ? *sReading : std::move(*sReading);
       if (!shown) {
-        ResetMeasurement(false, nullptr);
+        sReading.reset();
+        if (!telemetry::RecordsSession(session)) {
+          ResetMeasurement(false, nullptr, snapshot);
+        }
       }
       try {
         sWriting = std::async(std::launch::async, [path, reading = std::move(reading)] {
@@ -1593,7 +2015,8 @@ namespace moho::perfpanel
   void opened::Draw(
     CD3DPrimBatcher* const batcher,
     const float screenWidth,
-    const float screenHeight
+    const float screenHeight,
+    const PanelState snapshot
   )
   {
     if (batcher == nullptr || !sReading) {
@@ -1610,25 +2033,59 @@ namespace moho::perfpanel
 
     std::vector<Hit> hits;
     Pointer pointer;
-    const std::optional<Place> place = sPlace.Get(sPreferredPlace);
+    std::optional<Place> place;
+    std::uint64_t generation = 0;
+    bool needsRead = false;
+    std::uint64_t placeGeneration = 0;
     {
       const std::lock_guard lock(sHitsMutex);
-      pointer = sPointer;
-      if (sPressed) {
-        pointer.pressed = sPressed->tab;
+      static_cast<void>(sPress.Reconcile(snapshot, gGestureOwner));
+      needsRead = sPress.PlaceNeedsRead();
+      placeGeneration = sPress.PlaceGeneration();
+      if (!needsRead) {
+        place = sPress.CurrentPlace();
+        generation = sLayoutGeneration;
       }
+      pointer = sPointer;
+      if (const std::optional<int> pressed = sPress.PressedTab()) {
+        pointer.pressed = pressed;
+      }
+    }
+    if (needsRead) {
+      // The one read of the store stands outside the panel's lock, as every write of it does: the
+      // preferences read may wait. Adopted afterwards only where the generation still stands, so a reset
+      // that landed during the read is not undone by the place it read.
+      const std::optional<Place> read = PreferredPlaceStore().Read();
+      const std::lock_guard lock(sHitsMutex);
+      static_cast<void>(sPress.AdoptPlace(read, placeGeneration));
+      place = sPress.CurrentPlace();
+      pointer = sPointer;
+      if (const std::optional<int> pressed = sPress.PressedTab()) {
+        pointer.pressed = pressed;
+      }
+      generation = sLayoutGeneration;
     }
     Canvas canvas(*batcher, {screenWidth, screenHeight}, place);
     if (!canvas.HasFont()) {
       return;
     }
-    if (ren_PerformancePanelLarge) {
+    if (snapshot.large) {
       DrawLarge(canvas, pointer, hits);
     } else {
       DrawSmall(canvas, pointer, hits);
     }
-    const std::lock_guard lock(sHitsMutex);
-    sHits = std::move(hits);
-    sDrawn = canvas.drawn;
+    {
+      const std::lock_guard lock(sHitsMutex);
+      const PanelState current = gPanelStateWord.Load();
+      if (current.revision != snapshot.revision) {
+        // The word turned while this showing was drawn: its hits are never published, and the next
+        // entry embodies the newer revision from its own fresh snapshot.
+        static_cast<void>(sPress.Reconcile(current, gGestureOwner));
+      } else if (sLayoutGeneration == generation) {
+        sHits = std::move(hits);
+        sPress.PublishedHits();
+        sDrawn = canvas.drawn;
+      }
+    }
   }
 } // namespace moho::perfpanel

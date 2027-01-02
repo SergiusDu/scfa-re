@@ -837,6 +837,10 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformanceNetwork.cpp
   moho/render/PerformanceReading.cpp
   moho/render/PerformanceWords.cpp
+  moho/telemetry/adapters/file/PerformanceRecording.cpp
+  moho/telemetry/adapters/file/PerformanceRecordingFile.cpp
+  moho/telemetry/adapters/session/RecordingSession.cpp
+  moho/telemetry/core/reading/ReadingAnonymization.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
   moho/mesh/MeshDepthFirst.cpp
   moho/mesh/MeshDepthFirstPatch.cpp

@@ -420,6 +420,8 @@ namespace moho
     BVIntSet replayCommandSources{};
     fa::string replayMapName{};
     int recordedGameVersion = 0;
+    // Added in our engine implementation: the mounted read below, kept for the session info this setup makes.
+    SScfaMountedGameData mountedGameData;
     try {
       scfa::BinaryReader replayReader(replayStream.get());
       fa::string replayVersion{};
@@ -482,9 +484,11 @@ namespace moho
       // rep_PlayAnyVersion, which the launcher's Replays page leaves on for versions this engine doesn't model. A
       // replay file is only logged: the launcher plays files on their own version's files, and a file can be watched
       // again.
-      if (const int dataVersion = SCFA_GetGameDataVersion(); dataVersion != recordedGameVersion) {
+      mountedGameData = SCFA_ReadMountedGameVersion();
+      const int mountedGameVersion = mountedGameData.Number();
+      if (mountedGameVersion != recordedGameVersion) {
         if (filename != nullptr && SCFA_IsLiveReplayStream(filename)) {
-          const std::string mismatch = SCFA_LiveStreamDataMismatch(recordedGameVersion, dataVersion);
+          const std::string mismatch = SCFA_LiveStreamDataMismatch(recordedGameVersion, mountedGameVersion);
           if (!CFG_GetArgOption("/noversioncheck", 0, nullptr)) {
             scfa::Warnf("Live game %s refused: %s", filename, mismatch.c_str());
             return refuse(fa::string(mismatch.c_str()));
@@ -495,7 +499,7 @@ namespace moho
             "Replay %s was recorded on FAF game version %d, and the game data is version %d.",
             filename,
             recordedGameVersion,
-            dataVersion
+            mountedGameVersion
           );
         }
       }
@@ -587,6 +591,7 @@ namespace moho
     sessionInfo->mReplayWanted = false;
     sessionInfo->mIsReplay = true;
     sessionInfo->mReplayGameVersion = recordedGameVersion;
+    sessionInfo->mMountedGameData = mountedGameData;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mSourceId = kInvalidSourceIndex;
     if (commandStream != nullptr) {

@@ -678,6 +678,17 @@ namespace moho
   void CON_ExecutePasteBuffer();
 
   /**
+   * What a bool console variable's assigning forms ask for. `show` asks for nothing: it prints the
+   * standing value and reports nothing.
+   */
+  enum class BoolConVarAction : std::uint8_t
+  {
+    SetFalse,
+    SetTrue,
+    Toggle,
+  };
+
+  /**
    * A console variable bound to one typed global. Each instance is a
    * namespace-scope global: its constructor registers it and its destructor
    * (run through `atexit`) unregisters it.
@@ -690,10 +701,14 @@ namespace moho
       const char* name,
       const char* description,
       T* value,
-      const char* setNote = nullptr
+      const char* setNote = nullptr,
+      bool (*onBoolChange)(BoolConVarAction) = nullptr,
+      bool (*readBool)() = nullptr
     ) noexcept
       : CConCommand(name, description)
       , mValue(value)
+      , mOnBoolChange(onBoolChange)
+      , mReadBool(readBool)
     {
       mSetNote = setNote;
     }
@@ -701,6 +716,41 @@ namespace moho
     void Handle(const fa::vector<fa::string>& args) override;
 
     T* mValue;
+
+    /**
+     * Bool variables only: given each action the parser parses, instead of the parser assigning `*mValue`
+     * itself, and answering the value standing after its own change. The callback owns the assignment,
+     * together with any synchronized transition the variable needs, so no second write can stand behind
+     * a newer one; a toggle reaches it as a toggle, taken when the transition runs, and the value it
+     * answers is the one its change produced, so the parser's no-argument answer prints that value and
+     * never a reread another thread's later change could stand in for. Null for every other variable,
+     * whose parsing and printing are unchanged, and for bool variables without one, which the parser
+     * assigns as before.
+     */
+    bool (*mOnBoolChange)(BoolConVarAction);
+
+    /**
+     * Bool variables only: reads the value where it stands when it does not stand in `*mValue` (the
+     * performance panel's state word, turned by compare-and-swap from any thread). The parser's own
+     * `show` answer and every other reader of a bool variable go through the one BoolValue accessor
+     * below, over this reader, so no direct bool pointer is read for a variable bound this way. The
+     * no-argument toggle answer is the one exception: it prints the value its own callback returned,
+     * not a fresh read. Null reads `*mValue` as before.
+     */
+    bool (*mReadBool)();
+
+    /**
+     * Bool variables only: the one accessor every reader of a bool variable uses, the parser's `show`,
+     * the Lua console-variable query and the switches metadata capture alike. A plain bool variable
+     * reads its storage, a callback-backed one its reader; neither is read through a second spelling.
+     */
+    [[nodiscard]] bool BoolValue() const noexcept
+    {
+      if (mReadBool != nullptr) {
+        return mReadBool();
+      }
+      return mValue != nullptr && static_cast<bool>(*mValue);
+    }
   };
 
   /**

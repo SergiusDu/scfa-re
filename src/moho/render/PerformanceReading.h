@@ -15,6 +15,7 @@
 #include "moho/render/FrameRateRules.h"
 #include "moho/render/PerformanceNetwork.h"
 #include "moho/render/PerformanceWords.h"
+#include "moho/telemetry/core/reading/PerformanceReadingValues.h"
 #include "platform/Processors.h"
 
 namespace moho::perfpanel
@@ -66,86 +67,6 @@ namespace moho::perfpanel
   };
   inline constexpr std::size_t kPages = 5;
   [[nodiscard]] const char* NameOf(Page page) noexcept; // in English
-
-  /**
-   * One player of the game and the speed that this player's computer can hold.
-   */
-  struct Player
-  {
-    std::string name{};
-    double speed = 1.0;
-    bool here = false;         ///< it is the one at this computer
-    double pingMs = -1.0;      ///< there and back; below 0: not known
-    double lossPercent = -1.0; ///< of the packets from there; below 0: not known
-    bool relayed = false;      ///< the packets go by way of a relay server
-    bool steam = false;        ///< the link runs over Steam, relayed there or not
-    int behind = 0;            ///< steps that this player's computer trails ours
-    std::uint64_t resends = 0; ///< packets sent to it again, since the game's start
-  };
-
-  /**
-   * The link to the server that a game runs on.
-   */
-  struct ServerLink
-  {
-    double pingMs = -1.0;
-    double lossPercent = -1.0;
-    unsigned reconnects = 0;
-
-    /**
-     * What it sends is shown a few steps late, so that a late packet is no gap (net_ClientInterp).
-     */
-    std::uint64_t lateViews = 0;
-    double late95Ms = 0.0;    ///< 95 of 100 come at most this late
-    std::uint64_t madeUp = 0; ///< steps shown by guess
-    std::uint64_t missing = 0;
-    double waitedSeconds = 0.0;
-    std::uint64_t catchUps = 0;
-
-    /**
-     * Our own units move before the server's answer comes (net_ClientPredict).
-     */
-    bool predicts = false;
-    std::uint64_t corrections = 0;
-    double correctionMean = 0.0; ///< in units of the map
-
-    struct Lane
-    {
-      std::string name{};
-      double bytesPerSecond = 0.0;
-    };
-    std::vector<Lane> lanes{};
-  };
-
-  /**
-   * One step of the simulation on this computer.
-   */
-  struct Tick
-  {
-    float age = 0.0f; ///< seconds since it ended
-    float ms = 0.0f;
-  };
-
-  /**
-   * What does not come from counting: read once for each change of the panel.
-   */
-  struct Scene
-  {
-    int width = 0; ///< of the picture, in pixels
-    int height = 0;
-    double worldShare = 1.0; ///< the 3D view's width and height as a share of the picture's
-    std::uint32_t drawCalls = 0;
-    std::uint64_t triangles = 0;
-    std::string renderer{};
-    bool vsync = false;
-    std::vector<Tick> ticks{}; ///< of the last History::kLowSeconds, oldest first
-    std::vector<Player> players{};
-    NetReading net;
-    std::vector<platform::processors::Kind> kinds{};
-    std::optional<ServerLink> server{}; ///< empty: no server runs this game
-  };
-
-  struct Reading;
 
   /**
    * Who fills the processors, when somebody does: what the player can change is another thing each time.
@@ -214,56 +135,8 @@ namespace moho::perfpanel
    */
   [[nodiscard]] Graph TimesGraph(const std::vector<float>& longest, double target, double late, double tooLate);
 
-  using framerate::Limit;
   using framerate::LimitOf;
   using framerate::OnePercentLow;
-
-  /**
-   * The numbers of the panel. An empty one is not known and is left out.
-   */
-  struct Reading
-  {
-    std::optional<double> fps{};
-    std::optional<double> fpsLow{};
-    std::optional<double> displayedFps{};
-    std::optional<double> speed{};
-    double speedTarget = 1.0;
-    bool inGame = false;
-    bool paused = false;
-    bool over = false;
-    std::optional<double> cpuShare{}; ///< 0 to 1 of all cores
-    std::optional<double> cpuCores{};
-    unsigned cores = 0;
-    std::optional<double> othersShare{}; ///< 0 to 1 of all cores: what all other programs and the system take
-    std::optional<double> allShare{};    ///< 0 to 1 of all cores: all programs together, this one too
-    std::vector<double> processors{};    ///< 0 to 1 for each processor, all programs together
-    std::optional<double> gpuShare{};    ///< 0 to 1 of the time
-    std::optional<double> gpuMs{};       ///< for one frame
-    std::uint64_t memory = 0;
-    std::uint64_t memoryTotal = 0;
-    std::optional<std::uint64_t> videoMemory{};
-    std::uint64_t videoMemoryTotal = 0;
-    Limit limit = Limit::Unknown;
-    double frameLimit = 0.0; ///< frames per second; 0: none
-
-    // The parts of a frame, in milliseconds: the mean of the last second. Together they are the whole frame.
-    std::optional<double> frameMs{};
-    double workMs = 0.0;
-    double limitWaitMs = 0.0;
-    double displayWaitMs = 0.0;
-    double cardWaitMs = 0.0;
-    /**
-     * Whether the renderer told its waits. Direct3D 9 and 11 do not: then the work is not known, and it is no limit.
-     */
-    bool waitsTold = true;
-    double longestMs = 0.0;           ///< of the last kLowSeconds
-    std::vector<float> longest{};     ///< the longest frame of each of kColumns equal spans, oldest first; 0: none
-    std::vector<float> longestWork{}; ///< the same of the time in which the main thread worked
-    double longestWorkMs = 0.0;
-    std::vector<float> speeds{}; ///< the speed as a share of the speed set, one for each beat, oldest first; 0: none
-    Scene scene;
-  };
-  inline constexpr std::size_t kColumns = 100;
 
   /**
    * @brief The frames and the usage of the last seconds, and what they add up to.

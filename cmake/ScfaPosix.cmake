@@ -11,8 +11,9 @@
 #
 # The Android toolchains (cmake/toolchains/android-*.cmake) build the Linux project with the NDK
 # against bionic, for arm64-v8a and x86_64: the targets their build presets name (headless,
-# scfa_sim_math_tests, the four scfa_x87_*_tests, scfa-sim-link and the toolchain check), not the
-# difffuzz dump (scfa_math_dump), which reads x86's cpuid.
+# scfa_sim_math_tests, the four scfa_x87_*_tests, the performance recorder's tests and its reader,
+# scfa-sim-link and the toolchain check), not the difffuzz dump (scfa_math_dump), which reads x86's
+# cpuid.
 #
 #   cmake --preset android-arm64-release && cmake --build --preset android-arm64-release
 
@@ -323,6 +324,58 @@ target_compile_definitions(scfa_sim_settings INTERFACE $<$<BOOL:${SCFA_PLATFORM_
 
 include(ScfaPrecompiledHeaders)
 scfa_precompile(scfa_sim)
+
+# --- The performance panel's numbers and the recorder ----------------------------------------
+# Here and not with the client below: none of it needs a window, and the Android build that runs its tests
+# (.github/workflows/android-sim.yml) has no client.
+# The performance panel's numbers and words (moho/render/PerformanceReading.h), the history behind its Network tab
+# (moho/render/PerformanceNetwork.h), its reading as JSON (moho/render/PerformanceJson.h) and what a closed panel costs
+# (moho/render/PerformanceHooks.h, whose tests stand counters in the place of PerformancePanel.cpp, which no test links):
+# no engine objects. The processor kinds come from this system's adapter alone, as in tests/CMakeLists.txt.
+# The recorder file tests also call the ordinary reader, so the reader's own sources stand in the same list as the
+# inspector's (tools/performance/sources.cmake).
+if(APPLE)
+  set(_scfa_panel_processors macos/ProcessorsMacos.cpp)
+else()
+  set(_scfa_panel_processors linux/ProcessorsLinux.cpp)
+endif()
+list(TRANSFORM _scfa_panel_processors PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
+include("${PROJECT_SOURCE_DIR}/tools/performance/sources.cmake")
+set(_scfa_reader_sources ${SCFA_PERFORMANCE_READER_SOURCES})
+list(TRANSFORM _scfa_reader_sources PREPEND "${PROJECT_SOURCE_DIR}/")
+add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceReadingTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/FrameTimesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceNetworkTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceRecordingFileTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/telemetry/adapters/file/PerformanceRecording.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/telemetry/adapters/file/PerformanceRecordingFile.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/telemetry/core/reading/ReadingAnonymization.cpp"
+  "${PROJECT_SOURCE_DIR}/src/netlink/Json.cpp" ${_scfa_reader_sources}
+  "${PROJECT_SOURCE_DIR}/src/platform/Processors.cpp" ${_scfa_panel_processors})
+target_include_directories(scfa_performance_reading_tests PRIVATE "${PROJECT_SOURCE_DIR}/src"
+  "${PROJECT_SOURCE_DIR}/tools/performance") # the reader's files include each other from its folder
+target_compile_options(scfa_performance_reading_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_compile_definitions(scfa_performance_reading_tests PRIVATE SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+# No cxx_std row: CMAKE_CXX_STANDARD 23 above holds for every target here, which
+# PerformanceRecordingFile.h needs for std::expected; tests/CMakeLists.txt pins the same 23 on its twin.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaPerformanceRecordingSchema.cmake")
+scfa_performance_recording_schema(scfa_performance_reading_tests)
+find_package(Threads REQUIRED) # the recorder writes on a thread of its own
+target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main Threads::Threads)
+add_test(NAME performance_reading COMMAND scfa_performance_reading_tests)
+# What `scfa telemetry` reads a recording with, and its tests.
+add_subdirectory("${PROJECT_SOURCE_DIR}/tests/performance_recording" "${CMAKE_BINARY_DIR}/performance-recording-tests")
 
 # --- The game client (issue #255, macOS #273) ------------------------------------------------
 option(SCFA_POSIX_CLIENT "Build the Linux / macOS / Android game client" OFF)

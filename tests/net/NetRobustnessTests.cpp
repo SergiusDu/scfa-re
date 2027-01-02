@@ -72,6 +72,7 @@
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/SOCellPos.h"
+#include "moho/sim/ReplayTimeline.h"
 #include "moho/sim/WldSessionInfo.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/ServerConnect.h"
@@ -2319,12 +2320,21 @@ namespace
     EXPECT_EQ(SCFA_ParseLuaVersionFile("---@alias VERSION \"1.5.3839\""), 0);
     EXPECT_EQ(SCFA_ParseLuaVersionFile(""), 0);
 
-    // Read from the mounted game data; without the file the session gets FAF's oldest patches.
+    // Read from the mounted game data; without the file the session gets FAF's oldest patches, told
+    // apart from a read of that number: the getter keeps its number, the read keeps its outcome.
     MountedFolder folder;
     EXPECT_EQ(SCFA_GetGameDataVersion(), kFafGameVersionOldestSupported);
+    const SScfaMountedGameData missing = SCFA_ReadMountedGameVersion();
+    EXPECT_EQ(missing.outcome, SScfaMountedGameData::Outcome::FileNotFound);
+    EXPECT_EQ(missing.fallback, kFafGameVersionOldestSupported);
+    EXPECT_EQ(missing.value, 0);
+    EXPECT_EQ(missing.Number(), kFafGameVersionOldestSupported);
     MountedFolder::WriteText(folder.root / "game" / "lua" / "version.lua", deployed + "local Version = \"9999\"\n");
     DISK_InvalidateFileLookups();
     EXPECT_EQ(SCFA_GetGameDataVersion(), 3835);
+    const SScfaMountedGameData read = SCFA_ReadMountedGameVersion();
+    EXPECT_EQ(read.outcome, SScfaMountedGameData::Outcome::Value);
+    EXPECT_EQ(read.value, 3835);
   }
 
   /**
@@ -2725,6 +2735,13 @@ namespace
     EXPECT_FALSE(SCFA_IsLiveReplayStream("gpgnet:"));
     EXPECT_FALSE(SCFA_IsLiveReplayStream("C:\\replays\\game.scfareplay"));
     EXPECT_FALSE(SCFA_IsLiveReplayStream(""));
+    // The game id a live viewer's own source carries: digits only, the scheme's case ignored, and nothing past the
+    // id segment (a watcher's name, or a watch token in its place) is ever handed on.
+    EXPECT_TRUE(SCFA_LiveReplayGameId("gpgnet://127.0.0.1:27051/1234567/SomePlayer.SCFareplay") == "1234567");
+    EXPECT_TRUE(SCFA_LiveReplayGameId("GPGNET://host/42/player") == "42");
+    EXPECT_TRUE(SCFA_LiveReplayGameId("gpgnet://127.0.0.1:27051/watch-token").empty());
+    EXPECT_TRUE(SCFA_LiveReplayGameId("gpgnet://host/").empty());
+    EXPECT_TRUE(SCFA_LiveReplayGameId("").empty());
     EXPECT_TRUE(SCFA_LiveStreamDataMismatch(3841, 3841).empty());
     const std::string mismatch = SCFA_LiveStreamDataMismatch(3835, 3841);
     EXPECT_NE(mismatch.find("version 3835"), std::string::npos);
@@ -2896,7 +2913,162 @@ namespace
     player->mIsReplay = false;
     SCFA_BeginSession(*player);
     EXPECT_EQ(SCFA_GetSessionGameVersion(), 3835);
+
+    // The facts a recording retains by value: the replay setup's mounted read travels in its session
+    // info, the begin retains the choice with it, and a save/restore carries the pair together. No
+    // lua/version.lua is mounted here, so every read below failed and selected the fallback number
+    // 3835 as a fallback, never as a successful read.
+    ASSERT_TRUE(probe->mMountedGameData.has_value());
+    EXPECT_EQ(probe->mMountedGameData->outcome, SScfaMountedGameData::Outcome::FileNotFound);
+    EXPECT_EQ(probe->mMountedGameData->fallback, 3835);
+    EXPECT_EQ(probe->mMountedGameData->Number(), 3835);
+    BeginSessionOf(""); // a live start reads the mounted data itself
+    SScfaSessionVersionFacts facts = SCFA_GetSessionVersionFacts();
+    EXPECT_EQ(facts.selectedGameVersion, 3835);
+    EXPECT_EQ(facts.selectedBy, SScfaSessionVersionFacts::SelectedBy::GameDataFallback);
+    EXPECT_EQ(facts.mounted.outcome, SScfaMountedGameData::Outcome::FileNotFound);
+    EXPECT_EQ(facts.mounted.fallback, 3835);
+    EXPECT_EQ(facts.mounted.value, 0);
+    SCFA_BeginSession(*probe);
+    facts = SCFA_GetSessionVersionFacts();
+    EXPECT_EQ(facts.selectedGameVersion, 3836);
+    EXPECT_EQ(facts.selectedBy, SScfaSessionVersionFacts::SelectedBy::Replay);
+    EXPECT_EQ(facts.mounted.outcome, SScfaMountedGameData::Outcome::FileNotFound);
+    EXPECT_EQ(facts.mounted.fallback, 3835);
+    CON_Execute("sim_FafGameVersion 3840");
+    SCFA_BeginSession(*player); // the console wins, the replay setup's mounted read stands
+    facts = SCFA_GetSessionVersionFacts();
+    EXPECT_EQ(facts.selectedGameVersion, 3840);
+    EXPECT_EQ(facts.selectedBy, SScfaSessionVersionFacts::SelectedBy::ConsoleOverride);
+    EXPECT_EQ(facts.mounted.outcome, SScfaMountedGameData::Outcome::FileNotFound);
+    EXPECT_EQ(facts.mounted.fallback, 3835);
+    BeginSessionOf(""); // a live start under the console made no mounted read
+    facts = SCFA_GetSessionVersionFacts();
+    EXPECT_EQ(facts.selectedGameVersion, 3840);
+    EXPECT_EQ(facts.selectedBy, SScfaSessionVersionFacts::SelectedBy::ConsoleOverride);
+    EXPECT_EQ(facts.mounted.outcome, SScfaMountedGameData::Outcome::NotReadConsoleChose);
+    CON_Execute("sim_FafGameVersion 0");
+    const SScfaSessionState factsSaved = SCFA_SaveSessionState();
+    SCFA_BeginSession(*probe);
+    SCFA_RestoreSessionState(factsSaved);
+    EXPECT_EQ(SCFA_GetSessionVersionFacts().selectedGameVersion, 3840);
+    EXPECT_EQ(SCFA_GetSessionVersionFacts().selectedBy, SScfaSessionVersionFacts::SelectedBy::ConsoleOverride);
+    EXPECT_EQ(SCFA_GetSessionVersionFacts().mounted.outcome, SScfaMountedGameData::Outcome::NotReadConsoleChose);
+
+    // The facts travel with their own setup: the window owner stamps each begin's facts on that start's
+    // session info before creating its session (the seam this fixture links; the session copies them by
+    // value in its constructor, pinned by the text guard in PerformanceHooksTests). A later begin moves
+    // only the globals and its own setup, so one start's facts never stand for another. Beside an
+    // embedded player no begin runs for the window session, so the window owner stamps the accepted
+    // facts the embedded player's begin selected, by value (pinned likewise); a setup no owner stamped
+    // at all stands at the explicit absence, its number absent with it.
+    probe->mVersionFacts = SCFA_BeginSession(*probe);
+    player->mVersionFacts = SCFA_BeginSession(*player);
+    BeginSessionOf(""); // a background begin after both stamps
+    EXPECT_EQ(probe->mVersionFacts.selectedGameVersion, 3836);
+    EXPECT_EQ(probe->mVersionFacts.selectedBy, SScfaSessionVersionFacts::SelectedBy::Replay);
+    EXPECT_EQ(probe->mVersionFacts.mounted.outcome, SScfaMountedGameData::Outcome::FileNotFound);
+    EXPECT_EQ(player->mVersionFacts.selectedGameVersion, 3835);
+    EXPECT_EQ(player->mVersionFacts.selectedBy, SScfaSessionVersionFacts::SelectedBy::GameDataFallback);
+    const SWldSessionInfo unstamped{};
+    EXPECT_EQ(unstamped.mVersionFacts.selectedBy, SScfaSessionVersionFacts::SelectedBy::NotSelectedHere);
+    EXPECT_EQ(unstamped.mVersionFacts.selectedGameVersion, 0)
+      << "the missing state carries no number: nothing was selected, so no process-wide last "
+         "selection stands for a match of its own";
+    // The embedded transfer, by value: the window setup takes the accepted facts the embedded
+    // player's begin selected (the retained facts at this creation), and a later begin for another
+    // start — here the probe's replay, a different number told a different way — moves only the
+    // globals, never the stamped copy.
+    SWldSessionInfo window;
+    window.mVersionFacts = SCFA_GetSessionVersionFacts();
+    ASSERT_EQ(window.mVersionFacts.selectedBy, SScfaSessionVersionFacts::SelectedBy::GameDataFallback);
+    ASSERT_EQ(window.mVersionFacts.selectedGameVersion, 3835);
+    SCFA_BeginSession(*probe);
+    EXPECT_EQ(window.mVersionFacts.selectedGameVersion, 3835);
+    EXPECT_EQ(window.mVersionFacts.selectedBy, SScfaSessionVersionFacts::SelectedBy::GameDataFallback);
     SCFA_RestoreSessionState(saved);
+  }
+
+  /**
+   * The applied seek identity a recording sample joins by: a jump is stamped only when its beats
+   * are applied, at the boundaries the timeline calls (first fast-forward beat, held beats of a
+   * restart), never when it was asked for, and a failed or abandoned jump stamps nothing. The
+   * tick beside the identity is the showing sim's throughout: several cases hold it equal while
+   * the generation differs, so generation alone carries the distinction. Driven through the
+   * owner's own transitions, in their boundary order; the calls at those boundaries are pinned by
+   * the text guard in PerformanceHooksTests, and a real seek's ticks are the hosted packet's.
+   */
+  void TestReplayAppliedSeekIdentity()
+  {
+    SReplayAppliedSeek seek;
+    std::int32_t tick = 100;
+    EXPECT_EQ(seek.epoch, 0U);
+    EXPECT_EQ(seek.generation, 0U);
+
+    // Forward on the same sim: a pass between request and apply (no beat yet) still joins the
+    // showing segment; the first applied beat stamps the jump, the generation stands.
+    seek.Request(false);
+    seek.ApplyForwardBeat(false);
+    EXPECT_EQ(seek.epoch, 0U) << "requested is not applied: no beat has been shown yet";
+    EXPECT_EQ(seek.generation, 0U);
+    seek.ApplyForwardBeat(true);
+    EXPECT_EQ(seek.epoch, 1U);
+    EXPECT_EQ(seek.generation, 0U);
+    seek.ApplyForwardBeat(true);
+    EXPECT_EQ(seek.epoch, 1U) << "later beats of the same jump stamp nothing more";
+    EXPECT_EQ(tick, 100);
+
+    // A restart applies both stamps only when its held beats are applied. The tick lands where it
+    // stood — the same number on the new sim — so the generation is the only distinction.
+    seek.Request(true);
+    seek.ApplyForwardBeat(true);
+    EXPECT_EQ(seek.epoch, 1U) << "a forward beat cannot stamp a restart jump";
+    EXPECT_EQ(seek.generation, 0U);
+    seek.ApplyRestart();
+    EXPECT_EQ(seek.epoch, 2U);
+    EXPECT_EQ(seek.generation, 1U);
+    EXPECT_EQ(tick, 100) << "same tick, different generation: the key still differs";
+
+    // The forward stretch after that restart is the same jump: it stamps nothing again.
+    seek.ApplyForwardBeat(true);
+    EXPECT_EQ(seek.epoch, 2U);
+    EXPECT_EQ(seek.generation, 1U);
+
+    // A failed restart (no session could be made) abandons its jump: neither stamp moves, and a
+    // late apply from the dead boundary cannot stamp it either — the stamp is independently wrong
+    // in both directions (too early above, after abandonment here).
+    seek.Request(true);
+    seek.AbandonRestart();
+    EXPECT_EQ(seek.epoch, 2U);
+    EXPECT_EQ(seek.generation, 1U);
+    seek.ApplyRestart();
+    EXPECT_EQ(seek.epoch, 2U);
+    EXPECT_EQ(seek.generation, 1U);
+
+    // An abandoned forward jump (cancelled, or stalled before its first beat) likewise.
+    seek.Request(false);
+    seek.AbandonForward();
+    seek.ApplyForwardBeat(true);
+    EXPECT_EQ(seek.epoch, 2U);
+    EXPECT_EQ(seek.generation, 1U);
+
+    // Abandoning the other kind leaves a pending jump standing.
+    seek.Request(true);
+    seek.AbandonForward();
+    seek.ApplyRestart();
+    EXPECT_EQ(seek.epoch, 3U);
+    EXPECT_EQ(seek.generation, 2U);
+    EXPECT_EQ(tick, 100);
+
+    // The next replay resets the identity with it; nothing pending survives into it.
+    seek.Request(false);
+    seek.Reset();
+    EXPECT_EQ(seek.epoch, 0U);
+    EXPECT_EQ(seek.generation, 0U);
+    seek.ApplyForwardBeat(true);
+    seek.ApplyRestart();
+    EXPECT_EQ(seek.epoch, 0U);
+    EXPECT_EQ(seek.generation, 0U);
   }
 
 } // namespace
@@ -3231,6 +3403,13 @@ TEST(
 )
 {
   TestReplayVersionBelongsToItsSession();
+}
+TEST(
+  Existing_NetRobustness,
+  ReplayAppliedSeekIdentity
+)
+{
+  TestReplayAppliedSeekIdentity();
 }
 TEST(
   Existing_NetRobustness,

@@ -227,21 +227,7 @@ namespace moho
       if (!CFG_GetArgOption("/savereplay", 1u, &args) || args.empty()) {
         return {};
       }
-      const std::string uri = args[0].c_str();
-      constexpr const char kScheme[] = "gpgnet://";
-      if (uri.compare(0, sizeof(kScheme) - 1u, kScheme) != 0) {
-        return {};
-      }
-      const std::size_t hostEnd = uri.find('/', sizeof(kScheme) - 1u);
-      if (hostEnd == std::string::npos) {
-        return {};
-      }
-      const std::size_t idEnd = uri.find('/', hostEnd + 1u);
-      std::string id = uri.substr(hostEnd + 1u, idEnd == std::string::npos ? std::string::npos : idEnd - hostEnd - 1u);
-      const bool numeric = !id.empty() && std::all_of(id.begin(), id.end(), [](const char c) {
-        return c >= '0' && c <= '9';
-      });
-      return numeric ? id : std::string();
+      return std::string(SCFA_LiveReplayGameId(args[0].c_str()));
     }
 
     /**
@@ -294,7 +280,7 @@ namespace moho
         CConCommand* const command = CON_FindCommand(name.c_str());
         std::string value;
         if (const auto* const asBool = dynamic_cast<TConVar<bool>*>(command)) {
-          value = *asBool->mValue ? "1" : "0";
+          value = asBool->BoolValue() ? "1" : "0";
         } else if (const auto* const asInt = dynamic_cast<TConVar<int>*>(command)) {
           value = std::to_string(*asInt->mValue);
         } else if (const auto* const asUint = dynamic_cast<TConVar<std::uint32_t>*>(command)) {

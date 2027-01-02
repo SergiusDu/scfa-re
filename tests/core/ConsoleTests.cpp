@@ -319,6 +319,125 @@ namespace
 
   std::uint32_t gTestU32 = 0;
   moho::TConVar<std::uint32_t> gTestU32Var("test_ConsoleU32", "uint32 console test variable", &gTestU32);
+
+  bool gTestBoolChanged = false;
+  std::vector<moho::BoolConVarAction> gBoolChanges;
+  std::vector<bool> gBoolValuesAtCallback;
+
+  /**
+   * Stands where a synchronized transition stands (the performance panel's): it records the action and
+   * the value standing when it runs, then owns the assignment itself.
+   */
+  bool RecordBoolChange(
+    const moho::BoolConVarAction action
+  )
+  {
+    gBoolChanges.push_back(action);
+    gBoolValuesAtCallback.push_back(gTestBoolChanged);
+    switch (action) {
+    case moho::BoolConVarAction::SetTrue:
+      gTestBoolChanged = true;
+      break;
+    case moho::BoolConVarAction::SetFalse:
+      gTestBoolChanged = false;
+      break;
+    case moho::BoolConVarAction::Toggle:
+      gTestBoolChanged = !gTestBoolChanged;
+      break;
+    }
+    return gTestBoolChanged;
+  }
+
+  moho::TConVar<bool> gTestBoolChangedVar(
+    "test_ConsoleBoolChanged",
+    "bool console test variable with a change callback",
+    &gTestBoolChanged,
+    nullptr,
+    &RecordBoolChange
+  );
+
+  bool gTestBoolWord = false;
+  std::vector<moho::BoolConVarAction> gBoolWordChanges;
+
+  /**
+   * Stands where the performance panel's state word stands: the value lives nowhere the parser can
+   * point at, and only this callback turns it. The reader is the one accessor every read goes through.
+   */
+  bool RecordWordBoolChange(
+    const moho::BoolConVarAction action
+  )
+  {
+    gBoolWordChanges.push_back(action);
+    switch (action) {
+    case moho::BoolConVarAction::SetTrue:
+      gTestBoolWord = true;
+      break;
+    case moho::BoolConVarAction::SetFalse:
+      gTestBoolWord = false;
+      break;
+    case moho::BoolConVarAction::Toggle:
+      gTestBoolWord = !gTestBoolWord;
+      break;
+    }
+    return gTestBoolWord;
+  }
+
+  bool ReadWordBool()
+  {
+    return gTestBoolWord;
+  }
+
+  moho::TConVar<bool> gTestBoolWordVar(
+    "test_ConsoleBoolWord",
+    "bool console test variable backed by a word, with no bool storage",
+    nullptr,
+    nullptr,
+    &RecordWordBoolChange,
+    &ReadWordBool
+  );
+
+  bool gTestBoolEchoWord = false;
+
+  /**
+   * Stands where a change from another thread lands between this callback's own change and any later
+   * read: the change is made, its result taken from that change, and the word stands changed again
+   * before the callback returns. The returned result is then the only place the parser can print the
+   * state its command changed; a reread would print the later change instead.
+   */
+  bool RecordEchoBoolChange(
+    const moho::BoolConVarAction action
+  )
+  {
+    bool result = false;
+    switch (action) {
+    case moho::BoolConVarAction::SetTrue:
+      result = true;
+      break;
+    case moho::BoolConVarAction::SetFalse:
+      result = false;
+      break;
+    case moho::BoolConVarAction::Toggle:
+      result = !gTestBoolEchoWord;
+      break;
+    }
+    gTestBoolEchoWord = result;
+    gTestBoolEchoWord = !result;
+    return result;
+  }
+
+  bool ReadEchoBool()
+  {
+    return gTestBoolEchoWord;
+  }
+
+  moho::TConVar<bool> gTestBoolEchoVar(
+    "test_ConsoleBoolEcho",
+    "bool console test variable whose callback returns its result while the word already stands changed again",
+    nullptr,
+    nullptr,
+    &RecordEchoBoolChange,
+    &ReadEchoBool
+  );
 } // namespace
 
 TEST(
@@ -493,6 +612,155 @@ TEST_F(
   EXPECT_FALSE(moho::con_TestVarBool);
   moho::CON_Execute("con_TestVarBool 5");
   EXPECT_TRUE(moho::con_TestVarBool);
+}
+
+TEST_F(
+  Console,
+  BoolVariableReportsEachAssignedFormToItsCallback
+)
+{
+  ConsoleLines console;
+  using Action = moho::BoolConVarAction;
+  gTestBoolChanged = false;
+  gBoolChanges.clear();
+  gBoolValuesAtCallback.clear();
+
+  moho::CON_Execute("test_ConsoleBoolChanged");
+  EXPECT_TRUE(gTestBoolChanged) << "no argument toggles";
+  EXPECT_TRUE(console.Has("toggled test_ConsoleBoolChanged equals on"));
+  EXPECT_EQ(gBoolChanges, (std::vector<Action>{Action::Toggle}));
+
+  moho::CON_Execute("test_ConsoleBoolChanged show");
+  EXPECT_TRUE(console.Has("flag test_ConsoleBoolChanged is on"));
+  EXPECT_EQ(gBoolChanges, (std::vector<Action>{Action::Toggle})) << "show assigns nothing and reports nothing";
+
+  moho::CON_Execute("con_TestVarBool tog");
+  EXPECT_EQ(gBoolChanges, (std::vector<Action>{Action::Toggle})) << "a variable without a callback reports nothing";
+
+  const struct
+  {
+    const char* command;
+    bool value;
+    Action action;
+  } forms[] = {
+    {"test_ConsoleBoolChanged = 0", false, Action::SetFalse},
+    {"test_ConsoleBoolChanged ON", true, Action::SetTrue},
+    {"test_ConsoleBoolChanged false", false, Action::SetFalse},
+    {"test_ConsoleBoolChanged tog", true, Action::Toggle},
+    {"test_ConsoleBoolChanged 0", false, Action::SetFalse},
+    {"test_ConsoleBoolChanged 5", true, Action::SetTrue},
+    {"test_ConsoleBoolChanged off", false, Action::SetFalse},
+    {"test_ConsoleBoolChanged true", true, Action::SetTrue},
+    {"test_ConsoleBoolChanged = 1", true, Action::SetTrue},
+  };
+  std::vector<Action> reported{Action::Toggle};
+  for (const auto& form : forms) {
+    moho::CON_Execute(form.command);
+    EXPECT_EQ(gTestBoolChanged, form.value) << form.command;
+    reported.push_back(form.action);
+    EXPECT_EQ(gBoolChanges, reported) << form.command;
+  }
+
+  gTestBoolChanged = false;
+  gBoolChanges.clear();
+  gBoolValuesAtCallback.clear();
+}
+
+TEST_F(
+  Console,
+  BoolCallbackOwnsTheAssignmentWithoutASecondWrite
+)
+{
+  using Action = moho::BoolConVarAction;
+  gTestBoolChanged = false;
+  gBoolChanges.clear();
+  gBoolValuesAtCallback.clear();
+
+  moho::CON_Execute("test_ConsoleBoolChanged = 1");
+  EXPECT_EQ(gBoolChanges, (std::vector<Action>{Action::SetTrue}));
+  EXPECT_EQ(gBoolValuesAtCallback, (std::vector<bool>{false}))
+    << "the parser had not written before the callback ran: the callback owns the one assignment, so no "
+       "second write can stand behind a newer close";
+  EXPECT_TRUE(gTestBoolChanged);
+
+  moho::CON_Execute("test_ConsoleBoolChanged tog");
+  EXPECT_EQ(gBoolChanges, (std::vector<Action>{Action::SetTrue, Action::Toggle}))
+    << "a toggle reaches the transition as a toggle, not as a value computed before it";
+  EXPECT_EQ(gBoolValuesAtCallback, (std::vector<bool>{false, true}));
+  EXPECT_FALSE(gTestBoolChanged) << "the callback flipped the standing value when it ran";
+
+  gTestBoolChanged = false;
+  gBoolChanges.clear();
+  gBoolValuesAtCallback.clear();
+}
+
+TEST_F(
+  Console,
+  BoolWordVariableReadsThroughItsAccessor
+)
+{
+  ConsoleLines console;
+  using Action = moho::BoolConVarAction;
+  gTestBoolWord = false;
+  gBoolWordChanges.clear();
+
+  moho::CON_Execute("test_ConsoleBoolWord show");
+  EXPECT_TRUE(console.Has("flag test_ConsoleBoolWord is off"))
+    << "the parser's show reads through the reader: no bool storage stands behind this variable";
+  EXPECT_TRUE(gBoolWordChanges.empty()) << "show assigns nothing";
+
+  moho::CON_Execute("test_ConsoleBoolWord");
+  EXPECT_TRUE(gTestBoolWord);
+  EXPECT_TRUE(console.Has("toggled test_ConsoleBoolWord equals on"))
+    << "the toggle answer prints the value the callback returned for its own change";
+  EXPECT_EQ(gBoolWordChanges, (std::vector<Action>{Action::Toggle}));
+
+  moho::CConCommand* const command = moho::CON_FindCommand("test_ConsoleBoolWord");
+  const auto* const asBool = dynamic_cast<const moho::TConVar<bool>*>(command);
+  ASSERT_NE(asBool, nullptr);
+  EXPECT_EQ(asBool->mValue, nullptr) << "no direct bool pointer stands behind the word-backed variable";
+  EXPECT_TRUE(asBool->BoolValue())
+    << "the registry read path, as the Lua query and the switches capture take it, sees the same value";
+
+  moho::CON_Execute("test_ConsoleBoolWord = 0");
+  EXPECT_FALSE(asBool->BoolValue());
+  moho::CON_Execute("test_ConsoleBoolWord on");
+  EXPECT_TRUE(asBool->BoolValue());
+  EXPECT_EQ(
+    gBoolWordChanges, (std::vector<Action>{Action::Toggle, Action::SetFalse, Action::SetTrue})
+  );
+
+  gTestBoolWord = false;
+  gBoolWordChanges.clear();
+}
+
+TEST_F(
+  Console,
+  BoolToggleEchoPrintsItsCallbackResultNotAReread
+)
+{
+  ConsoleLines console;
+  gTestBoolEchoWord = false;
+
+  // The toggle's own change flips false to true and returns true; the word stands false again by the
+  // time the callback returns, as a later change from another thread would leave it. The printed
+  // answer is the returned result, so it says on while a reread of the word would say off.
+  moho::CON_Execute("test_ConsoleBoolEcho");
+  EXPECT_TRUE(console.Has("toggled test_ConsoleBoolEcho equals on"))
+    << "the no-argument answer prints the value the callback returned for its own change";
+  EXPECT_FALSE(gTestBoolEchoWord)
+    << "the word already stands changed again, so a reread would have printed off";
+
+  moho::CON_Execute("test_ConsoleBoolEcho show");
+  EXPECT_TRUE(console.Has("flag test_ConsoleBoolEcho is off"))
+    << "show reads the standing value through the getter, unlike the toggle answer";
+
+  moho::CConCommand* const command = moho::CON_FindCommand("test_ConsoleBoolEcho");
+  const auto* const asBool = dynamic_cast<const moho::TConVar<bool>*>(command);
+  ASSERT_NE(asBool, nullptr);
+  EXPECT_FALSE(asBool->BoolValue()) << "the getter path sees the same standing value show printed";
+
+  gTestBoolEchoWord = false;
 }
 
 TEST_F(

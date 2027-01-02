@@ -13,17 +13,10 @@
 #include <string>
 #include <vector>
 
+#include "platform/ProcessorValues.h"
+
 namespace platform::processors
 {
-  /**
-   * One processor as the system schedules it: a core, or one of the two threads of a core. Both only grow.
-   */
-  struct Time
-  {
-    double busy = 0.0; ///< seconds in which it worked, for any program or the system itself
-    double all = 0.0;  ///< seconds in which it could have worked
-  };
-
   /**
    * The time of each processor so far, in the system's own order. A few system calls: for about twice a second.
    *
@@ -55,15 +48,6 @@ namespace platform::processors
    * The traits of the first `count` processors, in the order of ReadTimes(). Empty when the system does not tell.
    */
   [[nodiscard]] std::vector<Traits> ReadTraits(std::size_t count);
-
-  /**
-   * Processors that are alike.
-   */
-  struct Kind
-  {
-    std::string name;
-    std::vector<std::size_t> members; ///< their places in ReadTimes()
-  };
 
   /**
    * @brief Sorts processors into kinds, the fastest first. It knows no maker and no model, so a new one needs no

@@ -22,6 +22,9 @@ set(_scfa_client_only_patterns
   "^moho/ui/"
   "^moho/app/"
   "^moho/movie/"
+  # The performance panel's recorder: it writes files beside the game log, so the simulation and the headless
+  # program never carry it (the panel that hands samples to it is client-only already).
+  "^moho/telemetry/"
   "^moho/terrain/"
   "^moho/mesh/"
   # Particle and beam drawing (the particle buffers the sim fills stay).

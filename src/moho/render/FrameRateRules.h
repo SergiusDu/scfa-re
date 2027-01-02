@@ -8,24 +8,15 @@
 #include <optional>
 #include <vector>
 
+#include "moho/telemetry/core/reading/PerformanceReadingValues.h"
+
 /**
  * Added in our engine implementation: what the performance panel (PerformanceReading.h) and the benchmark
  * (FrameTimes.h) call the slowest frames and the thing that holds the frame rate back. Numbers alone.
+ * The `Limit` value itself stands with the reading values it is recorded beside.
  */
 namespace moho::framerate
 {
-  /**
-   * What keeps the frame rate from being higher.
-   */
-  enum class Limit : std::uint8_t
-  {
-    Unknown,
-    FrameLimit, ///< the frame rate limit
-    Display,    ///< vertical sync
-    Gpu,        ///< the graphics card
-    Cpu,        ///< the frame thread of the game
-  };
-
   /**
    * The frame rate that 99 % of `frames` reach: 1000 / the 99th percentile of their times (nearest rank).
    * Empty below 100 frames, where 1 % is less than one frame.

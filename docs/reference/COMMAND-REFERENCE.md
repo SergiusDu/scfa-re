@@ -463,6 +463,31 @@ Results:   In the build folder of `play <how>`: the game's program with its
 Exit:      The debugger's status, or that of the step that failed.
 ```
 
+### telemetry
+
+Systems: Linux, macOS, Windows
+
+```text
+telemetry <recording.scfaperf> [inspector options]: reads a local performance recording
+
+Group:     Look for faults
+For:       Finding latency stages, performance peaks and recording gaps by game tick.
+Runs:      The recording inspector, built incrementally with the local C++ toolchain.
+Arguments: The recording path is relative to the current directory or absolute:
+           a .scfaperf file, or a .jsonl file of a preview build.
+           Select records with --session, --replay-segment, --from-tick,
+           --to-tick, --from-sequence, --to-sequence, --input-id or --menu.
+           Use --limit for sample count and --peaks for the extremes of each
+           metric. Only a preview .jsonl file holds the traces for
+           --frame-stages (recompute frame timings), --camera-bin (GPU work by
+           camera distance), --input-id and the input latency in --peaks.
+           For inspector usage, run scfa telemetry -- --help.
+Example:   scfa telemetry "logs/performance-recordings/Performance-123.scfaperf" --from-tick 120
+Time:      The inspector builds on first use and reads the recording once.
+Results:   Selected records and a summary as JSON Lines on standard output.
+Exit:      The inspector's status or the status of building it.
+```
+
 ### test coverage
 
 Systems: Linux, macOS, Windows

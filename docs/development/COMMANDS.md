@@ -65,6 +65,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa hooks` | has git check a change before it pushes, when you ask for that | you want `check --quick` to run at each `git push` | with `install` one file, pre-push, where git reads hooks; `uninstall` deletes it | `scfa hooks install` | `git push` |
 | **Look for faults** | | | | | |
 | `scfa debug debug` | starts the game in a debugger | a crash, or a wrong value | `build/<system>-debug` | `scfa debug debug /windowed 1920 1080` | a test that shows the fault |
+| `scfa telemetry` | reads a local performance recording | a match or replay produced a performance recording | JSON Lines on standard output | `scfa telemetry recording.scfaperf --from-tick 900 --to-tick 1100` | a tick range or input event to inspect |
 | `scfa test memory` | finds memory errors in what the tests run | the code allocates, indexes or keeps pointers. `test dev changed` runs it after a change to code | `build/<system>-memory` | `scfa test memory -R lua` | `check` |
 | `scfa test races` | finds data races between threads in the tests | threads share something. `test dev changed` runs it after a change to code | `build/<system>-races` | `scfa test races -R jobstream` | `check` |
 | `scfa test shipped` | runs the tests on the code that people download | the simulation, the compiler or its options changed; `--target windows-x86` on Windows tests the 32-bit game | `build/<system>-shipped` | `scfa test shipped -R lua` | `check` |
@@ -176,7 +177,7 @@ Each command and each cache, for each system and processor that the engine is bu
 
 | | Windows x64 | Linux x64 | Linux ARM64 | macOS ARM64 | Windows x86 (legacy) | Android ARM64 | Android x64 |
 |---|---|---|---|---|---|---|---|
-| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update`, `fetch` | yes | yes | yes | yes | - | - | - |
+| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `telemetry`, `test`, `test replays`, `test scripts`, `update`, `fetch` | yes | yes | yes | yes | - | - | - |
 | `package` | yes | yes | - | yes | yes | yes | - |
 | `test memory` | yes | yes | yes | yes | - | - | - |
 | `test shipped` | yes | yes | - | yes | yes | - | - |
@@ -450,6 +451,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 |---|---|---|
 | **A long list goes to a program in parts or in a file** | Linux refuses an argument over 128 KiB and Windows a command over 32,767 characters: the program did not start, and that looked like "nothing found" | `ScriptRules.NoListOutgrowsACommandLine`, `Programs.GetALongListInPartsThatStart` |
 | **A command stops at a word that it does not know,** before it starts anything, and names its help | `build play -DNAME` went on and ended in an error of CMake | `Programs.StopAtAWordThatTheyDoNotKnow` |
+| **Telemetry hands the recording path and inspector arguments on whole** | Paths may contain spaces or punctuation. The inspector uses its own lone `--` for paths that begin with a dash. Missing or unexpected filter values stop before building the inspector. | `Programs.TelemetryKeepsRecordingPathsAndInspectorArguments` |
 | **ctest looks at its options before the build,** once, in an empty folder: `test`, `test coverage`, `test races`, `test memory` and `test shipped` hand them on | ctest reads them only after everything was built; on Windows a mistyped one cost 20 minutes and tested nothing. A list of our own would grow old | `Programs.AnOptionThatCtestDoesNotTakeStopsBeforeTheBuild`; call `scfa_build_tests` with the options |
 | **A list of files knows its folder through `scfa_glob_pattern`** | in a checkout named `a [1]` CMake read the name as a pattern, found nothing, and `check` passed without its parts | `ScriptRules.EachGlobKnowsItsFolder` |
 | **Names of files come from git without its quotes, letter for letter** | a changed file with `ä` or a quote in its name did not count, so its check did not run | `Programs.ReadTheNameOfEachChangedFile` |
@@ -605,4 +607,5 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `OptimizeRules.NothingThatMakesTheGameFastIsLeftOut`, `NoDirectCallReachesTheWrongClass` | a [released game](../reference/SWITCHES.md#headless) is as fast as the compiler makes it, and still calls the right function |
 | `Programs.AStoredProfileGetsTheNameThatAReleaseReads` | a release and every computer without a profile of its own take `headless-<system>-<architecture>.profdata`, and `profile --store` names the processor and the compiler of this computer: a [new one for everybody](../reference/SWITCHES.md#your-own-profile) needs `--released`, or nothing would ever read it |
 | `Programs.FitAProfileToEachCheckout` | the stored profile fits [every checkout](../reference/SWITCHES.md#headless). A configure stops when the compiler names functions in another way, or when less than 80 % of the files that the profile names are here |
+| `PerformanceRecorderGrantRules.OnlyTheBuildGivesTheGrant`, `TheConsumersAreTheSourcesThatAskTheRecorder` | the recorder's headers open only for the sources that `cmake/ScfaPerformanceRecordingSchema.cmake` names, and never for one of the simulation: a simulation that asks whether a recording runs computes another thing on the computer of the player who records |
 | `CompilerCacheRules.AFolderOfTheCheckoutIsDefinedOnlyForItsReader` | an object is the same in each checkout, so that one can take it from another |

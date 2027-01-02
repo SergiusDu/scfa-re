@@ -41,6 +41,7 @@ find_program(git git REQUIRED)
 execute_process(
   COMMAND "${git}" ls-files -z --cached --others --exclude-standard
   COMMAND "${program}" check "--project=${root}" "--store=${build}/facts" --needs=architecture-guard
+    --needs=performance-recorder
   WORKING_DIRECTORY "${root}" RESULTS_VARIABLE statuses)
 if(NOT statuses STREQUAL "0;0")
   message(FATAL_ERROR "A module does not keep to its declaration, or was not judged (git and the check ended with "

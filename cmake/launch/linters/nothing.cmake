@@ -3,7 +3,12 @@ scfa_lint_nothing(WHY "`format` and .github/workflows/format-check.yml look at C
   FILES "*.c" "*.cpp" "*.h" "*.hpp" "*.inl" "*.inc" .clang-format .clang-tidy .clangd)
 scfa_lint_nothing(WHY "the compiler of the build reads them, and no maintained linter does"
   FILES "*.S" "*.asm" "*.rc" "*.manifest" "*.hlsl" "*.hlsli" "*.fx"
-    tools/architecture-guard/adapters/outbound/store/schema/KeptFacts.fbs) # compiled with the program that reads it
+    tools/architecture-guard/adapters/outbound/store/schema/KeptFacts.fbs
+    src/moho/telemetry/PerformanceRecording.fbs tests/performance_recording/published/PR01.fbs)
+# Each schema is named by its path, so a new one is refused until somebody names it here. That says nothing about a
+# build: whether one compiles the schema, with flatc --warnings-as-errors, stands in
+# tools/architecture-guard/adapters/outbound/store/libraries/PartLibraries.cmake for KeptFacts.fbs and in
+# cmake/ScfaPerformanceRecordingSchema.cmake for PerformanceRecording.fbs.
 # GUARDED(lint): gersemi, the only maintained formatter of CMake, was tried here (0.30.0) and left out.
 #   Why: it writes each word of a longer command line on a line of its own: 1,900 more lines in the files of launch
 #     alone, and `ctest --test-dir <folder> --parallel <jobs>` is no line any more that one can read or search.
@@ -30,10 +35,11 @@ scfa_lint_nothing(WHY "pages that people look at in a browser: `npm run check` i
 scfa_lint_nothing(WHY "texts for people, which the review reads. tests/launch/GuideRules.cpp follows their links"
   FILES "*.md" "*.txt" LICENSE)
 scfa_lint_nothing(WHY "data and settings, which the program that reads them refuses when they are wrong"
-  FILES "*.json" "*.pem" "*.yaml" "*.yml" "*.toml" "*.xml" "*.tsv" "*.sets" "*.matches" "*.service" "*.example" "*.in"
-    "*.dockerignore" Dockerfile .editorconfig .shellcheckrc .git-blame-ignore-revs .gitattributes .gitignore .gitmodules
+  FILES "*.json" tests/performance_recording/published/PR01.jsonl "*.pem" "*.yaml" "*.yml" "*.toml" "*.xml" "*.tsv" "*.sets" "*.matches" "*.service" "*.example"
+    "*.in" "*.dockerignore" Dockerfile .editorconfig .shellcheckrc .git-blame-ignore-revs .gitattributes .gitignore .gitmodules
     CODEOWNERS architecture.module)
 scfa_lint_nothing(WHY "changes to the code of others, exactly as git applies them"
   FILES "*.patch")
 scfa_lint_nothing(WHY "pictures and packed data, which have no text"
-  FILES "*.bin" "*.dds" "*.gz" "*.ico" "*.jpg" "*.pdf" "*.png" "*.profdata" "*.svg" "*.zip")
+  FILES "*.bin" "*.dds" "*.gz" "*.ico" "*.jpg" "*.pdf" "*.png" "*.profdata" "*.svg" "*.zip"
+    tests/performance_recording/published/PR01.scfaperf)

@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include "moho/sim/FafGameVersion.h"
 #include "scfa/core/utils/Sync.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatList.h"
@@ -59,6 +60,21 @@ namespace moho
      * `SCFA_BeginSession` reads it. In the session, so no other replay set up meanwhile can change it (issue #1480).
      */
     std::optional<int> mReplayGameVersion;
+
+    /**
+     * Added in our engine implementation: the mounted game-data read the replay setup made for this replay
+     * (`SCFA_ReadMountedGameVersion` at setup), with its outcome and fallback apart; `SCFA_BeginSession`
+     * retains it with the session's version facts. Absent when this start made no such read.
+     */
+    std::optional<SScfaMountedGameData> mMountedGameData;
+
+    /**
+     * Added in our engine implementation: the version facts `SCFA_BeginSession` selected for this
+     * start, stamped on this setup by the window session owner before it creates the session; the
+     * session copies them by value in its constructor and they stand for its whole life. The default
+     * (`NotSelectedHere`) stands when no begin ran for this start, as beside an embedded player.
+     */
+    SScfaSessionVersionFacts mVersionFacts;
 
     /**
      * Added in our engine implementation: set for a replay that the viewer plays (`REPLAY_SetupViewerSession`).

@@ -507,6 +507,27 @@ namespace
     EXPECT_NEAR(reading.longestMs, 10.0, 1e-3);
   }
 
+  TEST(
+    PerformanceReading,
+    AFrameOfNoTimeStillCountsInTheWindow
+  )
+  {
+    // A frame that took no measurable time still populates its column, so the longest scalars stand at a counted 0
+    // and the window fact is set; with no frame at all the fact stays clear.
+    History history;
+    history.Add(Frame{.at = 1.0, .ms = 0.0f});
+    const Reading counted = history.Read(1.0, 0.0, 8, {});
+    EXPECT_TRUE(counted.frameInWindow);
+    EXPECT_DOUBLE_EQ(counted.longestMs, 0.0);
+    EXPECT_DOUBLE_EQ(counted.longestWorkMs, 0.0);
+    ASSERT_TRUE(counted.longest.back().has_value());
+    EXPECT_FLOAT_EQ(*counted.longest.back(), 0.0f);
+
+    const Reading absent = History{}.Read(1.0, 0.0, 8, {});
+    EXPECT_FALSE(absent.frameInWindow);
+    EXPECT_DOUBLE_EQ(absent.longestMs, 0.0);
+  }
+
   /**
    * A game at 1.5 times its speed, with a step of 20 ms every tenth of a second, until `now`; a pause makes no steps.
    */
@@ -628,7 +649,15 @@ namespace
       const Reading reading = play.Read();
       ASSERT_TRUE(reading.speed.has_value()) << "beat " << beat;
       EXPECT_NEAR(*reading.speed, 1.5, 1e-6) << "the pause counts in no speed";
-      EXPECT_EQ(std::ranges::count(reading.speeds, 0.0f), 0) << "no hole in the graph";
+      EXPECT_EQ(
+        std::ranges::count_if(
+          reading.speeds,
+          [](const std::optional<float>& speed) {
+        return !speed || *speed == 0.0f;
+      }
+        ),
+        0
+      ) << "no hole in the graph";
       EXPECT_GE(reading.scene.ticks.size(), 90u);
       EXPECT_TRUE(std::ranges::is_sorted(reading.scene.ticks, std::ranges::greater{}, &Tick::age));
     }
@@ -652,7 +681,9 @@ namespace
       play.Run(History::kBeat, false);
       const Reading reading = play.Read();
       EXPECT_FALSE(reading.paused);
-      EXPECT_NEAR(std::ranges::min(reading.speeds), 1.0f, 1e-5f) << "beat " << beat;
+      const auto slowest = std::ranges::min(reading.speeds);
+      ASSERT_TRUE(slowest.has_value()) << "beat " << beat;
+      EXPECT_NEAR(*slowest, 1.0f, 1e-5f) << "beat " << beat;
     }
     // But a game that waits for a player after its pause is not called paused for ever.
     play.Run(2.0, true);
@@ -675,7 +706,15 @@ namespace
     const Reading reading = play.Read();
     EXPECT_FALSE(reading.speed.has_value());
     EXPECT_TRUE(reading.scene.ticks.empty());
-    EXPECT_EQ(std::ranges::count(reading.speeds, 0.0f), static_cast<std::ptrdiff_t>(reading.speeds.size()));
+    EXPECT_EQ(
+      std::ranges::count_if(
+        reading.speeds,
+        [](const std::optional<float>& speed) {
+      return !speed.has_value();
+    }
+      ),
+      static_cast<std::ptrdiff_t>(reading.speeds.size())
+    ) << "no pace was counted for any beat";
   }
 
   TEST(
@@ -694,8 +733,11 @@ namespace
     const Reading reading = history.Read(now - History::kBeat, 0.0, 8);
     EXPECT_NEAR(*reading.speed, 2.0, 1e-6);
     ASSERT_EQ(reading.speeds.size(), 20u);
-    EXPECT_NEAR(reading.speeds.back(), 1.0, 1e-6);
-    EXPECT_NEAR(*std::ranges::min_element(reading.speeds), 0.5, 1e-6);
+    ASSERT_TRUE(reading.speeds.back().has_value());
+    EXPECT_NEAR(*reading.speeds.back(), 1.0, 1e-6);
+    const auto slowest = *std::ranges::min_element(reading.speeds);
+    ASSERT_TRUE(slowest.has_value());
+    EXPECT_NEAR(*slowest, 0.5, 1e-6);
     Reading in = reading;
     in.inGame = true;
     const std::vector<Row> rows = BuildRows(in, Page::Simulation);
@@ -731,6 +773,56 @@ namespace
     EXPECT_EQ(WhoFills(reading), Filled::GameOneThread) << "room is left, and one thread cannot use it";
     reading.limit = Limit::Gpu;
     EXPECT_EQ(WhoFills(reading), Filled::Nothing);
+  }
+
+  TEST(
+    PerformanceReading,
+    ACountedZeroStandsAndAnUncountedSpanStaysEmpty
+  )
+  {
+    // A processor that worked nothing through an interval is a counted 0; one whose times did not advance was not
+    // counted at all. Both stood as 0 before, only one of them is a measurement.
+    History history;
+    Usage before{.at = 0.0};
+    before.processors = {{0.0, 0.0}, {1.0, 1.0}};
+    Usage after{.at = 1.0};
+    after.processors = {{0.0, 1.0}, {1.0, 1.0}};
+    history.Add(before);
+    history.Add(after);
+    const Reading processors = history.Read(1.0, 0.0, 2, {});
+    ASSERT_EQ(processors.processors.size(), 2u);
+    ASSERT_TRUE(processors.processors[0].has_value()) << "the interval ran and nothing was worked";
+    EXPECT_DOUBLE_EQ(*processors.processors[0], 0.0);
+    EXPECT_FALSE(processors.processors[1].has_value()) << "no time passed for this processor";
+
+    // A frame that is all waiting is work of 0, counted; a span with no frame counts nothing.
+    History frames;
+    frames.Add(Frame{.at = 0.9, .ms = 10.0f, .limitWaitMs = 10.0f});
+    const Reading frameReading = frames.Read(1.0, 0.0, 8, {});
+    const auto counted = std::ranges::find_if(frameReading.longestWork, [](const auto& work) {
+      return work.has_value();
+    });
+    ASSERT_NE(counted, frameReading.longestWork.end()) << "the counted frame's span stands";
+    EXPECT_FLOAT_EQ(**counted, 0.0f);
+    EXPECT_EQ(
+      std::ranges::count_if(
+        frameReading.longestWork,
+        [](const auto& work) {
+      return work.has_value();
+    }
+      ),
+      1
+    ) << "every other span counted nothing";
+    EXPECT_FLOAT_EQ(*frameReading.longest[static_cast<std::size_t>(counted - frameReading.longestWork.begin())], 10.0f);
+
+    // A game whose tick does not move, unpaused, ran at a counted speed of 0 for that beat.
+    History speeds;
+    speeds.Add(Usage{.at = 0.0, .gameTick = 10.0, .speedTarget = 1.0});
+    speeds.Add(Usage{.at = 1.0, .gameTick = 10.0, .speedTarget = 1.0});
+    const Reading speedReading = speeds.Read(1.0, 0.0, 8, {});
+    ASSERT_TRUE(speedReading.speeds.back().has_value());
+    EXPECT_FLOAT_EQ(*speedReading.speeds.back(), 0.0f);
+    EXPECT_FALSE(speedReading.speeds.front().has_value()) << "no pace was counted for the oldest beat";
   }
 
   TEST(

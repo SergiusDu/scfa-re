@@ -4,11 +4,12 @@
 
 #include "moho/render/PerformancePanelPlace.h"
 
-#include <utility>
+#include <mutex>
 
+#include "lua/LuaObject.h"
 #include "moho/console/CConCommand.h"
 #include "moho/console/CConFunc.h"
-#include "moho/render/PerformanceHooks.h"
+#include "moho/misc/StartupHelpers.h"
 
 namespace moho::perfpanel
 {
@@ -23,81 +24,56 @@ namespace moho::perfpanel
         gPlaceResetAsked.store(true, std::memory_order_release);
       }
     );
+
+    constexpr const char* kPlacePreference = "Windows.PerformancePanel";
+    constexpr const char* kPlaceRightPreference = "Windows.PerformancePanel.right";
+    constexpr const char* kPlaceTopPreference = "Windows.PerformancePanel.top";
+
+    /**
+     * The preferences as the place owner's store: the one adapter between the place and the file. It stands
+     * here, in a file the engine-linked tests link, not in PerformancePanel.cpp, which no test links, so a
+     * test can observe keep, read and forget on a real preferences object of its own.
+     */
+    class PreferredPlace final : public PlaceStore
+    {
+    public:
+      [[nodiscard]] std::optional<Place> Read() override
+      {
+        IUserPrefs* const prefs = USER_GetPreferences();
+        return prefs == nullptr
+          ? std::nullopt
+          : PlaceFrom(prefs->GetNumber(kPlaceRightPreference, -1.0f), prefs->GetNumber(kPlaceTopPreference, -1.0f));
+      }
+
+      /**
+       * Writes the place at once, as the interface does with its options: a game that crashes keeps it too.
+       */
+      void Keep(
+        const std::optional<Place> place
+      ) override
+      {
+        IUserPrefs* const prefs = USER_GetPreferences();
+        if (prefs == nullptr) {
+          return;
+        }
+        if (place) {
+          prefs->SetNumber(kPlaceRightPreference, place->right);
+          prefs->SetNumber(kPlaceTopPreference, place->top);
+        } else {
+          const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock()); // the nil is of its Lua state
+          LuaPlus::LuaObject nothing;
+          nothing.AssignNil(static_cast<LuaPlus::LuaState*>(prefs->GetState()));
+          prefs->SetObject(kPlacePreference, &nothing);
+        }
+        USER_SavePreferences();
+      }
+    };
+
+    PreferredPlace sPreferredPlace;
   } // namespace
 
-  std::optional<Place> PanelPlace::Get(
-    PlaceStore& store
-  )
+  PlaceStore& PreferredPlaceStore()
   {
-    const std::lock_guard lock(mMutex);
-    if (!std::exchange(mRead, true)) {
-      mPlace = store.Read();
-    }
-    return mPlace;
-  }
-
-  void PanelPlace::Take(
-    const float x,
-    const float y,
-    const Corner corner
-  )
-  {
-    const std::lock_guard lock(mMutex);
-    mDrag.emplace(x, y, corner);
-  }
-
-  void PanelPlace::Move(
-    const float x,
-    const float y,
-    const Size panel,
-    const Size screen
-  )
-  {
-    const std::lock_guard lock(mMutex);
-    if (!mDrag) {
-      return;
-    }
-    if (const std::optional<Place> place = mDrag->To(x, y, panel, screen)) {
-      mPlace = place;
-    }
-  }
-
-  void PanelPlace::LetGo(
-    PlaceStore& store
-  )
-  {
-    std::optional<Place> moved;
-    {
-      const std::lock_guard lock(mMutex);
-      if (mDrag && mDrag->Moved()) {
-        moved = mPlace;
-      }
-      mDrag.reset();
-    }
-    if (moved) {
-      store.Keep(moved);
-    }
-  }
-
-  void PanelPlace::Reset(
-    PlaceStore& store
-  )
-  {
-    {
-      const std::lock_guard lock(mMutex);
-      mDrag.reset();
-      mPlace.reset();
-      mRead = true;
-    }
-    store.Keep(std::nullopt);
-  }
-
-  void PanelPlace::ResetIfAsked(
-    PlaceStore& store
-  )
-  {
-    if (gPlaceResetAsked.exchange(false, std::memory_order_acq_rel)) {
-      Reset(store);
-    }
+    return sPreferredPlace;
   }
 } // namespace moho::perfpanel
