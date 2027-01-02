@@ -15,9 +15,4 @@ if(WIN32)
   target_compile_definitions(scfa_netlink PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 target_link_libraries(scfa_netlink PUBLIC scfa_juice PRIVATE scfa_datachannel scfa_netchannel scfa_monocypher scfa_codegen)
-# WebRtc.cpp catches libdatachannel's exceptions (issue #239); the root
-# CMakeLists.txt leaves exception handling to each target.
-if(MSVC)
-  set_source_files_properties(WebRtc.cpp PROPERTIES COMPILE_OPTIONS "/EHsc")
-endif()
 set_target_properties(scfa_netlink PROPERTIES FOLDER "net")

@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -42,7 +43,7 @@ namespace
         }
         function import(path) return files[path] or {} end
       )");
-      LoadModule("kit", std::string(SCFA_LAUNCHER_LUA_DIR) + "/../core/ui.lua");
+      LoadModule("kit", scfa::tests::InCheckout("data/scfa/modules/lua/ui/core/ui.lua"));
     }
   };
 

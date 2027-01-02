@@ -7,7 +7,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/CZipFile.h"
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <atomic>

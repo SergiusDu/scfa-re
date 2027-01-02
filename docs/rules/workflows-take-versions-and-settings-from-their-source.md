@@ -25,7 +25,7 @@ Four workflows downloaded the Windows compiler in seven places, none compared it
 ## Guard
 
 - [`ToolRules.VersionsStandInOneFile`](../../tests/launch/ToolRules.cpp)
-- [`ToolRules.WorkflowsWriteNoOption`](../../tests/launch/ToolRules.cpp)
+- The rule `workflow-tool-values`. Its cases run in [`BuildRules.RulesCarryTheirSamples`](../../tests/launch/BuildRules.cpp).
 
 ## Exception
 

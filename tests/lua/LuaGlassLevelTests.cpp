@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 
 namespace
 {
@@ -35,7 +36,7 @@ namespace
   )
   {
     Run("function import() return {} end");
-    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    Run(LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/netglass.lua")));
     Run(R"(
       function Chips(steam, a, b)
         local peers = { { connected = a ~= nil, path = a }, { connected = b ~= nil, path = b } }
@@ -62,12 +63,12 @@ namespace
   )
   {
     Run("function import() return {} end");
-    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    Run(LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/netglass.lua")));
     EXPECT_EQ(Str("return PingText(0)"), "\xE2\x80\x93");
     EXPECT_EQ(Str("return PingText(nil)"), "\xE2\x80\x93");
     EXPECT_EQ(Str("return PingText(100)"), "100 ms");
     EXPECT_EQ(Str("return PingText(0.4)"), "0 ms");      // measured, between two PCs in one house
-    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/connglass.lua")); // the window for a player who doesn't answer
+    Run(LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/connglass.lua"))); // the window for a player who doesn't answer
     EXPECT_EQ(Num("return PingBars({ ping = 0 })"), 0.0);
     EXPECT_EQ(Num("return PingBars({ ping = 0, ['local'] = true })"), 4.0);
     EXPECT_EQ(Num("return PingBars({ ping = 40 })"), 4.0);
@@ -81,7 +82,7 @@ namespace
   )
   {
     Run("function import() return {} end");
-    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    Run(LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/game/netglass.lua")));
     // The lobby cut the name of the player 42 to 24 bytes, and that is just what the player 7 is called.
     Run(R"(
       local cut = 'abcdefghijklmnopqrstuvwx'
@@ -113,7 +114,7 @@ namespace
         function Near(a, b) assert(math.abs(a - b) < 0.0001, tostring(a) .. ' is not ' .. tostring(b)) end
         Level = setmetatable({}, { __index = _G })
       )");
-      const std::string source = LuaFile(SCFA_GAME_UI_LUA_DIR "/../remaster/glasslevel.lua");
+      const std::string source = LuaFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/remaster/glasslevel.lua"));
       lua_pushlstring(L(), source.data(), source.size());
       lua_setglobal(L(), "source");
       Run("local module = assert(loadstring(source)) setfenv(module, Level) module()");
@@ -193,7 +194,7 @@ namespace
     TheRowsStandUnderTheirOwnHeaderAndPreviewWhileMoved
   )
   {
-    const std::string hook = LuaFile(std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua");
+    const std::string hook = LuaFile(scfa::tests::InCheckout("data/scfa/lua/options/options.lua"));
     const std::size_t from = hook.find("-- Glass (/scfa/modules/lua/ui/remaster/glasslevel.lua)");
     ASSERT_NE(from, std::string::npos);
     const std::size_t to = hook.find("\nend", from);

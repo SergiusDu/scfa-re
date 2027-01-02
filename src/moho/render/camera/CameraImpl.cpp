@@ -6,7 +6,7 @@
 #include "legacy/math/X87Math.h"
 
 #include <utility>
-#include <Windows.h>
+#include <windows.h>
 
 #include <algorithm>
 #include <cmath>

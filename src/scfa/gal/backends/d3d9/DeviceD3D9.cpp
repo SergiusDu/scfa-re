@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "scfa/gal/backends/d3d9/D3D9Private.h"
 
+#include <filesystem>
 #include <memory>
 #include <utility>
 
@@ -669,7 +670,9 @@ namespace scfa::gal
         ThrowGalErrorFromHresult("DeviceD3D9.cpp", 1580, result);
       }
 
-      std::ofstream compiledCache(scfa::STR_PathTextToWide(context.mCachePath.c_str()), std::ios::binary);
+      std::ofstream compiledCache(
+        std::filesystem::path(scfa::STR_PathTextToWide(context.mCachePath.c_str())), std::ios::binary
+      );
       if (compiledCache.is_open()) {
         WriteRawByteLaneToStream(
           compiledCache, compiledEffect->GetBufferPointer(), static_cast<std::size_t>(compiledEffect->GetBufferSize())
@@ -700,7 +703,9 @@ namespace scfa::gal
       ThrowGalError("DeviceD3D9.cpp", 1609, "");
     }
 
-    std::ifstream compiledCache(scfa::STR_PathTextToWide(context.mCachePath.c_str()), std::ios::binary);
+    std::ifstream compiledCache(
+      std::filesystem::path(scfa::STR_PathTextToWide(context.mCachePath.c_str())), std::ios::binary
+    );
     if (!compiledCache.is_open()) {
       ThrowGalError("DeviceD3D9.cpp", 1612, "");
     }
@@ -805,7 +810,7 @@ namespace scfa::gal
       mCurThreadId = static_cast<int>(::GetCurrentThreadId());
 
       // Changed in our engine implementation (issue #317): d3dx9_43.dll is delay-loaded
-      // (src/CMakeLists.txt), and this renderer is the only caller. Without it the renderer
+      // (cmake/programs/windows-client.cmake), and this renderer is the only caller. Without it the renderer
       // can't start: say so here rather than fail on the first D3DX call.
       if (::LoadLibraryW(L"d3dx9_43.dll") == nullptr) {
         AppendD3D9SetupLogMessage("d3dx9_43.dll is missing (DirectX End-User Runtime)");

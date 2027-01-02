@@ -1,8 +1,7 @@
-// Application manifest of the engine (asInvoker, per-monitor DPI aware: SDL3 then
+// Application manifest of the shipped programs (asInvoker, per-monitor DPI aware: SDL3 then
 // keeps the window's pixel size across displays and reports each display's scale,
-// which the UI follows). The build links with /MANIFEST:NO and embeds
-// res/main.manifest from here, so the result does not depend on the linker's
-// manifest-merging support.
+// which the UI follows). The same resource is compiled into each executable.
+// https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#finished-program-properties
 //
 // 1 = CREATEPROCESS_MANIFEST_RESOURCE_ID, 24 = RT_MANIFEST.
 1 24 "res/main.manifest"

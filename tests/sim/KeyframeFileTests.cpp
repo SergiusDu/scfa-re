@@ -23,7 +23,7 @@
 #include "platform/PlatformDefines.h"
 
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #else
 #include <csignal>
 #include <sys/resource.h>

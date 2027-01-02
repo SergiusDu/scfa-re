@@ -3,7 +3,7 @@ name: Linux ARM64
 # Every test on an ARM64 computer, on the code that people with Linux download, and that download itself, each night.
 # Shipped tests does it on the other systems. It is a workflow of its own, as a fault here does not hold back the releases
 # for the others: one goes out without this package when it fails, so it has to be known before. When this fails,
-# shipped-form.yml opens an issue.
+# shipped-form-issue.yml opens an issue.
 on:
   schedule:
     - cron: '45 3 * * *'
@@ -41,9 +41,9 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      # Not ours, so they stay out of the repository (tests/StockEffects.h).
+      # Not ours, so they stay out of the repository (tests/stock_effects/StockEffects.h).
       - run: |
-          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
+          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/assets/faf-effects-for-tests.cmake
           echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
       - shell: bash # stops at a command that fails before a pipe, too
         run: |

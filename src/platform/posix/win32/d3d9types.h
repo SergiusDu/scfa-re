@@ -12,7 +12,7 @@
 #error "platform/posix/win32/d3d9types.h is for builds without the Windows SDK"
 #endif
 
-#include <Windows.h>
+#include <windows.h>
 
 struct _D3DVIEWPORT9
 {

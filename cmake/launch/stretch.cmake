@@ -3,6 +3,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
+include("${CMAKE_CURRENT_LIST_DIR}/../base/text/matched.cmake")
 include("${SCFA_ROOT}/cmake/launch/disk.cmake")
 include("${SCFA_ROOT}/cmake/settings/points.cmake")
 
@@ -24,15 +25,9 @@ function(scfa_read_beats out why text)
     set(parts tenths)
   # In this order, because the last match sets CMAKE_MATCH_<n>.
   elseif(NOT text MATCHES ":[0-9]:" AND text MATCHES "^(([0-9]+):)?([0-9]+):([0-9][0-9])(\\.([0-9]+))?$")
-    set(hours "${CMAKE_MATCH_2}")
-    set(minutes "${CMAKE_MATCH_3}")
-    set(seconds "${CMAKE_MATCH_4}")
-    set(tenths "${CMAKE_MATCH_6}")
+    scfa_matched(hours 2 minutes 3 seconds 4 tenths 6)
   elseif(text MATCHES "^(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)(\\.([0-9]+))?s)?$" AND NOT text STREQUAL "")
-    set(hours "${CMAKE_MATCH_2}")
-    set(minutes "${CMAKE_MATCH_4}")
-    set(seconds "${CMAKE_MATCH_6}")
-    set(tenths "${CMAKE_MATCH_8}")
+    scfa_matched(hours 2 minutes 4 seconds 6 tenths 8)
   else()
     set(${why} "${text} is no beat, such as 1325, and no game time, such as 2:12.5 or 2m12.5s" PARENT_SCOPE)
     return()
@@ -228,14 +223,15 @@ endfunction()
 
 # A point is an entry of the shared cache, built/replay-point-<digest>-<beat>. The digest is of all that decides its
 # content: the recording, the program, the game's files, the map, the mods and the options (tools/replays/Stretch.h),
-# so a point of another program or game is never found. cmake/ScfaCache.cmake makes, copies and deletes it under a lock,
+# so a point of another program or game is never found. cmake/cache/cache.cmake makes, copies and deletes it under a lock,
 # gives it its name when it is whole, and checks the digests of its files at every copy.
 
 # What a person set instead of cmake/settings/points.cmake. Refuses for <command> what is no such number.
 macro(scfa_read_points_settings command)
   foreach(name IN ITEMS SCFA_POINTS_KEPT SCFA_POINTS_SHARE)
-    if(NOT "$ENV{${name}}" STREQUAL "")
-      set(${name} "$ENV{${name}}")
+    scfa_environment(own ${name})
+    if(NOT own STREQUAL "")
+      set(${name} "${own}")
       if(NOT ${name} MATCHES "^(0|[1-9][0-9]?[0-9]?)$" OR (name STREQUAL "SCFA_POINTS_SHARE" AND ${name} GREATER 100))
         scfa_refuse("${command}" "The environment variable ${name} is ${${name}}. \
 It is a whole number, SCFA_POINTS_KEPT to 999 and SCFA_POINTS_SHARE to 100: cmake/settings/points.cmake.")
@@ -451,9 +447,10 @@ that a build computes the same shows only a whole game, played from its start ($
     string(REGEX MATCH "\"id\": ([0-9]+)" _ "${line}")
     set(id "${CMAKE_MATCH_1}")
     string(REGEX MATCH "\"verdict\": \"([^\"]*)\"" _ "${line}")
-    set(verdict "${CMAKE_MATCH_1}")
+    scfa_matched(verdict 1)
     string(REGEX MATCH "\"told\": \"([^\"]*)\"" _ "${line}")
-    string(APPEND said "\n  ${id}: ${CMAKE_MATCH_1}")
+    scfa_matched(matched_1 1)
+    string(APPEND said "\n  ${id}: ${matched_1}")
     math(EXPR count "${count} + 1")
     if(NOT verdict STREQUAL "stretch")
       string(APPEND again " ${id}")
@@ -463,7 +460,7 @@ that a build computes the same shows only a whole game, played from its start ($
     message("Failed: no game was played.\n${search}")
     scfa_exit(1)
   endif()
-  get_filename_component(place "${results}" DIRECTORY)
+  cmake_path(GET results PARENT_PATH place)
   message("The simulation's checksums against those of the players:${said}")
   if(again)
     set(range "--from ${first}")
@@ -476,4 +473,5 @@ Only these again: ${SCFA_COMMAND} ${again_command}${again} ${range}\n${search}")
     scfa_exit(1)
   endif()
   message("${search}")
+  scfa_did("${count} recorded games")
 endfunction()

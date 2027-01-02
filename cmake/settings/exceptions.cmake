@@ -1,0 +1,531 @@
+# scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+# Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+# Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+#
+# The only place where a rule of the build may be broken. The list only gets shorter: a row that nothing needs stops, and so
+# does a file that breaks its rule once more than its row allows.
+# https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#one-source
+#
+#   scfa_exception(<rule>
+#     FILE <file, or folder/>... [USES <what>=<count>...]            omit USES for one name or head finding per file
+#     [LAYER <layer>]                                              which answers for a file that lies in none
+#     BECAUSE "<why it is so>" ENDS "<what ends it>")
+#   scfa_exception(<rule> COUNT <count> BECAUSE "..." ENDS "..." UNTIL <year>-<month>-<day>)    each run reports the pause
+# The layer and owner checks always run.
+#
+# The steps are those of https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md#order-of-building-it
+
+
+# ---- The form of a file ----
+scfa_exception(form-name
+  FILE cmake/deps/ffmpeg/Generate.cmake cmake/deps/ffmpeg/Makefiles.cmake cmake/deps/ffmpeg/Options.cmake
+    cmake/deps/freetype/config/scfa_ftmodule.h cmake/deps/freetype/config/scfa_ftoption.h
+    cmake/deps/imgui/scfa_imgui_hooks.cpp cmake/deps/imgui/scfa_imgui_hooks.h
+    cmake/deps/libarchive/scfa_archive_config.h cmake/deps/libplum/scfa_plum_names.h
+    cmake/deps/mbedtls/scfa_mbedtls_config.h cmake/engine/gates/Gates.cpp cmake/engine/gates/MathCalls.cpp
+    cmake/engine/gates/MathCalls.h cmake/engine/gates/System.h cmake/engine/gates/X87Includes.cpp
+    cmake/engine/gates/X87Includes.h cmake/launch/linters/PSScriptAnalyzerSettings.psd1 cmake/options/try/Call.cpp
+    cmake/options/try/First.cpp cmake/options/try/Library.c cmake/options/try/Second.cpp cmake/options/try/Shape.h
+    cmake/options/try/Square.cpp cmake/options/try/Start.h cmake/options/try/Warns.cpp
+    src/editor/graph/presets/EmbedGraphs.cmake src/editor/tools/data/EmbedData.cmake src/sim_sources.cmake
+    tests/memory/LuaArenaTests.cmake tests/release/BuildInfoTests.cmake
+  BECAUSE "the file has its name from before the layers"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(form-head
+  FILE cmake/assets/data-archive.cmake cmake/assets/lua-archive.cmake
+    cmake/base/command-name.cmake cmake/base/files/delete.cmake
+    cmake/base/files/glob.cmake cmake/base/files/lock.cmake
+    cmake/base/git-variables.cmake cmake/base/legacy-names.cmake cmake/base/long-lists.cmake cmake/base/network.cmake
+    cmake/base/platform.cmake cmake/base/toolchains/android-arm64.cmake cmake/base/toolchains/android-common.cmake
+    cmake/base/toolchains/android-x64.cmake
+    cmake/base/toolchains/linux-clang-tools.cmake cmake/base/toolchains/linux-clang-x64.cmake
+    cmake/base/toolchains/macos-clang-arm64.cmake cmake/base/toolchains/ndk.cmake
+    cmake/base/toolchains/scfa-legacy-names.cmake cmake/base/tools/updates.cmake cmake/base/xcode.cmake
+    cmake/cache/build-once-run.cmake cmake/cache/build-once.cmake cmake/cache/cache.cmake cmake/cache/downloads.cmake
+    cmake/cache/find-ccache.cmake cmake/cache/known-checks.cmake cmake/cache/link-cache.cmake
+    cmake/cache/link-cached.cmake cmake/cache/lost-files.cmake cmake/cache/store.cmake
+    cmake/cache/submodule-state.cmake cmake/deps/dependencies.cmake cmake/deps/directxtex/CMakeLists.txt
+    cmake/deps/faf-uid-key.cmake cmake/deps/freetype/CMakeLists.txt cmake/deps/freetype/config/scfa_ftmodule.h
+    cmake/deps/freetype/config/scfa_ftoption.h cmake/deps/googletest/CMakeLists.txt cmake/deps/imgui/CMakeLists.txt
+    cmake/deps/imgui/scfa_imgui_hooks.cpp cmake/deps/imgui/scfa_imgui_hooks.h cmake/deps/libarchive/CMakeLists.txt
+    cmake/deps/libarchive/scfa_archive_config.h cmake/deps/libdatachannel/CMakeLists.txt
+    cmake/deps/libjuice/CMakeLists.txt cmake/deps/libplum/CMakeLists.txt cmake/deps/libplum/scfa_plum_names.h
+    cmake/deps/lunasvg/CMakeLists.txt cmake/deps/mbedtls/CMakeLists.txt cmake/deps/mbedtls/scfa_mbedtls_config.h
+    cmake/deps/meshoptimizer/CMakeLists.txt cmake/deps/monocypher/CMakeLists.txt cmake/deps/msdfgen/CMakeLists.txt
+    cmake/deps/sdl3/CMakeLists.txt cmake/deps/xz/CMakeLists.txt cmake/deps/zlib/CMakeLists.txt
+    cmake/deps/zstd/CMakeLists.txt cmake/engine/build-info.cmake
+    cmake/engine/gates/check-nan-sign.cmake cmake/engine/gates/check-object-calls.cmake
+    cmake/engine/gates/check-x87-commands.cmake cmake/engine/gates/check-x87-layers.cmake
+    cmake/engine/gates/check-x87-shape.cmake cmake/engine/gates/gates.cmake
+    cmake/engine/gates/Gates.cpp cmake/engine/gates/math-check.cmake cmake/engine/gates/MathCalls.cpp
+    cmake/engine/gates/MathCalls.h cmake/engine/gates/System.h cmake/engine/gates/x87-registers.cmake
+    cmake/engine/gates/X87Includes.cpp cmake/engine/gates/X87Includes.h cmake/engine/memory-functions.cmake
+    cmake/engine/precompiled-headers.cmake cmake/engine/start-order.cmake cmake/engine/x87-codegen.cmake
+    cmake/engine/x87.cmake cmake/launch/change.cmake cmake/launch/check-files.cmake cmake/launch/check-presets.cmake
+    cmake/launch/checks/android-client.cmake cmake/launch/checks/android-sim.cmake
+    cmake/launch/checks/build-settings.cmake cmake/launch/checks/cache-downloads.cmake
+    cmake/launch/checks/change-plan.cmake cmake/launch/checks/check-files.cmake cmake/launch/checks/command.cmake
+    cmake/launch/checks/commit-lint.cmake cmake/launch/checks/docs.cmake cmake/launch/checks/faf-game-version.cmake
+    cmake/launch/checks/format-check.cmake cmake/launch/checks/game-hosting.cmake
+    cmake/launch/checks/license-header.cmake cmake/launch/checks/linux-client.cmake
+    cmake/launch/checks/macos-vulkan.cmake cmake/launch/checks/net-compat.cmake
+    cmake/launch/checks/pr-guards.cmake cmake/launch/checks/pr-labels.cmake cmake/launch/checks/pr-sim-impact.cmake
+    cmake/launch/checks/release-checks.cmake cmake/launch/checks/replay-check.cmake
+    cmake/launch/checks/script-lint.cmake cmake/launch/checks/shared-fields.cmake cmake/launch/checks/simspeed.cmake
+    cmake/launch/checks/tool-updates.cmake cmake/launch/checks/windows-commands.cmake
+    cmake/launch/checks/x87-reference.cmake cmake/launch/commands/build.cmake cmake/launch/commands/check.cmake
+    cmake/launch/commands/clean.cmake cmake/launch/commands/clean/all.cmake cmake/launch/commands/clean/cache.cmake
+    cmake/launch/commands/clean/unused.cmake cmake/launch/commands/debug.cmake cmake/launch/commands/fetch.cmake
+    cmake/launch/commands/format.cmake cmake/launch/commands/health.cmake cmake/launch/commands/hooks.cmake
+    cmake/launch/commands/package.cmake cmake/launch/commands/path.cmake cmake/launch/commands/perf.cmake
+    cmake/launch/commands/play.cmake cmake/launch/commands/profile.cmake cmake/launch/commands/test.cmake
+    cmake/launch/commands/test/coverage.cmake cmake/launch/commands/test/memory.cmake
+    cmake/launch/commands/test/races.cmake cmake/launch/commands/test/replays.cmake
+    cmake/launch/commands/test/scripts.cmake cmake/launch/commands/update.cmake cmake/launch/disk.cmake
+    cmake/launch/failures.cmake cmake/launch/help.cmake cmake/launch/line.cmake cmake/launch/lint.cmake
+    cmake/launch/linters/actions.cmake cmake/launch/linters/nothing.cmake cmake/launch/linters/powershell.cmake
+    cmake/launch/linters/programs/yamlfmt.cmake cmake/launch/linters/python.cmake cmake/launch/linters/shell.cmake
+    cmake/launch/linters/workflows.cmake cmake/launch/needs.cmake cmake/launch/packages.cmake cmake/launch/parts.cmake
+    cmake/launch/plan.cmake cmake/launch/posix-path.cmake cmake/launch/profiles.cmake cmake/launch/progress.cmake
+    cmake/launch/reference.cmake cmake/launch/release/android.cmake cmake/launch/release/linux.cmake
+    cmake/launch/release/macos.cmake cmake/launch/release/windows.cmake cmake/launch/replays.cmake
+    cmake/launch/scfa.cmake cmake/launch/steps.cmake cmake/launch/stretch.cmake cmake/launch/systems/linux-programs.sh
+    cmake/launch/systems/linux-terminal.sh cmake/launch/systems/linux.cmake cmake/launch/systems/macos.cmake
+    cmake/launch/systems/windows.cmake cmake/launch/systems/wsl-programs.sh cmake/launch/toolchain.cmake
+    cmake/launch/with.cmake cmake/launch/workflows.cmake cmake/launch/wsl.cmake
+    cmake/options/apply-settings.cmake cmake/options/check-settings.cmake cmake/options/compile/compiler-cache.cmake
+    cmake/options/linux-libcxx.cmake cmake/options/pgo-names.cmake
+    cmake/options/pgo-share.cmake cmake/options/settings.cmake cmake/options/try-settings.cmake
+    cmake/options/try/Call.cpp cmake/options/try/First.cpp cmake/options/try/Second.cpp cmake/options/try/Shape.h
+    cmake/options/try/Square.cpp cmake/options/try/Start.h cmake/options/try/Warns.cpp
+    cmake/programs/headless-imports.cmake cmake/launch/legacy-targets.cmake cmake/programs/macos-app.cmake
+    cmake/programs/test-programs.cmake cmake/settings/compatible.cmake cmake/settings/diagnose.cmake
+    cmake/settings/dimensions.cmake cmake/settings/exact.cmake cmake/settings/fast.cmake cmake/settings/flags.cmake
+    cmake/settings/language.cmake cmake/settings/modes.cmake cmake/settings/never.cmake cmake/settings/parts.cmake
+    cmake/settings/points.cmake cmake/settings/processors.cmake cmake/settings/released.cmake
+    cmake/settings/strict.cmake cmake/settings/support.cmake cmake/settings/tools.cmake
+  BECAUSE "its head is older than the pages of the design"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(form-head
+  FILE src/editor/CMakeLists.txt src/editor/graph/presets/EmbedGraphs.cmake
+    src/editor/sources.cmake src/editor/tools/data/EmbedData.cmake src/headless/sources.cmake
+    src/netlink/CMakeLists.txt src/online/CMakeLists.txt src/remote/net/CMakeLists.txt src/remote/sources.cmake
+    src/sim_sources.cmake src/sources.cmake src/update/CMakeLists.txt tests/launch/again.cmake
+    tests/launch/asked.cmake tests/launch/cache-rights.cmake tests/launch/check-presets.cmake
+    tests/launch/CMakeLists.txt tests/launch/compiler-cache.cmake
+    tests/launch/format.cmake tests/launch/formatter.cmake tests/launch/line.cmake tests/launch/lost-files.cmake
+    tests/launch/mode.cmake tests/launch/on-each-system.cmake tests/launch/on-windows.cmake
+    tests/launch/print-and-fail.cmake tests/launch/progress.cmake
+    tests/launch/recipe.cmake tests/launch/rerun.cmake tests/launch/short-output.cmake tests/launch/table.cmake
+    tests/launch/unbuilt.cmake tests/launch/windows.cmake tests/launch/words.cmake
+    tests/memory/CMakeLists.txt tests/memory/lua_arena/CMakeLists.txt tests/memory/LuaArenaTests.cmake
+    tests/plan/CMakeLists.txt tests/release/BuildInfoTests.cmake
+    tests/setup/CMakeLists.txt tools/difffuzz/dump.cmake tools/plan/CMakeLists.txt
+    tools/release-sign/CMakeLists.txt tools/release/windows/scfa-launch.cmake tools/setup/CMakeLists.txt
+    tools/sfd-inspect/CMakeLists.txt
+  BECAUSE "its head is older than the pages of the design"
+  ENDS "with the next change of the file that is more than a line")
+scfa_exception(form-kind
+  FILE cmake/base/files/lock.cmake USES guard work=7
+    FILE cmake/base/git-variables.cmake USES guard work=1
+    FILE cmake/base/legacy-names.cmake USES guard work=13 FILE cmake/base/platform.cmake USES guard work=29
+    FILE cmake/base/toolchains/android-arm64.cmake USES guard
+    FILE cmake/base/toolchains/android-common.cmake USES guard work=12
+    FILE cmake/base/toolchains/android-x64.cmake USES guard
+    FILE cmake/base/toolchains/linux-clang-tools.cmake USES guard
+    FILE cmake/base/toolchains/linux-clang-x64.cmake USES guard work=10
+    FILE cmake/base/toolchains/macos-clang-arm64.cmake USES guard work=18
+    FILE cmake/base/toolchains/ndk.cmake USES guard work=2
+    FILE cmake/base/toolchains/scfa-legacy-names.cmake USES guard work=3
+    FILE cmake/cache/find-ccache.cmake USES guard work=1 FILE cmake/cache/link-cache.cmake USES guard
+    FILE cmake/deps/directxtex/CMakeLists.txt USES work=8 FILE cmake/deps/faf-uid-key.cmake USES guard
+    FILE cmake/deps/ffmpeg/CMakeLists.txt USES work=28 FILE cmake/deps/ffmpeg/Makefiles.cmake USES guard
+    FILE cmake/deps/ffmpeg/Options.cmake USES guard work=1 FILE cmake/deps/freetype/CMakeLists.txt USES work=11
+    FILE cmake/deps/googletest/CMakeLists.txt USES work=8 FILE cmake/deps/imgui/CMakeLists.txt USES work=23
+    FILE cmake/deps/libarchive/CMakeLists.txt USES work=13 FILE cmake/deps/libdatachannel/CMakeLists.txt USES work=32
+    FILE cmake/deps/libjuice/CMakeLists.txt USES work=14 FILE cmake/deps/libplum/CMakeLists.txt USES work=15
+    FILE cmake/deps/library-folder.cmake USES guard FILE cmake/deps/lunasvg/CMakeLists.txt USES work=15
+    FILE cmake/deps/mbedtls/CMakeLists.txt USES work=15 FILE cmake/deps/meshoptimizer/CMakeLists.txt USES work=9
+    FILE cmake/deps/monocypher/CMakeLists.txt USES work=7 FILE cmake/deps/msdfgen/CMakeLists.txt USES work=7
+    FILE cmake/deps/sdl3/CMakeLists.txt USES work=3 FILE cmake/deps/xz/CMakeLists.txt USES work=18
+    FILE cmake/deps/zlib/CMakeLists.txt USES work=9 FILE cmake/deps/zstd/CMakeLists.txt USES work=8
+    FILE cmake/engine/gates/math-check.cmake USES guard
+    FILE cmake/engine/precompiled-headers.cmake USES guard FILE cmake/engine/x87-codegen.cmake USES guard
+    FILE cmake/engine/x87.cmake USES guard work=61 FILE cmake/launch/change.cmake USES work=2
+    FILE cmake/launch/commands/build.cmake USES guard
+    FILE cmake/launch/commands/check.cmake USES guard FILE cmake/launch/commands/clean.cmake USES guard
+    FILE cmake/launch/commands/clean/all.cmake USES guard FILE cmake/launch/commands/clean/cache.cmake USES guard
+    FILE cmake/launch/commands/clean/unused.cmake USES guard FILE cmake/launch/commands/debug.cmake USES guard
+    FILE cmake/launch/commands/fetch.cmake USES guard FILE cmake/launch/commands/format.cmake USES guard
+    FILE cmake/launch/commands/health.cmake USES guard FILE cmake/launch/commands/hooks.cmake USES guard
+    FILE cmake/launch/commands/package.cmake USES guard FILE cmake/launch/commands/path.cmake USES guard
+    FILE cmake/launch/commands/perf.cmake USES guard FILE cmake/launch/commands/play.cmake USES guard
+    FILE cmake/launch/commands/profile.cmake USES guard FILE cmake/launch/commands/test.cmake USES guard work=3
+    FILE cmake/launch/commands/test/coverage.cmake USES guard FILE cmake/launch/commands/test/memory.cmake USES guard
+    FILE cmake/launch/commands/test/races.cmake USES guard FILE cmake/launch/commands/test/replays.cmake USES guard
+    FILE cmake/launch/commands/test/scripts.cmake USES guard FILE cmake/launch/commands/update.cmake USES guard
+    FILE cmake/launch/fetch.cmake USES guard FILE cmake/launch/help.cmake USES guard
+    FILE cmake/launch/line.cmake USES guard FILE cmake/launch/lint.cmake USES work=2
+    FILE cmake/launch/linters/actions.cmake USES guard work=3
+    FILE cmake/launch/linters/powershell.cmake USES guard work=6
+    FILE cmake/launch/linters/programs/yamlfmt.cmake USES guard work=3
+    FILE cmake/launch/linters/python.cmake USES guard work=4 FILE cmake/launch/linters/shell.cmake USES guard work=4
+    FILE cmake/launch/needs.cmake USES guard
+    FILE cmake/launch/packages.cmake USES guard FILE cmake/launch/posix-path.cmake USES guard work=6
+    FILE cmake/launch/profiles.cmake USES guard FILE cmake/launch/release/android.cmake USES guard
+    FILE cmake/launch/release/linux.cmake USES guard FILE cmake/launch/release/macos.cmake USES guard
+    FILE cmake/launch/release/windows.cmake USES guard FILE cmake/launch/replays.cmake USES guard
+    FILE cmake/launch/steps.cmake USES guard FILE cmake/launch/stretch.cmake USES guard
+    FILE cmake/launch/systems/linux.cmake USES guard work=4 FILE cmake/launch/systems/macos.cmake USES guard work=15
+    FILE cmake/launch/systems/windows.cmake USES guard work=8 FILE cmake/launch/with.cmake USES guard work=2
+    FILE cmake/launch/workflows.cmake USES guard work=3 FILE cmake/launch/wsl.cmake USES work=1
+    FILE cmake/options/apply-settings.cmake USES guard work=110
+    FILE cmake/options/linux-libcxx.cmake USES guard work=13 FILE cmake/options/settings.cmake USES work=22
+    FILE cmake/options/try-settings.cmake USES guard work=5
+    FILE cmake/launch/legacy-targets.cmake USES guard work=25 FILE cmake/programs/macos-app.cmake USES guard work=15
+    FILE cmake/programs/test-programs.cmake USES guard FILE cmake/settings/exact.cmake USES work=2
+    FILE cmake/settings/flags.cmake USES work=7 FILE cmake/settings/never.cmake USES work=1
+    FILE cmake/settings/parts.cmake USES work=4 FILE cmake/settings/points.cmake USES work=2
+    FILE cmake/settings/strict.cmake USES work=1
+  BECAUSE "the file works when it is included, as all did before the layers"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(form-kind
+  FILE src/editor/CMakeLists.txt USES work=5
+    FILE src/editor/graph/presets/EmbedGraphs.cmake USES guard FILE src/editor/sources.cmake USES guard
+    FILE src/editor/tools/data/EmbedData.cmake USES guard
+    FILE src/netlink/CMakeLists.txt USES work=5 FILE src/online/CMakeLists.txt USES work=21
+    FILE src/remote/net/CMakeLists.txt USES work=5
+    FILE src/update/CMakeLists.txt USES work=5 FILE tests/launch/CMakeLists.txt USES work=38
+    FILE tests/launch/recipe.cmake USES guard work=1 FILE tests/memory/CMakeLists.txt USES work=7
+    FILE tests/memory/lua_arena/CMakeLists.txt USES work=3
+    FILE tests/plan/CMakeLists.txt USES work=8
+    FILE tests/setup/CMakeLists.txt USES work=5 FILE tools/difffuzz/dump.cmake USES guard work=14
+    FILE tools/plan/CMakeLists.txt USES work=12
+    FILE tools/release-sign/CMakeLists.txt USES work=3 FILE tools/setup/CMakeLists.txt USES work=10
+    FILE tools/sfd-inspect/CMakeLists.txt USES work=19
+  BECAUSE "targets are declared by hand there, and a new test still has to be"
+  ENDS "with step 4, after which scfa_test and scfa_target declare them")
+scfa_exception(form-constant
+  FILE cmake/base/git-variables.cmake USES constant=1 FILE cmake/base/legacy-names.cmake USES constant=10
+    FILE cmake/base/platform.cmake USES constant=31 FILE cmake/base/toolchains/android-arm64.cmake USES constant=1
+    FILE cmake/base/toolchains/android-common.cmake USES constant=5
+    FILE cmake/base/toolchains/android-x64.cmake USES constant=1
+    FILE cmake/base/toolchains/linux-clang-tools.cmake USES constant=1
+    FILE cmake/base/toolchains/linux-clang-x64.cmake USES constant=8
+    FILE cmake/base/toolchains/macos-clang-arm64.cmake USES constant=19
+    FILE cmake/base/toolchains/ndk.cmake USES constant=1
+    FILE cmake/base/toolchains/scfa-legacy-names.cmake USES constant=2
+    FILE cmake/deps/faf-uid-key.cmake USES constant=2 FILE cmake/deps/ffmpeg/Options.cmake USES constant=2
+    FILE cmake/engine/precompiled-headers.cmake USES constant=2
+    FILE cmake/engine/x87.cmake USES constant=1 FILE cmake/launch/change.cmake USES constant=1
+    FILE cmake/launch/commands/check.cmake USES constant=2 FILE cmake/launch/commands/debug.cmake USES constant=1
+    FILE cmake/launch/commands/hooks.cmake USES constant=1 FILE cmake/launch/commands/package.cmake USES constant=2
+    FILE cmake/launch/commands/profile.cmake USES constant=3
+    FILE cmake/launch/commands/test.cmake USES constant=2
+    FILE cmake/launch/commands/test/memory.cmake USES constant=2
+    FILE cmake/launch/commands/test/races.cmake USES constant=3
+    FILE cmake/launch/commands/test/replays.cmake USES constant=1
+    FILE cmake/launch/commands/test/scripts.cmake USES constant=2
+    FILE cmake/launch/commands/update.cmake USES constant=4 FILE cmake/launch/with-folder.cmake USES constant=1
+    FILE cmake/launch/help.cmake USES constant=1 FILE cmake/launch/line.cmake USES constant=1
+    FILE cmake/launch/lint.cmake USES constant=3 FILE cmake/launch/parts.cmake USES constant=4
+    FILE cmake/launch/plan.cmake USES constant=3 FILE cmake/launch/posix-path.cmake USES constant=6
+    FILE cmake/launch/release/android.cmake USES constant=1 FILE cmake/launch/release/linux.cmake USES constant=1
+    FILE cmake/launch/release/macos.cmake USES constant=1 FILE cmake/launch/release/windows.cmake USES constant=1
+    FILE cmake/launch/steps.cmake USES constant=12 FILE cmake/launch/stretch.cmake USES constant=2
+    FILE cmake/launch/systems/linux.cmake USES constant=22 FILE cmake/launch/systems/macos.cmake USES constant=18
+    FILE cmake/launch/systems/windows.cmake USES constant=33 FILE cmake/launch/with.cmake USES constant=2
+    FILE cmake/launch/wsl.cmake USES constant=5
+    FILE cmake/options/apply-settings.cmake USES constant=36
+    FILE cmake/options/linux-libcxx.cmake USES constant=2 FILE cmake/options/settings.cmake USES constant=4
+    FILE cmake/options/try-settings.cmake USES constant=6 FILE cmake/launch/legacy-targets.cmake USES constant=9
+    FILE cmake/programs/macos-app.cmake USES constant=7 FILE src/editor/sources.cmake USES constant=1
+    FILE tools/difffuzz/dump.cmake USES constant=1
+  BECAUSE "its constants are variables, and only the file that includes it first has them"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(form-length
+  FILE cmake/base/tools/updates.cmake USES lines=600 FILE cmake/cache/bring-tools.cmake USES lines=500
+    FILE cmake/cache/cache.cmake USES lines=700 FILE cmake/deps/dependencies.cmake USES lines=800
+    FILE cmake/engine/gates/MathCalls.cpp USES lines=480 FILE cmake/launch/check-files.cmake USES lines=922
+    FILE cmake/launch/commands/update.cmake USES lines=1000 FILE cmake/launch/disk.cmake USES lines=800
+    FILE cmake/launch/lint.cmake USES lines=1000 FILE cmake/launch/parts.cmake USES lines=700
+    FILE cmake/launch/plan.cmake USES lines=700 FILE cmake/launch/steps.cmake USES lines=1200
+    FILE cmake/launch/stretch.cmake USES lines=500 FILE cmake/launch/systems/windows.cmake USES lines=500
+    FILE cmake/launch/with.cmake USES lines=600 FILE cmake/options/check-settings.cmake USES lines=581
+    FILE cmake/options/settings.cmake USES lines=800 FILE cmake/settings/exceptions.cmake USES lines=600
+    FILE cmake/settings/tools.cmake USES lines=890
+    FILE src/sources.cmake USES lines=1341
+  BECAUSE "the file answers for more than one thing"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+
+# ---- Uses ----
+scfa_exception(path-computed
+  FILE cmake/base/files/lock.cmake USES path=1
+    FILE cmake/base/strict.cmake USES path=1 FILE cmake/base/toolchains/android-common.cmake USES path=1
+    FILE cmake/cache/build-once-run.cmake USES path=2 FILE cmake/cache/build-once.cmake USES path=3
+    FILE cmake/deps/dependencies.cmake USES path=1 FILE cmake/deps/ffmpeg/Generate.cmake USES path=2
+    FILE cmake/engine/build-info.cmake USES path=1 FILE cmake/engine/gates/x87-registers.cmake USES path=1
+    FILE cmake/engine/memory-functions.cmake USES path=1 FILE cmake/launch/check-files.cmake USES path=2
+    FILE cmake/launch/check-presets.cmake USES path=2 FILE cmake/launch/commands/check.cmake USES path=1
+    FILE cmake/launch/commands/package.cmake USES path=2 FILE cmake/launch/commands/test.cmake USES path=1
+    FILE cmake/launch/lint.cmake USES path=1 FILE cmake/launch/needs.cmake USES path=1
+    FILE cmake/launch/scfa.cmake USES path=2 FILE cmake/launch/steps.cmake USES path=1
+    FILE cmake/launch/toolchain.cmake USES path=1 FILE cmake/launch/with.cmake USES path=1
+    FILE cmake/options/pgo-share.cmake USES path=1
+    FILE cmake/programs/macos-app.cmake USES path=1
+  BECAUSE "a variable names the script or folder"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(path-computed
+  FILE .github/actions/compiled/compiled.cmake USES path=4
+    FILE tests/launch/check-presets.cmake USES path=1 FILE tests/launch/clean-cache.cmake USES path=3
+    FILE tests/launch/configured.cmake USES path=2
+    FILE tests/launch/progress.cmake USES path=2 FILE tests/launch/rerun.cmake USES path=1
+    FILE tests/launch/short-output.cmake USES path=1 FILE tests/launch/tool-updates.cmake USES path=2
+    FILE tests/launch/CMakeLists.txt USES path=1 FILE tests/launch/with.cmake USES path=1
+  BECAUSE "a variable names the script or folder"
+  ENDS "with step 6, in which the starts are sorted out")
+
+# ---- Old ways ----
+scfa_exception(way-find
+  FILE cmake/cache/bring-tools.cmake USES find_program=2 FILE cmake/launch/job-tools.cmake USES find_program=2
+  BECAUSE "CMake 3.22 runs this file too, to bring the right one, and takes OPTIONAL for the name of a program"
+  ENDS "when no computer of ours has such a CMake any more")
+scfa_exception(way-macro
+  FILE cmake/base/strict.cmake USES scfa_add_library_folder=1
+  BECAUSE "a library hands variables to the folder that adds it, and a function would keep them"
+  ENDS "when no library is added as a folder any more")
+scfa_exception(way-macro
+  FILE cmake/base/run/run.cmake USES _scfa_read_program=1
+  BECAUSE "only the function that was called sees its own words one by one, with the empty ones"
+  ENDS "when CMake hands on the words of a call as they are")
+scfa_exception(way-macro
+  FILE cmake/options/pgo-names.cmake USES _scfa_avalanche=1 _scfa_mix16=1 _scfa_multiply=1 _scfa_read8=1
+  BECAUSE "each sets both halves of a number of 64 bits for its caller"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(way-macro
+  FILE tests/launch/cache-rights.cmake USES scfa_ask=1
+    FILE tests/launch/line.cmake USES expect=1 expect_refusal=1 scfa_read_line=2
+  BECAUSE "it stands in for a command or function that sets the variables of its caller or ends it"
+  ENDS "when these tests have another way to do so")
+scfa_exception(way-macro
+  FILE cmake/base/tools/updates.cmake USES _scfa_can_take=1 FILE cmake/cache/build-once-run.cmake USES run_recipe=1
+    FILE cmake/cache/find-ccache.cmake USES _scfa_ask_ccache=1
+    FILE cmake/deps/dependencies.cmake USES _scfa_note_missing=1
+    FILE cmake/engine/gates/check-x87-commands.cmake USES add_error=1
+    FILE cmake/engine/gates/check-x87-shape.cmake USES scfa_x87_find_function=1
+    FILE cmake/launch/check-words.cmake USES scfa_check_configure=1
+    FILE cmake/launch/commands/test.cmake USES scfa_choose_cpp=1
+    FILE cmake/launch/failures.cmake USES _scfa_end_failure=1
+    FILE cmake/launch/stretch.cmake USES scfa_read_points_settings=1
+    FILE cmake/launch/systems/windows.cmake USES scfa_system_programs=1
+    FILE cmake/options/settings.cmake USES scfa_choose_mode=1
+  BECAUSE "it reads and sets the variables of its caller"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(way-silence
+  FILE cmake/base/run/environment.cmake USES CMD_UNINITIALIZED=1
+  BECAUSE "one that is set to nothing is defined on Windows and stops when it is read"
+  ENDS "when CMake reads it as empty")
+scfa_exception(way-silence
+  FILE cmake/base/strict.cmake USES CMD_NON_TARGET_DIRECTIVE=1 CMD_UNINITIALIZED=1
+  BECAUSE "the files of a library are not ours to change, and the function for them lies here still"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+
+# ---- Marks ----
+scfa_exception(mark-missing
+  FILE tests/launch/marks.cmake USES ARGUMENTS=1 BECAUSE=1 BREAKS=2 ENDS=1 FOR=1 IN=1 NEXT=1 RIGHT_BECAUSE=1 WHY=3
+  BECAUSE "the tests of the functions call each of them wrongly on purpose"
+  ENDS "when these tests have another way to do so")
+scfa_exception(mark-empty
+  FILE tests/launch/marks.cmake USES FOR=1 NEEDED=1 WHY=1
+  BECAUSE "the tests of the functions call each of them wrongly on purpose"
+  ENDS "when these tests have another way to do so")
+scfa_exception(mark-private
+  FILE tests/launch/marks.cmake USES WHY=1
+  BECAUSE "the tests of the functions call each of them wrongly on purpose"
+  ENDS "when these tests have another way to do so")
+
+# ---- Bare commands ----
+scfa_exception(bare-command
+    FILE cmake/base/files/lock.cmake USES execute_process=2 message:FATAL_ERROR=1
+    FILE cmake/base/files/write-file.cmake USES execute_process=1
+    FILE cmake/base/long-lists.cmake USES execute_process=2 FILE cmake/base/platform.cmake USES message:FATAL_ERROR=2
+    FILE cmake/base/record/times.cmake USES file:APPEND=1
+    FILE cmake/base/toolchains/android-common.cmake USES message:FATAL_ERROR=2
+    FILE cmake/base/toolchains/linux-clang-x64.cmake USES message:FATAL_ERROR=1
+    FILE cmake/base/xcode.cmake USES message:FATAL_ERROR=1
+    FILE cmake/base/tools/advisories.cmake USES execute_process=3 file:WRITE=2 message:FATAL_ERROR=1 message:SEND_ERROR=2
+    FILE cmake/base/tools/raise.cmake USES execute_process=1 file:WRITE=4 message:FATAL_ERROR=7
+    FILE cmake/base/tools/tool-of.cmake USES file:APPEND=1 message:FATAL_ERROR=6
+    FILE cmake/base/tools/updates.cmake USES execute_process=1 file:REMOVE=4 file:WRITE=2 message:FATAL_ERROR=2
+    FILE cmake/base/tools/versions.cmake USES message:FATAL_ERROR=7
+    FILE cmake/cache/bring-tools.cmake USES execute_process=2 file:REMOVE=5 file:REMOVE_RECURSE=3
+    FILE cmake/cache/build-once-run.cmake USES execute_process=1 file:REMOVE_RECURSE=3 file:WRITE=1 message:FATAL_ERROR=2
+    FILE cmake/cache/build-once.cmake USES add_custom_command=1 add_custom_target=3
+    FILE cmake/cache/cache.cmake USES execute_process=6 message:FATAL_ERROR=1
+    FILE cmake/cache/downloads.cmake USES execute_process=3
+    FILE cmake/cache/find-ccache.cmake USES execute_process=1 file:CONFIGURE=1
+    FILE cmake/cache/known-checks.cmake USES file:WRITE=1
+    FILE cmake/cache/link-cached.cmake USES file:REMOVE=1 message:FATAL_ERROR=1
+    FILE cmake/cache/lost-files.cmake USES file:WRITE=3 FILE cmake/cache/rights.cmake USES execute_process=3
+    FILE cmake/cache/store.cmake USES file:WRITE=1 message:FATAL_ERROR=2
+    FILE cmake/deps/dependencies.cmake USES execute_process=7 file:REMOVE=2 file:REMOVE_RECURSE=8 file:WRITE=5 message:FATAL_ERROR=15
+    FILE cmake/deps/directxtex/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/directxtex/portable.cmake USES add_library=1
+    FILE cmake/deps/dxc/build.cmake USES add_custom_command=1 add_custom_target=1
+    FILE cmake/deps/faf-uid-key.cmake USES file:WRITE=1 message:FATAL_ERROR=3
+    FILE cmake/deps/ffmpeg/CMakeLists.txt USES add_library=3 configure_file=1 file:CONFIGURE=1 message:FATAL_ERROR=2
+    FILE cmake/deps/ffmpeg/configured.cmake USES add_library=2 message:FATAL_ERROR=1
+    FILE cmake/deps/ffmpeg/Generate.cmake USES execute_process=1 file:CONFIGURE=2 file:REMOVE_RECURSE=2 file:WRITE=1 message:FATAL_ERROR=3
+    FILE cmake/deps/ffmpeg/Makefiles.cmake USES message:FATAL_ERROR=2
+    FILE cmake/deps/freetype/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=2
+    FILE cmake/deps/googletest/CMakeLists.txt USES message:FATAL_ERROR=1
+    FILE cmake/deps/imgui/CMakeLists.txt USES add_library=3
+    FILE cmake/deps/libarchive/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/libdatachannel/CMakeLists.txt USES add_library=2 message:FATAL_ERROR=1
+    FILE cmake/deps/libjuice/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/libplum/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/lunasvg/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/mbedtls/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/meshoptimizer/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/moltenvk/beside.cmake USES add_custom_command=1 add_custom_target=1
+    FILE cmake/deps/monocypher/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/msdfgen/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/once-macos.cmake USES execute_process=2
+    FILE cmake/deps/sdl3/CMakeLists.txt USES message:FATAL_ERROR=1
+    FILE cmake/deps/xz/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/zlib/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/deps/zstd/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE cmake/engine/build-info.cmake USES add_custom_target=1 execute_process=8 message:FATAL_ERROR=1
+    FILE cmake/engine/gates/check-nan-sign.cmake USES execute_process=2 message:FATAL_ERROR=9
+    FILE cmake/engine/gates/check-object-calls.cmake USES execute_process=1 message:FATAL_ERROR=3
+    FILE cmake/engine/gates/check-x87-commands.cmake USES message:FATAL_ERROR=6
+    FILE cmake/engine/gates/check-x87-layers.cmake USES message:FATAL_ERROR=1
+    FILE cmake/engine/gates/check-x87-shape.cmake USES execute_process=2 message:FATAL_ERROR=8
+    FILE cmake/engine/gates/gates.cmake USES add_custom_command=1 add_custom_target=1 message:FATAL_ERROR=1
+    FILE cmake/engine/gates/libm.cmake USES message:FATAL_ERROR=1
+    FILE cmake/engine/gates/nan-sign.cmake USES add_custom_command=1 message:FATAL_ERROR=1
+    FILE cmake/engine/gates/x87-registers.cmake USES add_custom_command=1 add_executable=1 execute_process=1 message:FATAL_ERROR=2
+    FILE cmake/engine/memory-functions.cmake USES add_custom_command=1 execute_process=1 message:FATAL_ERROR=2
+    FILE cmake/engine/objects/client.cmake USES add_library=3
+    FILE cmake/engine/objects/simulation.cmake USES add_library=2
+    FILE cmake/engine/start-order.cmake USES add_custom_command=1 message:FATAL_ERROR=4
+    FILE cmake/engine/x87-codegen.cmake USES add_custom_target=1 add_executable=2 add_test=5 file:CONFIGURE=2
+    FILE cmake/engine/x87.cmake USES add_executable=9 add_library=3 add_test=3
+    FILE cmake/launch/change.cmake USES execute_process=4 message:FATAL_ERROR=2
+    FILE cmake/launch/check-files.cmake USES execute_process=2 message:FATAL_ERROR=2
+    FILE cmake/launch/check-presets.cmake USES execute_process=4 file:WRITE=3 message:FATAL_ERROR=6
+    FILE cmake/launch/commands/format.cmake USES message:FATAL_ERROR=1
+    FILE cmake/launch/commands/health.cmake USES execute_process=2
+    FILE cmake/launch/commands/hooks.cmake USES execute_process=1 file:WRITE=1
+    FILE cmake/launch/commands/package.cmake USES execute_process=1
+    FILE cmake/launch/commands/profile.cmake USES file:WRITE=1
+    FILE cmake/launch/commands/test/races.cmake USES execute_process=1
+    FILE cmake/launch/commands/update.cmake USES execute_process=8 file:CONFIGURE=1 file:WRITE=1
+    FILE cmake/launch/disk.cmake USES execute_process=5 FILE cmake/launch/with-folder.cmake USES execute_process=1 FILE cmake/launch/fetch.cmake USES file:WRITE=1
+    FILE cmake/launch/job-tools.cmake USES execute_process=1 file:APPEND=2 message:FATAL_ERROR=5
+    FILE cmake/launch/lint.cmake USES execute_process=9 file:CONFIGURE=1 file:WRITE=4 message:FATAL_ERROR=4
+    FILE cmake/launch/packages.cmake USES execute_process=2 FILE cmake/launch/parts.cmake USES file:WRITE=2
+    FILE cmake/launch/plan.cmake USES execute_process=3 file:APPEND=1 file:WRITE=7
+    FILE cmake/launch/posix-path.cmake USES execute_process=3 file:APPEND=2 file:WRITE=1 message:FATAL_ERROR=3
+    FILE cmake/launch/profiles.cmake USES file:WRITE=1 message:FATAL_ERROR=1
+    FILE cmake/launch/reference.cmake USES file:CONFIGURE=1
+    FILE cmake/launch/release/windows.cmake USES file:CONFIGURE=1
+    FILE cmake/launch/replays.cmake USES execute_process=2 file:WRITE=2
+    FILE cmake/launch/scfa.cmake USES execute_process=1 message:FATAL_ERROR=2
+    FILE cmake/launch/steps.cmake USES execute_process=1 file:WRITE=4 message:FATAL_ERROR=1
+    FILE cmake/launch/systems/linux.cmake USES execute_process=1
+    FILE cmake/launch/systems/macos.cmake USES execute_process=1
+    FILE cmake/launch/systems/windows.cmake USES execute_process=5 file:CONFIGURE=2
+    FILE cmake/launch/with.cmake USES execute_process=1 FILE cmake/launch/wsl.cmake USES execute_process=8
+    FILE cmake/options/address-sanitizer.cmake USES add_custom_command=1 add_custom_target=1
+    FILE cmake/options/apply-settings.cmake USES configure_file=1 execute_process=1 file:WRITE=1 message:FATAL_ERROR=14
+    FILE cmake/options/check-settings.cmake USES message:FATAL_ERROR=21
+    FILE cmake/options/linux-libcxx.cmake USES execute_process=2 message:FATAL_ERROR=1
+    FILE cmake/options/pgo-names.cmake USES execute_process=2 file:REMOVE=2 file:WRITE=3 message:FATAL_ERROR=8
+    FILE cmake/options/pgo-share.cmake USES execute_process=2 file:REMOVE_RECURSE=2 file:WRITE=3 message:FATAL_ERROR=6
+    FILE cmake/options/posix.cmake USES message:FATAL_ERROR=2
+    FILE cmake/options/settings.cmake USES message:FATAL_ERROR=3
+    FILE cmake/options/try-settings.cmake USES execute_process=1 file:REMOVE_RECURSE=1 message:FATAL_ERROR=6
+    FILE cmake/programs/client.cmake USES add_executable=1 add_library=2
+    FILE cmake/programs/headless-imports.cmake USES execute_process=1 message:FATAL_ERROR=1
+    FILE cmake/programs/headless.cmake USES add_custom_command=1
+    FILE cmake/launch/legacy-targets.cmake USES add_custom_target=1
+    FILE cmake/programs/macos-app.cmake USES add_custom_target=1 message:FATAL_ERROR=1
+    FILE cmake/programs/server.cmake USES add_executable=1
+    FILE cmake/programs/test-programs.cmake USES add_custom_target=1 add_executable=2 add_test=2 file:CONFIGURE=2 message:FATAL_ERROR=1
+    FILE cmake/programs/tools.cmake USES add_executable=8
+    FILE cmake/programs/tracy-profiler.cmake USES file:REMOVE_RECURSE=1 file:WRITE=1 message:FATAL_ERROR=1
+  BECAUSE "it is older than the functions that ask for the marks"
+  ENDS "with step 7, which cuts the file and moves its parts into their layers")
+scfa_exception(bare-command
+
+    FILE .github/actions/compiled/compiled.cmake USES execute_process=7 file:APPEND=5 file:REMOVE=1 file:REMOVE_RECURSE=1 file:WRITE=4 message:FATAL_ERROR=4
+    FILE src/editor/graph/presets/EmbedGraphs.cmake USES configure_file=1 file:WRITE=1
+    FILE src/editor/tools/data/EmbedData.cmake USES configure_file=1 file:WRITE=1
+    FILE src/netlink/CMakeLists.txt USES add_library=1 FILE src/online/CMakeLists.txt USES add_executable=1 add_library=1
+    FILE src/remote/net/CMakeLists.txt USES add_library=1 FILE src/update/CMakeLists.txt USES add_library=1
+    FILE tests/launch/again.cmake USES message:FATAL_ERROR=1
+    FILE tests/launch/bring-tools.cmake USES file:APPEND=1
+    FILE tests/launch/cache-rights.cmake USES execute_process=11 file:REMOVE_RECURSE=3 file:WRITE=1
+    FILE tests/launch/check-presets.cmake USES configure_file=1 file:REMOVE_RECURSE=2
+    FILE tests/launch/clean-cache.cmake USES execute_process=2 file:REMOVE_RECURSE=2 file:WRITE=2 message:FATAL_ERROR=2 message:SEND_ERROR=1
+    FILE tests/launch/CMakeLists.txt USES add_executable=1 add_test=12
+    FILE tests/launch/compiler-cache.cmake USES execute_process=1 file:REMOVE_RECURSE=2 file:WRITE=1
+    FILE tests/launch/configured-checkout.cmake USES execute_process=1 file:CONFIGURE=1 file:WRITE=13 message:FATAL_ERROR=1
+    FILE tests/launch/configured.cmake USES execute_process=6 file:APPEND=19 file:CONFIGURE=1 file:REMOVE=6 file:REMOVE_RECURSE=3 file:WRITE=14 message:FATAL_ERROR=5
+    FILE tests/launch/formatter.cmake USES execute_process=2 file:WRITE=2 message:FATAL_ERROR=1
+    FILE tests/launch/lost-files.cmake USES execute_process=1 file:REMOVE=1 file:REMOVE_RECURSE=2 file:WRITE=4 message:FATAL_ERROR=1 message:SEND_ERROR=2
+    FILE tests/launch/marks.cmake USES message:FATAL_ERROR=1
+    FILE tests/launch/option-rows.cmake USES message:FATAL_ERROR=1
+    FILE tests/launch/on-each-system.cmake USES execute_process=23 file:CONFIGURE=1 file:REMOVE=2 file:REMOVE_RECURSE=2 file:WRITE=7 message:FATAL_ERROR=2
+    FILE tests/launch/on-windows.cmake USES file:REMOVE=3 file:REMOVE_RECURSE=3 file:WRITE=17
+    FILE tests/launch/passed-tests.cmake USES file:CONFIGURE=1 file:REMOVE_RECURSE=1 file:WRITE=9 message:FATAL_ERROR=9
+    FILE tests/launch/print-and-fail.cmake USES execute_process=1
+    FILE tests/launch/profile.cmake USES execute_process=4 file:APPEND=1 file:REMOVE_RECURSE=1 file:WRITE=12 message:FATAL_ERROR=2
+    FILE tests/launch/progress.cmake USES message:FATAL_ERROR=1
+    FILE tests/launch/record.cmake USES execute_process=2 file:CONFIGURE=1 file:REMOVE_RECURSE=1 file:WRITE=3 message:FATAL_ERROR=6
+    FILE tests/launch/rerun.cmake USES file:WRITE=2 FILE tests/launch/short-output.cmake USES file:WRITE=1
+    FILE tests/launch/tool-report.cmake USES execute_process=1 message:SEND_ERROR=4
+    FILE tests/launch/tool-updates.cmake USES execute_process=2 message:SEND_ERROR=21
+    FILE tests/launch/unbuilt.cmake USES file:WRITE=2
+    FILE tests/launch/words.cmake USES message:FATAL_ERROR=1
+    FILE tests/memory/CMakeLists.txt USES add_executable=1 add_test=1
+    FILE tests/memory/lua_arena/CMakeLists.txt USES message:FATAL_ERROR=2
+    FILE tests/memory/LuaArenaTests.cmake USES add_executable=1 add_test=1
+    FILE tests/plan/CMakeLists.txt USES add_executable=1 add_test=1
+    FILE tests/release/BuildInfoTests.cmake USES execute_process=3 file:REMOVE_RECURSE=1 file:WRITE=5 message:FATAL_ERROR=1 message:SEND_ERROR=9
+    FILE tests/setup/CMakeLists.txt USES add_executable=1 add_test=1
+    FILE tests/x87_soft/targets.cmake USES add_test=1
+    FILE tools/difffuzz/dump.cmake USES add_custom_command=1 add_executable=1
+    FILE tools/plan/CMakeLists.txt USES add_executable=1
+    FILE tools/release/windows/scfa-launch.cmake USES execute_process=2 file:WRITE=2 message:FATAL_ERROR=1
+    FILE tools/setup/CMakeLists.txt USES add_library=1 message:FATAL_ERROR=1
+    FILE tools/sfd-inspect/CMakeLists.txt USES add_executable=1 add_library=1 add_test=7
+  BECAUSE "a test with the engine has no function yet, and scripts of tests make faults on purpose"
+  ENDS "with step 4 for the targets and tests, with step 7 for the scripts")
+
+# ---- Checks ----
+scfa_exception(check-regex
+  FILE cmake/engine/gates/X87Includes.cpp USES regex=6
+  FILE tests/launch/CleanRules.cpp USES regex=6 FILE tests/launch/CommandRules.cpp USES regex=58
+  FILE tests/launch/CompilerCacheRules.cpp USES regex=4
+  FILE tests/launch/EffectRules.cpp USES regex=5
+  FILE tests/launch/EntryRules.cpp USES regex=38
+  FILE tests/launch/LineRules.cpp USES regex=18
+  FILE tests/launch/LintRules.cpp USES regex=10
+    FILE tests/launch/OptimizeRules.cpp USES regex=46
+  FILE tests/launch/PartRules.cpp USES regex=7
+  FILE tests/launch/ProgramTests.cpp USES regex=1
+  FILE tests/launch/ReleaseRules.cpp USES regex=10
+  FILE tests/launch/Rules.h USES regex=24
+  FILE tests/launch/ScriptRules.cpp USES regex=43
+  FILE tests/launch/SharedCacheRules.cpp USES regex=28
+  FILE tests/launch/SkipRules.cpp USES regex=8
+  FILE tests/launch/ThreadRules.cpp USES regex=15
+  FILE tests/launch/ToolRules.cpp USES regex=34
+  FILE tests/launch/UpdateRules.cpp USES regex=4
+  FILE tests/launch/VersionRules.cpp USES regex=71
+  FILE tests/launch/Versions.h USES regex=7
+  FILE tools/plan/Plan.cpp USES regex=5
+  BECAUSE "it was written before the readers of the rules were there"
+  ENDS "when the rule looks at words; the number may only fall")

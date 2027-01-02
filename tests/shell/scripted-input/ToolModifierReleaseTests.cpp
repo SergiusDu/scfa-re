@@ -5,7 +5,7 @@
 #include "platform/sdl/TestInput.h"
 #include "platform/sdl/ToolWindow.h"
 
-#include <Windows.h>
+#include <windows.h>
 #include <sstream>
 #include <imgui.h>
 #include <SDL3/SDL.h>

@@ -12,7 +12,7 @@
 
 #include <SDL3/SDL.h>
 
-#include <Windows.h>
+#include <windows.h>
 #include <commctrl.h>
 
 #include "platform/Window.h"

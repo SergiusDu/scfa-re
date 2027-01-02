@@ -72,7 +72,7 @@ namespace LuaPlus
      * compares against.
      *
      * Spelled `float` explicitly: the dump format is 4-byte numbers no matter
-     * how `lua_Number` is configured (src/CMakeLists.txt defines
+     * how `lua_Number` is configured (cmake/engine/objects defines
      * LUA_NUMBER=float), and a `lua_Number`-typed dump under a double build
      * wrote 8-byte numbers that `LuaLoadChunkHeader` (it demands 4) rejects.
      */

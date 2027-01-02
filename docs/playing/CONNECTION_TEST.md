@@ -21,6 +21,6 @@ Joining or leaving invalidates the results. Missing reports remain unknown and a
 `tests/lua/LuaLobbyConnectionTestTests.cpp` in `scfa_lua_tests` runs the scripts in the engine's Lua 5.0, each player's lobby a copy of its own, over a simulated network. It checks deadlines, loss, duplicate replies, shared worst-peer results, players without the announcement, membership changes, scheduling pauses, malformed reports and the lobby hook. CI runs it in the Linux client job. These tests do not replace a live multi-PC lobby test.
 
 ```powershell
-scfa test release -N
-build/windows-x64-test/tests/lua/scfa_lua_tests.exe --gtest_filter=LuaLobbyConnectionTest.*
+scfa test dev -N
+build/windows-x64-dev/tests/lua/scfa_lua_tests.exe --gtest_filter=LuaLobbyConnectionTest.*
 ```

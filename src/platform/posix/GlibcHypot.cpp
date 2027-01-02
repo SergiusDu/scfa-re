@@ -5,7 +5,8 @@
 // glibc 2.35 gave the two a new version, and a program linked there asks for it: one std::hypot of two numbers anywhere
 // in it, or in a library it links, raised what it needs to glibc 2.35. They are the only older libm
 // functions 2.35 did this to. The program's own definitions come before libm's, for every object in it, and call the
-// version every glibc has. tools/release/Release.cmake checks the result.
+// version every glibc has. The release inspector checks the result.
+// https://github.com/Draiget/scfa-re/blob/master/tools/release/inspect-release.cmake
 
 #include "platform/PlatformDefines.h"
 

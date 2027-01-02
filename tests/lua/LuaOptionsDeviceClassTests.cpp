@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "Checkout.h"
 #include "ScreenModeModule.h"
 
 namespace
@@ -124,7 +125,7 @@ namespace
             .. tostring(held.fidelity)
         end)");
       Run(scfa_lua_tests::ScreenModeModule());
-      std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/options/optionslogic.lua", std::ios::binary);
+      std::ifstream in(scfa::tests::InCheckout("data/scfa/lua/options/optionslogic.lua"), std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
     }

@@ -11,7 +11,7 @@
 That is all there is to run. The same check looks at every pull request. The guard alone, which builds itself on the first run:
 
 ```sh
-cmake -P tools/architecture-guard/Check.cmake
+cmake -P tools/architecture-guard/check-declared-architecture.cmake
 ```
 
 | You want to | Go to |
@@ -95,7 +95,7 @@ tools/clock/adapters/console/ConsoleScreen.h
    header iostream
    ```
 
-2. Add `--needs=clock` in [`Check.cmake`](../../../tools/architecture-guard/Check.cmake), beside the others. The declaration and files must be visible to Git, either tracked or unignored. A discovered module without that entry or a required module without its declaration makes the run `not judged`.
+2. Add `--needs=clock` in [`check-declared-architecture.cmake`](../../../tools/architecture-guard/check-declared-architecture.cmake), beside the others. The declaration and files must be visible to Git, either tracked or unignored. A discovered module without that entry or a required module without its declaration makes the run `not judged`.
 3. Run the check. It names each include that nothing permits and each permission that nothing uses, until the declaration says what the code does. In the example `Time.h` includes `<cstdint>`; `Time.cpp`, `Screen.h` and `ConsoleScreen.h` include `"core/time/Time.h"`, from the root of the module; `ConsoleScreen.h` also `"ports/Screen.h"` and `<iostream>`. Declare a header `public` when another part of the module includes it. A finding that shows a wrong direction is cured in the code, not in the declaration: `outwards` cannot be permitted at all.
 4. Check both sides of the boundary. Exercise the module through its public headers, and plant a forbidden include to confirm that the guard refuses it. Link each part with only the targets it may use. Review cross-module visibility and calls that the checker and linker cannot see.
 
@@ -193,7 +193,7 @@ When several of these come together, "not judged" outweighs a refusal: the findi
 ## How to change it
 
 - To add something, take [the page about growth](GROWTH.md): no inner layer changes for it.
-- After a change of a rule or a word, write its page anew with `cmake -P tools/architecture-guard/Check.cmake page`. A test compares the two.
+- After a change of a rule or a word, write its page anew with `cmake -P tools/architecture-guard/check-declared-architecture.cmake page`. A test compares the two.
 - A check is never made weaker so that a change passes. When a rule is wrong, change it in a pull request of its own, with a sample that shows the mistake and all the old samples still in place.
 
 ## What holds the checker itself
@@ -213,8 +213,8 @@ The tests of the guard hold it to what it promises. It has a declaration like ev
 | A page or a file that the tests read, and whose change does not start them | [`WatchedFiles.h`](../../../tests/architecture-guard/project-on-disk/WatchedFiles.h): the tests read the project only through it, and it fails for a file that their workflow does not list |
 | The checker, its tests or a declaration is changed so that it lets more through | [`pr-guards.js`](../../../.github/scripts/pr-guards.js): the pull request waits for a maintainer |
 
-[One workflow](../../../.github/workflows/architecture-guard.yml) runs the check for every pull request. A merge waits for it only once a maintainer has made it a required check. [Another](../../../.github/workflows/architecture-guard-tests.yml) runs the tests on Linux, Windows and macOS when the checker changes. To run them here:
+[One workflow](../../../.github/workflows/architecture-guard.yml) runs the check for every pull request. A merge waits for it only once a maintainer has made it a required check. [Another](../../../.github/workflows/tests-of-architecture-guard.yml) runs the tests on Linux, Windows and macOS when the checker changes. To run them here:
 
 ```sh
-cmake -P tests/architecture-guard/RunTests.cmake
+cmake -P tests/architecture-guard/run-tests.cmake
 ```

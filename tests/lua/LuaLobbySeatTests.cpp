@@ -11,6 +11,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "Checkout.h"
 #include "LuaLobbyHookSupport.h"
 
 namespace
@@ -128,12 +129,12 @@ namespace
   protected:
     void SetUp() override
     {
-      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua";
+      const std::string path = scfa::tests::InCheckout("data/scfa/modules/lua/ui/room/roomview.lua");
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       // Which click of the mouse a press is: the launcher's own function, with the clock standing still.
-      std::ifstream widgetsFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/widgets.lua", std::ios::binary);
+      std::ifstream widgetsFile(scfa::tests::InCheckout("data/scfa/modules/lua/ui/launcher/widgets.lua"), std::ios::binary);
       const std::string widgets{std::istreambuf_iterator<char>(widgetsFile), std::istreambuf_iterator<char>()};
       const std::size_t from = widgets.find("local pressed = setmetatable");
       const std::size_t to = widgets.find("\nend", from);

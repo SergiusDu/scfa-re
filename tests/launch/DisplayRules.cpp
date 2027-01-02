@@ -6,6 +6,7 @@
 #include "Rules.h"
 
 #include <algorithm>
+#include <array>
 #include <set>
 #include <span>
 
@@ -77,27 +78,29 @@ namespace
       ) {
         continue;
       }
-      for (const Token& token : Tokens(text)) {
-        if (kNames.contains(token.text) || (token.text == kDxgi && !file.starts_with(kBackends))) {
+      const auto facts = ReadCpp(file, text, CppDetail::Tokens);
+      for (const Name& token : facts.tokens) {
+        if (kNames.contains(std::string(token.text)) || (token.text == kDxgi && !file.starts_with(kBackends))) {
           add(file, token.line);
         }
-      }
-      for (const auto& [number, line] : Lines(text)) { // Objective-C is called by the name in a literal
-        if (std::ranges::any_of(kNames, [&](const std::string& name) {
-          return line.contains('"' + name + '"');
-        })) {
-          add(file, number);
+        const auto word = token.text;
+        if (
+          word.size() > 2 && word.starts_with('"') && word.ends_with('"') &&
+          kNames.contains(std::string(word.substr(1, word.size() - 2)))
+        ) {
+          add(file, token.line); // Objective-C also uses literal selector names.
         }
       }
     }
 
     const auto owner = texts.find(kOwner);
-    const std::vector<Token> code = owner == texts.end() ? std::vector<Token>{} : Tokens(owner->second);
-    const std::vector<std::string> set{"info", ".", "refreshHz", "="};
+    const auto code =
+      owner == texts.end() ? std::vector<Name>{} : ReadCpp(owner->first, owner->second, CppDetail::Tokens).tokens;
+    const std::array<std::string_view, 4> set{"info", ".", "refreshHz", "="};
     int right = 0;
     int wrong = 0;
     for (std::size_t at = 0; at + set.size() < code.size(); ++at) {
-      if (std::ranges::equal(set, std::span(code).subspan(at, set.size()), {}, {}, &Token::text)) {
+      if (std::ranges::equal(set, std::span(code).subspan(at, set.size()), {}, {}, &Name::text)) {
         ++(code[at + set.size()].text == "ShownRate" ? right : wrong);
       }
     }
@@ -117,8 +120,13 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "src", std::regex(R"(.*\.(cpp|h|inl|hpp|mm))"));
-      Read(all, "android", std::regex(R"(.*\.(java|kt))"));
+      ReadWhere(all, "src", [](const std::string_view file) {
+        return file.ends_with(".cpp") || file.ends_with(".h") || file.ends_with(".inl") || file.ends_with(".hpp") ||
+          file.ends_with(".mm");
+      });
+      ReadWhere(all, "android", [](const std::string_view file) {
+        return file.ends_with(".java") || file.ends_with(".kt");
+      });
       return all;
     }();
     return texts;

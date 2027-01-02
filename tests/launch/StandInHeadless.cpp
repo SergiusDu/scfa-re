@@ -30,9 +30,9 @@
 #include <cstdlib>
 #include <sys/resource.h>
 #else
-#include <Windows.h>
+#include <windows.h>
 
-#include <ShlObj.h>
+#include <shlobj.h>
 #endif
 
 namespace
@@ -144,9 +144,8 @@ int main(
     }
   }
   WriteBeats(count, words);
-  std::printf(
-    "[r1] loaded in 0.1s: 2 armies\n[r1] GAME-ENDED beat 1000\n[r1] beats=1000 last-beat=1000 game-over=True\n"
-  );
+  std::printf("[r1] loaded in 0.1s: 2 armies\n[r1] GAME-ENDED beat 1000\n");
+  std::printf("[r1] beats=1000 last-beat=1000 game-over=True desync-reports=0 digests=0 load=0.1s play=2.345s\n");
   std::printf("[r1] VERDICT ended=True crash=False\n");
   return 0;
 }

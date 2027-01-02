@@ -20,6 +20,17 @@ namespace
   constexpr const char* kKeymap = "src/editor/ui/EdKeymap.cpp";
   constexpr const char* kFaf = "tests/lua/faf-keymap/";
 
+  std::string_view TakeModifier(std::string_view& chord)
+  {
+    const auto end = chord.find_first_of("+-");
+    const auto modifier = chord.substr(0, end);
+    if (end == std::string_view::npos || (modifier != "Ctrl" && modifier != "Shift" && modifier != "Alt")) {
+      return {};
+    }
+    chord.remove_prefix(end + 1);
+    return modifier;
+  }
+
   /**
    * Whether a keyboard of 60 % has the last key of `chord` ("Ctrl+Shift+S", "Ctrl-T").
    */
@@ -27,11 +38,16 @@ namespace
     const std::string& chord
   )
   {
-    static const std::regex present(
-      R"((?:(?:Ctrl|Shift|Alt)[+-])*(?:[A-Z0-9]|[-=\[\]\\;',./]|Backspace|Tab|Enter|Space|Esc|Escape|)"
-      R"(Minus|Equals|LeftBracket|RightBracket|Backslash|Semicolon|Quote|Comma|Period|Slash))"
-    );
-    return std::regex_match(chord, present);
+    std::string_view key = chord;
+    while (!TakeModifier(key).empty()) {}
+    constexpr std::string_view punctuation = "-=[]\\;',./";
+    constexpr std::string_view named[]{
+      "Backspace", "Tab", "Enter", "Space", "Esc", "Escape", "Minus", "Equals", "LeftBracket",
+      "RightBracket", "Backslash", "Semicolon", "Quote", "Comma", "Period", "Slash"
+    };
+    return (key.size() == 1 && ((key[0] >= 'A' && key[0] <= 'Z') || AsciiDigit(key[0]) ||
+                                punctuation.contains(key[0]))) ||
+      std::ranges::contains(named, key);
   }
 
   /**
@@ -41,16 +57,16 @@ namespace
     const std::string& chord
   )
   {
-    static const std::regex modifier("(Ctrl|Shift|Alt)[+-]");
-    std::set<std::string> with;
-    for (std::sregex_iterator one(chord.begin(), chord.end(), modifier), end; one != end; ++one) {
-      with.insert((*one)[1]);
+    std::string_view key = chord;
+    std::set<std::string_view> with;
+    for (auto modifier = TakeModifier(key); !modifier.empty(); modifier = TakeModifier(key)) {
+      with.insert(modifier);
     }
     std::string text;
-    for (const std::string& name : with) {
-      text += name + "+";
+    for (const auto name : with) {
+      text.append(name).push_back('+');
     }
-    return text + std::regex_replace(chord, modifier, "");
+    return text.append(key);
   }
 
   std::vector<std::string> Chords(
@@ -66,22 +82,147 @@ namespace
     return chords;
   }
 
-  int LineOf(
-    const std::string& text,
-    const std::ptrdiff_t at
-  )
+  struct EditorKey
   {
-    return 1 + static_cast<int>(std::count(text.begin(), text.begin() + at, '\n'));
+    std::string name;
+    std::string keys;
+    int line;
+  };
+
+  std::vector<EditorKey> EditorKeys(const std::string& text)
+  {
+    const CppFile cpp = ReadCpp(kEditor, text, CppDetail::Tokens);
+    const auto& tokens = cpp.tokens;
+    std::vector<EditorKey> keys;
+    for (std::size_t at = 0; at + 8 < tokens.size(); ++at) {
+      if (tokens[at].text != "add" || tokens[at + 1].text != "(") {
+        continue;
+      }
+      const auto literal = [&](std::size_t offset) {
+        const auto token = tokens[at + offset].text;
+        return token.size() >= 2 && token.front() == '"' && token.back() == '"';
+      };
+      if (!literal(2) || !literal(4) || !literal(6) || !literal(8) ||
+          tokens[at + 3].text != "," || tokens[at + 5].text != "," || tokens[at + 7].text != ",") {
+        continue;
+      }
+      const auto strip = [](const std::string_view quoted) {
+        return std::string(quoted.substr(1, quoted.size() - 2));
+      };
+      keys.push_back({strip(tokens[at + 2].text), strip(tokens[at + 8].text), tokens[at].line});
+    }
+    return keys;
+  }
+
+  bool IsLuaString(std::string_view token)
+  {
+    return token.size() >= 2 && (token.front() == '\'' || token.front() == '"') && token.back() == token.front();
+  }
+
+  // The tokens needed to read literals from Lua key maps. Comments and long strings are single lexical units.
+  std::vector<Name> LuaKeyTokens(std::string_view text)
+  {
+    std::vector<Name> tokens;
+    int line = 1;
+    const auto longTextEnd = [&](const std::size_t start) -> std::size_t {
+      if (start == text.size() || text[start] != '[') {
+        return start;
+      }
+      const auto rest = text.substr(start + 1);
+      const auto open = rest.find_first_not_of('=');
+      if (open == std::string_view::npos || rest[open] != '[') {
+        return start;
+      }
+      const std::string close = "]" + std::string(open, '=') + "]";
+      const auto end = rest.find(close, open + 1);
+      return end == std::string_view::npos ? text.size() : start + 1 + end + close.size();
+    };
+    for (std::size_t at = 0; at < text.size();) {
+      const auto begin = at;
+      const auto rest = text.substr(at);
+      const char first = text[at++];
+      bool keep = !std::string_view(" \t\r\n\v\f").contains(first);
+      if (rest.starts_with("--")) {
+        at = longTextEnd(begin + 2);
+        if (at == begin + 2) {
+          at = std::min(text.find('\n', at), text.size());
+        }
+        keep = false;
+      } else if (first == '\'' || first == '"') {
+        while (at < text.size() && text[at] != first && text[at] != '\n') {
+          at += text[at] == '\\' && at + 1 < text.size() ? 2 : 1;
+        }
+        if (at < text.size() && text[at] == first) {
+          ++at;
+        }
+      } else if (first == '[') {
+        at = std::max(at, longTextEnd(begin));
+      } else if (IdentifierPart(first)) {
+        while (at < text.size() && IdentifierPart(text[at])) {
+          ++at;
+        }
+      }
+      const auto spelling = text.substr(begin, at - begin);
+      if (keep) {
+        tokens.push_back({spelling, line});
+      }
+      line += static_cast<int>(std::ranges::count(spelling, '\n'));
+    }
+    return tokens;
+  }
+
+  std::string Literal(std::string_view token)
+  {
+    return std::string(token.substr(1, token.size() - 2));
+  }
+
+  std::vector<std::pair<int, std::string>> EngineKeys(const std::string& text)
+  {
+    if (!text.contains("IN_AddKeyMapTable")) {
+      return {};
+    }
+    const auto tokens = LuaKeyTokens(text);
+    std::map<std::string, std::string> values;
+    for (std::size_t at = 0; at + 2 < tokens.size(); ++at) {
+      if (tokens[at + 1].text == "=" && IsLuaString(tokens[at + 2].text)) {
+        std::string name(tokens[at].text);
+        for (std::size_t first = at; first >= 2 && tokens[first - 1].text == "."; first -= 2) {
+          name = std::string(tokens[first - 2].text) + "." + name;
+        }
+        values.emplace(std::move(name), Literal(tokens[at + 2].text));
+      }
+    }
+    std::vector<std::pair<int, std::string>> keys;
+    for (std::size_t at = 0; at + 2 < tokens.size(); ++at) {
+      if (tokens[at].text != "IN_AddKeyMapTable" || tokens[at + 1].text != "(" || tokens[at + 2].text != "{") {
+        continue;
+      }
+      int depth = 1;
+      for (std::size_t next = at + 3; next < tokens.size() && depth != 0; ++next) {
+        const auto token = tokens[next].text;
+        if (depth == 1 && token == "[" && next + 1 < tokens.size()) {
+          const auto line = tokens[next].line;
+          std::string name;
+          for (++next; next < tokens.size() && tokens[next].text != "]"; ++next) {
+            name.append(tokens[next].text);
+          }
+          const auto found = values.find(name);
+          keys.emplace_back(
+            line, IsLuaString(name) ? Literal(name) :
+              found == values.end() ? "no text `" + name + " = '...'`" : found->second
+          );
+        } else {
+          depth += (token == "{") - (token == "}");
+        }
+      }
+    }
+    return keys;
   }
 
   Breaches KeysThatASmallKeyboardLacks(
     const Texts& texts
   )
   {
-    // add("play.toggle", "Play", "Play", "F5, Alt+Shift+G", ...)
-    static const std::regex command(R"re(\badd\(\s*"([\w.]+)",\s*"[^"]*",\s*"[^"]*",\s*"([^"]*)")re");
-    // IN_AddKeyMapTable({[K.ToggleKey] = {...}}), whose key stands in the same file: K.ToggleKey = 'Ctrl-T'
-    static const std::regex own(R"re(IN_AddKeyMapTable\(\{\s*\[(?:'([^']+)'|([\w.]+))\])re");
     Breaches breaches;
     const auto missing =
       [&](const std::string& file, const int line, const std::string& name, const std::string& keys) {
@@ -94,34 +235,20 @@ namespace
          "Add a second key that every keyboard has; docs/rules/every-default-key-is-on-a-small-keyboard.md"}
       );
     };
-    const std::sregex_iterator end;
     for (const auto& [file, text] : texts) {
       if (file != kEditor) {
-        if (!text.contains("IN_AddKeyMapTable")) {
-          continue; // the search below is slow, and only few files have one
-        }
-        for (std::sregex_iterator one(text.begin(), text.end(), own); one != end; ++one) {
-          std::string key = (*one)[1];
-          if (const std::string name = (*one)[2]; !name.empty()) {
-            const std::string set = "\n" + name + " = '";
-            const std::size_t at = text.find(set);
-            key = at == std::string::npos
-              ? "no text `" + name + " = '...'`"
-              : text.substr(at + set.size(), text.find('\'', at + set.size()) - at - set.size());
-          }
+        for (const auto& [line, key] : EngineKeys(text)) {
           if (!IsPresent(key)) {
-            missing(file, LineOf(text, one->position(0)), "a key of the engine's own", key);
+            missing(file, line, "a key of the engine's own", key);
           }
         }
         continue;
       }
       std::map<std::string, std::string> taken;
-      for (std::sregex_iterator one(text.begin(), text.end(), command); one != end; ++one) {
-        const std::string name = (*one)[1];
-        const int line = LineOf(text, one->position(0));
-        const std::vector<std::string> chords = Chords((*one)[2]);
+      for (const auto& [name, keys, line] : EditorKeys(text)) {
+        const std::vector<std::string> chords = Chords(keys);
         if (!chords.empty() && std::ranges::none_of(chords, IsPresent)) {
-          missing(file, line, name, (*one)[2]);
+          missing(file, line, name, keys);
         }
         for (const std::string& chord : chords) {
           const auto [other, isNew] = taken.emplace(Canonical(chord), name);
@@ -150,36 +277,43 @@ namespace
   {
     using Pair = std::pair<std::string, std::string>; // the key that a small keyboard lacks, and the one that it has
     std::map<Pair, std::string> code;
-    static const std::regex command(R"re(\badd\(\s*"([\w.]+)",\s*"[^"]*",\s*"[^"]*",\s*"([^"]*)")re");
-    const std::string& editor = texts.at(kEditor);
-    for (std::sregex_iterator one(editor.begin(), editor.end(), command), end; one != end; ++one) {
-      const std::vector<std::string> chords = Chords((*one)[2]);
+    for (const auto& entry : EditorKeys(texts.at(kEditor))) {
+      const std::vector<std::string> chords = Chords(entry.keys);
       const auto here = std::ranges::find_if(chords, IsPresent);
       for (const std::string& chord : chords) {
         if (here != chords.end() && !IsPresent(chord)) {
-          code.emplace(Pair{chord, *here}, (*one)[1]);
+          code.emplace(Pair{chord, *here}, entry.name);
         }
       }
     }
 
     std::map<Pair, int> page;
-    const std::string& text = texts.at(kPage);
-    const std::size_t begin = std::min(text.find("\n## The editor\n"), text.size());
-    const std::string part = text.substr(begin, text.find("\n## ", begin + 1) - begin);
-    static const std::regex row(R"re(\n\| [^|\n]+ \| ([^|\n]+) \| ([^|\n]+) \|(?=\n))re");
-    for (std::sregex_iterator one(part.begin(), part.end(), row), end; one != end; ++one) {
-      const auto keys = [&](const int cell) {
-        std::string plain = (*one)[cell];
+    bool inEditor = false;
+    for (const auto& [line, written] : Lines(texts.at(kPage))) {
+      if (written.starts_with("## ")) {
+        inEditor = written == "## The editor";
+      }
+      if (!inEditor || !written.starts_with("| ") || !written.ends_with(" |")) {
+        continue;
+      }
+      const std::size_t first = written.find('|', 1);
+      const std::size_t second = written.find('|', first + 1);
+      if (first == std::string::npos || second == std::string::npos ||
+          written.find('|', second + 1) != written.size() - 1) {
+        continue;
+      }
+      const auto keys = [&](std::size_t start, std::size_t end) {
+        std::string plain = written.substr(start + 1, end - start - 1);
         std::erase(plain, '`');
-        return Chords(plain);
+        const auto left = plain.find_first_not_of(' ');
+        return left == std::string::npos ? std::vector<std::string>{} :
+          Chords(plain.substr(left, plain.find_last_not_of(' ') - left + 1));
       };
-      const std::vector<std::string> first = keys(1);
-      const std::vector<std::string> second = keys(2);
-      for (std::size_t i = 0; i < std::min(first.size(), second.size()); ++i) {
-        if (first[i] != "First key") {
-          page.emplace(
-            Pair{first[i], second[i]}, LineOf(text, static_cast<std::ptrdiff_t>(begin) + one->position(0) + 1)
-          );
+      const auto one = keys(first, second);
+      const auto two = keys(second, written.size() - 1);
+      for (std::size_t i = 0; i < std::min(one.size(), two.size()); ++i) {
+        if (one[i] != "First key") {
+          page.emplace(Pair{one[i], two[i]}, line);
         }
       }
     }
@@ -216,11 +350,14 @@ namespace
   )
   {
     std::set<std::string> game;
-    static const std::regex bound(R"re(\['([^'\n]+)'\] *= *')re");
     for (const auto& [file, text] : texts) {
       if (file.starts_with(kFaf) && file.ends_with("KeyMap.lua")) {
-        for (std::sregex_iterator one(text.begin(), text.end(), bound), end; one != end; ++one) {
-          game.insert(Canonical((*one)[1]));
+        const auto tokens = LuaKeyTokens(text);
+        for (std::size_t at = 0; at + 4 < tokens.size(); ++at) {
+          if (tokens[at].text == "[" && IsLuaString(tokens[at + 1].text) && tokens[at + 2].text == "]" &&
+              tokens[at + 3].text == "=" && IsLuaString(tokens[at + 4].text)) {
+            game.insert(Canonical(Literal(tokens[at + 1].text)));
+          }
         }
       }
     }
@@ -228,28 +365,45 @@ namespace
     const auto say = [&](const int line, const std::string& what, const std::string& cure) {
       breaches.push_back({kEditor, line, what, "while a play has the keyboard, the game would lose that key", cure});
     };
-    const std::string& keymap = texts.at(kKeymap);
-    const std::size_t begin = std::min(keymap.find("bool RunsOverGame("), keymap.size());
-    const std::string over = keymap.substr(begin, keymap.find("\n  }", begin) - begin);
-    static const std::regex id(R"re(commandId == "([\w.]+)")re");
-    static const std::regex command(R"re(\badd\(\s*"([\w.]+)",\s*"[^"]*",\s*"[^"]*",\s*"([^"]*)")re");
-    const std::string& editor = texts.at(kEditor);
-    int count = 0;
-    for (std::sregex_iterator which(over.begin(), over.end(), id), end; which != end; ++which) {
-      for (std::sregex_iterator one(editor.begin(), editor.end(), command); one != end; ++one) {
-        if ((*one)[1] != (*which)[1]) {
-          continue;
+    const auto cpp = ReadCpp(kKeymap, texts.at(kKeymap), CppDetail::Tokens);
+    const auto& tokens = cpp.tokens;
+    std::set<std::string_view> over;
+    for (std::size_t at = 0; at + 2 < tokens.size(); ++at) {
+      if (tokens[at].text != "bool" || tokens[at + 1].text != "RunsOverGame" || tokens[at + 2].text != "(") {
+        continue;
+      }
+      while (at < tokens.size() && tokens[at].text != "{" && tokens[at].text != ";") {
+        ++at;
+      }
+      if (at == tokens.size() || tokens[at].text != "{") {
+        continue;
+      }
+      int depth = 0;
+      for (; at < tokens.size(); ++at) {
+        const auto token = tokens[at].text;
+        depth += (token == "{") - (token == "}");
+        if (depth == 0) {
+          break;
         }
-        ++count;
-        for (const std::string& chord : Chords((*one)[2])) {
-          const bool is_function = std::regex_match(chord, std::regex("F[0-9]+")); // the editor's own, as F5 always was
-          if (!is_function && (game.contains(Canonical(chord)) || chord.ends_with("Enter"))) {
-            say(
-              LineOf(editor, one->position(0)),
-              (*one)[1].str() + " takes " + chord + " from the game",
-              "Choose a free one"
-            );
-          }
+        if (at + 3 < tokens.size() && token == "commandId" && tokens[at + 1].text == "=" &&
+            tokens[at + 2].text == "=" && tokens[at + 3].text.starts_with('"') &&
+            tokens[at + 3].text.ends_with('"')) {
+          const auto quoted = tokens[at + 3].text;
+          over.insert(quoted.substr(1, quoted.size() - 2));
+        }
+      }
+    }
+    int count = 0;
+    for (const auto& [name, keys, line] : EditorKeys(texts.at(kEditor))) {
+      if (!over.contains(name)) {
+        continue;
+      }
+      ++count;
+      for (const std::string& chord : Chords(keys)) {
+        const bool functionKey = chord.size() > 1 && chord.front() == 'F' &&
+          std::ranges::all_of(std::string_view(chord).substr(1), AsciiDigit);
+        if (!functionKey && (game.contains(Canonical(chord)) || chord.ends_with("Enter"))) {
+          say(line, name + " takes " + chord + " from the game", "Choose a free one");
         }
       }
     }
@@ -263,11 +417,13 @@ namespace
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, kEditor);
-      Read(all, kPage);
-      Read(all, kKeymap);
-      Read(all, "tests/lua/faf-keymap", std::regex(R"(.*\.lua)"));
-      Read(all, "data/scfa", std::regex(R"(.*\.lua)"));
+      const auto any = [](const std::string&) { return true; };
+      const auto lua = [](const std::string& file) { return file.ends_with(".lua"); };
+      ReadWhere(all, kEditor, any);
+      ReadWhere(all, kPage, any);
+      ReadWhere(all, kKeymap, any);
+      ReadWhere(all, "tests/lua/faf-keymap", lua);
+      ReadWhere(all, "data/scfa", lua);
       return all;
     }();
     return texts;
@@ -316,6 +472,10 @@ namespace
     ExpectFound(KeysThatASmallKeyboardLacks, {{lua, bar}}, lua, lacks);
     ExpectFound(KeysThatASmallKeyboardLacks, {{lua, "IN_AddKeyMapTable({['NumStar'] = {}})"}}, lua, lacks);
     ExpectFound(KeysThatASmallKeyboardLacks, {{lua, "IN_AddKeyMapTable({[NewKey] = {}})"}}, lua, lacks);
+    ExpectFound(KeysThatASmallKeyboardLacks, {{lua, "IN_AddKeyMapTable({['A'] = {}, ['F2'] = {}})"}}, lua, lacks);
+    ExpectFound(
+      KeysThatASmallKeyboardLacks, {{kEditor, R"(add /* default */ ("a", "A", "X", "F2", f);)"}}, kEditor, lacks
+    );
   }
 
   TEST(
@@ -344,6 +504,13 @@ namespace
     finds(kEditor, "\"F5, Alt+Shift+G\"", "\"F5, Ctrl+Enter\"", "play.toggle takes Ctrl+Enter from the game");
     finds(kEditor, "\"F6, Alt+Shift+V\"", "\"F6, Alt+Shift+W\"", "play.editorview takes Alt+Shift+W from the game");
     finds(kKeymap, "bool RunsOverGame(", "bool RunsOver(", "no command that runs over a play is found");
+    const auto spaced = Planted(Sources(), kKeymap, "commandId == \"play.toggle\"", "commandId  ==\n    \"play.toggle\"");
+    ExpectFound(
+      EditorKeysThatTheGameHas,
+      Planted(spaced, kEditor, "\"F5, Alt+Shift+G\"", "\"F5, Ctrl+Enter\""),
+      kEditor,
+      "play.toggle takes Ctrl+Enter from the game"
+    );
   }
 
   TEST(

@@ -28,7 +28,8 @@ add_library(scfa_directxtex STATIC
   "${_dxtex}/DirectXTexTGA.cpp"
   "${_dxtex}/DirectXTexUtil.cpp"
   "${_dxtex}/DirectXTexWIC.cpp")
-target_include_directories(scfa_directxtex SYSTEM PUBLIC "${_dxtex}")
-target_compile_options(scfa_directxtex PRIVATE /W0)
+# DirectXMath of its row in cmake/settings/tools.cmake: the system layer has a few of its types only.
+target_include_directories(scfa_directxtex SYSTEM PUBLIC "${_dxtex}" "${SCFA_DEPENDENCIES_DIR}/DirectXMath/Inc")
+target_compile_options(scfa_directxtex PRIVATE -w)
 target_link_libraries(scfa_directxtex PRIVATE scfa_codegen PUBLIC windowscodecs ole32)
 set_target_properties(scfa_directxtex PROPERTIES FOLDER "dependencies")

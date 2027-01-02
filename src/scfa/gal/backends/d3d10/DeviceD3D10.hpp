@@ -6,9 +6,7 @@
 #include <cstdint>
 
 #include <d3d10.h>
-#include <d3dx10async.h>
-#include <d3dx10core.h>
-#include <d3dx10tex.h>
+#include "platform/windows/directx-sdk/D3dx10.h"
 #include <dxgi.h>
 
 #include "AdapterD3D10.hpp"

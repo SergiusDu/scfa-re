@@ -11,7 +11,9 @@
 #            it is, and so does what ccache keeps for other projects. An entry
 #            that a build uses right now stays too.
 # Arguments: part...   only these: objects, this project's compiled code in
-#                      ccache; linker, what the linker keeps; libraries, with
+#                      ccache, in the folder of each kind of build (and in the
+#                      one folder ccache has by itself, when it has one);
+#                      linker, what the linker keeps; libraries, with
 #                      textures and answers of the compiler; downloads; points,
 #                      from which recorded games go on; profiles, recorded on
 #                      this computer. Without a part all of them but the
@@ -66,7 +68,11 @@ function(scfa_clean_cache)
   if("objects" IN_LIST parts)
     scfa_list_compiled()
   endif()
-  if(DEFINED SCFA_WSL_BUILD AND EXISTS "${SCFA_ROOT}/${SCFA_WSL_BUILD}")
+  set(wsl "") # only Windows has it; the values stand in an `if` before its first word is looked at
+  if(DEFINED SCFA_WSL_BUILD)
+    set(wsl "${SCFA_WSL_BUILD}")
+  endif()
+  if(wsl AND EXISTS "${SCFA_ROOT}/${wsl}")
     scfa_print("The Linux in WSL has a shared cache of its own, which stays. To see it, in this folder: \
 wsl ./scfa clean cache --dry-run")
   endif()

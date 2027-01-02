@@ -17,7 +17,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../StockEffects.h"
+#include "../stock_effects/StockEffects.h"
 #include "ParticleMergeSource.h"
 #include "ParticleTestGpu.h"
 #include "ParticleTrimTexture.h"

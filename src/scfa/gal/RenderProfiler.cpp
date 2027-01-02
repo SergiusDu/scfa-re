@@ -10,7 +10,7 @@
 #include <cstring>
 #include <ctime>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/PlatformDefines.h"
 #if SCFA_PLATFORM_WINDOWS

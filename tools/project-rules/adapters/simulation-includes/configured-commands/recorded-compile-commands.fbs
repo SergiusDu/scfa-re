@@ -1,0 +1,24 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// Engine addition: https://github.com/Draiget/scfa-re/issues/1076
+//
+// What the step that asks Ninja hands to the step that checks the log: the command behind each object of the simulation.
+// https://github.com/Draiget/scfa-re/blob/master/docs/development/build/proof/architecture-rule-verification.md#what-the-simulation-was-compiled-with
+namespace scfa.simulation_includes.record;
+
+table RecordedCompileCommand {
+  source: string (required);
+  output: string (required);
+  directory: string (required); // in which the compiler starts
+  precompiled_header: bool;
+}
+
+table RecordedCompileCommands {
+  version: uint;
+  target: string (required); // whose objects they are
+  commands: [RecordedCompileCommand] (required);
+}
+
+root_type RecordedCompileCommands;
+file_identifier "SSCC";
+file_extension "fb";

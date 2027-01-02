@@ -6,7 +6,7 @@
 
 #include "platform/Platform.h"
 
-#include <DbgHelp.h>
+#include <dbghelp.h>
 
 #include <algorithm>
 #include <cstdarg>

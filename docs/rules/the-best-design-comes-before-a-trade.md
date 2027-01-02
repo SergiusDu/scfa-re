@@ -25,7 +25,7 @@ A quick patch cures the case that somebody saw. The others of its kind stay, and
 
 ## Guard
 
-[`ScriptRules.NothingIsLeftForNowWithoutItsIssue`](../../tests/launch/ScriptRules.cpp) reads the build files, workflows, tools and scripts: a comment with a word such as "workaround", "for now", "hack" or "temporary" links its issue.
+A comment with a word such as "workaround", "for now", "hack" or "temporary" links its issue. The rule `workflow-unfinished-comments` checks GitHub Actions. [`ScriptRules.NothingIsLeftForNowWithoutItsIssue`](../../tests/launch/ScriptRules.cpp) checks build files, tools and scripts.
 
 **The review judges the rest,** as no program can: Is this the owning layer? Is the whole class cured? Which design was turned down, and why? Which number belongs to one machine?
 

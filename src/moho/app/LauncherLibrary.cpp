@@ -64,7 +64,7 @@
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #if SCFA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <windows.h>
 #include <shellapi.h>
 #elif !SCFA_PLATFORM_ANDROID // Android shares its logs instead (ScfaLogs_Share)
 #include "platform/posix/Win32WindowPosix.h"

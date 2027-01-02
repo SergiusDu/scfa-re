@@ -2,14 +2,16 @@
 
 Which command to use, which settings you may change, and which nobody may. It holds for people and for AI agents. [COMMANDS.md](COMMANDS.md) says why the commands are as they are.
 
+How the build itself is put together, and where a new file of it goes: [build/README.md](build/README.md).
+
 ## Which command
 
 | You want to | Command | What it builds |
 |---|---|---|
 | play | `scfa play release` | the game with the settings of a release; with ThinLTO, and with [the best profile](../reference/SWITCHES.md#your-own-profile) of recorded games that fits this computer |
 | have it optimized for this computer | `scfa profile`, once | headless with counters, which plays recorded games for hours. Later builds take the result by themselves |
-| work on the code | `scfa play dev`, and `scfa test dev -R <name>` for the tests of your part | the game and the tests in one build folder, optimized, without optimization across files and without the recorded profile: [the daily loop](DEVELOPING.md#the-daily-loop) |
-| test everything before a push | `scfa test release` | every test. After a change to code it also builds with ThreadSanitizer and AddressSanitizer |
+| work on the code | `scfa play dev`, and `scfa test dev -R <name>` for the tests of your part | the game and the tests in one build folder, optimized, without optimization across files and without the recorded profile: [the daily loop](DEVELOPING.md#the-daily-loop). The checks of a pull request have the same build |
+| test everything before a push | `scfa test dev` | every test. After a change to code it also builds with ThreadSanitizer and AddressSanitizer |
 | find a fault | `scfa debug debug` | without optimization, with all debug information: slow, for a debugger |
 | know whether a pull request will pass | `scfa check` | what its workflows build, as far as this system can |
 | find what takes the time | `scfa perf` | the build of `play`. Never measure the debug or a sanitizer's build |
@@ -47,29 +49,36 @@ Give a CMake option once to `build`, as in `scfa build release -DSCFA_PCH=OFF`; 
 
 | Setting | Default | What for | Change it when | Price |
 |---|---|---|---|---|
-| `SCFA_CACHE_DIR`, option or variable | the system's folder for caches, see [Shared cache](../reference/SWITCHES.md#shared-cache) | downloads and slow steps that all checkouts share | another disk is larger or faster | `OFF` shares nothing: every checkout downloads and makes all of it again |
+| `SCFA_CACHE_DIR`, option or variable | the system's folder for caches, see [Shared cache](../reference/SWITCHES.md#shared-cache) | downloads, slow steps and, under `objects/`, the compiled code of each kind of build, that all checkouts share | another disk is larger or faster | `OFF` shares nothing: every checkout downloads and makes all of it again |
 | `SCFA_COMPILER_CACHE`, option | `OFF`; `ON` in the presets of the commands | the same objects without compiling them again, through [ccache](../reference/SWITCHES.md#compiler-cache) | you look for a fault of the cache itself | without it every checkout compiles everything |
 | `SCFA_PCH`, option | `ENGINE` | the precompiled header of the engine's sources | `STD` or `OFF` to find a source that lacks an `#include` | the build takes longer |
 | `SCFA_SIM_ALONE`, option, Windows | `OFF` | a build folder for `headless` and the server alone: they compile the sources they link and not the client's too | you work on the server or the simulation and do not need the game from that folder. Give it to a folder of its own (`cmake --preset <name> -B build/<folder> -DSCFA_SIM_ALONE=ON`), and compare that folder with a usual one before you trust it: `scfa check --plan --same <usual folder>=<folder>` | that folder does not build the game, and no command or workflow uses it yet |
 | `SCFA_PROFILE`, `SCFA_PGO_PROFILE`, options | on in the presets of games; the file is chosen by itself | a faster game, optimized with counts of recorded games: [which file a build takes](../reference/SWITCHES.md#your-own-profile) | `-DSCFA_PGO_PROFILE=<file>` to compare two profiles, `-DSCFA_PROFILE=OFF` to measure without | without one the game is slower |
 | `SCFA_WARNINGS_AS_ERRORS`, option | `ON` | a warning of the compiler in the engine's own code, or of the linker, stops the build | `OFF` for a compiler newer than the workflows', whose new warnings nobody has settled yet; the game stays the same | a warning that nobody reads; `scfa package` refuses it |
-| `SCFA_LLVM_ROOT`, `SCFA_MSVC_TOOLS_DIR`, `SCFA_WINSDK_DIR`, `SCFA_WINSDK_VERSION`, options | found on the computer | the tools on Windows | several versions are installed | none |
+| `SCFA_LLVM_ROOT`, `SCFA_SYSTEM_LAYER`, `SCFA_CXX_LIBRARY`, options | fetched and made by the configure | the compiler, the system's headers and the C++ library of a build for Windows, on every computer | one of them is tried in another version | none |
 | `SCFA_DATA_DIR`, `SCFA_VAULT_PATH`, variables | FAF's own folders | game files, maps and mods | they lie elsewhere | none |
 
 The other switches, of the optimization and of builds that look for faults, stand in [`modes.cmake`](../../cmake/settings/modes.cmake), each with what it is for, and below them which build has which. To measure what one of the optimizations brings, switch it off, as with `-DSCFA_THINLTO=OFF`. For the others take the command, such as `test memory` or `test races`, or `build.ps1 -Profile` for Tracy. [A replay with the pieces of a parallel phase in another order](PR_REPLAY_CHECK.md#with-the-pieces-of-a-parallel-phase-in-another-order) needs a `headless` of a build of the tests.
 
 ## Settings
 
-Every option of the compiler and the linker is a row in [`cmake/settings`](../../cmake/settings). A build takes its options from there and, before it compiles anything, looks whether its own commands have them. So an option cannot reach one system and be forgotten on another.
+Every option of the build tools is a row in [`cmake/settings`](../../cmake/settings), with its reason, manual and proof: [the form](build/OPTION_ROWS.md#a-row), [what each option gives](../reference/build-options/README.md). A build takes its options from there and, before it compiles anything, looks whether its own commands have them. So an option cannot reach one system and be forgotten on another.
 
 | File | What its rows are for |
 |---|---|
+| [`x87.cmake`](../../cmake/settings/x87.cmake) | the software x87: options that its files have for themselves |
+| [`named.cmake`](../../cmake/settings/named.cmake) | options that one target takes by the name of the row |
 | [`exact.cmake`](../../cmake/settings/exact.cmake) | every computer computes the same simulation |
+| [`profile.cmake`](../../cmake/settings/profile.cmake) | the profile of recorded games: which one a system takes, how it is used and recorded |
 | [`fast.cmake`](../../cmake/settings/fast.cmake) | speed: optimization, the profile, ThinLTO, direct calls, what the linker drops and folds |
 | [`strict.cmake`](../../cmake/settings/strict.cmake) | which mistakes stop a build |
 | [`compatible.cmake`](../../cmake/settings/compatible.cmake), [`language.cmake`](../../cmake/settings/language.cmake) | the oldest systems, and how the source is read |
 | [`diagnose.cmake`](../../cmake/settings/diagnose.cmake) | builds that look for faults |
+| [`undefined-behaviour.cmake`](../../cmake/settings/undefined-behaviour.cmake) | what the memory tests find of what C++ leaves undefined |
 | [`never.cmake`](../../cmake/settings/never.cmake) | what no build may have, and which kinds of options need a row of their own |
+| [`given.cmake`](../../cmake/settings/given.cmake) | arguments that CMake and the toolchain files write; each other one has a row |
+| [`compiler-cache.cmake`](../../cmake/settings/compiler-cache.cmake), [`sanitizers.cmake`](../../cmake/settings/sanitizers.cmake), [`build-and-test.cmake`](../../cmake/settings/build-and-test.cmake), [`linters.cmake`](../../cmake/settings/linters.cmake) | the other tools |
+| [`manuals.cmake`](../../cmake/settings/manuals.cmake) | where the manual of each tool is |
 | [`released.cmake`](../../cmake/settings/released.cmake) | what a game for people has to have |
 | [`modes.cmake`](../../cmake/settings/modes.cmake) | what a build is for, and the switches that follow: `SCFA_MODE` |
 | [`support.cmake`](../../cmake/settings/support.cmake), [`processors.cmake`](../../cmake/settings/processors.cmake), [`dimensions.cmake`](../../cmake/settings/dimensions.cmake) | the systems, processors and compilers that there are. Windows x86 is `LEGACY`: it gets every option that is possible there, and no processor rows of its own |
@@ -77,13 +86,14 @@ Every option of the compiler and the linker is a row in [`cmake/settings`](../..
 This prints what a build gets, each option with its row:
 
 ```
-cmake -DSYSTEM=linux -DARCH=x64 -DMODE=play -P cmake/ScfaSettings.cmake
+cmake -DSYSTEM=linux -DARCH=x64 -DMODE=play -P cmake/options/settings.cmake
 ```
 
 A row looks like this. `WHEN` names the switches that it needs; `FOR` says who gets it:
 
 ```cmake
-scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
+scfa_setting(fold-equal TAKEN link "functions of equal code are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
+  WHY ... MANUAL ... PROOF ... # docs/development/build/OPTION_ROWS.md
   WINDOWS /OPT:ICF
   LINUX -Wl,--icf=safe
   MACOS "-- Apple's linker does it by itself (<link>)"
@@ -104,10 +114,10 @@ scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIM
 
 Options in another build file stop `scfa check`. The few that cannot be rows, as those of a toolchain file, are listed with their reasons in [`OptimizeRules.cpp`](../../tests/launch/OptimizeRules.cpp).
 
-**What each configure tries** ([`ScfaTrySettings.cmake`](../../cmake/ScfaTrySettings.cmake), a fraction of a second, again only when an option or the compiler changed):
+**What each configure tries** ([`cmake/options/try-settings.cmake`](../../cmake/options/try-settings.cmake), a fraction of a second, again only when an option or the compiler changed):
 
 - Your compiler and linker take every option without a warning. Else configure stops and names the row and its file.
-- In an optimized game the options do what they are for. Small files in [`cmake/try`](../../cmake/try) have a virtual call with one target and a function that nobody calls: the call has to become a direct one, the function has to be gone. It also builds them without the row `direct-calls`, and stops when it sees no difference then.
+- In an optimized game the options do what they are for. Small files in [`cmake/options/try`](../../cmake/options/try) have a virtual call with one target and a function that nobody calls: the call has to become a direct one, the function has to be gone. It also builds them without the row `direct-calls`, and stops when it sees no difference then.
 - In an optimized game the static initializers run in the order of the link: the simulation registers its types and functions before the client asks for them, in the same order on each system. Two more files are linked in one order and in the other, and configure stops when the initializers do not follow.
 
 [`EffectRules.cpp`](../../tests/launch/EffectRules.cpp) keeps them in place (`EffectRules.TheSettingsAreTriedAtEachConfigure`).

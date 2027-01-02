@@ -1,24 +1,27 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the checkouts of a user share (cmake/ScfaCache.cmake): it never gives a wrong file, never stops a build, and is
-// never deleted under a build that uses it. The downloads and the parts that are built once are kept in it.
+// What the checkouts of a user share (cmake/cache/cache.cmake): it never gives a wrong file, never stops a build, and
+// is never deleted under a build that uses it. The downloads and the parts that are built once are kept in it.
+#include "FileOnlyGitClone.h"
 #include "Rules.h"
+
+#include <ranges>
 
 namespace
 {
   using namespace rules;
 
-  constexpr const char* kShared = "cmake/ScfaCache.cmake";
-  constexpr const char* kStore = "cmake/ScfaCacheStore.cmake";
-  constexpr const char* kDownloads = "cmake/ScfaDownloads.cmake";
-  constexpr const char* kDependencies = "cmake/ScfaDependencies.cmake";
-  constexpr const char* kOnce = "cmake/ScfaBuildOnceRun.cmake";
-  constexpr const char* kChecks = "cmake/ScfaKnownChecks.cmake";
-  constexpr const char* kLock = "cmake/ScfaLock.cmake";
-  constexpr const char* kWrite = "cmake/ScfaWriteFile.cmake";
-  constexpr const char* kClient = "cmake/ScfaPosixClient.cmake";
-  constexpr const char* kInterface = "cmake/ScfaUiArchive.cmake";
+  constexpr const char* kShared = "cmake/cache/cache.cmake";
+  constexpr const char* kStore = "cmake/cache/store.cmake";
+  constexpr const char* kDownloads = "cmake/cache/downloads.cmake";
+  constexpr const char* kDependencies = "cmake/deps/dependencies.cmake";
+  constexpr const char* kOnce = "cmake/cache/build-once-run.cmake";
+  constexpr const char* kChecks = "cmake/cache/known-checks.cmake";
+  constexpr const char* kLock = "cmake/base/files/lock.cmake";
+  constexpr const char* kAtomicWrite = "cmake/base/files/atomic-byte-replacement.cmake";
+  constexpr const char* kClient = "cmake/deps/of-posix.cmake";
+  constexpr const char* kInterface = "cmake/assets/ui-archive.cmake";
 
   const std::vector<Need> kNeeds{
     // ---- An entry is what it says ----
@@ -46,7 +49,7 @@ namespace
      "the digests of the files must be compared at every use: a power failure leaves files with other content"},
     {kShared,
      "scfa_cache_fetch",
-     "scfa_delete",
+     "scfa_delete_made",
      {"${dir}", "${path}"},
      "a damaged entry must go, or every build finds it damaged again and none replaces it"},
     {kShared,
@@ -60,56 +63,38 @@ namespace
      {"RENAME", "${dir}", "${_old}"},
      "a configure that is ended while it deletes would leave half a tree, without the record of its archive: that one "
      "is taken for somebody's own and kept"},
-    {"cmake/ScfaBuildOnce.cmake",
+    {"cmake/cache/build-once.cmake",
      "scfa_build_once",
      "list",
      {"APPEND", "watched", "${state}"},
      "an edit in the sources of a submodule would not be built: its commit stays the same"},
-    {"cmake/ScfaPosixClient.cmake",
-     "",
+    {"cmake/deps/ffmpeg/configured.cmake",
+     "_scfa_build_ffmpeg",
      "externalproject_add_stepdependencies",
      {"scfa_ffmpeg_build", "configure", "${_scfa_ffmpeg_pin}"},
-     "another release of FFmpeg would not be built on Linux in a folder that was kept"},
-    {"cmake/ScfaPosixClient.cmake",
-     "",
-     "scfa_build_once",
-     {"scfa_ffmpeg_build",
-      "INPUTS",
-      "${_scfa_ffmpeg}",
-      "${_scfa_android_tools}",
-      "CROSS",
-      "${CMAKE_C_COMPILER_TARGET}"},
-     "Android would keep the FFmpeg of another release or of another NDK"},
-    {"cmake/ScfaPosixClient.cmake",
-     "",
-     "scfa_build_once",
-     {"scfa_dxc_build",
-      "INPUTS",
-      "${SCFA_DEPENDENCIES_DIR}/dxc-source",
-      "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-headers",
-      "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools",
-      "${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers",
-      "${_scfa_android_tools}",
-      "CROSS",
-      "${CMAKE_C_COMPILER_TARGET}"},
-     "Android would keep the DXC of another version or of another NDK"},
-    {"cmake/ScfaPosixClient.cmake",
-     "",
+     "another release of FFmpeg would not be built on Linux and Android in a folder that was kept"},
+    {"cmake/deps/dxc/build.cmake",
+     "scfa_add_dxc",
      "add_custom_command",
-     {"OUTPUT", "${_scfa_dxc_copy}", "DEPENDS", "${_scfa_dxc_library}"},
+     {"OUTPUT", "${CMAKE_CURRENT_BINARY_DIR}/${name}", "DEPENDS", "${_scfa_dxc_prefix}/result/${name}"},
      "a new DXC would not come beside the client on Android and macOS until something else links the client: the app "
      "keeps the old one"},
-    {"cmake/ScfaPosixClient.cmake",
-     "",
+    {"cmake/deps/dxc/build.cmake",
+     "scfa_link_after_dxc",
      "set_property",
-     {"scfa_client", "LINK_DEPENDS", "${_scfa_dxc_copy}"},
+     {"${program}", "LINK_DEPENDS", "${file}"},
      "whoever builds the client would get no DXC beside it, or an old one"},
-    {"cmake/ScfaBuildOnce.cmake",
+    {"cmake/programs/client.cmake",
+     "scfa_add_client",
+     "scfa_link_after_dxc",
+     {"scfa_client"},
+     "whoever builds the client would get no DXC beside it, or an old one"},
+    {"cmake/cache/build-once.cmake",
      "scfa_submodule_state",
      "add_custom_target",
      {"${target}_state_${name}", "-DOUT=${state}"},
      "nobody would look for such an edit"},
-    {"cmake/ScfaBuildOnce.cmake",
+    {"cmake/cache/build-once.cmake",
      "scfa_build_once",
      "add_custom_command",
      {"COMMENT", "*waits while another build makes it*"},
@@ -121,7 +106,7 @@ namespace
      {"-E", "sha256sum", "${file}"},
      "file(SHA256) ends the configure at a file that this user cannot read, as after a build of the user root"},
     {kDownloads,
-     "_scfa_get_file",
+     "_scfa_download_bytes",
      "file",
      {"DOWNLOAD", "TLS_VERIFY", "ON"},
      "CMake does not check the server's certificate by itself"},
@@ -178,11 +163,7 @@ namespace
     // ---- Built once: what counts ----
     {kOnce, "make_key", "file", {"READ", "${RECIPE}"}, "another option of the commands must make the files anew"},
     {kOnce, "make_key", "run_recipe", {"failed", "ASK"}, "another version of a tool must make the files anew"},
-    {kOnce,
-     "make_key",
-     "cmake_host_system_information",
-     {"OS_NAME", "OS_RELEASE", "OS_VERSION", "OS_PLATFORM"},
-     "the tools and libraries of another system make other files"},
+    {kOnce, "make_key", "scfa_cache_system", {"system"}, "the tools and libraries of another system make other files"},
     {kOnce,
      "make_key",
      "foreach",
@@ -262,7 +243,7 @@ namespace
      "a CMake that reports an error after the last file would stop every configure on Windows, #874"},
     {kDependencies,
      "_scfa_unpack",
-     "_scfa_folder_sha256",
+     "scfa_folder_sha256",
      {"_out", "${scratch}"},
      "nothing would tell whether all files came out, and whether they are the right ones, #874"},
     {kDependencies,
@@ -272,20 +253,47 @@ namespace
      "the contents decide, not what the unpacker says of them: wrong or missing files have to stop the build, #874"},
     {kDependencies,
      "_scfa_unpack",
-     "execute_process",
-     {"tar", "xf", "${_own}", "OUTPUT_VARIABLE", "_said", "ERROR_VARIABLE", "_said"},
+     "scfa_ask",
+     {"EACH_END_BECAUSE", "tar", "xf", "${_own}", "ERROR_VARIABLE", "_complaint"},
      "file(ARCHIVE_EXTRACT) ends the configure at the first complaint, before anybody looks at the files, #874"},
+
+    {"cmake/cache/tool-steps/every-tool.cmake",
+     "_scfa_unpack_tool",
+     "file",
+     {"TOUCH_NOCREATE", "${files}"},
+     "a tool's files would be as old as in their archive, and what an older release compiled would count as newer"},
+
+    {"cmake/options/compile/compiler-cache.cmake",
+     "",
+     "include",
+     {"*/base/files/glob.cmake"},
+     "scfa_glob_pattern would be there only when another file included it before"},
+    // ---- The name of a shared folder hangs on the code that fills it, whole, as it stands ----
+    {"cmake/cache/bring-tools.cmake",
+     "_scfa_tool_place",
+     "scfa_digest_of_files",
+     {"${steps}"},
+     "a changed step would leave the old folder under the same name: tests/launch/names-of-tool-folders.cmake"},
+    {"cmake/deps/cxx-library/make-once-for-windows.cmake",
+     "_scfa_cxx_library",
+     "scfa_digest_of_files",
+     {"${CMAKE_CURRENT_FUNCTION_LIST_FILE}",
+      "*/windows-runtime-sources.cmake",
+      "*/windows-libc-overlay.cmake",
+      "*/look-at-finished-library.cmake",
+      "*/options-of-the-windows-library.cmake"},
+     "after a changed step the library of before would go into the game"},
 
     // ---- The interface has its typeface, Exo 2 ----
     {kClient,
-     "",
-     "set",
+     "_scfa_fetch_for_posix",
+     "list",
      {"SCFA_DEPENDENCIES_ONLY", "exo2"},
      "nothing else brings it to the clients of Linux, macOS and Android"},
     {kInterface,
-     "",
-     "message",
-     {"FATAL_ERROR", "${_face}*"},
+     "scfa_add_ui_archive",
+     "scfa_fault",
+     {"file-stays", "FOUND", "${face}*"},
      "without it the build stops at a file that it cannot copy, and does not say how to get it"},
   };
 
@@ -313,11 +321,6 @@ namespace
      "^execute_process COMMAND \\$\\{_from_cache\\}",
      "^scfa_end_download_commit",
      "`clean cache` in another checkout would delete the repository while Git copies it"},
-    {"cmake/ScfaCompilerCache.cmake",
-     "",
-     "^include .*ScfaGlob\\.cmake",
-     "^scfa_glob_pattern",
-     "the function would be there only when another file included it before"},
     {kDependencies,
      "_scfa_update_dependencies",
      "^scfa_try_lock other",
@@ -341,12 +344,12 @@ namespace
     {kShared,
      "scfa_cache_use",
      "^scfa_write_file",
-     R"(^scfa_delete .*\$\{others\})",
+     R"(^scfa_delete_made .*\$\{others\})",
      "`clean unused` may look between the two, and must find a note of this checkout at every moment"},
     {kShared,
      "scfa_cache_delete",
      "^scfa_move",
-     R"(^scfa_delete .*\$\{dir\}/\$\{entry\})",
+     R"(^scfa_delete_made .*\$\{dir\}/\$\{entry\})",
      "a deletion that is stopped halfway would leave half an entry under the name of a whole one"},
     {kStore, "", "^file WRITE .*SHA256SUMS", "^if NOT have STREQUAL sums", "the list is compared after it is written"},
     {kStore,
@@ -354,7 +357,16 @@ namespace
      "^if NOT have STREQUAL sums",
      "^scfa_move",
      "an entry has its name only when it is complete: others take it as soon as the name is there"},
-    {kWrite, "", "^if NOT have STREQUAL text", "^file RENAME", "a full disk would leave half a file under the name"},
+    {kAtomicWrite,
+     "",
+     "^file SHA256",
+     "^if NOT have STREQUAL wanted$",
+     "the saved bytes must be measured before comparison"},
+    {kAtomicWrite,
+     "",
+     "^if NOT have STREQUAL wanted$",
+     "^file RENAME",
+     "a full disk would leave half a file under the name"},
     {kDownloads,
      "_scfa_get_file",
      R"(^scfa_has_sha256 right \$\{own\})",
@@ -372,7 +384,7 @@ namespace
      "a download that was cut short, or that somebody replaced on the server, would be unpacked"},
     {kDownloads,
      "scfa_download_commit",
-     "^execute_process .*fetch",
+     "^execute_process .*fetch .*refs/heads/pin",
      "^scfa_cache_finish",
      "others clone from the repository as soon as it has its name"},
     {kDependencies,
@@ -427,130 +439,303 @@ namespace
     ExpectEveryOrderCounts(kOrders);
   }
 
-  const std::vector<Never> kInCache{
-    {R"(cmake/ScfaCache\.cmake)",
-     "file",
-     R"(^(READ|STRINGS|SHA256|WRITE|APPEND|TOUCH|COPY|MAKE_DIRECTORY|SIZE|INSTALL) )",
-     "",
-     "file() ends the build when the file is closed to this user, or when somebody deletes it in this moment",
-     "Let a process of its own do it, execute_process with `cmake -E`, or scfa_write_file, and look at its result",
-     "file(READ \"${dir}/CACHEDIR.TAG\" tag)"},
-    {R"(cmake/ScfaCache\.cmake)",
-     "file",
-     "^RENAME (?!.*RESULT)",
-     "",
-     "without RESULT a rename that fails ends the build",
-     "Give it RESULT <variable> and go on without the cache",
-     "file(RENAME \"${made}\" \"${path}\")"},
-    {R"(cmake/Scfa(Cache|Lock)\.cmake)",
-     "message",
-     "^(FATAL_ERROR|SEND_ERROR)",
-     // Mistakes in the call, not in the cache. And a lock that nobody can ever have: scfa_cache_lock asks for that
-     // before.
-     R"(cmake/ScfaCache\.cmake scfa_cache_(dir|path)|cmake/ScfaLock\.cmake scfa_wait_for_lock)",
-     "a cache that is full, closed, damaged or gone only costs time: it must never stop a build",
-     "Say it with message(NOTICE ...) and go on as without a cache",
-     "message(FATAL_ERROR \"The cache is full\")"},
-    {R"(cmake/Scfa(Cache|Lock)\.cmake)",
-     "execute_process",
-     "COMMAND_ERROR_IS_FATAL",
-     "",
-     "a cache that is full, closed, damaged or gone only costs time: it must never stop a build",
-     "Take the RESULT_VARIABLE and go on as without a cache",
-     "execute_process(COMMAND x COMMAND_ERROR_IS_FATAL ANY)"},
-    {R"(cmake/ScfaCache\.cmake)",
-     "scfa_delete|file|execute_process",
-     R"((^kept \$\{dir\}|REMOVE|REMOVE_RECURSE|RENAME|-E rm)( .*)? \$\{dir\}(/(downloads|built|locks|used-by)|/CACHEDIR\.TAG)?( |$))",
-     "",
-     "other builds are at work in these folders: they wait for locks there, or have just looked whether the folder is "
-     "there",
-     "Delete single entries, each under its lock",
-     "scfa_delete(kept \"${dir}\" \"${dir}/locks\")"},
+  struct CacheCheck
+  {
+    const char* file;
+    const char* plant;
+    const char* expected;
+    const char* why;
+    const char* todo;
+    bool (*breaks)(const Command&);
   };
 
-  const std::vector<Never> kElsewhere{
-    {R"(cmake/ScfaDependencies\.cmake)",
-     "file",
-     R"(^REMOVE_RECURSE .*(\$\{_?dir\}|\$\{SCFA_DEPENDENCIES_DIR\}))",
-     "",
-     "a configure that is ended while it deletes leaves half a tree, which the next one takes for somebody's own",
+  bool WordIs(
+    const Command& command,
+    const std::string_view word
+  )
+  {
+    return std::ranges::find(command.words, word, &Word::text) != command.words.end();
+  }
+
+  bool CanFetchFrom(
+    const Command& command,
+    const std::initializer_list<std::pair<std::string_view, std::string_view>> places
+  )
+  {
+    return std::ranges::any_of(places, [&](const auto& place) {
+      return command.file == place.first && command.function == place.second;
+    });
+  }
+
+  bool NoisyCacheFailure(
+    const Command& command
+  )
+  {
+    return (command.file == kShared || command.file == "cmake/base/files/lock.cmake") && command.name == "message" &&
+      (command.At(0) == "FATAL_ERROR" || command.At(0) == "SEND_ERROR") &&
+      !CanFetchFrom(
+             command,
+             {{kShared, "scfa_cache_dir"},
+              {kShared, "scfa_cache_path"},
+              {"cmake/base/files/lock.cmake", "scfa_wait_for_lock"}}
+      );
+  }
+
+  bool UsesLibraryDirectory(
+    const Command& command
+  )
+  {
+    static constexpr std::array names{"SCFA_FREETYPE_DIR", "SCFA_MSDFGEN_DIR", "SCFA_ZSTD_DIR", "SCFA_GTEST_DIR"};
+    return std::ranges::any_of(command.words, [&](const Word& word) {
+      return std::ranges::any_of(names, [&](const std::string_view name) {
+        return word.text.contains(name);
+      });
+    });
+  }
+
+  bool IsBuildScript(
+    const std::string_view file
+  )
+  {
+    return file == "CMakeLists.txt" ||
+      ((file.starts_with("cmake/") || file.starts_with("tests/")) &&
+       (file.ends_with(".cmake") || file.ends_with("CMakeLists.txt")));
+  }
+
+  bool ChecksBeforeCompiling(
+    const Command& command
+  )
+  {
+    return IsBuildScript(command.file) && !command.file.starts_with("cmake/launch/") &&
+      !CanFetchFrom(command, {{"cmake/cache/tool-steps/every-tool.cmake", "_scfa_unpack_tool"}});
+  }
+
+  bool ProgramCall(
+    const Command& command
+  )
+  {
+    return command.name == "execute_process" || command.name == "add_custom_command";
+  }
+
+  const CacheCheck kCacheChecks[]{
+    {kShared,
+     R"(file(READ "cache/CACHEDIR.TAG" tag))",
+     "READ",
+     "file() can stop the build if the cache is closed or files disappear",
+     "Use cmake -E or scfa_write_file and check the result",
+     [](const Command& call) {
+    static constexpr std::array actions{
+      "READ", "STRINGS", "SHA256", "WRITE", "APPEND", "TOUCH", "COPY", "MAKE_DIRECTORY", "SIZE", "INSTALL"
+    };
+    return call.file == kShared && call.name == "file" && std::ranges::find(actions, call.At(0)) != actions.end();
+  }},
+    {kShared,
+     R"(file(RENAME "made" "path"))",
+     "RENAME",
+     "a failed rename without RESULT stops the build",
+     "Give it RESULT and go on without the cache",
+     [](const Command& call) {
+    return call.file == kShared && call.name == "file" && call.At(0) == "RENAME" && !WordIs(call, "RESULT");
+  }},
+    {kShared,
+     R"(message(FATAL_ERROR "The cache is full"))",
+     "FATAL_ERROR",
+     "a full, closed, damaged or missing cache may only cost time",
+     "Say it with message(NOTICE ...) and continue",
+     NoisyCacheFailure},
+    {kShared,
+     "execute_process(COMMAND x COMMAND_ERROR_IS_FATAL ANY)",
+     "COMMAND_ERROR_IS_FATAL",
+     "a full, closed, damaged or missing cache may only cost time",
+     "Take the RESULT_VARIABLE and continue",
+     [](const Command& call) {
+    return (call.file == kShared || call.file == "cmake/base/files/lock.cmake" ||
+            call.file == "cmake/cache/rights.cmake") &&
+      call.name == "execute_process" && WordIs(call, "COMMAND_ERROR_IS_FATAL");
+  }},
+    {kShared,
+     "scfa_delete_made(kept \"${dir}\" \"${dir}/locks\")",
+     "scfa_delete_made",
+     "other builds are working in these folders",
+     "Delete single entries, each under its lock",
+     [](const Command& call) {
+    if (call.file != kShared) {
+      return false;
+    }
+    const auto action = call.At(0);
+    const bool deletes =
+      (call.name == "file" && (action == "REMOVE" || action == "REMOVE_RECURSE" || action == "RENAME")) ||
+      (call.name == "execute_process" && WordIs(call, "-E") && WordIs(call, "rm")) ||
+      (call.name == "scfa_delete_made" && action == "kept" && call.At(1) == "${dir}");
+    if (!deletes) {
+      return false;
+    }
+    const auto firstPath = call.name == "scfa_delete_made" ? 2U : 1U;
+    return std::ranges::any_of(call.words | std::views::drop(firstPath), [](const Word& word) {
+      static constexpr std::array paths{
+        "${dir}", "${dir}/downloads", "${dir}/built", "${dir}/objects", "${dir}/locks",
+        "${dir}/used-by", "${dir}/CACHEDIR.TAG"
+      };
+      return std::ranges::find(paths, word.text) != paths.end();
+    });
+  }},
+    {kDependencies,
+     "file(REMOVE_RECURSE \"${_dir}\")",
+     "REMOVE_RECURSE",
+     "stopping during deletion leaves a half tree that looks like somebody's checkout",
      "Call _scfa_delete_tree",
-     "file(REMOVE_RECURSE \"${_dir}\")"},
-    {R"(cmake/ScfaDependencies\.cmake)",
-     "if",
-     "SCFA_(FREETYPE|MSDFGEN|ZSTD|GTEST)_DIR",
-     "",
-     "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
-     "its "
-     "old release for good, and nothing says so, #884",
-     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
-     "if(NOT SCFA_ZSTD_DIR)"},
-    {R"(cmake/(ScfaDependencies\.cmake|deps/.*))",
-     "set",
-     "SCFA_(FREETYPE|MSDFGEN|ZSTD|GTEST)_DIR",
-     "",
-     "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
-     "its "
-     "old release for good, and nothing says so, #884",
-     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
-     "set(SCFA_ZSTD_DIR x CACHE PATH y)"},
-    {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
-     "file",
-     "^DOWNLOAD ",
-     // The versions of a mod, which its author makes: nobody can know their digests here. The pages that name the
-     // newest releases of the tools change with each release, and no build reads them. So does what GitHub says about a
-     // pull request, and the version of FAF's game that a check compares with ours.
-     R"(cmake/ScfaDownloads\.cmake _scfa_get_file|cmake/launch/commands/update\.cmake scfa_(ask_for_mod|replace_mod|mod_is_edited))"
-     R"(|cmake/ScfaToolUpdates\.cmake (_scfa_read_page|scfa_image_digest|_scfa_named_digests|scfa_raise_lines)|cmake/launch/with\.cmake _scfa_with_ask)"
-     R"(|cmake/ScfaNetwork\.cmake scfa_newest_file)",
-     "a file that is fetched here has no digest that somebody compares, and every checkout fetches it again",
-     "Call scfa_download with the file's SHA-256 (cmake/ScfaDownloads.cmake)",
-     "file(DOWNLOAD https://a.b/c d)"},
-    {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
-     "file",
-     R"(^ARCHIVE_EXTRACT (?!.* TOUCH( |$)))",
-     "cmake/launch/.*", // programs and packages, which nothing compiles
-     "files as old as in their archive look older than the objects of the version before, which then stay in the game",
+     [](const Command& call) {
+    return call.file == kDependencies && call.name == "file" && call.At(0) == "REMOVE_RECURSE" &&
+      std::ranges::any_of(call.words, [](const Word& word) {
+      return word.text.contains("${dir}") || word.text.contains("${_dir}") ||
+        word.text.contains("${SCFA_DEPENDENCIES_DIR}");
+    });
+  }},
+    {kDependencies,
+     "if(NOT SCFA_ZSTD_DIR)\nendif()",
+     "SCFA_ZSTD_DIR",
+     "a usual folder kept in the cache looks like somebody's checkout on the next configure",
+     "Ask scfa_library_folder (cmake/deps/library-folder.cmake)",
+     [](const Command& call) {
+    return call.file == kDependencies && call.name == "if" && UsesLibraryDirectory(call);
+  }},
+    {kDependencies,
+     "set(SCFA_ZSTD_DIR x CACHE PATH y)",
+     "SCFA_ZSTD_DIR",
+     "a usual folder kept in the cache looks like somebody's checkout on the next configure",
+     "Ask scfa_library_folder (cmake/deps/library-folder.cmake)",
+     [](const Command& call) {
+    return (call.file.starts_with("cmake/deps/") || call.file == "cmake/dependencies.cmake") && call.name == "set" &&
+      UsesLibraryDirectory(call);
+  }},
+    {kDependencies,
+     "file(DOWNLOAD https://a.b/c d)",
+     "DOWNLOAD",
+     "each checkout fetches it again and has no digest to compare",
+     "Call scfa_download with the digest in its row",
+     [](const Command& call) {
+    return IsBuildScript(call.file) && call.name == "file" && call.At(0) == "DOWNLOAD" &&
+      !CanFetchFrom(
+             call,
+             {{"cmake/cache/downloads.cmake", "_scfa_download_bytes"},
+              {"cmake/launch/commands/update.cmake", "scfa_ask_for_mod"},
+              {"cmake/launch/commands/update.cmake", "scfa_replace_mod"},
+              {"cmake/launch/commands/update.cmake", "scfa_mod_is_edited"},
+              {"cmake/base/tools/updates.cmake", "_scfa_read_page"},
+              {"cmake/base/tools/updates.cmake", "scfa_image_digest"},
+              {"cmake/base/tools/updates.cmake", "_scfa_named_digests"},
+              {"cmake/base/tools/updates.cmake", "scfa_raise_lines"},
+              {"cmake/launch/with.cmake", "_scfa_with_ask"}}
+      );
+  }},
+    {kDependencies,
+     "_scfa_download_bytes(status log https://a.b/c d)",
+     "_scfa_download_bytes",
+     "the transport does not verify a digest or decide which current source a check needs",
+     "Use the checked download or the live source reader",
+     [](const Command& call) {
+    return IsBuildScript(call.file) && call.name == "_scfa_download_bytes" &&
+      !CanFetchFrom(
+             call,
+             {{"cmake/cache/downloads.cmake", "_scfa_get_file"}, {"cmake/cache/downloads.cmake", "scfa_newest_file"}}
+      );
+  }},
+    {kDependencies,
+     "file(ARCHIVE_EXTRACT INPUT a.zip DESTINATION b)",
+     "ARCHIVE_EXTRACT",
+     "old archive times leave the previous version's objects in the build",
      "Add TOUCH before PATTERNS",
-     "file(ARCHIVE_EXTRACT INPUT a.zip DESTINATION b)"},
-    {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
-     "execute_process|add_custom_command",
-     R"(-E tar -?x\w* (?!.* --touch( |$)))",
-     "cmake/launch/.*", // programs and packages, which nothing compiles
-     "files as old as in their archive look older than the objects of the version before, which then stay in the game",
-     "Add --touch behind the name of the archive",
-     "execute_process(COMMAND x -E tar xf a.zip)"},
-    {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
-     "fetchcontent_declare|externalproject_add",
-     "(^| )(URL|GIT_REPOSITORY)( |$)",
-     R"(CMakeLists\.txt )", // Tracy, which nobody has without asking for it
+     [](const Command& call) {
+    return ChecksBeforeCompiling(call) && call.name == "file" && call.At(0) == "ARCHIVE_EXTRACT" &&
+      !WordIs(call, "TOUCH");
+  }},
+    {kDependencies,
+     "execute_process(COMMAND x -E tar xf a.zip)",
+     "-E tar",
+     "old archive times leave the previous version's objects in the build",
+     "Add --touch behind the archive name",
+     [](const Command& call) {
+    if (!ChecksBeforeCompiling(call) || !ProgramCall(call)) {
+      return false;
+    }
+    for (std::size_t at = 0; at + 2 < call.words.size(); ++at) {
+      const auto flags = call.At(at + 2);
+      if (
+        call.At(at) == "-E" && call.At(at + 1) == "tar" && (flags.starts_with('x') || flags.starts_with("-x")) &&
+        std::ranges::find(call.words | std::views::drop(at + 3), "--touch", &Word::text) == call.words.end()
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }},
+    {kDependencies,
+     "externalproject_add(x URL https://a.b/c)",
+     "URL",
      "these modules fetch past the digests and the shared cache",
-     "Call scfa_download or scfa_download_commit (cmake/ScfaDownloads.cmake)",
-     "externalproject_add(x URL https://a.b/c)"},
-    {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
-     "execute_process|add_custom_command",
-     // `scfa.cmake -- fetch` is no download but a command of ours, which asks the shared cache.
-     R"(((^| )(curl|wget|clone|pull|ls-remote)|(^|[^-] )fetch)( |$))",
-     // A commit of this repository by its full name, and what is known of a release: no file.
-     R"(cmake/ScfaDownloads\.cmake scfa_download_commit|cmake/ScfaTools\.cmake _scfa_tools_for_workflow)"
-     R"(|cmake/ScfaToolAdvisories\.cmake _scfa_ask_osv)",
-     "what is fetched here has no digest that somebody compares, and every checkout fetches it again",
-     "Call scfa_download or scfa_download_commit (cmake/ScfaDownloads.cmake)",
-     "execute_process(COMMAND git clone https://a.b/c)"},
+     "Call scfa_download or scfa_download_commit (cmake/cache/downloads.cmake)",
+     [](const Command& call) {
+    return IsBuildScript(call.file) && (call.name == "fetchcontent_declare" || call.name == "externalproject_add") &&
+      (WordIs(call, "URL") || WordIs(call, "GIT_REPOSITORY"));
+  }},
+    {kDependencies,
+     "execute_process(COMMAND git clone https://a.b/c)",
+     "clone",
+     "each checkout fetches it again and has no digest to compare",
+     "Call scfa_download or scfa_download_commit (cmake/cache/downloads.cmake)",
+     [](const Command& call) {
+    if (
+      !IsBuildScript(call.file) || !ProgramCall(call) ||
+      CanFetchFrom(
+        call,
+        {{"cmake/cache/downloads.cmake", "scfa_download_commit"},
+         {"cmake/base/tools/tool-of.cmake", "_scfa_tools_for_workflow"},
+         {"cmake/base/tools/advisories.cmake", "_scfa_ask_osv"},
+         {"cmake/options/check-manuals.cmake", "scfa_wrong_manuals"}}
+      )
+    ) {
+      return false;
+    }
+    for (std::size_t at = 0; at < call.words.size(); ++at) {
+      const auto& word = call.words[at].text;
+      if (
+        word == "curl" || word == "wget" || (word == "clone" && (at == 0 || !IsFileOnlyGitClone(call, at - 1))) ||
+        word == "pull" || word == "ls-remote" ||
+        (word == "fetch" && (at == 0 || !call.words[at - 1].text.ends_with('-')))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }},
   };
+
+  Breaches CacheProtectionFaults(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (!IsBuildScript(file)) {
+        continue;
+      }
+      for (const auto& call : CMakeCommands(file, text)) {
+        for (const auto& check : kCacheChecks) {
+          if (check.breaks(call)) {
+            breaches.push_back({file, call.line, call.name + "(" + Line(call) + ")", check.why, check.todo});
+          }
+        }
+      }
+    }
+    return breaches;
+  }
 
   TEST(
     SharedCacheRules,
     NeverStopsABuildAndNothingIsFetchedPastIt
   )
   {
-    ExpectKept([](const Texts& texts) {
-      Breaches breaches = Found(texts, kInCache);
-      for (const Breach& breach : Found(texts, kElsewhere)) {
-        breaches.push_back(breach);
-      }
-      return breaches;
-    });
+    ExpectKept(CacheProtectionFaults);
   }
 
   TEST(
@@ -558,12 +743,40 @@ namespace
     NeverStopsABuildAndNothingIsFetchedPastIt_FindsEachWay
   )
   {
-    ExpectEachIsFound(kInCache, kShared);
-    ExpectEachIsFound(kElsewhere, kDependencies);
+    for (const auto& check : kCacheChecks) {
+      SCOPED_TRACE(check.plant);
+      ExpectFound(CacheProtectionFaults, {{check.file, check.plant}}, check.file, check.expected);
+    }
+    ExpectFound(
+      CacheProtectionFaults,
+      {{"cmake/deps/tracy.cmake",
+        "FetchContent_Declare(tracy\n"
+        "  URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256})"}},
+      "cmake/deps/tracy.cmake",
+      "fetchcontent_declare"
+    );
+  }
+
+  TEST(
+    SharedCacheRules,
+    NeverStopsABuildAndNothingIsFetchedPastIt_FindsClonesWithNetworkAccess
+  )
+  {
+    const std::string file = kDependencies;
+    const std::string prefix = "scfa_run(WHY \"copy the game's local revision\"\n"
+                               " COMMAND \"${CMAKE_COMMAND}\" -E env ";
+    const std::string clone = " git clone --quiet --local --shared --no-checkout -- \"${root}\" \"${folder}\"";
+    const std::string local = prefix + "GIT_ALLOW_PROTOCOL=file" + clone;
+    EXPECT_TRUE(CacheProtectionFaults({{file, local + ")"}}).empty());
+    ExpectFound(CacheProtectionFaults, {{file, prefix + clone + ")"}}, file, "clone");
+    ExpectFound(CacheProtectionFaults, {{file, prefix + "GIT_ALLOW_PROTOCOL=file:https" + clone + ")"}}, file, "clone");
+    ExpectFound(CacheProtectionFaults, {{file, local + "\n COMMAND git clone https://a.b/c)"}}, file, "clone");
+    const auto checksOut = prefix + "GIT_ALLOW_PROTOCOL=file git clone --local --shared -- \"${root}\" \"${folder}\")";
+    ExpectFound(CacheProtectionFaults, {{file, checksOut}}, file, "clone");
   }
 
   /**
-   * Only the functions of ScfaCache.cmake change what is in the shared folder.
+   * Only the functions of cmake/cache/cache.cmake change what is in the shared folder.
    */
   Breaches WritesFromOutside(
     const Texts& texts
@@ -576,19 +789,20 @@ namespace
     static const std::regex changes(R"((^| )(-E (rm|rename|copy\S*|touch\S*|make_directory|remove\S*)|rm|mv|cp|ln) )");
     Breaches breaches;
     std::map<std::string, std::set<std::string>> paths; // by function: the variables with a path in the shared folder
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/ScfaCache).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command :
+         CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
       std::set<std::string>& ours = paths[command.file + " " + command.function];
       if (std::regex_match(command.name, gives)) {
         ours.insert(command.At(0));
         continue;
       }
-      static const std::regex deletes("scfa_(delete|replace|move|make_room)");
+      static const std::regex deletes("scfa_(delete_made|replace|move|make_room)");
       const bool file =
         (command.name == "file" && std::regex_match(command.At(0), writes)) || std::regex_match(command.name, deletes);
       const std::string line = Line(command);
       if (
         !file &&
-        !((command.name == "execute_process" || command.name == "scfa_run") && std::regex_search(line, changes))
+        !((command.name == "execute_process" || command.name == "scfa_run_shown") && std::regex_search(line, changes))
       ) {
         continue;
       }
@@ -598,7 +812,7 @@ namespace
             {command.file,
              command.line,
              command.name + "(" + line.substr(0, 60) + " ...) changes the shared cache",
-             "other checkouts use it at this moment. Only the functions of cmake/ScfaCache.cmake take "
+             "other checkouts use it at this moment. Only the functions of cmake/cache/cache.cmake take "
              "the lock, keep half an entry from having a name, and go on when the disk is full",
              "Use scfa_cache_store, or scfa_cache_begin and scfa_cache_finish"}
           );
@@ -623,7 +837,7 @@ namespace
   {
     for (const char* const write :
          {"file(REMOVE_RECURSE \"${there}/x\")",
-          "scfa_delete(kept \"${there}\" \"${there}/x\")",
+          "scfa_delete_made(kept \"${there}\" \"${there}/x\")",
           "execute_process(COMMAND \"${CMAKE_COMMAND}\" -E rm -rf \"${there}\")"}) {
       const std::string planted =
         std::string("\nfunction(f)\n  scfa_cache_dir(there)\n  ") + write + "\nendfunction()\n";
@@ -652,7 +866,8 @@ namespace
   {
     static const std::regex work("scfa_cache_(fetch|store|begin|finish|delete|without)");
     std::map<std::string, std::vector<Command>> functions;
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/ScfaCache).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command :
+         CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake).*(\.cmake|CMakeLists\.txt))")) {
       functions[command.file + " " + command.function].push_back(command);
     }
     std::map<std::string, std::vector<bool>> calls;    // of a function, with the lock or without it
@@ -820,7 +1035,8 @@ namespace
     static const std::regex entry(R"(^(downloads|built)/)");
     static const std::regex digest(R"(\$\{_?(digest|sha256|commit|want)\})");
     Breaches breaches;
-    for (const Command& command : CommandsOf(texts, R"((?!cmake/ScfaCache|cmake/launch).*(\.cmake|CMakeLists\.txt))")) {
+    for (const Command& command :
+         CommandsOf(texts, R"((?!cmake/cache/(cache|store)\.cmake|cmake/launch).*(\.cmake|CMakeLists\.txt))")) {
       for (const Word& word : command.words) {
         if (std::regex_search(word.text, entry) && !std::regex_search(word.text, digest)) {
           breaches.push_back(
@@ -866,7 +1082,8 @@ namespace
       {"scfa_download_commit", "scfa_cache_use"}
     };
     std::map<std::string, std::set<std::string>> called;
-    const Commands commands = CommandsOf(texts, R"((?!cmake/Scfa(Cache|Downloads)\.cmake).*(\.cmake|CMakeLists\.txt))");
+    const Commands commands =
+      CommandsOf(texts, R"((?!cmake/(cache/cache\.cmake|cache/downloads\.cmake)).*(\.cmake|CMakeLists\.txt))");
     for (const Command& command : commands) {
       called[command.file].insert(command.name);
     }
@@ -932,7 +1149,7 @@ namespace
       if (row.name != "scfa_library") {
         continue;
       }
-      if (row.Has(std::regex("^UNCHECKED$"))) { // with the reason, which VersionRules asks for
+      if (Has(row, std::regex("^UNCHECKED$"))) { // with the reason, which VersionRules asks for
         continue;
       }
       std::map<std::string, std::string> urls; // by the word before it, `any` for a library with one download
@@ -955,13 +1172,13 @@ namespace
     }
     std::set<std::string> sums; // set(<name>_sha256 <digest>)
     for (const Command& command : commands) {
-      if (command.name == "set" && command.Has(digest)) {
+      if (command.name == "set" && Has(command, digest)) {
         sums.insert(command.file + " " + command.At(0));
       }
     }
     for (const Command& command : commands) {
       // Any other variable with an address may name a page.
-      const bool list = (command.name == "set" || command.name == "list") && command.Has(std::regex("^_scfa_"));
+      const bool list = (command.name == "set" || command.name == "list") && Has(command, std::regex("^_scfa_"));
       if (!list && command.name != "scfa_download") {
         continue;
       }
@@ -971,7 +1188,7 @@ namespace
       const std::string sum = std::regex_replace(
         std::regex_replace(command.At(0), std::regex("_url$"), "_sha256"), std::regex("_mirrors_"), "_"
       );
-      if (url != command.words.end() && !command.Has(digest) && !sums.contains(command.file + " " + sum)) {
+      if (url != command.words.end() && !Has(command, digest) && !sums.contains(command.file + " " + sum)) {
         breach(command, url->text);
       }
     }
@@ -1043,7 +1260,7 @@ namespace
   }
 
   /**
-   * Git leaves out each folder that the configure makes for a download (cmake/ScfaDependencies.cmake).
+   * Git leaves out each folder that the configure makes for a download (cmake/deps/dependencies.cmake).
    */
   Breaches DownloadsThatGitShows(
     const Texts& texts
@@ -1056,7 +1273,7 @@ namespace
       }
     }
     Breaches breaches;
-    for (const Command& command : CommandsOf(texts, R"(cmake/ScfaDependencies\.cmake)")) {
+    for (const Command& command : CommandsOf(texts, R"(cmake/deps/dependencies\.cmake)")) {
       if (command.name != "scfa_dependency_download") {
         continue;
       }
@@ -1190,7 +1407,9 @@ namespace
     );
     Breaches breaches;
     for (const OnceCall& call : OnceCalls(texts)) {
-      const Commands around = CommandsOf(texts, std::regex_replace(call.command.file, std::regex("\\."), "\\."));
+      const Commands around = CommandsOf(
+        texts, std::regex_replace(call.command.file, std::regex("\\."), "\\.") + "|cmake/deps/once-macos\\.cmake"
+      );
       const auto words = [&](const char* const keyword) {
         const auto found = call.words.find(keyword);
         return Expanded(around, found == call.words.end() ? std::vector<std::string>{} : found->second);
@@ -1268,20 +1487,33 @@ namespace
     WhateverABuiltPartIsMadeWithCounts_FindsEachThatDoesNot
   )
   {
-    const auto plant = [](const std::string& from, const std::string& to, const std::string& part) {
-      ExpectFound(ToolsThatDoNotCount, Planted(Checkout(), kClient, from, to), kClient, part);
+    const auto plant = [](
+                         const std::string& from,
+                         const std::string& to,
+                         const std::string& part,
+                         const std::string& file = "cmake/deps/ffmpeg/configured.cmake",
+                         const std::string& at = "cmake/deps/ffmpeg/configured.cmake"
+                       ) {
+      ExpectFound(ToolsThatDoNotCount, Planted(Checkout(), file, from, to), at, part);
     };
+    const char* const dxc = "cmake/deps/dxc/build.cmake";
+    const char* const macos = "cmake/deps/once-macos.cmake";
     plant("ASK \"${SCFA_MAKE}\" --version", "", "${SCFA_MAKE}");
-    plant("ASK /usr/bin/python3 --version", "", "/usr/bin/python3");
-    plant("\"${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools\" \"", "\"", "dxc-spirv-tools");
+    plant("ASK /usr/bin/python3 --version", "", "/usr/bin/python3", dxc, dxc);
+    plant("\"${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools\" \"", "\"", "dxc-spirv-tools", dxc, dxc);
     plant("ENVIRONMENT ${_scfa_macos_environment}\n    INPUTS", "INPUTS", "without ENVIRONMENT");
     plant("ASK \"${CMAKE_LINKER}\" -v\n    ASK \"${SCFA_MAKE}\"", "ASK \"${SCFA_MAKE}\"", "${CMAKE_LINKER}");
-    plant("set(_scfa_macos_tools \"${CMAKE_C_COMPILER}\"", "set(_scfa_macos_tools", "${CMAKE_C_COMPILER}");
-    plant("\"${CMAKE_NM}\")\nforeach", "\"${CMAKE_STRIP_EXECUTABLE}\")\nforeach", "${CMAKE_STRIP_EXECUTABLE}");
-    // The two calls for Android, and a native one that says it is a cross build.
-    plant("INPUTS \"${_scfa_ffmpeg}\" ${_scfa_android_tools}", "INPUTS \"${_scfa_ffmpeg}\"", "source.properties");
-    plant("dxc-directx-headers\" ${_scfa_android_tools}", "dxc-directx-headers\"", "source.properties");
-    plant("ENVIRONMENT ${_scfa_android_environment}\n    INPUTS", "INPUTS", "without ENVIRONMENT");
-    plant("ASK /usr/bin/python3 --version)", "ASK /usr/bin/python3 --version\n    CROSS any)", "source.properties");
+    plant("set(_scfa_macos_tools \"${CMAKE_C_COMPILER}\"", "set(_scfa_macos_tools", "${CMAKE_C_COMPILER}", macos);
+    plant(
+      "set(_scfa_ffmpeg_nm \"${CMAKE_NM}\")",
+      "set(_scfa_ffmpeg_nm \"${CMAKE_STRIP_EXECUTABLE}\")",
+      "${CMAKE_STRIP_EXECUTABLE}"
+    );
+    plant(
+      "\"${CMAKE_C_COMPILER_AR}\" \"${CMAKE_C_COMPILER_RANLIB}\"",
+      "\"${CMAKE_C_COMPILER_RANLIB}\"",
+      "${CMAKE_C_COMPILER_AR}"
+    );
   }
+
 } // namespace

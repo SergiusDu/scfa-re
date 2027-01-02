@@ -11,7 +11,7 @@
 
 #include <SDL3/SDL_rect.h>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "platform/Display.h"
 #include "platform/Edid.h"

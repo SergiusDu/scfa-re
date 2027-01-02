@@ -15,7 +15,7 @@
 #include <system_error>
 #include <thread>
 
-#include "../FailedWrite.h"
+#include "../core/FailedWrite.h"
 #include "moho/misc/GameFilesUpdate.h"
 #include "platform/PlatformDefines.h"
 

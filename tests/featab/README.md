@@ -4,7 +4,7 @@ Feature on/off capture scripts (see tests/lights/ingame for how the test hooks a
 (`tools/frames`) takes the last picture of each step out of a `SCFA_GAL_DUMP_DIR` folder, cuts out a part, puts the steps side by side and says how far apart they are:
 
 ```
-cmake -P tools/frames/Build.cmake
+cmake -P tools/frames/build-frames.cmake
 build/frames-tool/scfa_frames strip <folder of the pictures> tests/featab/steps_sf.lua out.png 400,300,900,700 2 <step> <step>
 ```
 

@@ -7,7 +7,7 @@ namespace scfa::diag
   /**
    * Added in our engine implementation (issue #215): the git commit this executable
    * was built from, read by the scfa_build_info build step
-   * (cmake/ScfaBuildInfo.cmake). Each value is "unknown" when the build had no git
+   * (cmake/engine/build-info.cmake). Each value is "unknown" when the build had no git
    * checkout.
    */
 
@@ -56,7 +56,7 @@ namespace scfa::diag
 
   /**
    * The FAF game versions this build's replay parity checks play, comma-separated and ascending ("3835,3840"): one per
-   * corpus in tools/parity-data/corpus (cmake/ScfaBuildInfo.cmake). Empty for a build from a checkout without tools/.
+   * corpus in tools/parity-data/corpus (cmake/engine/build-info.cmake). Empty for a build from a checkout without tools/.
    */
   [[nodiscard]] const char* BuildTestedGameVersions() noexcept;
 

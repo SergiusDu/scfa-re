@@ -40,7 +40,7 @@
 #include <utility>
 #include <vector>
 
-#include <Windows.h>
+#include <windows.h>
 #include <intrin.h>
 
 #include "scfa/core/containers/ArchiveSerialization.h"

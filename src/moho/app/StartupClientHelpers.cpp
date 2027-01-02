@@ -13,6 +13,7 @@
 #include "platform/EnvNames.h"
 #include "platform/DisplayModes.h"
 #include "platform/PictureSizes.h"
+#include "platform/ProgramArguments.h"
 #include "platform/Window.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
 #include "moho/misc/CommandLineWords.h"
@@ -43,13 +44,13 @@
 #include <string>
 #include <system_error>
 #include <direct.h>
-#include <Windows.h>
+#include <windows.h>
 #include <mmsystem.h>
 #include <mmreg.h>
 #include <dsound.h>
 #include <shellapi.h>
-#include <ShlObj.h>
-#include <Shlwapi.h>
+#include <shlobj.h>
+#include <shlwapi.h>
 #include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
@@ -88,8 +89,6 @@
 #include "moho/task/CTaskThread.h"
 #include "moho/ui/CUIManager.h"
 #include "lua/LuaCrashDump.h"
-extern int __argc;
-extern char** __argv;
 
 using namespace moho;
 

@@ -14,7 +14,7 @@
 #include <limits>
 #include <typeinfo>
 
-#include <Windows.h>
+#include <windows.h>
 
 #include "scfa/gal/Matrix.h"
 #include "scfa/core/containers/ReadArchive.h"

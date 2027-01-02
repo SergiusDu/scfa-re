@@ -1,8 +1,8 @@
 name: Linux client
 
-# The native Linux engine (SCFA_LINUX_CLIENT, issue #255) with the pinned toolchain, the same build as the
-# nightly release's build-linux job but for the compiler cache, which a release never uses: scfa_client, then every
-# GoogleTest program of the Linux build (scfa_tests, cmake/ScfaTests.cmake) and ctest. Before this job nothing built the Linux client on a pull
+# The native Linux engine (SCFA_POSIX_CLIENT, issue #255) with the pinned toolchain, the same build as the
+# nightly release's build-linux job but for the compiled code of master, which a release never uses: scfa_client, then every GoogleTest program of the Linux build
+# (scfa_tests, cmake/programs/test-programs.cmake) and ctest. Before this job nothing built the Linux client on a pull
 # request, so a change that broke it, or a Linux client fix with a test, was first built by the nightly.
 # A pull request's code runs here with a read-only token and no secrets, and only restores the cache.
 on:
@@ -16,12 +16,13 @@ on:
       - "tools/plan/**" # the planner of `scfa check --plan` (scfa_plan_tests)
       - "tools/netmodel/**" # the network model (scfa_netmodel_tests)
       - "tools/difffuzz/**"
+      - "tools/fontfuzz/**"
       - "tools/setup/**" # scfa-re-setup (scfa_setup_tests)
       - "tools/release-sign/**"
       - "tools/server-control/**" # programs that only this job builds before the nightly
       - "tools/server-probe/**"
       - "tools/testwatch/**" # what watches each test
-      - "tools/release/Release.cmake" # the glibc versions of the client binary it reports on
+      - "tools/release/inspect-release.cmake" # the glibc versions of the client binary it reports on
       - "tools/release/check/**" # and scfa_launch_tests, which compiles it
       - "tools/replays/**" # and this one
       - "tools/frames/**"
@@ -35,8 +36,9 @@ on:
       - "tools/meeting-test/**" # scfa_meeting_test, two games that meet through simulated routers
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "docs/playing/KEYBOARD.md" # scfa_lua_tests holds its table of keys to the game's
-      - "docs/images/logo.png" # the launcher's logo, in scfa-ui.nx2 (cmake/ScfaUiArchive.cmake)
+      - "docs/images/logo.png" # the launcher's logo, in scfa-ui.nx2 (cmake/assets/ui-archive.cmake)
       - "cmake/**"
+      - "tools/project-rules/**"
       - "dependencies/**"
       - ".gitmodules"
       - ".gitignore" # names what a build makes, which the last step looks at
@@ -48,9 +50,10 @@ on:
       - "**/CMakeLists.txt" # also the root one: `**/` takes zero folders
       - "CMakePresets.json"
       - "**/*.cmake"
+      - ".github/actions/**"
       - ".github/workflows/linux-client.yml"
+      - ".github/workflows/check-files.yml" # the tests without the engine; this job refuses a change that takes them away
       - ".github/scripts/shipped-form.js" # which changes wait for the released client
-      - ".github/workflows/check-files.yml" # runs the rules for each pull request; without it only this job has them
       - ".github/workflows/nightly-release.yml" # scfa_launch_tests looks at the steps of a release
       - ".github/workflows/x87-reference.yml" # scfa_x87_workflow_tests reads it
       - "tools/docs/changelog.py" # its headings are compared with those of a release's notes
@@ -91,29 +94,17 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - uses: $/.github/actions/compiled-code
+      - uses: $/.github/actions/compiled
         with:
-          job: client
-      - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON -DSCFA_COMPILER_CACHE=ON
-      - name: Build
-        shell: bash # stops at a command that fails before a pipe, too
-        run: |
-          mkdir -p build/linux-clang-x64-release-plain/red
-          cmake --build --preset linux-clang-x64-release-plain --target scfa_tests |& tee build/linux-clang-x64-release-plain/red/build.txt
-      - uses: $/.github/actions/keep-compiled-code
+          part: linux-x64-dev
+      - run: ./scfa check linux-client --job build-and-test
+      - id: compiled
+        uses: $/.github/actions/compiled
         with:
-          job: client
-      # Tests apply our changes to the effect files of the game (tests/StockEffects.h). They are not ours, so they stay out
-      # of the repository and of each upload.
-      - run: |
-          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
-          echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
-      - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600 --output-log "$PWD/build/linux-clang-x64-release-plain/red/tests.txt"
-        env:
-          SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
-      # What this build knows about which file reaches which program and which test. A build of master keeps it for
+          part: linux-x64-dev
+          done: "true"
+      # What the build knows about which file reaches which program and which test. A build of master keeps it for
       # the plans of later changes (change-plan.yml), which is shadow mode: nothing is chosen by it yet.
-      - run: ./scfa check --plan --graph linux-x64=build/linux-clang-x64-release-plain
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
@@ -124,12 +115,17 @@ jobs:
       - run: |
           left=$(git ls-files -o --directory --exclude-per-directory=.gitignore)
           test -z "$left" || { echo "Not in .gitignore: $left"; exit 1; }
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-linux-x64-dev-${{ steps.compiled.outputs.version }}
       - if: failure()
         uses: $/.github/actions/red-job
         with:
-          build: build/linux-clang-x64-release-plain
+          build: build/check-linux-client-build-and-test
           name: linux-client-tests
-          again: ./scfa test release
+          again: ./scfa check linux-client --job build-and-test
 
   # Whether this change can break the form that people get in a way of its own: .github/scripts/shipped-form.js.
   reached:
@@ -154,7 +150,7 @@ jobs:
             await reaches({ github, context, core });
 
   # The client as people get it: with the profile, ThinLTO and direct virtual calls. Master always builds it, and
-  # shipped-form.yml opens an issue when that fails.
+  # shipped-form-issue.yml opens an issue when that fails.
   released-client:
     cache-mode: write # what it compiled and the client's size, from master's runs
     needs: reached
@@ -166,27 +162,27 @@ jobs:
       - *checkout
       - *toolchain
       - *downloads
-      - uses: $/.github/actions/compiled-code
+      - uses: $/.github/actions/compiled
         with:
-          job: released
-      - run: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON -DSCFA_COMPILER_CACHE=ON
-      - name: Build
-        shell: bash
-        run: |
-          mkdir -p build/linux-clang-x64-release/red
-          cmake --build --preset linux-clang-x64-release --target scfa_client |& tee build/linux-clang-x64-release/red/build.txt
-      - uses: $/.github/actions/keep-compiled-code
+          part: linux-x64-release
+      - run: ./scfa check linux-client --job released-client
+      - id: compiled
+        uses: $/.github/actions/compiled
         with:
-          job: released
-      # The oldest glibc that players have, the row LINUX oldest-glibc of cmake/settings/tools.cmake.
-      - run: cmake -P tools/release/Release.cmake glibc report build/linux-clang-x64-release/scfa_client
+          part: linux-x64-release
+          done: "true"
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-linux-x64-release-${{ steps.compiled.outputs.version }}
       - uses: $/.github/actions/client-size
         with:
           name: linux-x64
-          files: build/linux-clang-x64-release/scfa_client
+          files: build/check-linux-client-released-client/scfa_client
       - if: failure()
         uses: $/.github/actions/red-job
         with:
-          build: build/linux-clang-x64-release
+          build: build/check-linux-client-released-client
           name: linux-client-released
-          again: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON && cmake --build --preset linux-clang-x64-release --target scfa_client
+          again: ./scfa check linux-client --job released-client

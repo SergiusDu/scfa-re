@@ -15,8 +15,8 @@
 #endif
 
 // Added in our engine implementation (dedicated-server plan WPL.5): the Windows names the
-// shared simulation code uses from <Windows.h> and the MSVC CRT, for builds without them
-// (Linux). The Linux build force-includes this header (cmake/ScfaPosix.cmake); Windows
+// shared simulation code uses from <windows.h> and the MSVC CRT, for builds without them
+// (Linux). The Linux build force-includes this header (cmake/engine/objects/simulation.cmake); Windows
 // builds never see it. Each name means what it means on Windows.
 
 #if !SCFA_PLATFORM_WINDOWS && defined(__cplusplus)
@@ -27,9 +27,9 @@
 #include <time.h>
 
 // Windows headers reach the shared code through other headers, so names such as HANDLE,
-// DWORD and FILETIME are used in files that never include <Windows.h> themselves; this
+// DWORD and FILETIME are used in files that never include <windows.h> themselves; this
 // build provides them everywhere, as the Windows build effectively does.
-#include <Windows.h>
+#include <windows.h>
 
 using LONGLONG = std::int64_t;
 using ULONGLONG = std::uint64_t;

@@ -3,22 +3,25 @@
 #
 # Runs `scfa clean` on a small shared cache of its own with one entry of each part, as a person, a script and an agent
 # do: nobody empties what all checkouts share without repeating the size that the list showed.
-#   cmake -DWORK=<an empty folder or one of an earlier run> -P tests/launch/clean-cache.cmake
+#   cmake -DWORK=<an empty folder or one of an earlier run> -DCC=<the C compiler of a build> \
+#     -P tests/launch/clean-cache.cmake
 # docs/development/COMMANDS.md, "Free space".
+# The design of the build: https://github.com/Draiget/scfa-re/blob/master/docs/development/build/README.md
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/1075
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/base/least.cmake" NO_POLICY_SCOPE NO_DIAGNOSTIC_SCOPE)
 if("${WORK}" STREQUAL "" OR (EXISTS "${WORK}" AND NOT EXISTS "${WORK}/made-by-clean-cache.cmake"))
   message(FATAL_ERROR "-DWORK needs an empty place: \"${WORK}\"")
 endif()
-get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH ROOT)
+cmake_path(GET ROOT PARENT_PATH ROOT)
 file(REMOVE_RECURSE "${WORK}")
 file(WRITE "${WORK}/made-by-clean-cache.cmake" "")
 set(ENV{SCFA_CACHE_DIR} "${WORK}/cache")
 set(ENV{CCACHE_DIR} "${WORK}/ccache") # never the compiled code of whoever runs this
 unset(ENV{SCFA_DOUBLE_CLICK})
 set(ENV{SCFA_INSIDE} ON) # no advice behind the output
-include("${ROOT}/cmake/ScfaCache.cmake")
+include("${ROOT}/cmake/cache/cache.cmake")
 
 set(digest 0123456789abcdef0123456789abcdef)
 set(downloads "downloads/${digest}")
@@ -29,9 +32,6 @@ set(profiles "built/${digest}-profile-test")
 set(parts downloads linker libraries points profiles)
 set(failed OFF)
 set(refused 2)
-if(CMAKE_VERSION VERSION_LESS 3.29)
-  set(refused 1) # scfa_exit of cmake/launch/steps.cmake
-endif()
 
 # Fills the cache: each part has one entry of 3 MB, written once for all of them.
 function(fill)
@@ -72,7 +72,10 @@ fill()
 function(size_of out)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DSCFA_CACHE_DIR=${WORK}/cache" -P "${ROOT}/cmake/launch/scfa.cmake" --
       clean cache ${ARGN} WORKING_DIRECTORY "${ROOT}" OUTPUT_VARIABLE text ERROR_VARIABLE text
-    INPUT_FILE "${WORK}/made-by-clean-cache.cmake")
+    INPUT_FILE "${WORK}/made-by-clean-cache.cmake" RESULT_VARIABLE status)
+  if(NOT status MATCHES "^[02]$") # 2: it only asks for the size
+    message(SEND_ERROR "clean cache ended with ${status}: ${text}")
+  endif()
   set(size "none shown")
   if(text MATCHES "--delete ([0-9.]+[KMGT]?B)")
     set(size "${CMAKE_MATCH_1}")
@@ -101,6 +104,29 @@ expect("the profile only by its name" ${refused} "comes back only when .*clean c
   clean cache profiles)
 size_of(size profiles)
 expect("and then it goes" 0 "Deletes:" "" clean cache profiles --delete ${size})
+# ---- the compiled code of each kind of build, in a folder of its own ----
+find_program(kind_ccache ccache NO_CACHE OPTIONAL)
+if(NOT kind_ccache OR NOT EXISTS "${CC}")
+  scfa_fault(cache-used FOUND "ccache on PATH is \"${kind_ccache}\", and -DCC=\"${CC}\" is no file"
+    NEEDED "ccache and the C compiler of the build that runs the test, to fill the folders of the kinds of build"
+    NEXT "Start it by ctest, which hands the compiler over, where the builds run: they bring ccache")
+endif()
+set(kinds "one/one/dev" "two/two/play")
+file(MAKE_DIRECTORY "${WORK}/entry-kind")
+scfa_ask(kind_source WHY "an empty source to compile through ccache into a folder of one kind of build" ENDS 0
+  COMMAND "${CMAKE_COMMAND}" -E touch "${WORK}/entry-kind/kind.c")
+foreach(kind IN LISTS kinds)
+  set(ENV{CCACHE_NAMESPACE} scfa-re)
+  scfa_ask(kind_object WHY "an object of this project in the folder of one kind of build" ENDS 0
+    COMMAND "${kind_ccache}" "cache_dir=${WORK}/cache/objects/${kind}" "${CC}" -c
+      "${WORK}/entry-kind/kind.c" -o "${WORK}/entry-kind/kind.o")
+  unset(ENV{CCACHE_NAMESPACE})
+endforeach()
+expect("the folder of one kind of build is listed" ${refused} "one/one/dev" "" clean cache objects)
+expect("the folder of the other kind of build is listed too" ${refused} "two/two/play" "" clean cache objects)
+size_of(size objects)
+expect("every folder of a kind of build is emptied" 0 "Deletes:" "" clean cache objects --delete ${size})
+expect("no compiled code of a kind of build is left" 0 "nothing to delete" "" clean cache objects)
 expect("an empty cache is no fault" 0 "nothing to delete" "" clean cache)
 
 if(failed)

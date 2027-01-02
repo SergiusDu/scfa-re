@@ -6,6 +6,8 @@
 #include <iterator>
 #include <string>
 
+#include "Checkout.h"
+
 namespace scfa_lua_tests
 {
   /**
@@ -14,7 +16,7 @@ namespace scfa_lua_tests
    */
   [[nodiscard]] inline std::string ScreenModeModule()
   {
-    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../screenmode.lua", std::ios::binary);
+    std::ifstream in(scfa::tests::InCheckout("data/scfa/modules/lua/ui/screenmode.lua"), std::ios::binary);
     return "ScreenMode = setmetatable({}, { __index = _G }) setfenv(1, ScreenMode)\n" +
       std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }

@@ -16,8 +16,8 @@
  *
  * Code only one POSIX platform has (/proc, prctl, Mach) asks for that platform, not for POSIX.
  *
- * Every build force-includes this header (src/CMakeLists.txt, cmake/ScfaPosix.cmake and
- * cmake/ScfaPosixClient.cmake), and compiles with -Werror=undef-prefix for SCFA_PLATFORM_ and
+ * Every build force-includes this header (the row platform-header of cmake/settings/language.cmake),
+ * and compiles with -Werror=undef-prefix for SCFA_PLATFORM_ and
  * SCFA_ARCH_, so a file that reaches a `#if SCFA_PLATFORM_...` or `#if SCFA_ARCH_...` without
  * it fails to build instead of reading 0.
  */
@@ -104,7 +104,7 @@
 /**
  * The names before 2026-12-08 (FAFRE_<name>), for branches written before: each is its SCFA_ name, so an old
  * `#if FAFRE_PLATFORM_WINDOWS` builds the right side instead of reading an undefined name as 0. New code uses
- * the SCFA_ names; cmake/gates/PlatformMacros.h refuses the old ones.
+ * the SCFA_ names; cmake/engine/gates/platform-macro-check.h refuses the old ones.
  */
 #define FAFRE_PLATFORM_WINDOWS SCFA_PLATFORM_WINDOWS
 #define FAFRE_PLATFORM_LINUX SCFA_PLATFORM_LINUX
@@ -140,7 +140,7 @@
 /**
  * The Microsoft keyword spellings the code uses, as standard C++, for builds compiled as plain
  * native C++ without clang's Microsoft extensions (SCFA_NATIVE_DIALECT: the macOS build,
- * cmake/ScfaPosix.cmake). The sized integers are MSVC's: __int8 is char, __int64 is long long.
+ * cmake/engine/objects/simulation.cmake). The sized integers are MSVC's: __int8 is char, __int64 is long long.
  */
 #if !SCFA_PLATFORM_WINDOWS && defined(SCFA_NATIVE_DIALECT)
 #define __int8 char

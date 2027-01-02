@@ -13,7 +13,7 @@
 #
 # It gets what the build needs first: Apple's Command Line Tools (macOS opens their installer), CMake and Ninja (from
 # Homebrew when it is there, else a private copy in ~/Library/Caches/scfa-re/build-tools). When the
-# active Xcode is too old, the build takes a newer one itself (cmake/ScfaXcode.cmake). `scfa package`
+# active Xcode is too old, the build takes a newer one itself (cmake/base/xcode.cmake). `scfa package`
 # makes the app, as it makes that of every release (cmake/launch/release/macos.cmake); the first time also DXC and
 # FFmpeg, which takes a while.
 set -euo pipefail
@@ -58,18 +58,17 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 tools="$HOME/Library/Caches/scfa-re/build-tools"
 export PATH="$tools/bin:$PATH"
-if ! command -v cmake >/dev/null || ! command -v ninja >/dev/null; then
-  if command -v brew >/dev/null; then
-    echo "Installing CMake and Ninja with Homebrew"
-    brew install cmake ninja
+# Any CMake will do: with it scfa brings the one that the project is built with, and Ninja (cmake/cache/bring-tools.cmake).
+if ! command -v cmake > /dev/null; then
+  if command -v brew > /dev/null; then
+    echo "Installing CMake with Homebrew"
+    brew install cmake
   else
-    echo "Installing CMake and Ninja into $tools"
+    echo "Installing CMake into $tools"
     /usr/bin/python3 -m venv "$tools"
-    "$tools/bin/pip" install --quiet --upgrade pip cmake ninja
+    "$tools/bin/pip" install --quiet --upgrade pip cmake
   fi
 fi
-cmake --version | head -n 1
-echo "ninja $(ninja --version)"
 
 echo "== Building the app =="
 if ! sh "$repo/scfa" package game --target macos-arm64 ${settings[@]+"${settings[@]}"}; then

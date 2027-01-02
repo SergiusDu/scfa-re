@@ -16,7 +16,10 @@ runs:
       uses: $/.github/actions/windows-build
     - if: inputs.build == 'true'
       shell: bash
-      run: cmake -P tools/replays/Build.cmake
+      run: |
+        job=$PWD
+        cd "$GITHUB_ACTION_PATH/../../.."
+        cmake "-DBUILD=$job/build/replays-tool" -P cmake/launch/build-replays-program.cmake
     - if: inputs.build == 'true'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

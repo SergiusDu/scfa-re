@@ -3,6 +3,8 @@
 // What the engine has to say goes through its log, which tells an attached debugger too. A message for the debugger
 // alone is seen by nobody: https://github.com/Draiget/scfa-re/issues/1270
 #include "Rules.h"
+#include <array>
+#include <string_view>
 
 using namespace rules;
 
@@ -44,7 +46,10 @@ namespace
   )
   {
     Texts texts;
-    Read(texts, "src", std::regex(R"(.*\.(cpp|h|inl|hpp|mm))"));
+    ReadWhere(texts, "src", [](const std::string& path) {
+      constexpr std::array<std::string_view, 5> kSources{".cpp", ".h", ".inl", ".hpp", ".mm"};
+      return std::ranges::any_of(kSources, [&](const std::string_view end) { return path.ends_with(end); });
+    });
     ASSERT_TRUE(texts.contains(kLog));
     const Breaches breaches = MessagesForTheDebuggerAlone(texts);
     EXPECT_TRUE(breaches.empty()) << Tell(breaches);

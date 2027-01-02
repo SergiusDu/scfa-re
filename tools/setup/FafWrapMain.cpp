@@ -4,7 +4,7 @@
 // ends with the wrapper, as the client stops a game by stopping the program it started. A program without a console, so
 // the client opens no console window for it. Each start is a line in scfa-faf-wrap.log beside it.
 
-#include <Windows.h>
+#include <windows.h>
 
 #include <charconv>
 #include <cstdlib>

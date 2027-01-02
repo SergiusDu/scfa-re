@@ -11,7 +11,7 @@ on:
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - "cmake/**"
-      - "tests/CMakeLists.txt"
+      - "tools/project-rules/**"
       - "tools/difffuzz/dump.cmake"
       # Our patches to the two libraries of the links.
       - "dependencies/patches/libjuice_*"
@@ -38,6 +38,7 @@ concurrency:
 cache-mode: read
 jobs:
   links:
+    cache-mode: write
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     timeout-minutes: 120
@@ -49,12 +50,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/windows-build
-      - run: |
-          cmake --preset clang-x64-release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset clang-x64-release --target scfa_netlink_tests
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: netlink tests
-        # By ctest, which starts the tests of the thread for delayed copies each in a program of its own: in one program
-        # with the others they skip (tests/CMakeLists.txt).
-        run: ctest --test-dir build/clang-x64-release --output-on-failure --no-tests=error -R "^netlink"
+      - uses: $/.github/actions/compiled
+        with:
+          part: windows-x64-links
+      - run: ./scfa.cmd check net-compat --job links
+      - id: compiled
+        uses: $/.github/actions/compiled
+        with:
+          part: windows-x64-links
+          done: "true"
+      - if: steps.compiled.outputs.save == 'true'
+        uses: $/.github/actions/save-cache
+        with:
+          path: ${{ steps.compiled.outputs.path }}
+          key: compiled-windows-x64-links-${{ steps.compiled.outputs.version }}
