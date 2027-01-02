@@ -159,9 +159,9 @@ jobs:
         run: |
           set -euo pipefail
           oldest_glibc=$(cmake "-DTOOL=LINUX oldest-glibc RELEASE" -P cmake/base/tools/tool-of.cmake)
-          cmake "-DBUNDLE=$BUNDLE" "-DCXX=$LLVM_ROOT/bin/clang++" "-DBUILD=$PWD/build/fixture"
-            "-DTRIPLE=$TRIAL_TRIPLE" "-DNM=$LLVM_ROOT/bin/llvm-nm" "-DREADELF=$LLVM_ROOT/bin/llvm-readelf"
-            "-DOLDEST_GLIBC=$oldest_glibc" "-DREAL_BUILD=$PWD/build/tiny"
+          cmake "-DBUNDLE=$BUNDLE" "-DCXX=$LLVM_ROOT/bin/clang++" "-DBUILD=$PWD/build/fixture" \
+            "-DTRIPLE=$TRIAL_TRIPLE" "-DNM=$LLVM_ROOT/bin/llvm-nm" "-DREADELF=$LLVM_ROOT/bin/llvm-readelf" \
+            "-DOLDEST_GLIBC=$oldest_glibc" "-DREAL_BUILD=$PWD/build/tiny" \
             -P tests/launch/link-optimization/prove-linux-cxx-library.cmake 2>&1 | tee build/prove.log
       - name: Take the shared cache a second time (the library is not made again, and stands where it stood)
         run: |
