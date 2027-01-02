@@ -81,6 +81,7 @@ namespace moho::perfpanel
     bool steam = false;        ///< the link runs over Steam, relayed there or not
     int behind = 0;            ///< steps that this player's computer trails ours
     std::uint64_t resends = 0; ///< packets sent to it again, since the game's start
+    bool linked = false;
   };
 
   /**
@@ -115,6 +116,8 @@ namespace moho::perfpanel
       double bytesPerSecond = 0.0;
     };
     std::vector<Lane> lanes{};
+    bool linkObserved = false;
+    bool latenessObserved = false;
   };
 
   /**
@@ -136,6 +139,7 @@ namespace moho::perfpanel
     double worldShare = 1.0; ///< the 3D view's width and height as a share of the picture's
     std::uint32_t drawCalls = 0;
     std::uint64_t triangles = 0;
+    bool drawsObserved = false; ///< while false the counts say nothing; when true a counted 0 stands
     std::string renderer{};
     bool vsync = false;
     std::vector<Tick> ticks{}; ///< of the last History::kLowSeconds, oldest first
@@ -236,9 +240,10 @@ namespace moho::perfpanel
     unsigned cores = 0;
     std::optional<double> othersShare{}; ///< 0 to 1 of all cores: what all other programs and the system take
     std::optional<double> allShare{};    ///< 0 to 1 of all cores: all programs together, this one too
-    std::vector<double> processors{};    ///< 0 to 1 for each processor, all programs together
-    std::optional<double> gpuShare{};    ///< 0 to 1 of the time
-    std::optional<double> gpuMs{};       ///< for one frame
+    std::vector<std::optional<double>>
+      processors{}; ///< 0 to 1 for each processor, all programs together; empty: no interval counted for it
+    std::optional<double> gpuShare{}; ///< 0 to 1 of the time
+    std::optional<double> gpuMs{};    ///< for one frame
     std::uint64_t memory = 0;
     std::uint64_t memoryTotal = 0;
     std::optional<std::uint64_t> videoMemory{};
@@ -256,12 +261,17 @@ namespace moho::perfpanel
      * Whether the renderer told its waits. Direct3D 9 and 11 do not: then the work is not known, and it is no limit.
      */
     bool waitsTold = true;
-    double longestMs = 0.0;           ///< of the last kLowSeconds
-    std::vector<float> longest{};     ///< the longest frame of each of kColumns equal spans, oldest first; 0: none
-    std::vector<float> longestWork{}; ///< the same of the time in which the main thread worked
+    double longestMs = 0.0; ///< of the last kLowSeconds
+    std::vector<std::optional<float>>
+      longest{}; ///< the longest frame of each of kColumns equal spans, oldest first; empty: no frame in the span
+    std::vector<std::optional<float>> longestWork{}; ///< the same of the time in which the main thread worked
     double longestWorkMs = 0.0;
-    std::vector<float> speeds{}; ///< the speed as a share of the speed set, one for each beat, oldest first; 0: none
+    std::vector<std::optional<float>> speeds{}; ///< the speed as a share of the speed set, one for each beat, oldest
+                                                ///< first; empty: no pace counted for the beat
     Scene scene;
+    bool usageObserved = false;
+    bool usageIntervalObserved = false;
+    bool frameInWindow = false; ///< a frame was counted in the longest columns' window, a longest of 0 included
   };
   inline constexpr std::size_t kColumns = 100;
 

@@ -2725,6 +2725,13 @@ namespace
     EXPECT_FALSE(SCFA_IsLiveReplayStream("gpgnet:"));
     EXPECT_FALSE(SCFA_IsLiveReplayStream("C:\\replays\\game.scfareplay"));
     EXPECT_FALSE(SCFA_IsLiveReplayStream(""));
+    // The game id a live viewer's own source carries: digits only, the scheme's case ignored, and nothing past the
+    // id segment (a watcher's name, or a watch token in its place) is ever handed on.
+    EXPECT_TRUE(SCFA_LiveReplayGameId("gpgnet://127.0.0.1:27051/1234567/SomePlayer.SCFareplay") == "1234567");
+    EXPECT_TRUE(SCFA_LiveReplayGameId("GPGNET://host/42/player") == "42");
+    EXPECT_TRUE(SCFA_LiveReplayGameId("gpgnet://127.0.0.1:27051/watch-token").empty());
+    EXPECT_TRUE(SCFA_LiveReplayGameId("gpgnet://host/").empty());
+    EXPECT_TRUE(SCFA_LiveReplayGameId("").empty());
     EXPECT_TRUE(SCFA_LiveStreamDataMismatch(3841, 3841).empty());
     const std::string mismatch = SCFA_LiveStreamDataMismatch(3835, 3841);
     EXPECT_NE(mismatch.find("version 3835"), std::string::npos);

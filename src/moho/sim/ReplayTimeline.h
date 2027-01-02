@@ -6,6 +6,7 @@
 #include <memory>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "legacy/containers/AutoPtr.h"
@@ -47,6 +48,19 @@ namespace moho
   );
 
   [[nodiscard]] std::int32_t REPLAY_TotalTicks();
+
+  /** @return The currently loaded viewer source, or an empty view outside the viewer. Main thread only. */
+  [[nodiscard]] std::string_view REPLAY_ViewerSource() noexcept;
+
+  /** @return The number of accepted seeks since the viewer opened this replay. Main thread only. */
+  [[nodiscard]] std::uint64_t REPLAY_SeekEpoch() noexcept;
+
+  /**
+   * @return The seek epoch of the replay that ended last, stored by `REPLAY_StartNext` before it resets the live
+   * epoch. The recording's final sample is taken on teardown, after that reset, and reads this value so it stays in
+   * the outgoing replay's segment. Main thread only.
+   */
+  [[nodiscard]] std::uint64_t REPLAY_OutgoingSeekEpoch() noexcept;
 
   /**
    * The lines of the hidden process's moments file read so far, in order (headless/ReplayMoments.h has the format);

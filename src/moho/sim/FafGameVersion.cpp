@@ -771,6 +771,29 @@ namespace moho
     return true;
   }
 
+  std::string_view SCFA_LiveReplayGameId(
+    const std::string_view name
+  ) noexcept
+  {
+    if (!SCFA_IsLiveReplayStream(name)) {
+      return {};
+    }
+    constexpr std::string_view kScheme = "gpgnet://";
+    const auto hostEnd = name.find('/', kScheme.size());
+    if (hostEnd == std::string_view::npos) {
+      return {};
+    }
+    const auto idEnd = name.find('/', hostEnd + 1);
+    const std::string_view id =
+      name.substr(hostEnd + 1, idEnd == std::string_view::npos ? std::string_view::npos : idEnd - hostEnd - 1);
+    for (const char c : id) {
+      if (c < '0' || c > '9') {
+        return {};
+      }
+    }
+    return id;
+  }
+
   std::string SCFA_LiveStreamDataMismatch(
     const int streamVersion,
     const int dataVersion

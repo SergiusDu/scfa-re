@@ -33,6 +33,18 @@ namespace moho
   };
 
   /**
+   * Added in our engine implementation (issue #1473): what became of the preserved copy a performance recording
+   * asked for. Pending is never Whole replay: absent or pending is not preserved.
+   */
+  enum class EPreservationState : std::uint8_t
+  {
+    NotRequested,
+    Pending,   ///< asked for; the sink hasn't sealed yet, or the copy step hasn't run
+    Preserved, ///< the sealed bytes stand under `preservedFile`
+    Failed,    ///< the sink never sealed, or the copy was refused: no preserved copy, and none is retried
+  };
+
+  /**
    * One match's recording.
    */
   struct SMatchRecording
@@ -45,10 +57,34 @@ namespace moho
      */
     void End(const std::optional<SReplaySeal>& written);
 
+    /**
+     * Added in our engine implementation (issue #1473): a performance recording of this match asked for its replay
+     * to be preserved beside the performance file. The first taken ask fixes the one companion name for the match;
+     * every later recording of this match in that same folder is handed that same name, so several recordings of
+     * one match keep the correct replay, and the copy is still published once at close. A later ask from another
+     * folder, a launcher's stream, another program's writing, or a recording that already failed gets none.
+     * Main thread only, as the recording.
+     * @return the planned companion file name, or none. A name only: the file is published at match close and may
+     * never appear.
+     */
+    [[nodiscard]] std::optional<std::string> RequestPreservation(const std::filesystem::path& performanceFile) const;
+
+    /**
+     * Added in our engine implementation (issue #1473): the app-thread step at sink close, after the sink sealed
+     * and before the next sink opens the reusable name. Copies the sealed bytes, read once, to `preservedFile`
+     * under a name that is taken only when free: an existing file there is never overwritten. No-op until asked.
+     * A sink that failed, or is still unsealed at this final close, is marked failed and logged, and nothing is
+     * retried.
+     * @return whether the preserved copy stands.
+     */
+    bool PreserveSealedReplay() const;
+
     const std::string file; ///< on this computer; empty: a launcher's stream took it
     const bool program;     ///< another program writes it, and has it open until the player leaves the game
     std::optional<SReplaySeal> seal; ///< set before `state` says Whole
     std::atomic<ERecordingState> state{ERecordingState::Written};
+    mutable std::optional<std::filesystem::path> preservedFile;                ///< set by the first taken ask
+    mutable EPreservationState preservation{EPreservationState::NotRequested}; ///< main thread only, as these asks
   };
 
   /**
@@ -102,6 +138,8 @@ namespace moho
      * The match has this recording, or null: none on this computer. Never called: what loads is no match.
      */
     void SetRecording(std::shared_ptr<SMatchRecording> recording);
+    /** @return The recording attached to this match before `Take`, if any. */
+    [[nodiscard]] std::shared_ptr<const SMatchRecording> Recording() const noexcept;
     /**
      * A session took the simulation: from now on Save Replay copies this match. Does nothing when no match loads.
      */

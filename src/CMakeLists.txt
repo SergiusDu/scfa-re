@@ -34,6 +34,12 @@ set(SCFA_OUTPUT_NAME "${_scfa_default_name}" CACHE STRING "Engine executable nam
 
 add_library(scfa_engine OBJECT ${SCFA_ENGINE_SOURCES})
 
+# The performance recording's schema (cmake/ScfaPerformanceRecordingSchema.cmake):
+# only the recorder's own sources get its generated header; the simulation's own sources come from
+# sim_sources.cmake, which leaves moho/telemetry out.
+include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/ScfaPerformanceRecordingSchema.cmake")
+scfa_performance_recording_inside(scfa_engine)
+
 # What this build is (scfa/core/diagnostics/BuildInfo.h); the programs below that people get have the git commit.
 include(ScfaBuildInfo)
 scfa_build_info(scfa_engine ${SCFA_TARGET_ARCH})

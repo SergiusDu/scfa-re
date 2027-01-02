@@ -581,6 +581,43 @@ TEST(
   EXPECT_TRUE(own.contains("cmake --build")) << own;
 }
 
+TEST(
+  Programs,
+  TelemetryKeepsRecordingPathsAndInspectorArguments
+)
+{
+  const std::string script =
+    "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
+  const auto said =
+    rules::Prints(script + "telemetry --dry-run \"after game;[1].jsonl\" --from-tick 16 --frame-stages --peaks=2");
+  EXPECT_TRUE(said.contains("tools/performance/Build.cmake")) << said;
+  EXPECT_TRUE(said.contains("build/performance-tool/scfa_performance_recording")) << said;
+  EXPECT_TRUE(
+    said.contains("'after game;[1].jsonl' --from-tick 16 --frame-stages --peaks=2") ||
+    said.contains("\"after game;[1].jsonl\" --from-tick 16 --frame-stages --peaks=2")
+  ) << said;
+
+  const auto literal = rules::Prints(script + "telemetry --dry-run -- -- \"-game;[1].jsonl\"");
+  EXPECT_TRUE(literal.contains("-- '-game;[1].jsonl'") || literal.contains("-- \"-game;[1].jsonl\"")) << literal;
+  EXPECT_FALSE(said.contains("CMake Error")) << said;
+  EXPECT_FALSE(literal.contains("CMake Error")) << literal;
+
+  const auto mixed =
+    rules::Prints(script + "telemetry --from-tick -16 recording.jsonl --dry-run --frame-stages --peaks 1 -- --peaks=2");
+  EXPECT_TRUE(mixed.contains("recording.jsonl --from-tick -16 --frame-stages --peaks 1 --peaks=2")) << mixed;
+
+  for (const auto& [options, diagnostic] : std::array{
+         std::pair{"--from-tick", "--from-tick needs a value"},
+         std::pair{"--peaks=", "--peaks needs a value"},
+         std::pair{"--input-id --frame-stages", "--input-id needs a value"},
+         std::pair{"--frame-stages=yes", "--frame-stages takes no value"}
+       }) {
+    const auto refused = rules::Prints(script + "telemetry --dry-run recording.jsonl " + options);
+    EXPECT_TRUE(refused.contains(diagnostic) && refused.contains("(it ended with a failure)")) << refused;
+    EXPECT_FALSE(refused.contains("tools/performance/Build.cmake")) << refused;
+  }
+}
+
 /**
  * ctest reads its options after the build, which takes minutes. So the commands that hand options on ask it before.
  */

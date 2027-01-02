@@ -21,6 +21,7 @@
 
 #include "moho/app/SimulateStart.h"
 #include "moho/misc/ReplaySource.h"
+#include "moho/misc/SessionReplayIdentity.h"
 #include "moho/render/Backdrop.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/SkyDome.h"
@@ -457,6 +458,7 @@ namespace moho
       std::string language; // the launch info's, checked against the session's once that exists
     };
     SEarlySimStart sEarlySim;
+    std::shared_ptr<const SMatchRecording> sSessionMatchRecording;
 
     ISTIDriver* EarlySimDriver() noexcept
     {
@@ -821,8 +823,10 @@ namespace moho
 #endif
         }
       }
+      auto recording = driver != nullptr ? matchStart.Recording() : nullptr;
       sSimDriver.reset(driver);
       matchStart.Take(); // Added in our engine implementation (issue #1477): only now is it the last match
+      sSessionMatchRecording = std::move(recording);
 
       gWldFrameAction = EWldFrameAction::Initialize;
       BeginLoadStep();
@@ -1517,8 +1521,34 @@ namespace moho
     gActiveWldSession = nullptr;
     gWldFrameAction = EWldFrameAction::Inactive;
     sSimDriver.reset();
+    // Added in our engine implementation (issue #1473): the driver above held the replay sink, so it is sealed
+    // now. Preserve its copy on this thread, before the next match opens the reusable name.
+    if (sSessionMatchRecording) {
+      sSessionMatchRecording->PreserveSealedReplay();
+    }
+    sSessionMatchRecording.reset();
     SIM_DropKeyframeRestore(); // Added in our engine implementation: left by a sim that failed or got no thread
     RES_DropKept();            // Added in our engine implementation (res_KeepSeconds)
+  }
+
+  std::optional<SessionReplayIdentity> CurrentSessionReplayIdentity()
+  {
+    if (gWldFrameAction != EWldFrameAction::Playing || gActiveWldSession == nullptr) {
+      return std::nullopt;
+    }
+    if (gActiveWldSession->IsReplay) {
+      if (const auto source = REPLAY_ViewerSource(); !source.empty()) {
+        return SessionReplayIdentity{SessionReplayKind::Viewer, std::string(source), nullptr};
+      }
+    } else if (sSessionMatchRecording) {
+      if (!sSessionMatchRecording->file.empty()) {
+        return SessionReplayIdentity{
+          SessionReplayKind::LocalFile, sSessionMatchRecording->file, sSessionMatchRecording
+        };
+      }
+      return SessionReplayIdentity{SessionReplayKind::Relay, {}, sSessionMatchRecording};
+    }
+    return std::nullopt;
   }
 
   /**

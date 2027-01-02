@@ -78,6 +78,7 @@ namespace scfa::remote::client
     double lateness95Ms = 0.0;     // the views' lateness, last measured: 95th percentile
     double latenessMedianMs = 0.0; // and median, both against the quickest view of the window
     double serverPace = 1.0;       // the server's beats against the speed's own, last measured (1: on time)
+    bool latenessObserved = false;
   };
 
   /**

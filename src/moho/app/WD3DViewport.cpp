@@ -253,6 +253,13 @@ namespace
       return false;
     }
 
+    // Added in our engine implementation: the game window losing focus ends a taken performance-panel
+    // press's validity and drag at once, because its release may go to the window that took the focus;
+    // the release stays the panel's if it does come here. The event still goes on.
+    if (event.type == EventType::FocusLost) {
+      moho::perfpanel::CancelGesture();
+    }
+
     // Added in our engine implementation (issue #879): from here on a place counts in the picture's pixels.
     if (!moho::APP_MouseToPicture(event)) {
       return true;
@@ -282,14 +289,15 @@ namespace
       return true;
     }
 
-    // Added in our engine implementation: Shift+F11 opens the performance panel on the tab Network; FAF's key
-    // maps leave it free (F11 is its connectivity screen, Alt+F11 its frame stats).
+    // Added in our engine implementation: Shift+F11 shows the performance panel's large window on the tab already
+    // chosen (Overview first), expands the small panel to it, or closes the large window; FAF's key maps leave it
+    // free (F11 is its connectivity screen, Alt+F11 its frame stats).
     if (
       event.type == EventType::KeyDown && event.virtualKey == VK_F11 && !event.repeat &&
       (event.modifiers & platform::window::kModifierShift) != 0 &&
       (event.modifiers & (platform::window::kModifierControl | platform::window::kModifierAlt)) == 0
     ) {
-      moho::perfpanel::ToggleNetwork();
+      moho::perfpanel::ToggleLargePanel();
       return true;
     }
 

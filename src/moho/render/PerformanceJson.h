@@ -7,6 +7,7 @@
 namespace moho::perfpanel
 {
   struct Reading;
+  [[nodiscard]] Reading AnonymizePerformanceReading(const Reading& reading);
 
   /**
    * The panel's five tabs and raw readings, with players identified by their position in the reading.

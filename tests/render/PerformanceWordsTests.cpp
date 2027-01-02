@@ -201,6 +201,39 @@ namespace
 
   TEST(
     PerformanceWords,
+    TheRecordingButtonAndItsStatusAreInTheTable
+  )
+  {
+    // The panel asks the table for its recording button, the copy-path button and every status the recording can
+    // end in: each one stands there, so none of them stays English in another language.
+    EXPECT_EQ(Words("de")("Record"), "Aufzeichnen");
+    EXPECT_EQ(Words("de")("Stop"), "Stopp");
+    EXPECT_EQ(Words("de")("Copy path"), "Pfad kopieren");
+    EXPECT_EQ(Words("ru")("Recording"), "Идёт запись");
+    EXPECT_EQ(Words("ru")("Saved"), "Сохранено");
+    EXPECT_EQ(Words("de")("Cannot start the writer thread"), "Schreib-Thread nicht startbar");
+    EXPECT_EQ(Words("de")("Cannot collect the final sample"), "Abschlussmessung nicht möglich");
+    EXPECT_EQ(Words("fr")("The recording queue is full"), "File d'enregistrement pleine");
+
+    // The other heads the recorder can show — its states, every failure text and the unknown fallback — stand
+    // in the table in German too. A head missing from the table comes back in English, which no line below is.
+    EXPECT_EQ(Words("de")("Recording"), "Aufzeichnung");
+    EXPECT_EQ(Words("de")("Stopping"), "Wird gestoppt");
+    EXPECT_EQ(Words("de")("Saved"), "Gespeichert");
+    EXPECT_EQ(Words("de")("Cannot open the file"), "Datei nicht öffnen");
+    EXPECT_EQ(Words("de")("Cannot append"), "Nicht anhängen");
+    EXPECT_EQ(Words("de")("Cannot close the file"), "Datei nicht schließen");
+    EXPECT_EQ(Words("de")("Invalid metrics"), "Ungültige Werte");
+    EXPECT_EQ(Words("de")("Unexpected sequence"), "Unerwartete Folge");
+    EXPECT_EQ(Words("de")("Writer stopped"), "Schreiber gestoppt");
+    EXPECT_EQ(Words("de")("The recording queue is full"), "Aufnahmewarteschlange voll");
+    EXPECT_EQ(Words("de")("Unknown recording error"), "Unbekannter Aufnahmefehler");
+    EXPECT_EQ(Words("de")("Cannot resolve the output folder"), "Ausgabeverzeichnis nicht ermittelbar");
+    EXPECT_EQ(Words("de")("Cannot start"), "Kann nicht starten");
+  }
+
+  TEST(
+    PerformanceWords,
     ANameIsNoTextAndALanguageWithoutTextsIsEnglish
   )
   {

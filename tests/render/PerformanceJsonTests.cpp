@@ -291,4 +291,99 @@ namespace moho::perfpanel
       }
     }
   }
+
+  TEST(
+    PerformanceJson,
+    ThePreviewNumbersDoNotTellACountedZeroFromAnUncountedSpan
+  )
+  {
+    // The preview file keeps its old numbers: a processor with no interval counted still stands at 0 there, and a
+    // column or beat with a counted 0 still stands as no number, exactly as a span that counted nothing did.
+    Reading reading;
+    reading.processors = {0.0, std::nullopt};
+    reading.longest = {0.0f, std::nullopt};
+    reading.speeds = {0.0f, std::nullopt};
+    const auto parsed = ParseJson(ToJson(reading));
+    ASSERT_TRUE(parsed) << parsed.error();
+    const auto& raw = parsed->Get("raw");
+    const auto& shares = raw.Get("processorShares");
+    ASSERT_EQ(shares.Size(), 2u);
+    EXPECT_TRUE(shares[0].IsNumber());
+    EXPECT_DOUBLE_EQ(shares[0].AsDouble(), 0.0);
+    EXPECT_TRUE(shares[1].IsNumber());
+    EXPECT_DOUBLE_EQ(shares[1].AsDouble(), 0.0);
+    const auto& longest = raw.Get("longestMsByColumn");
+    ASSERT_EQ(longest.Size(), 2u);
+    EXPECT_TRUE(longest[0].IsNull()) << "a counted 0 frame time is no number in the preview, as before";
+    EXPECT_TRUE(longest[1].IsNull());
+    const auto& speeds = raw.Get("speedSharesByBeat");
+    ASSERT_EQ(speeds.Size(), 2u);
+    EXPECT_TRUE(speeds[0].IsNull());
+    EXPECT_TRUE(speeds[1].IsNull());
+  }
+
+  TEST(
+    PerformanceJson,
+    SceneAndLongestScalarsStandByObservationInThePreview
+  )
+  {
+    // The preview's scene and longest scalars follow the same facts as the typed recording: a finite scale or a
+    // completed frame's zero counters stand beside absent dimensions, while counters no completed frame backs stay
+    // null under their keys. The chart columns above keep their old treatment: a counted 0 is still no number there.
+    Reading counted;
+    counted.scene.worldShare = 0.625;
+    counted.scene.drawsObserved = true;
+    counted.frameInWindow = true;
+    counted.longest = {0.0f};
+    const auto parsedCounted = ParseJson(ToJson(counted));
+    ASSERT_TRUE(parsedCounted) << parsedCounted.error();
+    const auto& countedRaw = parsedCounted->Get("raw");
+    const auto& countedScene = countedRaw.Get("scene");
+    const auto expectInt = [](const JsonValue& object, const char* key, const int expected) {
+      SCOPED_TRACE(key);
+      ASSERT_NE(object.Find(key), nullptr);
+      EXPECT_TRUE(object.Get(key).IsNumber());
+      EXPECT_EQ(object.Get(key).AsInt(), expected);
+    };
+    const auto expectDouble = [](const JsonValue& object, const char* key, const double expected) {
+      SCOPED_TRACE(key);
+      ASSERT_NE(object.Find(key), nullptr);
+      EXPECT_TRUE(object.Get(key).IsNumber());
+      EXPECT_DOUBLE_EQ(object.Get(key).AsDouble(), expected);
+    };
+    for (const auto* key : {"widthPixels", "heightPixels"}) {
+      SCOPED_TRACE(key);
+      ASSERT_NE(countedScene.Find(key), nullptr);
+      EXPECT_TRUE(countedScene.Get(key).IsNull());
+    }
+    expectDouble(countedScene, "worldShare", 0.625);
+    expectInt(countedScene, "drawCalls", 0);
+    expectInt(countedScene, "triangles", 0);
+    expectDouble(countedRaw, "longestMs", 0.0);
+    expectDouble(countedRaw, "longestWorkMs", 0.0);
+    EXPECT_TRUE(countedRaw.Get("longestMsByColumn")[0].IsNull()) << "the preview column keeps its old treatment";
+
+    Reading unobserved;
+    unobserved.scene.width = 1920;
+    unobserved.scene.height = 1080;
+    unobserved.scene.drawCalls = 7;
+    unobserved.scene.triangles = 9;
+    unobserved.scene.worldShare = std::numeric_limits<double>::quiet_NaN();
+    const auto parsedUnobserved = ParseJson(ToJson(unobserved));
+    ASSERT_TRUE(parsedUnobserved) << parsedUnobserved.error();
+    const auto& raw = parsedUnobserved->Get("raw");
+    const auto& scene = raw.Get("scene");
+    expectInt(scene, "widthPixels", 1920);
+    expectInt(scene, "heightPixels", 1080);
+    for (const auto* key : {"worldShare", "drawCalls", "triangles"}) {
+      SCOPED_TRACE(key);
+      ASSERT_NE(scene.Find(key), nullptr);
+      EXPECT_TRUE(scene.Get(key).IsNull());
+    }
+    for (const auto* key : {"longestMs", "longestWorkMs"}) {
+      SCOPED_TRACE(key);
+      ASSERT_NE(raw.Find(key), nullptr);
+      EXPECT_TRUE(raw.Get(key).IsNull());
+    }
+  }
 } // namespace moho::perfpanel

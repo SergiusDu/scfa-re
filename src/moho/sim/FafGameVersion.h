@@ -317,6 +317,14 @@ namespace moho
   [[nodiscard]] bool SCFA_IsLiveReplayStream(std::string_view name) noexcept;
 
   /**
+   * Added in our engine implementation: the game id of a live stream name (`gpgnet://<host>/<game id>/...`, the
+   * scheme's case ignored), as a view of `name`; empty when the name is no live stream or the segment after the
+   * host is not all digits. A segment that is not digits (a watch token) is never handed on, and nothing past the
+   * id segment (a player's name) is part of the answer.
+   */
+  [[nodiscard]] std::string_view SCFA_LiveReplayGameId(std::string_view name) noexcept;
+
+  /**
    * Added in our engine implementation (issue #535): why a live stream recorded on FAF game version `streamVersion`
    * can't be watched on game data of version `dataVersion` (`SCFA_GetGameDataVersion`).
    */

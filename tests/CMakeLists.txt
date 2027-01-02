@@ -2034,7 +2034,8 @@ set_tests_properties(geometry_debug_text PROPERTIES LABELS "Render")
 # the history behind its Network tab (src/moho/render/PerformanceNetwork), its reading as JSON
 # (src/moho/render/PerformanceJson), and what a closed panel costs
 # (src/moho/render/PerformanceHooks.h, whose tests stand counters in the place of PerformancePanel.cpp, which no test
-# links): no engine objects.
+# links): no engine objects. The recorder file tests also call the ordinary reader, so the reader's own sources
+# stand in the same list as the inspector's (tools/performance/sources.cmake).
 if(WIN32)
   set(_scfa_processors windows/ProcessorsWindows.cpp)
 elseif(APPLE)
@@ -2043,22 +2044,37 @@ else()
   set(_scfa_processors linux/ProcessorsLinux.cpp)
 endif()
 list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
+include("${CMAKE_SOURCE_DIR}/tools/performance/sources.cmake")
+set(_scfa_reader_sources ${SCFA_PERFORMANCE_READER_SOURCES})
+list(TRANSFORM _scfa_reader_sources PREPEND "${CMAKE_SOURCE_DIR}/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
   render/FrameTimesTests.cpp
   render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
+  render/PerformanceRecordingFileTests.cpp
   render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp CppTextTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp
-  ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp ${CMAKE_SOURCE_DIR}/src/netlink/Json.cpp
-  ${CMAKE_SOURCE_DIR}/src/platform/Processors.cpp ${_scfa_processors})
+  ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/telemetry/PerformanceRecordingFile.cpp ${CMAKE_SOURCE_DIR}/src/moho/telemetry/PerformanceRecording.cpp
+  ${CMAKE_SOURCE_DIR}/src/netlink/Json.cpp
+  ${_scfa_reader_sources} ${CMAKE_SOURCE_DIR}/src/platform/Processors.cpp ${_scfa_processors})
 target_include_directories(scfa_performance_reading_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_definitions(scfa_performance_reading_tests PRIVATE SCFA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-target_compile_features(scfa_performance_reading_tests PRIVATE cxx_std_20)
-target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main)
+# C++23: PerformanceRecordingFile.h holds its errors in std::expected, as the project standard is (CMakeLists.txt).
+target_compile_features(scfa_performance_reading_tests PRIVATE cxx_std_23)
+if(WIN32)
+  target_compile_options(scfa_performance_reading_tests PRIVATE /EHsc) # the reader it compiles reports a bad file by throwing
+endif()
+include("${CMAKE_SOURCE_DIR}/cmake/ScfaPerformanceRecordingSchema.cmake")
+scfa_performance_recording_schema(scfa_performance_reading_tests)
+target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main Threads::Threads)
 set_target_properties(scfa_performance_reading_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME performance_reading COMMAND scfa_performance_reading_tests)
 set_tests_properties(performance_reading PROPERTIES LABELS "Render")
+
+# What `scfa telemetry` reads a recording with, and its tests.
+add_subdirectory(performance_recording)
 
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest

@@ -710,11 +710,11 @@ scfa_library(dxsdk RELEASE jun10
   SHA256 any 705271dc83bfee54d9b94e028426e288d5f070784b7446d164f48ecfbb2a02cb
   SHA256 contents f89eaea8edc4572e4caf3285f82ebc7f7fbe352d640eea0cb20ff9a9adb30e96)
 scfa_library(flatbuffers RELEASE 26.12.11
-  FREE "builds or checks, and is in nothing that a player gets"
+  FREE "writes and reads the recording of the performance, and what a check of ours keeps"
   NEWEST github:google/flatbuffers
   LICENSE "Apache-2.0"
-  UNTOLD "only our own checks use it"
-  FOR "the facts that tools/architecture-guard keeps from one run to the next"
+  TEXT all flatbuffers/LICENSE
+  FOR "the recording of the performance that the game writes and `scfa telemetry` reads; the facts that tools/architecture-guard keeps"
   URL https://github.com/google/flatbuffers/archive/refs/tags/v<release>.tar.gz
   FOLDER flatbuffers-<release>
   FILE flatbuffers-<release>.tar.gz

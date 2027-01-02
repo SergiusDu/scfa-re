@@ -1,0 +1,323 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// One size-prefixed FlatBuffer per header, sample or end, followed by the
+// frame digest. Append fields and enum members to extend this identifier.
+// flatc --cpp --cpp-std c++17 --scoped-enums --gen-object-api --warnings-as-errors
+namespace moho.perfpanel.recording;
+
+enum Cause : ushort {
+  Unset = 0,
+  NoFrameInLastSecond,
+  RendererDoesNotTellWaits,
+  NoFrameInWindow,
+  NoUsageYet,
+  NoSession,
+  SystemDoesNotTell,
+  NoPictureSize,
+  DriverDoesNotSimulateHere,
+  ThisComputer,
+  ClientGivesNoPing,
+  NoNativeLink,
+  NoServerSession,
+  NoCorrectionYet,
+  NativeLinksNotCounted,
+  NoNetSampleYet,
+  NoAdjacentPingPair,
+  NobodyWaitedForNow,
+  NoValueInColumn,
+  NoFrameLimit,
+  NoPaceThen,
+  NoDeviceMeasurement,
+  ValueNotFinite,
+  NoLinkPingMeasurement,
+  NoServerObservation,
+  NoRateObservation,
+  NoPacketCount,
+  NoTimePassed,
+  DisplayDoesNotTell,
+  FewerFramesThanRule,
+  NoFrameDrawnYet
+}
+
+enum Limit : ubyte { Unknown, FrameLimit, Display, Gpu, Cpu }
+enum Wait : ubyte { Nothing, Readiness, Data, Answer }
+
+// `source` is the path the sink opened; a later match may have replaced its content.
+// `companion_name` is a file name in the recording's folder, where the sealed replay is published once at
+// match close. It is planned at bind, so the file may be absent; its presence says nothing about its content.
+table ReplayReference {
+  kind:string (required);
+  source:string;
+  online_id:string;
+  companion_name:string;
+}
+
+table Position {
+  elapsed_ns:ulong;
+  session:ulong = null;
+  replay_segment:ulong = null;
+  game_tick:int = null;
+  present_serial:uint = null;
+  replay:ReplayReference;
+  game_version:int = null;
+  playing_replay:bool;
+}
+
+table BuildFacts {
+  commit:string (required);
+  identity:string (required);
+  dirty:bool;
+}
+
+table GraphicsFacts {
+  api:string;
+  adapter:string;
+  driver:string;
+  feature_level:string;
+  swap_chain:string;
+  vendor_id:uint = null;
+  device_id:uint = null;
+  dedicated_bytes:ulong = null;
+  shared_bytes:ulong = null;
+  software_renderer:bool;
+}
+
+struct SeriesValue {
+  value:double;
+  cause:Cause;
+}
+
+struct Tick {
+  age:float;
+  ms:float;
+}
+
+table ProcessorKind {
+  name:string (required);
+  members:[ulong] (required);
+}
+
+table Lane {
+  name:string (required);
+  bytes_per_second:double = null;
+  bytes_per_second_cause:Cause = null;
+}
+
+table NetColumn {
+  ping_ms:float = null;
+  ping_ms_cause:Cause = null;
+  steps:float = null;
+  steps_cause:Cause = null;
+  waited:bool;
+}
+
+table NetSample {
+  at_seconds:double = null;
+  at_seconds_cause:Cause = null;
+  ping_ms:float = null;
+  ping_ms_cause:Cause = null;
+  sent_packets:ulong = null;
+  sent_packets_cause:Cause = null;
+  received_packets:ulong = null;
+  received_packets_cause:Cause = null;
+  resends:ulong = null;
+  resends_cause:Cause = null;
+  copies:ulong = null;
+  copies_cause:Cause = null;
+  step:int = null;
+  step_cause:Cause = null;
+  ready_steps:int = null;
+  ready_steps_cause:Cause = null;
+  coming_steps:int = null;
+  coming_steps_cause:Cause = null;
+  queued_steps:int = null;
+  queued_steps_cause:Cause = null;
+  paused:bool;
+  wait:Wait;
+  waits_for:string (required);
+  server:bool;
+  depth_steps:double = null;
+  depth_steps_cause:Cause = null;
+  target_steps:int = null;
+  target_steps_cause:Cause = null;
+  starved:ulong = null;
+  starved_cause:Cause = null;
+  bytes:ulong = null;
+  bytes_cause:Cause = null;
+}
+
+table NetReading {
+  columns:[NetColumn] (required);
+  jitter_ms:double = null;
+  jitter_ms_cause:Cause = null;
+  received_per_second:double = null;
+  received_per_second_cause:Cause = null;
+  sent_per_second:double = null;
+  sent_per_second_cause:Cause = null;
+  resends_per_second:double = null;
+  resends_per_second_cause:Cause = null;
+  copies_per_second:double = null;
+  copies_per_second_cause:Cause = null;
+  bytes_per_second:double = null;
+  bytes_per_second_cause:Cause = null;
+  waits:uint = null;
+  waits_cause:Cause = null;
+  waited_seconds:double = null;
+  waited_seconds_cause:Cause = null;
+  waits_since:double = null;
+  waits_since_cause:Cause = null;
+  waits_for:string (required);
+  last:NetSample (required);
+}
+
+table ServerLink {
+  ping_ms:double = null;
+  ping_ms_cause:Cause = null;
+  loss_percent:double = null;
+  loss_percent_cause:Cause = null;
+  reconnects:uint = null;
+  reconnects_cause:Cause = null;
+  late_views:ulong;
+  late95_ms:double = null;
+  late95_ms_cause:Cause = null;
+  made_up:ulong;
+  missing:ulong;
+  waited_seconds:double = null;
+  waited_seconds_cause:Cause = null;
+  catch_ups:ulong;
+  predicts:bool;
+  corrections:ulong;
+  correction_mean:double = null;
+  correction_mean_cause:Cause = null;
+  lanes:[Lane] (required);
+}
+
+table Player {
+  name:string (required);
+  speed:double = null;
+  speed_cause:Cause = null;
+  here:bool;
+  ping_ms:double = null;
+  ping_ms_cause:Cause = null;
+  loss_percent:double = null;
+  loss_percent_cause:Cause = null;
+  relayed:bool = null;
+  relayed_cause:Cause = null;
+  steam:bool = null;
+  steam_cause:Cause = null;
+  behind:int = null;
+  behind_cause:Cause = null;
+  resends:ulong = null;
+  resends_cause:Cause = null;
+}
+
+table Scene {
+  width:int = null;
+  width_cause:Cause = null;
+  height:int = null;
+  height_cause:Cause = null;
+  world_share:double = null;
+  world_share_cause:Cause = null;
+  draw_calls:uint = null;
+  draw_calls_cause:Cause = null;
+  triangles:ulong = null;
+  triangles_cause:Cause = null;
+  renderer:string (required);
+  vsync:bool;
+  ticks:[Tick] (required);
+  players:[Player] (required);
+  net:NetReading (required);
+  kinds:[ProcessorKind] (required);
+  server:ServerLink;
+  server_cause:Cause = null;
+}
+
+table Reading {
+  fps:double = null;
+  fps_cause:Cause = null;
+  fps_low:double = null;
+  fps_low_cause:Cause = null;
+  displayed_fps:double = null;
+  displayed_fps_cause:Cause = null;
+  speed:double = null;
+  speed_cause:Cause = null;
+  speed_target:double = null;
+  speed_target_cause:Cause = null;
+  in_game:bool;
+  paused:bool;
+  over:bool;
+  cpu_share:double = null;
+  cpu_share_cause:Cause = null;
+  cpu_cores:double = null;
+  cpu_cores_cause:Cause = null;
+  cores:uint = null;
+  cores_cause:Cause = null;
+  others_share:double = null;
+  others_share_cause:Cause = null;
+  all_share:double = null;
+  all_share_cause:Cause = null;
+  processors:[SeriesValue] (required);
+  gpu_share:double = null;
+  gpu_share_cause:Cause = null;
+  gpu_ms:double = null;
+  gpu_ms_cause:Cause = null;
+  memory:ulong = null;
+  memory_cause:Cause = null;
+  memory_total:ulong = null;
+  memory_total_cause:Cause = null;
+  video_memory:ulong = null;
+  video_memory_cause:Cause = null;
+  video_memory_total:ulong = null;
+  video_memory_total_cause:Cause = null;
+  limit:Limit;
+  frame_limit:double = null;
+  frame_limit_cause:Cause = null;
+  frame_ms:double = null;
+  frame_ms_cause:Cause = null;
+  work_ms:double = null;
+  work_ms_cause:Cause = null;
+  limit_wait_ms:double = null;
+  limit_wait_ms_cause:Cause = null;
+  display_wait_ms:double = null;
+  display_wait_ms_cause:Cause = null;
+  card_wait_ms:double = null;
+  card_wait_ms_cause:Cause = null;
+  longest_ms:double = null;
+  longest_ms_cause:Cause = null;
+  longest:[SeriesValue] (required);
+  longest_work:[SeriesValue];
+  longest_work_cause:Cause = null;
+  longest_work_ms:double = null;
+  longest_work_ms_cause:Cause = null;
+  speeds:[SeriesValue] (required);
+  scene:Scene (required);
+}
+
+table Header {
+  build:BuildFacts (required);
+  graphics:GraphicsFacts;
+  logical_processors:uint = null;
+  data_version:int = null;
+  sample_rate:uint;
+}
+
+table Sample {
+  sequence:ulong;
+  position:Position (required);
+  metrics:Reading (required);
+}
+
+table End {
+  sequence:ulong;
+  clean:bool;
+}
+
+// Sample and End retain their body numbers from the first PR01 schema.
+union RecordBody { Header = 1, Sample = 4, End = 7 }
+
+table Record {
+  body:RecordBody (required);
+}
+root_type Record;
+file_identifier "PR01";

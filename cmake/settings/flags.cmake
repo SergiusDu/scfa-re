@@ -26,6 +26,9 @@ scfa_flags(clean FLAGS --delete=<size>)
 scfa_flags(path FLAGS --remove)
 scfa_flags(update FLAGS --latest)
 scfa_flags(help FLAGS --json)
+scfa_flags(telemetry FLAGS --help --session=<id> --replay-segment=<id> --from-tick=<tick> --to-tick=<tick>
+  --from-sequence=<id> --to-sequence=<id> --input-id=<id> --limit=<count> --peaks=<count> --camera-bin=<map-units>
+  --menu --frame-stages)
 
 # `with <pull requests>` stands at any place of a line like a flag: the command works on the newest master with these on
 # top, in a folder of its own (cmake/launch/with.cmake). Each command either takes it or has a sentence that says why not
@@ -40,6 +43,7 @@ set(SCFA_WITHOUT_setup "it is about this computer, not about the code. Leave the
 set(SCFA_WITHOUT_health "it is about this computer, not about the code. Leave them out")
 set(SCFA_WITHOUT_hooks "it is about what you push from this checkout, not about their code. Leave them out")
 set(SCFA_WITHOUT_format "it changes your own files. To look at those of pull requests: `check with 947`")
+set(SCFA_WITHOUT_telemetry "it reads a local recording. Run it in this checkout")
 set(SCFA_WITHOUT_clean "by itself it removes the folder of the pull requests too. For one build of it, use the `scfa` in \
 that folder")
 
@@ -49,6 +53,8 @@ set(SCFA_HANDS_ON_play "the game")
 set(SCFA_HANDS_ON_debug "the game")
 set(SCFA_HANDS_ON_perf "the game")
 set(SCFA_HANDS_ON_test "ctest")
+set(SCFA_HANDS_ON_telemetry "the recording inspector")
+set(SCFA_HANDS_ON_OWN_FLAGS_telemetry ON)
 
 # ctest's options that take the next word, which is then no part: https://cmake.org/cmake/help/latest/manual/ctest.1.html
 set(SCFA_VALUE_BEHIND_test --tests-regex --exclude-regex --label-regex --label-exclude -FA -FS -FC --fixture-exclude-any

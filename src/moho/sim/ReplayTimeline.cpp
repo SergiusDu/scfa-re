@@ -143,6 +143,8 @@ namespace moho
     using Clock = std::chrono::steady_clock;
 
     std::string sReplayPath;
+    std::uint64_t sReplaySeekEpoch = 0;
+    std::uint64_t sOutgoingReplaySeekEpoch = 0;
     std::int32_t sTotalBeats = 0;
 
     struct SKeyframeFile
@@ -1203,6 +1205,21 @@ namespace moho
     return sessionInfo;
   }
 
+  std::string_view REPLAY_ViewerSource() noexcept
+  {
+    return sReplayPath;
+  }
+
+  std::uint64_t REPLAY_SeekEpoch() noexcept
+  {
+    return sReplaySeekEpoch;
+  }
+
+  std::uint64_t REPLAY_OutgoingSeekEpoch() noexcept
+  {
+    return sOutgoingReplaySeekEpoch;
+  }
+
   std::int32_t REPLAY_TotalTicks()
   {
     return sTotalBeats;
@@ -1254,6 +1271,7 @@ namespace moho
     if (tick == current) {
       return;
     }
+    ++sReplaySeekEpoch;
     StartSeekClock(current);
     if (SeekLoadsKeyframe(current, tick)) {
       RequestRestart(tick);
@@ -1406,6 +1424,8 @@ namespace moho
     RemoveLeftoverKeyframes();
     EndSeek();
     sReplayPath = next != nullptr ? next->path : std::string();
+    sOutgoingReplaySeekEpoch = sReplaySeekEpoch;
+    sReplaySeekEpoch = 0;
     sTotalBeats = next != nullptr ? next->beats : 0;
     sPrepareStartDue = next != nullptr;
     sRestartWanted = false;

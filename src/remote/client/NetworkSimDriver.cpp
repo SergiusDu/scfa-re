@@ -1550,6 +1550,7 @@ namespace scfa::remote::client
     snapshot.target = mInterp.TargetDepth();
     snapshot.depth = mInterp.Depth(now);
     snapshot.lateness95Ms = stats.lateness95Ms;
+    snapshot.latenessObserved = stats.latenessObserved;
     snapshot.lateViews = stats.lateViews;
     snapshot.underruns = stats.underruns;
     snapshot.synthesized = stats.synthesized;

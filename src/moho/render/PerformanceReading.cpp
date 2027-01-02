@@ -57,6 +57,22 @@ namespace moho::perfpanel
     }
 
     /**
+     * A counted series as a chart draws it: a span with nothing counted stands at 0, as it always has. What was
+     * counted (a standing 0 included) against what was not is the series' own, for the typed recording.
+     */
+    [[nodiscard]] std::vector<float> ChartValues(
+      const std::vector<std::optional<float>>& series
+    )
+    {
+      std::vector<float> values;
+      values.reserve(series.size());
+      for (const auto& value : series) {
+        values.push_back(value.value_or(0.0f));
+      }
+      return values;
+    }
+
+    /**
      * How fast the game ran from one moment to another; empty: no game, a break in it, or no time between them.
      */
     [[nodiscard]] std::optional<double> SpeedBetween(
@@ -221,8 +237,8 @@ namespace moho::perfpanel
     reading.waitsTold = mFrames.empty() || std::ranges::any_of(mFrames, [](const Frame& frame) {
       return frame.cardWaitMs >= 0.0f;
     });
-    reading.longest.assign(kColumns, 0.0f);
-    reading.longestWork.assign(kColumns, 0.0f);
+    reading.longest.assign(kColumns, std::nullopt);
+    reading.longestWork.assign(kColumns, std::nullopt);
     for (const Frame& frame : mFrames) {
       times.push_back(frame.ms);
       const double age = (now - frame.at) / kLowSeconds;
@@ -231,8 +247,9 @@ namespace moho::perfpanel
         const float waited =
           std::max(0.0f, frame.limitWaitMs) + std::max(0.0f, frame.cardWaitMs) + std::max(0.0f, frame.displayWaitMs);
         const float work = std::max(0.0f, frame.ms - waited);
-        reading.longest[column] = std::max(reading.longest[column], frame.ms);
-        reading.longestWork[column] = std::max(reading.longestWork[column], work);
+        reading.longest[column] = std::max(reading.longest[column].value_or(0.0f), frame.ms);
+        reading.longestWork[column] = std::max(reading.longestWork[column].value_or(0.0f), work);
+        reading.frameInWindow = true;
         reading.longestMs = std::max(reading.longestMs, static_cast<double>(frame.ms));
         reading.longestWorkMs = std::max(reading.longestWorkMs, static_cast<double>(work));
       }
@@ -272,9 +289,10 @@ namespace moho::perfpanel
       }
       return begin;
     };
+    reading.usageObserved = true;
     const Usage& first = mUsage[before(mUsage.size() - 1)];
     const Usage& last = mUsage.back();
-    reading.speeds.assign(static_cast<std::size_t>(kLowSeconds / kBeat), 0.0f);
+    reading.speeds.assign(static_cast<std::size_t>(kLowSeconds / kBeat), std::nullopt);
     for (std::size_t back = 0; back < reading.speeds.size() && back < mPaces.size(); ++back) {
       const Pace& pace = mPaces[mPaces.size() - 1 - back];
       if (pace.target > 0.0) {
@@ -299,6 +317,7 @@ namespace moho::perfpanel
     if (!(seconds > 0.0)) {
       return reading;
     }
+    reading.usageIntervalObserved = true;
     if (cores != 0 && last.cpuSeconds > 0.0) { // 0: the system does not tell
       reading.cpuCores = std::max(0.0, last.cpuSeconds - first.cpuSeconds) / seconds;
       reading.cpuShare = std::min(1.0, *reading.cpuCores / static_cast<double>(cores));
@@ -311,7 +330,7 @@ namespace moho::perfpanel
       for (std::size_t index = 0; index < last.processors.size(); ++index) {
         const double worked = std::max(0.0, last.processors[index].busy - first.processors[index].busy);
         const double could = std::max(0.0, last.processors[index].all - first.processors[index].all);
-        reading.processors.push_back(could > 0.0 ? std::min(1.0, worked / could) : 0.0);
+        reading.processors.push_back(could > 0.0 ? std::optional(std::min(1.0, worked / could)) : std::nullopt);
         busy += worked;
         all += could;
       }
@@ -423,7 +442,7 @@ namespace moho::perfpanel
       if (!reading.scene.kinds.empty()) {
         double fast = 0.0;
         for (const std::size_t index : reading.scene.kinds.front().members) {
-          fast += index < reading.processors.size() ? reading.processors[index] : 0.0;
+          fast += index < reading.processors.size() ? reading.processors[index].value_or(0.0) : 0.0;
         }
         full = std::max(
           full, fast / static_cast<double>(std::max<std::size_t>(1, reading.scene.kinds.front().members.size()))
@@ -775,7 +794,7 @@ namespace moho::perfpanel
         {.label = say("Frame time"),
          .number = Whole(reading.longestMs),
          .unit = "ms",
-         .graph = TimesGraph(reading.longest, target, kFrameLate, kFrameMissing)}
+         .graph = TimesGraph(ChartValues(reading.longest), target, kFrameLate, kFrameMissing)}
       );
       Group(rows, [&] {
         AddCard(rows, reading);
@@ -831,7 +850,7 @@ namespace moho::perfpanel
       for (const platform::processors::Kind& kind : reading.scene.kinds) {
         Row row{.label = say(kind.name)};
         for (const std::size_t index : kind.members) {
-          row.cells.push_back(index < reading.processors.size() ? reading.processors[index] : 0.0);
+          row.cells.push_back(index < reading.processors.size() ? reading.processors[index].value_or(0.0) : 0.0);
         }
         if (!reading.processors.empty()) {
           rows.push_back(std::move(row));
@@ -876,7 +895,7 @@ namespace moho::perfpanel
              .number = Tenths(reading.longestWorkMs),
              .unit = "ms",
              .graph = TimesGraph(
-               reading.longestWork,
+               ChartValues(reading.longestWork),
                limited ? 1000.0 / reading.frameLimit : 0.0,
                limited ? kWorkLate : kFrameLate,
                limited ? kWorkTooLate : kFrameMissing
@@ -912,7 +931,8 @@ namespace moho::perfpanel
         rows[index].frozen = reading.paused;
       }
       Graph speeds{.target = 1.0, .top = 1.25};
-      for (const float share : reading.speeds) {
+      for (const auto& counted : reading.speeds) {
+        const float share = counted.value_or(0.0f);
         speeds.columns.push_back({share, share > 0.0f ? StateOf(share, 1.0) : State::Plain});
       }
       rows.push_back({.label = say("Last 10 s"), .graph = std::move(speeds), .frozen = reading.paused});

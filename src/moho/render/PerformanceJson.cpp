@@ -140,15 +140,15 @@ namespace moho::perfpanel
     // clang-format off
     JsonValue Network(const NetReading& net)
     {
-      const auto& [columns, jitter, received, sent, resends, copies, bytes, waits, waited, since, who, last] = net;
+      const auto& [columns, jitter, received, sent, resends, copies, bytes, waits, waited, since, who, last, jitterObserved, rateObserved] = net;
       const auto& [at, ping, tx, rx, resent, copied, counted, step, ready, coming, queued, paused, wait, lastWho, server,
-                   depth, target, starved, byteCount] = last;
+                   depth, target, starved, byteCount, simulatedHere] = last;
       const bool sampled = at > 0;
       const bool peer = sampled && !server;
       const bool links = peer && counted;
       return Object({
         {"columns", List(columns, [](const NetReading::Column& column) {
-           const auto& [pingMs, steps, waited] = column;
+           const auto& [pingMs, steps, waited, stepsObserved] = column;
            return Object({{"pingMs", Positive(pingMs)}, {"steps", Number(steps, steps >= 0)}, {"waited", waited}});
          })},
         {"jitterMs", Number(jitter, sampled)}, {"receivedPacketsPerSecond", Number(received, links)},
@@ -172,7 +172,7 @@ namespace moho::perfpanel
     JsonValue Server(const ServerLink& s)
     {
       const auto& [ping, loss, reconnects, late, late95, madeUp, missing, waited, catchUps, predicts, corrections, mean,
-                   lanes] = s;
+                   lanes, linkObserved, latenessObserved] = s;
       return Object({
         {"pingMs", Number(ping, ping >= 0)}, {"lossPercent", Number(loss, loss >= 0)},
         {"reconnects", Number(reconnects)}, {"lateViews", Number(late)}, {"late95Ms", Number(late95)},
@@ -188,18 +188,18 @@ namespace moho::perfpanel
 
     JsonValue RawScene(const Scene& scene)
     {
-      const auto& [width, height, share, draws, triangles, renderer, vsync, ticks, players, net, kinds, server] = scene;
+      const auto& [width, height, share, draws, triangles, observed, renderer, vsync, ticks, players, net, kinds, server] =
+        scene;
       return Object({
-        {"widthPixels", Positive(width)}, {"heightPixels", Positive(height)},
-        {"worldShare", Number(share, width > 0 && height > 0)}, {"drawCalls", Number(draws, width > 0 || draws != 0)},
-        {"triangles", Number(triangles, width > 0 || triangles != 0)},
+        {"widthPixels", Positive(width)}, {"heightPixels", Positive(height)}, {"worldShare", Number(share)},
+        {"drawCalls", Number(draws, observed)}, {"triangles", Number(triangles, observed)},
         {"renderer", renderer}, {"vsync", vsync},
         {"ticks", List(ticks, [](const Tick& tick) {
            const auto& [age, ms] = tick;
            return Object({{"ageSeconds", Number(age)}, {"tickMs", Number(ms)}});
          })},
         {"players", List(players, [](const Player& player) {
-           const auto& [name, speed, here, ping, loss, relay, steam, behind, resends] = player;
+           const auto& [name, speed, here, ping, loss, relay, steam, behind, resends, linked] = player;
            return Object({{"name", name}, {"speedRatio", Number(speed)}, {"here", here},
                           {"pingMs", Number(ping, ping >= 0)}, {"lossPercent", Number(loss, loss >= 0)},
                           {"relayed", relay}, {"steam", steam},
@@ -217,7 +217,8 @@ namespace moho::perfpanel
     {
       const auto& [fps, low, displayed, speed, target, inGame, paused, over, cpu, cpuCores, cores, others, all, processors,
                    gpu, gpuMs, memory, total, video, videoTotal, limit, frameLimit, frame, work, limitWait, displayWait,
-                   cardWait, waitsTold, longest, frameHistory, workHistory, longestWork, speedHistory, scene] = reading;
+                   cardWait, waitsTold, longest, frameHistory, workHistory, longestWork, speedHistory, scene, usageObserved,
+                   usageIntervalObserved, frameInWindow] = reading;
       const bool measuredFrame = frame && std::isfinite(*frame);
       const bool measuredWaits = measuredFrame && waitsTold;
       return Object({
@@ -225,7 +226,8 @@ namespace moho::perfpanel
         {"speedRatio", Number(speed)},
         {"speedTargetRatio", Number(target, inGame)}, {"inGame", inGame}, {"paused", paused}, {"over", over},
         {"cpuShare", Number(cpu)}, {"cpuCores", Number(cpuCores)}, {"cores", Positive(cores)},
-        {"othersShare", Number(others)}, {"allShare", Number(all)}, {"processorShares", List(processors, Numeric)},
+        {"othersShare", Number(others)}, {"allShare", Number(all)},
+        {"processorShares", List(processors, [](const std::optional<double>& value) { return Numeric(value.value_or(0.0)); })},
         {"gpuShare", Number(gpu)}, {"gpuMs", Number(gpuMs)}, {"memoryBytes", Positive(memory)},
         {"memoryTotalBytes", Positive(total)}, {"videoMemoryBytes", Number(video)},
         {"videoMemoryTotalBytes", Positive(videoTotal)},
@@ -233,10 +235,12 @@ namespace moho::perfpanel
         {"frameMs", Number(frame)}, {"workMs", Number(work, measuredWaits)},
         {"limitWaitMs", Number(limitWait, measuredFrame)},
         {"displayWaitMs", Number(displayWait, measuredWaits)}, {"cardWaitMs", Number(cardWait, measuredWaits)},
-        {"longestMs", Positive(longest)}, {"longestMsByColumn", List(frameHistory, Positive)},
-        {"longestWorkMsByColumn", waitsTold ? List(workHistory, Positive) : JsonValue{}},
-        {"longestWorkMs", Number(longestWork, waitsTold && longest > 0)},
-        {"speedSharesByBeat", List(speedHistory, Positive)}, {"scene", RawScene(scene)}
+        {"longestMs", Number(longest, frameInWindow)},
+        {"longestMsByColumn", List(frameHistory, [](const std::optional<float>& value) { return Positive(value.value_or(0.0f)); })},
+        {"longestWorkMsByColumn", waitsTold ? List(workHistory, [](const std::optional<float>& value) { return Positive(value.value_or(0.0f)); }) : JsonValue{}},
+        {"longestWorkMs", Number(longestWork, waitsTold && frameInWindow)},
+        {"speedSharesByBeat", List(speedHistory, [](const std::optional<float>& value) { return Positive(value.value_or(0.0f)); })},
+        {"scene", RawScene(scene)}
       });
     }
 
@@ -256,11 +260,18 @@ namespace moho::perfpanel
     // clang-format on
   } // namespace
 
+  Reading AnonymizePerformanceReading(
+    const Reading& reading
+  )
+  {
+    return Anonymized(reading);
+  }
+
   std::string ToJson(
     const Reading& reading
   )
   {
-    const Reading copy = Anonymized(reading);
+    const Reading copy = AnonymizePerformanceReading(reading);
     constexpr std::array names{"overview", "graphics", "cpu", "simulation", "network"};
     static_assert(names.size() == kPages);
     auto tabs = JsonValue::Object();
@@ -269,4 +280,5 @@ namespace moho::perfpanel
     }
     return scfa::netlink::WriteJson(Object({{"format", 1}, {"tabs", std::move(tabs)}, {"raw", Raw(copy)}}));
   }
+
 } // namespace moho::perfpanel

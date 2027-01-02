@@ -92,7 +92,7 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 # headers that the renderer compiles against.
 if(SCFA_FETCH_DEPENDENCIES)
   set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen lunasvg
-    meshoptimizer libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg exo2)
+    meshoptimizer libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg exo2 flatbuffers)
   if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source, its headers too: no macOS builds ship
     list(REMOVE_ITEM SCFA_DEPENDENCIES_ONLY dxc-linux)
     list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
@@ -282,18 +282,24 @@ add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
 # (moho/render/PerformanceNetwork.h), its reading as JSON (moho/render/PerformanceJson.h) and what a closed panel costs
 # (moho/render/PerformanceHooks.h, whose tests stand counters in the place of PerformancePanel.cpp, which no test links):
 # no engine objects. The processor kinds come from this system's adapter alone, as in tests/CMakeLists.txt.
+# The recorder file tests also call the ordinary reader, so the reader's own sources stand in the same list as the
+# inspector's (tools/performance/sources.cmake).
 if(APPLE)
   set(_scfa_panel_processors macos/ProcessorsMacos.cpp)
 else()
   set(_scfa_panel_processors linux/ProcessorsLinux.cpp)
 endif()
 list(TRANSFORM _scfa_panel_processors PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
+include("${PROJECT_SOURCE_DIR}/tools/performance/sources.cmake")
+set(_scfa_reader_sources ${SCFA_PERFORMANCE_READER_SOURCES})
+list(TRANSFORM _scfa_reader_sources PREPEND "${PROJECT_SOURCE_DIR}/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceReadingTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/FrameTimesTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceNetworkTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceRecordingFileTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
@@ -302,13 +308,22 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp"
-  "${PROJECT_SOURCE_DIR}/src/netlink/Json.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/telemetry/PerformanceRecordingFile.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/telemetry/PerformanceRecording.cpp"
+  "${PROJECT_SOURCE_DIR}/src/netlink/Json.cpp" ${_scfa_reader_sources}
   "${PROJECT_SOURCE_DIR}/src/platform/Processors.cpp" ${_scfa_panel_processors})
 target_include_directories(scfa_performance_reading_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_performance_reading_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_compile_definitions(scfa_performance_reading_tests PRIVATE SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main)
+# No cxx_std row: cmake/ScfaPosix.cmake sets CMAKE_CXX_STANDARD 23 for every target here, which
+# PerformanceRecordingFile.h needs for std::expected; tests/CMakeLists.txt pins the same 23 on its twin.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaPerformanceRecordingSchema.cmake")
+scfa_performance_recording_schema(scfa_performance_reading_tests)
+find_package(Threads REQUIRED) # the recorder writes on a thread of its own
+target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main Threads::Threads)
 add_test(NAME performance_reading COMMAND scfa_performance_reading_tests)
+# What `scfa telemetry` reads a recording with, and its tests.
+add_subdirectory("${PROJECT_SOURCE_DIR}/tests/performance_recording" "${CMAKE_BINARY_DIR}/performance-recording-tests")
 # The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it; when the busy
 # spinner shows (moho/ui/UiBusy.h); which units show bars (moho/ui/UnitBars.h); and the list of interface images
 # prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h); the range rings' grid
@@ -647,6 +662,10 @@ foreach(_src IN LISTS SCFA_EVENT_TABLE_SOURCES)
   set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" TARGET_DIRECTORY scfa_client_objs
     APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 endforeach()
+# The performance recorder alone gets the header of its schema (cmake/ScfaPerformanceRecordingSchema.cmake), as in
+# scfa_engine of src/CMakeLists.txt.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaPerformanceRecordingSchema.cmake")
+scfa_performance_recording_inside(scfa_client_objs)
 scfa_precompile(scfa_client_objs) # after the options of single sources above
 add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).

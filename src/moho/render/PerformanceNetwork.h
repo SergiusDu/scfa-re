@@ -5,6 +5,7 @@
 // Added in our engine implementation: the link of a game over the last seconds, for the performance panel's tab
 // Network. Arithmetic alone: PerformancePanel.cpp asks the engine, and only while the panel is open.
 
+#include <array>
 #include <cstdint>
 #include <deque>
 #include <span>
@@ -65,6 +66,7 @@ namespace moho::perfpanel
     int target = 0;            ///< steps that it wants to stay behind
     std::uint64_t starved = 0; ///< how often it had nothing to show
     std::uint64_t bytes = 0;
+    bool simulatedHere = false;
   };
 
   /**
@@ -80,6 +82,7 @@ namespace moho::perfpanel
       float pingMs = 0.0f; ///< 0: not known
       float steps = -1.0f; ///< in hand, or in the display's buffer; below 0: nothing was counted there
       bool waited = false;
+      bool stepsObserved = false;
     };
     std::vector<Column> columns{}; ///< oldest first
 
@@ -95,6 +98,8 @@ namespace moho::perfpanel
     double waitsSince = 0.0; ///< seconds that the wait of now has lasted; 0: nothing is waited for
     std::string waitsFor{};
     NetSample last;
+    bool jitterObserved = false;
+    std::array<bool, 5> rateObserved{};
   };
 
   class NetHistory

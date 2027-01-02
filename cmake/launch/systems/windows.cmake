@@ -4,6 +4,7 @@
 
 # Finds FAF's data folder and starts the engine on it.
 set(SCFA_SYSTEM_TITLE "Windows") # in the guides
+set(SCFA_PROGRAM_scfa_performance_recording scfa_performance_recording.exe)
 set(SCFA_LAUNCHER cmake -P tools/release/windows/scfa-launch.cmake --)
 
 # The game and the player of recorded games, in the build folder.

@@ -22,6 +22,7 @@
 #include "CoreTestSupport.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/misc/ReplaySource.h"
+#include "moho/misc/StartupHelpers.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/streams/FileStream.h"
 #include "scfa/core/utils/Logging.h"
@@ -127,6 +128,32 @@ namespace
     }
 
     /**
+     * A match under `target` whose performance recording asked, while its sink was still open, for the replay
+     * to be preserved beside `performanceFile`. The match's own recording is handed back because StartMatch
+     * gives only the sink to the Save Replay owner; the preservation copy step is the caller's, at sink close.
+     * `companionName` is the basename the first taken ask fixed for this match: a name only, the file is
+     * published at match close and may never appear.
+     */
+    [[nodiscard]] static std::unique_ptr<scfa::Stream> StartRequestedMatch(
+      const std::string& target,
+      const std::string& performanceFile,
+      std::shared_ptr<const moho::SMatchRecording>& recording,
+      std::optional<std::string>& companionName
+    )
+    {
+      moho::CMatchStart start;
+      auto sink = LoadMatch(target, start);
+      recording = start.Recording();
+      EXPECT_NE(recording, nullptr);
+      companionName.reset();
+      if (recording != nullptr) {
+        companionName = recording->RequestPreservation(performanceFile);
+        EXPECT_TRUE(companionName.has_value());
+      }
+      return sink;
+    }
+
+    /**
      * A match whose load is given up after its simulation started: the recording closes as it should, and no session
      * took it.
      */
@@ -151,6 +178,28 @@ namespace
     [[nodiscard]] std::string SealFile() const
     {
       return mDir.File("replay.seal");
+    }
+
+    /**
+     * The performance file a recording of this match is written to, in this test's own folder: never the
+     * player's User profile folder, which no test here touches.
+     */
+    [[nodiscard]] std::string PerformanceFile(
+      const char* name
+    ) const
+    {
+      return mDir.File(name);
+    }
+
+    /**
+     * Where that recording's preserved replay stands beside it: the performance file's name with the replay
+     * extension the engine itself names, as SMatchRecording::RequestPreservation does.
+     */
+    [[nodiscard]] static std::string PreservedPath(
+      const std::string& performanceFile
+    )
+    {
+      return std::filesystem::path(performanceFile).replace_extension(moho::USER_GetReplayExt().to_std()).string();
     }
 
     /**
@@ -349,6 +398,161 @@ namespace
     EXPECT_EQ(std::distance(std::filesystem::directory_iterator(mDir.Path() / "player"), {}), 2);
   }
 
+  /**
+   * Issue #1473: the performance recording of a match keeps that match's replay when the next match rewrites
+   * the usual name, while Save Replay still saves the match that played last.
+   */
+  TEST_F(
+    ReplaySource,
+    APerformanceRecordingKeepsItsOwnReplayAfterTheUsualNameIsRewritten
+  )
+  {
+    const std::string others = PatternBytes(kPlayed.size(), 23u);
+    ASSERT_NE(others, kPlayed);
+    const std::string performance = PerformanceFile("Performance-A.scfaperf");
+    std::shared_ptr<const moho::SMatchRecording> recording;
+    std::optional<std::string> companion;
+    auto sink = StartRequestedMatch(LastGame(), performance, recording, companion);
+    ASSERT_NE(recording, nullptr);
+    ASSERT_TRUE(companion.has_value());
+    const std::string preserved = (std::filesystem::path(performance).parent_path() / *companion).string();
+    EXPECT_EQ(PreservedPath(performance), preserved);
+    sink->Write(kPlayed.data(), kPlayed.size());
+    // Asked for while the sink is open; copied only once the sink has sealed, at close. The copy step is the
+    // final close operation and is not called here: on a still-written recording it only marks the ask failed.
+    EXPECT_FALSE(std::filesystem::exists(preserved));
+    sink.reset();
+    ASSERT_TRUE(recording->PreserveSealedReplay());
+    EXPECT_EQ(ReadWholeFile(preserved), kPlayed);
+    EXPECT_EQ(ReadWholeFile(LastGame()), kPlayed);
+
+    auto next = StartMatch(LastGame());
+    next->Write(others.data(), others.size());
+    next.reset();
+    EXPECT_EQ(ReadWholeFile(LastGame()), others);
+    EXPECT_EQ(ReadWholeFile(preserved), kPlayed);
+    EXPECT_TRUE(recording->PreserveSealedReplay()); // already preserved: the turnover changes nothing
+    EXPECT_EQ(ReadWholeFile(preserved), kPlayed);
+    EXPECT_EQ(Refusal(Folder()), "saved");
+    EXPECT_EQ(ReadWholeFile(Folder() + "kept.SCFAReplay"), others);
+    EXPECT_EQ(ReadWholeFile(preserved), kPlayed);
+  }
+
+  /**
+   * One match, two performance recordings in one folder: the first taken ask fixes the one companion name,
+   * the second recording of the same match is handed that same actual basename, and only that one copy is
+   * published. An ask from another folder gets none. After the next match rewrites the usual name, the one
+   * copy still holds this match's bytes.
+   */
+  TEST_F(
+    ReplaySource,
+    ASecondRecordingOfTheSameMatchMakesNoSecondCopy
+  )
+  {
+    const std::string others = PatternBytes(kPlayed.size(), 23u);
+    ASSERT_NE(others, kPlayed);
+    const std::string firstPerformance = PerformanceFile("Performance-A.scfaperf");
+    const std::string secondPerformance = PerformanceFile("Performance-B.scfaperf");
+    std::shared_ptr<const moho::SMatchRecording> recording;
+    std::optional<std::string> companion;
+    auto sink = StartRequestedMatch(LastGame(), firstPerformance, recording, companion);
+    ASSERT_NE(recording, nullptr);
+    ASSERT_TRUE(companion.has_value());
+    const std::string preserved = (std::filesystem::path(firstPerformance).parent_path() / *companion).string();
+    const auto second = recording->RequestPreservation(secondPerformance);
+    ASSERT_TRUE(second.has_value());
+    EXPECT_EQ(*second, *companion);
+    const std::string elsewhere = (mDir.Path() / "player" / "Performance-C.scfaperf").string();
+    EXPECT_FALSE(recording->RequestPreservation(elsewhere).has_value());
+    sink->Write(kPlayed.data(), kPlayed.size());
+    EXPECT_FALSE(std::filesystem::exists(preserved));
+    sink.reset();
+    ASSERT_TRUE(recording->PreserveSealedReplay());
+    EXPECT_EQ(ReadWholeFile(preserved), kPlayed);
+    EXPECT_FALSE(std::filesystem::exists(PreservedPath(secondPerformance)));
+    EXPECT_FALSE(std::filesystem::exists(PreservedPath(elsewhere)));
+
+    auto next = StartMatch(LastGame());
+    next->Write(others.data(), others.size());
+    next.reset();
+    EXPECT_EQ(ReadWholeFile(LastGame()), others);
+    EXPECT_EQ(ReadWholeFile(preserved), kPlayed);
+    EXPECT_FALSE(std::filesystem::exists(PreservedPath(secondPerformance)));
+  }
+
+  TEST_F(
+    ReplaySource,
+    APreservedNameThatIsTakenIsNeverOverwritten
+  )
+  {
+    const std::string performance = PerformanceFile("Performance-A.scfaperf");
+    const std::string preserved = PreservedPath(performance);
+    WriteWholeFile(preserved, kOlder);
+    std::shared_ptr<const moho::SMatchRecording> recording;
+    std::optional<std::string> companion;
+    auto sink = StartRequestedMatch(LastGame(), performance, recording, companion);
+    ASSERT_NE(recording, nullptr);
+    ASSERT_TRUE(companion.has_value());
+    EXPECT_EQ(*companion, std::filesystem::path(preserved).filename().string());
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink.reset();
+    EXPECT_FALSE(recording->PreserveSealedReplay());
+    EXPECT_EQ(ReadWholeFile(preserved), kOlder);
+    EXPECT_FALSE(recording->PreserveSealedReplay()); // a retry overwrites nothing either
+    EXPECT_EQ(ReadWholeFile(preserved), kOlder);
+  }
+
+  /**
+   * The taken name is this match's own source file under a second name: preservation must still refuse it,
+   * never count the source itself as the preserved copy and never replace the link. Where this file system
+   * refuses the hard link, the case is skipped by name rather than passed.
+   */
+  TEST_F(
+    ReplaySource,
+    APreservedCopyIsNotMadeOverAHardLinkToTheSource
+  )
+  {
+    const std::string performance = PerformanceFile("Performance-A.scfaperf");
+    const std::string preserved = PreservedPath(performance);
+    std::shared_ptr<const moho::SMatchRecording> recording;
+    std::optional<std::string> companion;
+    auto sink = StartRequestedMatch(LastGame(), performance, recording, companion);
+    ASSERT_NE(recording, nullptr);
+    ASSERT_TRUE(companion.has_value());
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink.reset();
+    std::error_code error;
+    std::filesystem::create_hard_link(LastGame(), preserved, error);
+    if (error) {
+      GTEST_SKIP() << "hard link unavailable here; the same-file taken name is not proven: " << error.message();
+    }
+    ASSERT_TRUE(std::filesystem::equivalent(LastGame(), preserved));
+    EXPECT_FALSE(recording->PreserveSealedReplay());
+    EXPECT_TRUE(std::filesystem::equivalent(LastGame(), preserved)); // the link was not replaced by a copy
+    EXPECT_FALSE(recording->PreserveSealedReplay());
+  }
+
+  TEST_F(
+    ReplaySource,
+    ASealedReplayReplacedBeforePreservationIsNotCopied
+  )
+  {
+    const std::string others = PatternBytes(kPlayed.size(), 23u);
+    ASSERT_NE(others, kPlayed);
+    const std::string performance = PerformanceFile("Performance-A.scfaperf");
+    const std::string preserved = PreservedPath(performance);
+    std::shared_ptr<const moho::SMatchRecording> recording;
+    std::optional<std::string> companion;
+    auto sink = StartRequestedMatch(LastGame(), performance, recording, companion);
+    ASSERT_NE(recording, nullptr);
+    ASSERT_TRUE(companion.has_value());
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink.reset();
+    WriteWholeFile(LastGame(), others); // another match's bytes, same size, before the copy step
+    EXPECT_FALSE(recording->PreserveSealedReplay());
+    EXPECT_FALSE(std::filesystem::exists(preserved));
+  }
+
   TEST_F(
     ReplaySource,
     AReplayThatWasOnlyTouchedIsSaved
@@ -527,6 +731,24 @@ namespace
       EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.") << whenItCloses;
       EXPECT_TRUE(NothingKept());
     }
+  }
+
+  TEST_F(
+    ReplaySource,
+    APreservationWithNoSealedReplayMakesNoCopy
+  )
+  {
+    const std::string performance = PerformanceFile("Performance-A.scfaperf");
+    const std::string preserved = PreservedPath(performance);
+    auto recording = moho::REPLAY_Recording(LastGame());
+    ASSERT_NE(recording, nullptr);
+    ASSERT_TRUE(recording->RequestPreservation(performance).has_value());
+    auto sink = moho::REPLAY_WatchRecording(std::make_unique<CFullDisk>(false), recording);
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink.reset();
+    EXPECT_EQ(recording->state, moho::ERecordingState::Failed);
+    EXPECT_FALSE(recording->PreserveSealedReplay());
+    EXPECT_FALSE(std::filesystem::exists(preserved));
   }
 
 #if SCFA_PLATFORM_LINUX // /dev/full, a file that is always full
